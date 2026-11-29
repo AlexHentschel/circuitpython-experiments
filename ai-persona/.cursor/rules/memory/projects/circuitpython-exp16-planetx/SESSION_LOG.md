@@ -14,7 +14,93 @@ Display and button work since the 2026-09-13 on-device confirm is still not re-r
 | Font spacing | Live `show_string` uses `SpacedGlyphColumnFeeder`. Always one spacer between characters; unknown → tofu; space = 3 columns. | Phase 5: Alex looks at `"STAGE2"` / `"42"` (scroll, end blank) and `"!!"` (fits, then blank). Stage 2 step 12 times the rotate-while-scrolling case with `_scroll_sleep_s` (feeder columns). |
 | Button API | `OnboardButtons().button_a.on_pressed(...)`; `PlanetXButtonSensor(port=J3).button_c.on_released(...)` in the 2026-11-27 script (`ButtonCounter`). `ButtonPair` removed. | Confirmed on-device 2026-11-27 for `_IDLE` `"loop"` and `"repeat"`. The 2026-09-13 confirm used `Buttons` / `on_*_pressed`. The file's second `_IDLE = "repeat"` is the one a deploy runs. |
 | Rotation during scroll | Stage 2 steps 12 and 13 (`show_string("ROTATE")` with `set_rotation(270)`, `scroll_image` with `set_rotation(180)`). | Not run on-device. |
-| LightTower extras | Drivers in `lib/planetx/`: light (`lux`), NeoPixel ring, `PlanetXSmartMotor` (bookmark zero, `stop` returns None), crash via `buttons.Button`. Host pytest **193 passed** (`pytest tests`). | On-device: `code_stage4.py` not deployed. `stop` does not report whether it cut off a live motion. |
+| LightTower extras | Drivers in `lib/planetx/`: light (`lux`), NeoPixel ring, `PlanetXSmartMotor` (bookmark zero, `stop` returns None), crash via `buttons.Button`. | Stage 4 deployed 2026-11-27: lux and the yellow ring confirmed; motor raised `signed=True` on the board copy. Source sign-extends without `signed=` and is not re-run. `stop` still does not report whether it cut off a live motion. |
+
+## 2026-11-28 (evening) — dropped `reader` from the light sensor
+
+Done. `PlanetXLightSensor.__init__(self, *, port)` only. `lux()` reads `AnalogIn.value`. `Callable` import removed. `test_u16_full_scale_is_1023_counts` constructs through a fake `analogio.AnalogIn` (`value` 65535 → `lux()` 14000). Map checks stay on `_u16_to_counts` / `_counts_to_lux` (0 / 100 / 200 / 1023 → 0 / 800 / 1600 / 14000); those helpers were not edited, so the anchor lux numbers did not change. Host pytest, those light tests plus the missing-fake assert: 5 passed. Not deployed. Not committed. Alex's class docstring and the ordinary-light `lux()` sentences stayed. Grant: the handoff entry below.
+
+## 2026-11-28 (evening) — light-sensor edge tests added
+
+Done, host only, `tests/test_planetx_drivers.py`. Literals match the helpers, so `lib/planetx/light.py` was not edited. `_u16_to_counts`: −1 → 0, 65536 → 1023, 64 → 0, 65 → 1. `_counts_to_lux`: 199 → 1592, 201 → 1615. `lux()` on one fake `AnalogIn`: raw 0 → 0, 12812 → 1592, 12813 → 1600, 32768 → 6285. Existing knots and the three `averaged_lux` tests were not repeated. No J4 case. `pytest -k "lux or light_sensor or u16"`: 10 passed. Not deployed. Not committed.
+
+## 2026-11-28 (evening) — `lux(samples=10)` replaces `averaged_lux`
+
+`PlanetXLightSensor.lux` takes `samples` and defaults to 10. It sums the raw readings, divides once, then converts once. `lux(1)` is a single reading. `averaged_lux` is gone. Host tests updated (default read count 10, mean-then-convert via `lux(2)`, bad `samples` on `lux`). `code_stage4.py` still times 100 calls; each call now reads 10 times. `pytest -k "lux or light_sensor or u16 or counts_to"`: 10 passed. Not on the board.
+
+## 2026-11-28 (evening) — handoff granted: light-sensor edge tests
+
+Executed the same evening (entry above). At grant time, still open, host tests only: clamp raw −1 and 65536; first count step raw 64 → 0 counts and raw 65 → 1; split neighbors 199 → 1592 lux and 201 → 1615 lux; `lux()` at raw 0, 12812 (1592), 12813 (1600), and 32768 (6285). No `J4` duplicate. No `lib/planetx/light.py` edit unless an assertion disagrees with the code, in which case stop. Do not deploy. Do not commit.
+
+## 2026-11-28 (evening) — `averaged_lux` sums raw readings, then converts once
+
+`PlanetXLightSensor.averaged_lux(samples=100)` adds `AnalogIn.value` samples, integer-divides once, then one `_u16_to_counts` and one `_counts_to_lux`. The `lux()` docstring names averaging as the second way to quiet a wobble, beside two limits. Host tests: default reads 100 times; 0 then 65535 converts the mean raw 32767, which is not the average of the two lux numbers; `samples` below 1 is `ValueError`, `True` is `TypeError`. `pytest -k "lux or light_sensor"`: 6 passed.
+
+## 2026-11-28 (evening) — `lux()` docstring uses ordinary light levels
+
+Student text in `lib/planetx/light.py` no longer mentions the lighthouse. 100 lux is a dim corridor (walk, not read). About 500 is a classroom or office. About 14000 is this sensor's top, full daylight out of the sun. Sources: CIBSE Guide A activity bands (100 corridor, 500 office) and the common illuminance table (full daylight not in sun 10,000–25,000; direct sun far above).
+
+## 2026-11-28 (evening) — handoff granted: drop `reader` from the light sensor
+
+Executed the same evening (entry above). At grant time `PlanetXLightSensor.__init__` still took `reader` (a test callable, 0..65535). The grant was: next chat removes it. `lux()` reads `AnalogIn.value` only. `tests/test_planetx_drivers.py` `test_u16_full_scale_is_1023_counts` is the call site to retarget onto a fake `analogio.AnalogIn`; `test_light_sensor_reads_the_analog_pin` already does that. Map tests stay on `_u16_to_counts` / `_counts_to_lux`. Inspiration, read-only: `lib/buttons.py` (`_from_queue` is private and not needed here; the monkeypatch of `keypad`/`board` is the pattern) and `tests/test_display_core_host.py` (fake `neopixel` before the real constructor). Student docstrings vs `#` maintainer comments: `universal/CODING_PRINCIPLES.md` row *Split docstring audiences*. Alex's class docstring (yellow ports, J3/J4 digital, `ValueError`) stays. Out of scope: `lib/display/` edits, `lib/buttons.py` edits, motor `bus` / ring `pixels` hooks, deploy, commit, Nezha rename.
+
+## 2026-11-28 (evening) — light class docstring says why only J1 or J2
+
+`PlanetXLightSensor` docstring: the sensor sends a voltage, so only the yellow Nezha2 ports J1 and J2 work. J3 and J4 are red (on or off) and raise `ValueError`.
+
+## 2026-11-28 (evening) — light comments name the two ELECFREAKS repositories
+
+`lib/planetx/light.py`: the 65535→1023 comment no longer says "Elecfreaks tree". `_counts_to_lux` cites `pxt-PlanetX` `basic.ts` `lightSensor` and `PlanetX_MicroPython` `light.py` `get_lightlevel` by repository URL, plus the product page that shows the call and not the formula.
+
+## 2026-11-28 (evening) — light lux map cites MakeCode and the MicroPython floor
+
+`lib/planetx/light.py`: `_u16_to_counts` is our 65535→1023 scale (both vendor trees already read 0..1023). `_counts_to_lux` follows MakeCode `lightSensor` (`pxt-PlanetX` `ba4043b`), one sample, integer. PlanetX_MicroPython `light.py` (`268740c`) subtracts a dark floor of 45 below 200 counts. The EF05001 wiki does not print either formula. Notes: exp16 `ai-notes/planetx-drivers/sources.md` § Lux. No behavior change.
+
+## 2026-11-28 (evening) — `light.py` import comment names the missing-fake failure
+
+`lib/planetx/light.py` import comment: a test that needs `analogio` replaces the host `None` with a fake; leaving it `None` raises `AssertionError` in `PlanetXLightSensor.__init__`. No behavior change.
+
+## 2026-11-28 (evening) — review chat opened on Stage 4, then Stage 5
+
+Stage 3 stays confirmed. Active deploy is `code_stage4.py`. Stage 5 (`code_stage5.py`, polished glyphs, A previous / B next) is the next script and is still a commented manifest line. No code edit this turn. Kickoff preferences restated: treat Alex's file edits as intentional and refine on the latest text; treat his wording as intent, not a paste target; spend his time only on a device step the host cannot settle. `Notes/prompts.md` kickoff line updated from Stage 3–4 to Stage 4–5. Detail: `CONTEXT.md` § Resumption point.
+
+## 2026-11-28 — Nezha port plan is written, not started
+
+Execution plan for a fresh chat: exp16 `ai-notes/plan/nezha2-port-namespace/plan_v1.0.md`. Rename `ports.py` → `nezha2.py`, keep the polished prose, `from planetx.nezha2 import Nezha`, no flat `J1`. Do not run it during the Stage 4 smoke test. No deploy, no commit.
+
+## 2026-11-28 — `Nezha.J1` is a namespace proposal, not built
+
+Alex wants `PlanetXLightSensor(port=Nezha.J1)` so the call names the box. The generation stays in the import (`from planetx.nezha2 import Nezha`); the call does not repeat the digit, because one program has one expansion board. Pre-production: do not keep flat `from planetx import J1`. The file move is a rename of `ports.py` to `nezha2.py`; keep its docstrings and maintainer comments, then add `class Nezha`. After Stage 4/5. Note: exp16 `ai-notes/planetx-drivers/NOTES.md` § Port namespace.
+
+## 2026-11-28 — when to open the support matrix and the tricks README
+
+Digest, not a copy. Matrix is `en/latest` (moving); BPI-Bit-S2 row that day has `ulab`, `keypad.Keys`, no user `asyncio`, frozen `neopixel`. Tricks README is the recipe index; its fade listcomp is the slow form already bounded. Home: `concepts/circuitpython-runtime.md` § *When to open the support matrix and the tricks catalog*.
+
+## 2026-11-28 — ulab 10× does not move this 5×5; no board probe
+
+Parallel to the Stage 4/5 review (other chat). Todbot's fade is ~40 ms → ~4 ms on 256 LEDs, RP2040, `show()` not in the timer. This board's `show()` of 25 is 1954 µs, and the blit is bit tests plus a LUT. Stock 10.3.0 `bpi_bit_s2` builds with `ulab`; `import ulab` not run here. Host CPython matched the two fade kernels; its microseconds are not a forecast. `lib/display/` and the stage scripts were not edited. Log: exp16 `ai-notes/2026-11-28_ulab-fade-bound/EXPERIMENT.md`.
+
+## 2026-11-28 — Stage 4 motor shaft did not move
+
+Alex: light and ring behaved; the motor looked uninvolved. Matches the board traceback. `turn` raises in `_firmware_degrees` before the 0x70 move; only the speed-limit frame is sent. Host `firmware_degrees_from` already sign-extends. Board copy still the old `signed=True` line.
+
+## 2026-11-27 — J2 ring lit yellow for about 1 second
+
+Alex, same Stage 4 runs: the rainbow ring on J2 lit yellow for about 1 second. Matches `fill((255, 150, 0))`, `asyncio.sleep(1)`, `off()` between the lux print and `turn`. No serial line. Motor still unconfirmed.
+
+## 2026-11-27 — flashlight moves the J1 light reading
+
+Alex, CTRL-D with a flashlight on the PlanetX light sensor: `lux 3001` (100 calls, 33 ms), after an ambient `lux 88` (32 ms). Same `code_stage4.py` path. Curve puts those near 11 and 293 counts (0..1023). Confirmed the sensor follows more light. Both runs still die at `signed=True` (board `motor.py` unchanged). Detail: `CONCLUSIONS.md`.
+
+## 2026-11-27 — encoder read no longer calls `signed=True`
+
+CTRL-D on the same board repeated the stop: `lux 88`, 100 calls in 32 ms, then the same `NotImplementedError: signed=True`. `firmware_degrees_from` now sign-extends a 4-byte little-endian word without `signed=`. Host `test_firmware_tenths_round_and_speed_formula`: 1 passed (−10 tenths → 359°). Not on the board until Sync Lib. Ring still unconfirmed.
+
+## 2026-11-27 — Stage 4 deployed; encoder read raises on this firmware
+
+Alex's manifest (do not revert): `.vscode/cpfiles.txt` active line is `code_stage4.py -> /code.py`. Stage 3 and Stage 5 are comments. `code_stage3.py` live idle is `_IDLE = "loop"`; `# _IDLE = "repeat"` is commented. Both idle modes already passed earlier the same night.
+
+Serial, UID `0740D10F1BE9`, CircuitPython 10.3.0, after the Stage 3 reloads: `lux 760 100 calls ms 32`, then traceback `code.py` line 42 `main` → `motor.turn` → `_firmware_degrees` → `firmware_degrees_from` → `NotImplementedError: signed=True`. That is `int.from_bytes(buf[:4], "little", signed=True)` in `lib/planetx/motor.py`. Host tests use the same keyword (`tests/test_planetx_drivers.py`) and pass on CPython. The ring yellow fill is between the lux print and this call and was not printed. Not fixed this session. Display `Token` / `_acquire` re-read; no `lib/display/` edit.
 
 ## 2026-11-27 — Stage 3 confirmed on the board
 

@@ -111,7 +111,11 @@ def firmware_degrees_from(buf: bytes | bytearray) -> int:
     The motor reports tenths of a degree. Negative readings wrap into 0..359.9
     before rounding to the nearest degree.
     """
-    raw = int.from_bytes(buf[:4], "little", signed=True)
+    # Maintainer: CircuitPython 10.3.0 raises ``NotImplementedError: signed=True``.
+    # Four little-endian bytes, then the top bit sign-extends. Same integer a signed read would return.
+    raw = int.from_bytes(buf[:4], "little")
+    if raw >= 0x80000000:
+        raw -= 0x100000000
     tenths = raw % 3600
     if tenths < 0:
         tenths += 3600

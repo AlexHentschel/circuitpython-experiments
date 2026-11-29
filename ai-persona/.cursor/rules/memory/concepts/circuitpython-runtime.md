@@ -229,7 +229,7 @@ Bundle `asyncio.run` ends the scheduler on the turn the coroutine it was given r
 
 **Applied `[project:circuitpython-exp16-planetx]` (updated 2026-10-19):** `buttons._serve` is gone. `Button.run`'s `finally` only clears `_running`, and that `finally` runs when the pump task is resumed. `create_task(button.run())` left inside `await asyncio.sleep` is not resumed when `asyncio.run(main())` returns, so the flag clear does not run either. The module docstring's "background tasks stop" is this: the scheduler returns and they are not resumed. Not executed on the board. The 2026-09-29 text said `_serve` cancelled lane tasks.
 
-**After `code.py` returns.** Latest stable release as of 2026-09-30 is **10.3.1**. `main.c` `run_code_py` matches **10.3.0** (this board) on the wait itself; the 10.3.1 diff there is the status-bar exception test and a safe-mode `reset_port()`. On a normal return the supervisor prints `Code done running.`, runs `cleanup_after_vm` (`stop_mp` → `gc_deinit`, then `reset_all_pins()`), then waits in that function. The wait does not start `code.py` again. Autoreload is on by default before `boot.py`. A CIRCUITPY content write over USB (`supervisor/shared/usb/usb_msc_flash.c`, not a dirty-bit write) or a web-workflow write calls `autoreload_trigger()`; after `CIRCUITPY_AUTORELOAD_DELAY_MS` the wait ends and the outer loop prints `soft reboot` and runs code again. With autoreload off, a file write does not reload. CTRL-D at the `Press any key to enter the REPL. Use CTRL-D to reload.` prompt also reloads (`RUN_REASON_REPL_RELOAD`). Any other key enters the REPL. `supervisor.reload()` and `set_next_code_file(..., reload_on_success=True)` set `skip_wait` and skip this wait; a normal return does not. `gc_sweep_all` runs `__del__` only on unreachable objects. Generator and coroutine types have no `__del__` (`py/objgenerator.c`), so an abandoned task's `finally` still does not run when the heap is discarded.
+**After `code.py` returns.** Latest stable release as of 2026-09-30 is **10.3.1**. `main.c` `run_code_py` matches **10.3.0** (this board) on the wait itself; the 10.3.1 diff there is the status-bar exception test and a safe-mode `reset_port()`. On a normal return the supervisor prints `Code done running.`, runs `cleanup_after_vm` (`stop_mp` → `gc_deinit`, then `reset_all_pins()`), then waits in that function. The wait does not start `code.py` again. Autoreload is on by default before `boot.py`. A CIRCUITPY content write over USB (`supervisor/shared/usb/usb_msc_flash.c`, not a dirty-bit write) or a web-workflow write calls `autoreload_trigger()`; after `CIRCUITPY_AUTORELOAD_DELAY_MS` the wait ends and the outer loop prints `soft reboot` and runs code again. With autoreload off, a file write does not reload. CTRL-D at the `Press any key to enter the REPL. Use CTRL-D to reload.` prompt also reloads (`RUN_REASON_REPL_RELOAD`). Any other key enters the REPL. `supervisor.reload()` and `set_next_code_file(..., reload_on_success=True)` set `skip_wait` and skip this wait; a normal return does not. `set_next_code_file(name)` selects `name` for the next soft reload only (RAM). Default `sticky_on_success` / `sticky_on_error` / `sticky_on_reload` are false, so the reload after that run returns to `code.py` / `main.py`. A true sticky flag keeps `name` across that kind of restart. Power-off or the reset button clears it. Not run on UID `0740D10F1BE9`. Source: CircuitPython `supervisor` docs, 2026-11-28. `gc_sweep_all` runs `__del__` only on unreachable objects. Generator and coroutine types have no `__del__` (`py/objgenerator.c`), so an abandoned task's `finally` still does not run when the heap is discarded.
 
 **Practical consequence.** Abandoned tasks do not keep the program running. What keeps it alive is a coroutine passed to `asyncio.run` that never returns (`gather` of forever `run()`s, `Display.forever`). A shutdown action in a background `finally` does not run on the board. Put it in the main coroutine's `try/finally` or after `asyncio.run(...)`. The WS2812 matrix keeps its last latched frame, and a Nezha motor started with `start()` keeps the controller's last command (both `unverified` on device). Exp16's background `finally` on `Button.run` only clears `_running`.
 
@@ -417,6 +417,12 @@ Every bytecode jump also runs `RUN_BACKGROUND_TASKS` (`MICROPY_VM_HOOK_LOOP` in 
 
 **Status:** `evidence-supported` for this board and this firmware on 2026-11-16. `[domain:circuitpython-runtime]` `[project:circuitpython-exp16-planetx]`.
 
+### ulab whole-buffer fades vs a 25-LED blit (2026-11-28)
+
+Todbot, 2022-10-21 (https://todbot.com/blog/2022/10/21/speed-up-circuitpython-led-animations-10x/): a fire fade on 256 LEDs, RP2040, dropped from about 40 ms to about 4 ms by adding a fade in `ulab` and copying into the NeoPixel buffer at the end. The timer wraps the fade, not `show()`. The Python kernel allocates a new 3-list per LED and calls `min`/`max` per channel (`fire_no_ulab.py` in https://github.com/todbot/circuitpython_led_effects/tree/main/ulab_speedup).
+
+That 10× does not carry to the Exp16 5×5. `show()` of 25 pixels on UID `0740D10F1BE9` is 1954 µs (section above), and icon/pattern drawing is bit unpack plus LUT scatter. Stock 10.3.0 for `bpi_bit_s2` builds with `ulab` (`CIRCUITPY_ULAB` follows `CIRCUITPY_FULL_BUILD`; the board makefile does not clear it). `import ulab` on that UID is unverified. Before assuming `ulab` on any other board, open § *When to open the support matrix and the tricks catalog*. A numeric bound and the "no board probe yet" decision: exp16 `ai-notes/2026-11-28_ulab-fade-bound/EXPERIMENT.md`. **Status:** the published RP2040 numbers and the build flag are sourced; the "not 10× on this matrix" claim is an analytical bound, `unverified` until the gated probe in that note. `[domain:circuitpython-runtime]` `[project:circuitpython-exp16-planetx]`.
+
 ### Import-time vs. hot-path allocation
 
 "Allocate large items early while memory space is relatively wide open" [Adafruit-learn, "Reducing memory fragmentation", 2026-04-20]. Allocating, e.g., 48 `Image` wrapper objects at import time produces one burst on a still-contiguous heap. Allocating them lazily scatters small blocks between later runtime allocations and is the textbook path to fragmentation. As a minor but often-believed myth: `from foo import bar` does NOT save RAM versus `import foo` — the whole module is loaded either way [Adafruit-learn, "Optimizing memory use: Importing Libraries", 2026-04-20].
@@ -438,12 +444,42 @@ Every bytecode jump also runs `RUN_BACKGROUND_TASKS` (`MICROPY_VM_HOOK_LOOP` in 
 - **YD-RP2040 free-heap baseline at clean boot**: "~192 KB to Python" is a working assumption from the project brief, not sourced. Measure once with `import gc; gc.collect(); gc.mem_free()` at `code.py` entry and record as `[on-device-experiment]`.
 - **`bytes + bytes` vs. `bytearray` slice-assignment cost**: the principle is Design Guide–supported, but no CPy source quantifies the difference. Close opportunistically with on-device benchmarks if ring-buffer frame rate surfaces it as a bottleneck.
 
+### When to open the support matrix and the tricks catalog (2026-11-28)
+
+Two external pages. A stock model already knows that CircuitPython is a MicroPython fork, that `board` / `digitalio` / `neopixel` / `displayio` exist, and that boards differ. It does not reliably know which of those names is compiled into **this** image, or which short recipe matches a task without pulling in the wrong API. Open the page for the decision below. Do not copy its snippets into `lib/`.
+
+**Support matrix.** https://docs.circuitpython.org/en/latest/shared-bindings/support_matrix.html — one row per board, cell = built-in module names, then a "Frozen Modules:" tail. The filter box takes a module name, `-name` to exclude boards that have it, or a regex. Read 2026-11-28. The URL is **`en/latest`**, a moving docs build, not the 10.3.0 image on UID `0740D10F1BE9`. A row agrees with a firmware tag only where we have also read that tag. On-device truth is `help("modules")` at the REPL (the tricks README shows that command).
+
+Open it when the task is about to `import` a module that is not on every board (`ulab`, `wifi`, `keypad.Keys`, `displayio`, `canio`, `audiopwmio`, `memorymap`, `dualbank`, `_bleio`, `usb_hid`), or when comparing this board to a later one (the 5×5 → 8×8 / RP2350 portability note). Skip it for pure-Python in our own `lib/` and for bundle libraries that are copied onto CIRCUITPY.
+
+Spot-check of the **BPI-Bit-S2** row on that page, 2026-11-28, against what this persona already uses: `ulab`, `keypad` / `keypad.Keys`, `wifi`, `neopixel_write`, `adafruit_pixelbuf`, `rainbowio`, `displayio`, `usb_hid` are listed. `_asyncio` is listed and **`asyncio` is not** (user-facing `asyncio` stays a bundle copy; see § user-facing `asyncio`). `_bleio` and `dualbank` are absent. Frozen tail is `neopixel` only. The `ulab` cell matches the 10.3.0 board makefile (`CIRCUITPY_ULAB` follows `CIRCUITPY_FULL_BUILD`). The rest of the row was not checked against tag 10.3.0. **Status:** `evidence-supported` for that spot-check of the latest page; not a substitute for `help("modules")` on the board.
+
+**Tricks catalog.** https://github.com/todbot/circuitpython-tricks — one README (about 86 KB on `main`, blob `42aec7df`, read 2026-11-28) of short boilerplate, plus `larger-tricks/` for whole programs. An older copy is the Adafruit Learn guide "Todbot's CircuitPython Tricks"; the repo is the one to open. The README says the snippets favor brevity over style. Treat them as a reminder of which call to look up, then check the API doc and this file before adopting a pattern.
+
+Open the README when the task is one of these and this persona has no tighter note:
+
+| Task | Section heading in the README |
+|---|---|
+| Which modules this board actually has | Using the REPL → Display built-in modules (`help("modules")`) |
+| ESP32-S2 USB MIDI, which costs a HID endpoint and a power cycle | USB MIDI → Enable USB MIDI in `boot.py` |
+| `settings.toml` versus old `secrets.py` | WiFi / Networking |
+| I2C address scan, or a faster I2C clock | I2C |
+| `ticks_ms` timing, or `gc.collect` around a timed stretch | Timing |
+| Free RAM, `board_id`, pin-name map, one `code.py` for two boards | Board Info |
+| CIRCUITPY free space, disable auto-reload, UF2 reboot | USB, and System error handling |
+| Non-blocking USB serial input | USB Serial |
+
+Leave it closed for the Exp16 display and button libraries. Those already have a measured hot path and `keypad.Keys`. The README's "Fade all LEDs by amount" is the allocating `min`/`max` list comprehension timed in § *ulab whole-buffer fades*; it is the slow form, not a pattern to copy. `larger-tricks/` is audio mixers, `vectorio` sprites, MIDI forward, and SD-card WAV players (`audiomixer_demo.py`, `bouncy_balls_vectorio.py`, `midi_forward.py`, and similar). Open a file there only when the task names that kind of program. `synthio` is a different repo, linked from the Audio section.
+
+**Status:** the headings and the BPI-Bit-S2 spot-check were read 2026-11-28. The snippets were not run. `[domain:circuitpython-runtime]` `[family:circuitpython]`.
+
 ## Verification Queue (runtime / memory)
 
 <!-- Items recorded as `unverified` that matter enough to confirm on code before promotion. FIFO is fine; no strict priority. -->
 
 | Item | Why it matters | Pointer | Added |
 |------|----------------|---------|-------|
+| ulab fade vs in-place fade on the 5×5 | Only if a shipped effect is a numeric pass over every pixel. Until then the 2026-11-28 bound stands and the board stays on Stage 4/5 | exp16 `ai-notes/2026-11-28_ulab-fade-bound/EXPERIMENT.md` § Why not the board yet | 2026-11-28 |
 | `memoryview` slicing zero-copy on CPy 10.x | Ring-buffer perf claim depends on this; currently `[inferred]` from shared MPy source | `gc.mem_free()` delta before/after `mv[a:b]` in a tight loop on YD-RP2040 | 2026-04-20 |
 | Native `adafruit_pixelbuf` C module allocation shape | Closed 2026-09-29: 10.3.0 `shared-module/adafruit_pixelbuf/PixelBuf.c`. One-time transmit buffer, one-time brightness buffer, `show()` reuses it, `get_pixel` allocates a tuple per read | was `shared-module/_pixelbuf/PixelBuf.c` (path gone on 10.3.0) | 2026-04-20 |
 | YD-RP2040 clean-boot free heap | Anchor the "~192 KB" assumption | `gc.collect(); print(gc.mem_free())` at `code.py` entry | 2026-04-20 |

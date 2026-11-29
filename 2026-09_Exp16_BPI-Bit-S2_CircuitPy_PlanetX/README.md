@@ -81,10 +81,11 @@ The vendored `adafruit_ticks.mpy` and `asyncio/` are what the board runs. Those 
 
 On UID `0740D10F1BE9`, CircuitPython 10.3.0:
 
-- **2026-11-22.** Stages 0 and 1 of the current display API. On a blue fill, brightness 0.02 is still a very dim blue and 0.01 is off.
-- **2026-09-13.** Stages 0–2 (steps 1–10) and Stage 3, on the API of that day. Stages 2 and 3 have not been re-run on the current API.
+- **2026-11-27.** Stage 3 of the current button-plus-display script, both idle settings (`"loop"` and `"repeat"`). `code_stage4.py` (light on J1, ring on J2, motor on M4) printed `lux 88` in ambient light and `lux 3001` with a flashlight on the sensor, then stopped in `PlanetXSmartMotor.turn`, because this firmware rejects `int.from_bytes(..., signed=True)`. The encoder read in `lib/planetx/motor.py` no longer uses that keyword. The motor move is not confirmed yet. The ring on J2 lit yellow for about one second.
+- **2026-11-22.** Stages 0 and 1 of the current display API, and Stage 2 parts A–C. On a blue fill, brightness 0.02 is still a very dim blue and 0.01 is off.
+- **2026-09-13.** Stages 0–2 (steps 1–10) and Stage 3, on the API of that day.
 
-`OnboardButtons().button_a.on_pressed(...)` and `PlanetXButtonSensor(port=J3).button_c.on_pressed(...)` are the current button calls. `on_pressed(None)` clears a handler. `code_stage3.py` uses them; that script has not been confirmed on the board since the call shape changed. Stage 2 parts A–C matched on the board, including the `"STAGE2"` and `"42"` marquees. `"!!"` is not in that script. `.vscode/cpfiles.txt` chooses which stage script is copied to `/code.py`.
+`OnboardButtons().button_a.on_pressed(...)` and `PlanetXButtonSensor(port=J3).button_c.on_pressed(...)` are the current button calls. `on_pressed(None)` clears a handler. `code_stage3.py` uses press handlers for A/B and release handlers for C/D; that script matched on the board 2026-11-27. Stage 2 parts A–C matched on the board, including the `"STAGE2"` and `"42"` marquees. `"!!"` is not in that script. `.vscode/cpfiles.txt` chooses which stage script is copied to `/code.py`. The active line is `code_stage4.py`.
 
 Student-API stability target (5×5 → later 8×8): [`Notes/student-api-portability.md`](Notes/student-api-portability.md).
 
@@ -94,7 +95,7 @@ Student-API stability target (5×5 → later 8×8): [`Notes/student-api-portabil
 lib/display/       5×5 display package (fork of Exp14; work here, not in Exp14)
 lib/buttons.py      Async onboard buttons (`Button`, `OnboardButtons`): one handler per press and per release
 lib/planetx/        PlanetX modules (`J1`–`J4` GPIO interface ports; shared `I2C` bus; `PlanetXButtonSensor` C/D)
-code_stage0-4.py    Stage scripts (which one runs: `.vscode/cpfiles.txt`). Current API: Stages 0 and 1, and Stage 2 parts A–C, confirmed 2026-11-22. Stage 3 is not confirmed yet. Stage 4 is the PlanetX driver smoke and is not in the manifest.
+code_stage0-5.py    Stage scripts (which one runs: `.vscode/cpfiles.txt`). Stages 0–3 confirmed on the current or recorded API. Stage 4 (PlanetX light, ring, motor) is the active manifest line and stopped on the first motor read. Stage 5 (polished font stepper) is commented.
 scripts/            Human-run deploy + font-build scripts (see § Deploy)
 .vscode/            Per-experiment CircuitPythonSync config + tasks.json + cpfiles.txt
 tests/              Host pytest (no physical board); see tests/README.md

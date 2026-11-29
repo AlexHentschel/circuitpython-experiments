@@ -1,11 +1,12 @@
 """On-device smoke for the light sensor, rainbow ring, and smart motor.
 
-A commented line in ``.vscode/cpfiles.txt`` names this file. To run it,
-uncomment that line, comment the active ``/code.py`` line, deploy, then restore the previous line.
+``.vscode/cpfiles.txt`` copies this file to ``/code.py`` when its line is the
+active one. Comment any other ``-> /code.py`` line first. After the run, point
+the manifest back at the previous script.
 
 Wire the light sensor to J1, the rainbow ring to J2, and a smart motor to M4.
-The script prints how long 100 ``lux()`` calls take, lights the ring yellow
-for a moment, then turns the motor 10° and back at a low speed.
+The script prints how long 100 ``lux()`` calls take. Each call reads once.
+It then lights the ring yellow for a moment, and turns the motor 10° and back at a low speed.
 """
 
 import asyncio
@@ -25,11 +26,11 @@ from planetx import (
 
 
 async def main() -> None:
-    light = PlanetXLightSensor(port=J1)
+    light_sensor = PlanetXLightSensor(port=J1)
     started = supervisor.ticks_ms()
     last = 0
     for _ in range(100):
-        last = light.lux()
+        last = light_sensor.lux()
     elapsed = supervisor.ticks_ms() - started
     print("lux", last, "100 calls ms", elapsed)
 

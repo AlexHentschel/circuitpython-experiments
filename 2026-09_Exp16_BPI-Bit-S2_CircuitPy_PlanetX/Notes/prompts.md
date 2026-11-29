@@ -10,7 +10,7 @@ Important:
 * keep documents and internal notes updated
 
 
-The current review is pending for stage 3 ( @Exp16: RBPI-Bit-S2 CircuitPy PlanetX and LED/code_stage3.py ) and 4. We might polish some of those aspects here (related to the Display library @Exp16: RBPI-Bit-S2 CircuitPy PlanetX and LED/lib/display - internalize it, including the core concept of cancelling an ongoing display operation by aquireing the display / new token). But our work will not be limited to the display library testing, so make sure you also more broadly internalize the strucutre and read up autonomously on additional context / code when useful for the task.
+The current review is pending for stage 4 (`code_stage4.py`) and 5 (`code_stage5.py`). We might polish some of those aspects here (related to the Display library `lib/display` — internalize it, including the core concept of cancelling an ongoing display operation by acquiring the display / a new token). But our work will not be limited to the display library testing, so make sure you also more broadly internalize the structure and read up autonomously on additional context / code when useful for the task.
 
 
 ## ? ... ?

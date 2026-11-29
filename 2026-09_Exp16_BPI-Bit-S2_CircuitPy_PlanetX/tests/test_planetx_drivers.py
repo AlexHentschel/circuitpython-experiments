@@ -27,7 +27,6 @@ from planetx import (
     PlanetXRainbowRing,
     PlanetXSmartMotor,
 )
-from planetx.light import _counts_to_lux, _u16_to_counts
 from planetx.motor import _fill, _path_byte, firmware_degrees_from, laps_per_sec
 from planetx.neopixel import RING_PIXELS, hsl
 from buttons import Button
@@ -97,28 +96,206 @@ def _tenths(degrees):
     return (degrees * 10).to_bytes(4, "little", signed=True)
 
 
-def test_lux_curve_matches_makecode_points():
-    """Integer lux curve at the MakeCode anchors.
+def test_lux_curve_matches_makecode_points(monkeypatch):
+    """Integer lux curve at the MakeCode anchors, through one measurement.
 
-    - Covers: a 100-sample average, a float curve, or the MicroPython dark floor of 45.
-    - How: ``_counts_to_lux`` at 0, 100, 200, and 1023.
+    - Covers: a 100-sample average inside the map, a float curve, or the MicroPython dark floor of 45.
+    - How: ``lux()`` at raw values whose rescaled counts are 0, 100, 200, and 1023.
     """
-    assert _counts_to_lux(0) == 0
-    assert _counts_to_lux(100) == 800
-    assert _counts_to_lux(200) == 1600
-    assert _counts_to_lux(1023) == 14000
+
+    class AnalogIn:
+        def __init__(self, pin):
+            self.value = 0
+
+    monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+
+    def at(raw: int) -> int:
+        light._adc.value = raw
+        return light.lux()
+
+    assert at(0) == 0
+    assert at(6407) == 800
+    assert at(12813) == 1600
+    assert at(65535) == 14000
 
 
-def test_u16_full_scale_is_1023_counts():
-    """65535 maps to 1023 counts, and that is 14000 lux.
+def test_u16_full_scale_is_1023_counts(monkeypatch):
+    """Raw 0 is 0 lux, and raw 65535 is 14000 lux.
 
     - Covers: treating AnalogIn.value as already 0..1023.
-    - How: ``_u16_to_counts(65535)`` and ``lux()`` with a reader of 65535.
+    - How: ``lux()`` at 0 and 65535. The default ``lux()`` of a steady 65535 is also 14000.
     """
-    assert _u16_to_counts(65535) == 1023
-    assert _u16_to_counts(0) == 0
-    light = PlanetXLightSensor(port=J1, reader=lambda: 65535)
+
+    class AnalogIn:
+        value = 65535
+
+        def __init__(self, pin):
+            self.pin = pin
+
+    monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
     assert light.lux() == 14000
+    light._adc.value = 0
+    assert light.lux() == 0
+    light._adc.value = 65535
+    assert light.lux() == 14000
+
+
+def test_u16_clamps_and_steps_at_65(monkeypatch):
+    """Samples outside 0..65535 clamp, and the first rescaled step is raw 65.
+
+    - Covers: a negative sample left below 0, 65536 left above full scale, or raw 64 already one step.
+    - How: ``lux()``. ``-1`` and ``64`` are 0 lux, ``65536`` is 14000, ``65`` is 8.
+    """
+
+    class AnalogIn:
+        def __init__(self, pin):
+            self.value = 0
+
+    monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+
+    def at(raw: int) -> int:
+        light._adc.value = raw
+        return light.lux()
+
+    assert at(-1) == 0
+    assert at(65536) == 14000
+    assert at(64) == 0
+    assert at(65) == 8
+
+
+def test_counts_to_lux_neighbors_the_split(monkeypatch):
+    """Raw 12812 stays on the low map. The next raw value that reaches count 201 takes one high-map step.
+
+    - Covers: the split at 200 applied one count early or one count late.
+    - How: ``lux()`` at 12812 is 1592. At 12877 (count 201) it is 1615.
+    """
+
+    class AnalogIn:
+        def __init__(self, pin):
+            self.value = 0
+
+    monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light._adc.value = 12812
+    assert light.lux() == 1592
+    light._adc.value = 12877
+    assert light.lux() == 1615
+
+
+def test_lux_maps_raw_zero_the_split_and_midscale(monkeypatch):
+    """``lux()`` follows one raw sample through both maps.
+
+    - Covers: raw 0 not staying dark, the 199/200 count split off by one raw unit, or mid-scale 32768 on the wrong slope.
+    - How: one fake ``AnalogIn``, and ``lux()`` so the call is a single sample. Raw 0 → 0, 12812 → 1592, 12813 → 1600, 32768 → 6285.
+    """
+
+    class AnalogIn:
+        def __init__(self, pin):
+            self.pin = pin
+            self.value = 0
+
+    monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    assert light.lux() == 0
+    light._adc.value = 12812
+    assert light.lux() == 1592
+    light._adc.value = 12813
+    assert light.lux() == 1600
+    light._adc.value = 32768
+    assert light.lux() == 6285
+
+
+def test_lux_reads_once(monkeypatch):
+    """``lux()`` reads one sample and converts it.
+
+    - Covers: a default that still averages several readings.
+    - How: a fake ``AnalogIn`` of 65535 counts the reads. One read, result 14000 lux.
+    """
+    reads = []
+
+    class AnalogIn:
+        def __init__(self, pin):
+            pass
+
+        @property
+        def value(self):
+            reads.append(1)
+            return 65535
+
+    monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    assert light.lux() == 14000
+    assert len(reads) == 1
+
+
+def test_lux_uses_only_the_current_reading(monkeypatch):
+    """``lux()`` converts the one reading it takes, not an average with the next one.
+
+    - Covers: averaging 0 and 65535 into 6285 inside ``lux()``.
+    - How: the fake returns 0, then 65535. ``lux()`` is 0 and leaves 65535 unread.
+    """
+
+    class AnalogIn:
+        def __init__(self, pin):
+            self._samples = [0, 65535]
+
+        @property
+        def value(self):
+            return self._samples.pop(0)
+
+    monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    assert light.lux() == 0
+    assert light._adc._samples == [65535]
+
+
+@pytest.mark.asyncio
+async def test_average_lux_waits_between_readings_and_converts_once(monkeypatch, sleep_ms_shim):
+    """``average_lux`` waits between readings and converts the raw average once.
+
+    - Covers: waiting after the last reading, or averaging the lux of each sample.
+    - How: two samples, 0 then 65535, ``pause_ms=20``. One wait of 20. Result 6285, not 7000.
+    """
+
+    class AnalogIn:
+        def __init__(self, pin):
+            self._samples = [0, 65535]
+
+        @property
+        def value(self):
+            return self._samples.pop(0)
+
+    monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    assert await light.average_lux(2, pause_ms=20) == 6285
+    assert sleep_ms_shim == [20]
+
+
+@pytest.mark.asyncio
+async def test_average_lux_rejects_a_bad_sample_count(monkeypatch, sleep_ms_shim):
+    """``measurements`` is an integer of at least 1.
+
+    - Covers: ``measurements=0``, a negative count, or ``True``.
+    - How: a fake ``AnalogIn``. ``0`` and ``-1`` raise ``ValueError``. ``True`` raises ``TypeError``.
+    """
+
+    class AnalogIn:
+        value = 0
+
+        def __init__(self, pin):
+            pass
+
+    monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    with pytest.raises(ValueError, match="measurements"):
+        await light.average_lux(0)
+    with pytest.raises(ValueError, match="measurements"):
+        await light.average_lux(-1)
+    with pytest.raises(TypeError, match="measurements"):
+        await light.average_lux(True)
 
 
 def test_light_sensor_rejects_digital_jack():
@@ -153,9 +330,9 @@ def test_ring_uses_second_wire_and_eight_pixels():
 
 
 def test_light_sensor_reads_the_analog_pin(monkeypatch):
-    """Without a ``reader``, the sensor opens ``analogio.AnalogIn`` on the port's analog pin and releases it.
+    """The sensor opens ``analogio.AnalogIn`` on the port's analog pin and releases it.
 
-    - Covers: the real-hardware read path (untested while ``reader=`` was the only route), or a missing ``deinit``.
+    - Covers: reading a pin other than the port's analog pin, or a missing ``deinit``.
     - How: fake ``analogio`` whose ``AnalogIn`` reports 65535; ``lux()`` is 14000; ``deinit()`` reaches the pin.
     """
     opened = []
@@ -342,10 +519,11 @@ def test_stop_expires_start_token_with_one_stop_frame():
 def test_firmware_tenths_round_and_speed_formula():
     """Encoder tenths round to degrees. Speed uses the MakeCode laps/sec formula.
 
-    - Covers: truncating tenths, or the MicroPython ``raw * 0.0926`` speed.
-    - How: 555 tenths → 56°; raw 360 → 1.0 laps/s.
+    - Covers: truncating tenths, treating a negative encoder word as a large unsigned value, or the MicroPython ``raw * 0.0926`` speed.
+    - How: 555 tenths → 56°; −10 tenths → 359°; raw 360 → 1.0 laps/s.
     """
     assert firmware_degrees_from((555).to_bytes(4, "little", signed=True)) == 56
+    assert firmware_degrees_from((-10).to_bytes(4, "little", signed=True)) == 359
     assert laps_per_sec(360) == pytest.approx(1.0)
 
 
