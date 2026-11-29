@@ -16,6 +16,30 @@ Display and button work since the 2026-09-13 on-device confirm is still not re-r
 | Rotation during scroll | Stage 2 steps 12 and 13 (`show_string("ROTATE")` with `set_rotation(270)`, `scroll_image` with `set_rotation(180)`). | Not run on-device. |
 | LightTower extras | Drivers in `lib/planetx/`: light (`lux`), NeoPixel ring, `PlanetXSmartMotor` (bookmark zero, `stop` returns None), crash via `buttons.Button`. | Stage 4 deployed 2026-11-27: lux and the yellow ring confirmed; motor raised `signed=True` on the board copy. Source sign-extends without `signed=` and is not re-run. `stop` still does not report whether it cut off a live motion. |
 
+## 2026-11-29 — `deinit` typo
+
+`light.py` `deinit`: "already to using" → "ready to use". No other change.
+
+## 2026-11-29 — `deinit` acknowledgement is an already-running button
+
+The press is not the new sensor starting itself. The program cannot see that a module was plugged in, so `PlanetXLightSensor.deinit` says: release the pin, plug the next sensor, wait for a press on a button the program is already using, and only then initialize the new sensor. A press on the sensor just plugged in cannot be that signal, because nothing is reading it until its object exists. Supersedes the earlier "construct first, then press" flag.
+
+## 2026-11-29 — `average_lux` example uses the tighter gap
+
+`average_lux` docstring: dark below `100-10` (90 lx), bright above `100+10` (110 lx). The single-reading example in `lux()` stays at 80 and 120. No behavior change.
+
+## 2026-11-29 — three `light.py` docstring mismatches fixed
+
+`lux()` wait sentence is ``await asyncio.sleep_ms(0)`` or longer (`pause_ms` is not a name in that example; 0 is enough, a longer wait is fine). `average_lux` prose limits are 80 and 120, matching the example. `deinit` says construct the new sensor first; a button press is the acknowledgement after that. No behavior change.
+
+## 2026-11-29 — Stage 4 times `lux()` and `average_lux`
+
+`code_stage4.py`: `time_lux` calls `lux()` 100 times with no `await`. `time_average_lux` awaits `average_lux(measurements=100, pause_ms=0)`. Ring and motor are unchanged. Not deployed. Not committed.
+
+## 2026-11-29 — `lux()` example stays a main loop
+
+`lib/planetx/light.py` `lux()` docstring: the two-limit snippet has no `await`. Prose says it can run in a loop, and that several readings should wait between them. Typo fix only: the `` ` `` around `asyncio.sleep_ms(pause_ms)` was unclosed, and a space sat before the comma. Flagged, not changed: that call names `pause_ms` (a parameter of `average_lux`) and omits `await`; the `average_lux` prose still says 100±10 while the example uses 80 and 120; `deinit` still puts the button press before the button is constructed. No behavior change.
+
 ## 2026-11-28 (evening) — dropped `reader` from the light sensor
 
 Done. `PlanetXLightSensor.__init__(self, *, port)` only. `lux()` reads `AnalogIn.value`. `Callable` import removed. `test_u16_full_scale_is_1023_counts` constructs through a fake `analogio.AnalogIn` (`value` 65535 → `lux()` 14000). Map checks stay on `_u16_to_counts` / `_counts_to_lux` (0 / 100 / 200 / 1023 → 0 / 800 / 1600 / 14000); those helpers were not edited, so the anchor lux numbers did not change. Host pytest, those light tests plus the missing-fake assert: 5 passed. Not deployed. Not committed. Alex's class docstring and the ordinary-light `lux()` sentences stayed. Grant: the handoff entry below.

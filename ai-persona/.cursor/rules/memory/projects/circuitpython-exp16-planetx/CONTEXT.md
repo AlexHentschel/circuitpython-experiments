@@ -71,6 +71,8 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 
 ## Resumption point
 
+**2026-11-29 — Stage 4 times both light calls.** `code_stage4.py` calls `time_lux` (100 synchronous `lux()` calls, no `await`) and then awaits `time_average_lux` (`average_lux(measurements=100, pause_ms=0)`). Ring and motor steps are unchanged. Not run on the board since this split. The 2026-11-27 serial numbers below are from the earlier `lux()`-only script.
+
 **2026-11-28 (evening) — light-sensor edge tests are in.** Host only, `tests/test_planetx_drivers.py`. The pinned literals matched the helpers, so `lib/planetx/light.py` was not changed. `pytest -k "lux or light_sensor or u16"`: 10 passed. Not deployed. Not committed. Detail: `SESSION_LOG.md` entry "light-sensor edge tests added". Stage 4/5 device review is unchanged below.
 
 **2026-11-28 (evening) — `reader` is gone from `PlanetXLightSensor`.** Constructor is `port` only. `lux()` reads `AnalogIn.value`. Host tests replace `planetx.light.analogio` with a fake. No private alternate constructor. Student docstrings stay student-facing. Maintainer detail stays in `#` comments on the private helpers. Not deployed. Not committed. Detail: `SESSION_LOG.md` entry "dropped `reader` from the light sensor". Stage 4/5 device review is unchanged below.

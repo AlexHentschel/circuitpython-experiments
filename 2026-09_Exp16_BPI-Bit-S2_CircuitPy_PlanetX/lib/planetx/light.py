@@ -92,23 +92,30 @@ class PlanetXLightSensor:
         sun is much brighter, beyond what this sensor can measure, and the reading stays near ``14000 lx`` there.
 
         A reading near ``100 lx`` can wobble by a few tens of lux from one call to the next, so ``if light.lux() < 100`` can flip
-        on and off from one call to the next. Use two limits, and wait between reads so the rest of the program keeps running:
+        on and off from one call to the next. Use two limits:
 
-            async def watch_daylight(light):
+            is_dark = False
+            ...
+
+            level = light.lux()
+            if level < 80:
+                is_dark = True
+            elif level > 120:
                 is_dark = False
-                while True:
-                    level = light.lux()
-                    if level < 80:
-                        is_dark = True
-                    elif level > 120:
-                        is_dark = False
-                    await asyncio.sleep_ms(100)
 
-        ``sleep_ms(100)`` waits 100 milliseconds. A negative number waits 0 ms, and other tasks that are ready still get a chance
-        to run during that wait. 80 and 120 are an example gap around 100. Widen the gap if the reading still flickers. Between
-        the two limits, ``is_dark`` stays what it was.
+            ...
+            if is_dark:
+                # switch light on
+            else:
+                # switch light off
 
-        Averaging is a second way to keep measurement noise down. ``lux()`` is one reading. ``average_lux`` reads several times, adds those readings, and converts to lux only once. It also waits between readings so the rest of the program keeps running. More readings take longer.
+        80 and 120 are an example gap around 100. Widen the gap if the reading still flickers. Between the two limits, ``is_dark``
+        stays what it was. This could run in a loop. When you take several readings, wait between them:
+        ``await asyncio.sleep_ms(0)`` or longer, so other tasks that are ready get a chance to run.
+
+        Averaging is a second way to keep measurement noise down. ``lux()`` is one reading. ``average_lux`` reads several times,
+        adds those readings, and converts to lux only once. It also waits between readings so the rest of the program keeps running.
+        More readings take longer.
         """
         # One ``AnalogIn.value``, then one ``_to_lux``. This call does not yield.
         return _to_lux(self._adc.value)
@@ -123,8 +130,9 @@ class PlanetXLightSensor:
         beyond what this sensor can measure, and the reading stays near ``14000 lx`` there.
 
         Between readings this waits ``pause_ms`` milliseconds, so other tasks that are ready get a chance to run. In comparison, the
-        other function ``lux()`` does not wait and takes every reading before anything else runs. A ``pause_ms`` of 0 still gives those tasks one turn, then this continues.
-        It does not wait until they have finished. A larger ``pause_ms``, or more ``measurements``, makes this call take longer.
+        other function ``lux()`` does not wait and takes every reading before anything else runs. A ``pause_ms`` of 0 still gives those
+        tasks one turn, then this continues. It does not wait until they have finished. A larger ``pause_ms``, or more ``measurements``,
+        makes this call take longer.
 
         The following is a usage example. In general, you always have to expect some noise, despite averaging. For example,
         a reading near ``100 lx`` can wobble by a few tens of lux from one call to the next, so a check like ``if level < 100`` can
@@ -144,9 +152,9 @@ class PlanetXLightSensor:
                 async def run(self):
                     while True:
                         level = await self._light.average_lux(measurements=70)
-                        if level < 80:
+                        if level < 90:
                             self._is_dark = True
-                        elif level > 120:
+                        elif level > 110:
                             self._is_dark = False
                         await asyncio.sleep_ms(100)
 
@@ -154,7 +162,9 @@ class PlanetXLightSensor:
             asyncio.create_task(watcher.run())
             dark = watcher.is_dark()
 
-        ``run`` keeps ``_is_dark`` up to date. ``is_dark()`` is how other code reads it while ``run`` is waiting. ``sleep_ms(100)`` waits 100 milliseconds between averages. 80 and 120 are a gap around 100. Between those two limits, ``_is_dark`` stays what it was.
+        ``run`` keeps ``_is_dark`` up to date. ``is_dark()`` is how other code reads it while ``run`` is waiting. ``sleep_ms(100)`` waits
+        100 milliseconds between averages. 90 and 110 are 100 minus 10 and 100 plus 10, a tighter gap than one reading uses. Between those
+        two limits, ``_is_dark`` stays what it was.
         """
         # One wait after each reading except the last. ``sleep_ms(0)`` is one yield.
         if type(measurements) is not int:
@@ -173,8 +183,9 @@ class PlanetXLightSensor:
         return _to_lux(total // measurements)
 
     def deinit(self) -> None:
-        """Release the analog pin. This lets you plug a different sensor into the same port and,
-        for example, acknowledge with a button press, so the new button can be initialized."""
+        """Release the analog pin. This lets you plug a different sensor into the same port. The program cannot
+        see that the plug happened, so program a button press to signal the new sensor is plugged in and ready to
+        use, and only then initialize the new sensor."""
         adc = self._adc
         self._adc = None
         if adc is not None:
