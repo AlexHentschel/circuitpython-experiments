@@ -188,6 +188,14 @@ How to run Exp16 host tests on this Mac, and why a bare pytest from the experime
 
 **How-to-check:** `"$VENV/bin/python" --version`; `"$VENV/bin/python" -m pip list` (pytest, pytest-asyncio); from the Exp16 root, `"$VENV/bin/pytest" tests -q`.
 
+### concept: Line coverage and mutation check for host tests without `coverage.py`  `evidence-supported`
+
+The exp16 venv (`/Users/alex/Development/PythonVEs/CircuitPython_3.13_VsCode`) has no `coverage` or `pytest-cov` (checked 2026-12-09); do not install into it unasked.
+
+- **Line coverage, stdlib only.** From `tests/`: `python -m trace --count --missing --coverdir=<scratch> --ignore-dir=<venv> --module pytest -q -p no:cacheprovider <test file>`. Unexecuted lines in `<scratch>/<package.module>.cover` start with `>>>>>>`. No branch coverage.
+- **Mutation check.** Copy `lib/`, `tests/` and `pytest.ini` to a scratch folder, apply one `str.replace` per mutant to the copied module (assert the pattern occurs once), run pytest there with a `subprocess` timeout. With `pytest.ini` at the copy root, node ids start with `tests/`, so deselect with `-k "not <name>"`, not `--deselect file::name`. A mutant that makes an async loop spin without awaiting hangs instead of failing; the timeout is the only guard (no `pytest-timeout`).
+- **Why**: line coverage alone hid that a clock-wrap test did not discriminate a naive `deadline - now`; only the mutant showed it (exp16 2026-12-09, `projects/circuitpython-exp16-planetx/SESSION_LOG.md`).
+
 ### concept: Host-testing code that imports board-only modules (`keypad`, `board`, …) — lazy import vs stubs vs injection  `[cross-experiment]` `unverified` (design survey 2026-11-06; nothing changed in code; prior-art rows from web-search summaries, repos not read)
 
 **Problem.** Host pytest runs on CPython, which has no `keypad` / `board` / `neopixel`. Library code importing them at module top fails on the host.

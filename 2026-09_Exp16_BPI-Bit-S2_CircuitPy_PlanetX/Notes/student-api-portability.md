@@ -31,7 +31,7 @@ MCU change (ESP32-S2 → RP2350) is hidden by CircuitPython except wiring: stude
 | G5 | Library internals may be rewritten at the platform switch as long as student call sites still use the same operation names. Constructor signatures may gain/change wiring parameters. |
 | G6 | Anticipate, don't over-build. Motor/light APIs are known-unknowns this milestone. |
 | G7 | Student examples are the portability test. One LightTower sketch is the oracle. |
-| G8 | Display `Token` and motor `Token` are separate classes. Display (2026-11-20): read-only properties `was_completed` (sticky) and `is_expired` (live; a later display call can set it after completion). Not methods. One small int, bits 1 and 2. `hold` replaced `pause`. Motor `Token` is still the older `is_expired`-only class. `task.cancel()` is not this pair. |
+| G8 | Display `Token` and motor `Token` are separate classes. The matrix and the strip share `leds.Token` (2026-12-02): read-only properties `was_completed` (sticky) and `is_expired` (live; a later call can set it after completion). Not methods. One small int, bits 1 and 2. `hold` replaced `pause`. Motor `Token` (2026-12-02) is its own class with those same two facts and the same complete-unless-expired rule. `start` does not complete. A waited move that ends on its own does. For a position move that end is arrival. For ``turn`` with seconds, that end is those seconds. A host deadline does not finish a position wait. `stop` still returns `None`. `task.cancel()` is not this pair. |
 
 **Confirm** = student **logic** unchanged; constructor args / config may change. **Refute** = a required rewrite of handlers, state machine, or display sequence.
 

@@ -62,7 +62,7 @@ async def main() -> None:
     ring = PlanetXRainbowRing(port=J2)
     ring.fill((255, 150, 0))
     await asyncio.sleep(1)
-    ring.off()
+    ring.clear()
 
     motor = PlanetXSmartMotor(port=M4)
     await motor.turn(10, CLOCKWISE, speed=20)

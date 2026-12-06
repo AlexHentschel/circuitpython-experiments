@@ -57,7 +57,15 @@ The wiki page `https://wiki.elecfreaks.com/en/microbit/expansion-board/nezha-v2/
 
 **How to check status:** on-device queue in the unpack digest §8 (`i2c.scan` → `0x88` → 0x60/0x5F smoke → 0x46 delta after 0x70 90° → 0x5D enum A/B). Until scan sees `0x10`, every on-device claim stays `unverified`.
 
-**Unpack (gitignored, may vanish):** exp16 `ai-notes/digests/nezha-v2-motor-protocol.md` — full source ranking, bak-vs-current names, combo math, verification steps. Durable facts are **this concept**; do not treat the notes folder as the only home.
+### The opcodes do not identify a catalog motor-driver IC — chip `unverified`; frame mismatch `evidence-supported` (2026-12-02)
+
+**Claim.** No published source names the IC at I2C `0x10`. The opcode set (absolute angle, encoder tenths, speed, firmware version `0x88`) is motion-controller firmware, not a TB6612 / DRV8833 / L298 / PCA9685 register map. Controllers that share only the address `0x10` or a `0xFF` header (Nezha V1, Rhino RMCS-220x, Mini-SSC, DFRobot SDB, M5Stack RoverC-Pro) use different frames. WRO's connector table labels M1–M4 UART and the blue jacks IIC. The H-bridge is then likely on the far side of that UART, in or behind the PlanetX Smart Brick Motor (EF05071). That split is not confirmed by a schematic.
+
+**SKU conflict, same day.** Elecfreaks wiki title says EF05070; that page's spec table says EF02055. WRO says EF05070. Do not pick one until the board label is read. EF05071 no-load speed is 125 rpm (750 deg/s). MakeCode's 100% code is 900. Those numbers are both published and are not the same.
+
+**Act.** Do not add a chip register map to `lib/planetx/motor.py`. Keep the MakeCode frame. Source table: exp16 `ai-notes/digests/nezha-v2-motor-controller-identity.md`.
+
+**Unpack (gitignored, may vanish):** exp16 `ai-notes/digests/nezha-v2-motor-protocol.md` — full source ranking, bak-vs-current names, combo math, verification steps. Durable facts are **this concept**; do not treat the notes folder as the only home. The 2026-12-02 identity search is exp16 `ai-notes/digests/nezha-v2-motor-controller-identity.md`.
 
 **Vendor sources (not CircuitPython imports):**
 - MakeCode: <https://github.com/elecfreaks/pxt-nezha2> (GitHub only — not in the local snapshot tree)

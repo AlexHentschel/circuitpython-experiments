@@ -1,6 +1,6 @@
 """PlanetX crash sensor: one switch on a Nezha2 GPIO interface port.
 
-The switch is the port's second wire (J1 → P8, J2 → P12, J3 → P14, J4 → P16).
+The switch is on the signal wire the Nezha2 board routes out from the microcontroller: P8 → J1, P12 → J2, P14 → J3, and P16 → J4.
 Pressed means the contacts are closed.
 
     import asyncio

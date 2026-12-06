@@ -4,7 +4,7 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 ## Current state (2026-10-10)
 
-Stale snapshot. Live resumption is the 2026-11-12 park entry below, and `CONTEXT.md` § Resumption point.
+Stale snapshot. Live resumption is `CONTEXT.md` § Resumption point. Dated entries below run newest first from 2026-12-07 down to 2026-12-02; the 2026-10 and 2026-11 entries further down are older and not in date order.
 
 Display and button work since the 2026-09-13 on-device confirm is still not re-run on the board. Text API commits `f0612ac` and `0a14ba0` (2026-10-10, local, not pushed): sync `render_string` / `render_number`, and `show_string` / `show_number` end blank. Host `pytest -q` from the experiment root: **283 passed** (2026-10-31). Use the `pytest` entry point; `python3 -m pytest` puts the root on `sys.path`, and `code.py` there shadows the stdlib `code` that `pdb` imports (INTERNALERROR). On-device crop and blank are `unverified`. Board anchor: UID `0740D10F1BE9`, CircuitPython 10.3.0. Where to resume: `CONTEXT.md` § Resumption point.
 
@@ -15,6 +15,264 @@ Display and button work since the 2026-09-13 on-device confirm is still not re-r
 | Button API | `OnboardButtons().button_a.on_pressed(...)`; `PlanetXButtonSensor(port=J3).button_c.on_released(...)` in the 2026-11-27 script (`ButtonCounter`). `ButtonPair` removed. | Confirmed on-device 2026-11-27 for `_IDLE` `"loop"` and `"repeat"`. The 2026-09-13 confirm used `Buttons` / `on_*_pressed`. The file's second `_IDLE = "repeat"` is the one a deploy runs. |
 | Rotation during scroll | Stage 2 steps 12 and 13 (`show_string("ROTATE")` with `set_rotation(270)`, `scroll_image` with `set_rotation(180)`). | Not run on-device. |
 | LightTower extras | Drivers in `lib/planetx/`: light (`lux`), NeoPixel ring, `PlanetXSmartMotor` (bookmark zero, `stop` returns None), crash via `buttons.Button`. | Stage 4 deployed 2026-11-27: lux and the yellow ring confirmed; motor raised `signed=True` on the board copy. Source sign-extends without `signed=` and is not re-run. `stop` still does not report whether it cut off a live motion. |
+
+## 2026-12-09 (final) — `deinit` calls the firmware `deinit` directly
+
+`neopixel.py` `deinit`: the `getattr(pixels, "deinit", None)` fallback existed only for the test fake; now `pixels.deinit()`. `FakePixels` gained a `deinit` counter (`deinits`); the deinit test uses the plain fake. Alex's `# REQUIREMENT:` wording of the maintainer comment kept. Host `pytest`: 1051 passed, 1 xfailed. Directive recorded: `CODING_PRINCIPLES.md` *Library code carries no logic that exists only for tests*.
+
+## 2026-12-09 (last) — `deinit` sets `_token` to `None`; strip attribute docs
+
+Alex's design: `deinit` leaves `_pixels` and `_token` as `None`, so the next `_acquire()` raises before any pixel changes. That makes `set_pixel` outside the strip fail after `deinit`, at no cost on any normal path. `deinit` returns early when `_token is None`, so a second call stays harmless (as on `Display`). `PlanetXNeoPixel` now documents `_pixel_count`, `_pin`, `_pixels`, `_token` as class-level annotated attributes with docstrings (pattern of `lib/display/core.py` `Display`), including the `None`-after-`deinit` convention; `deinit` carries a short maintainer comment pointing there. `Pin` type-hint import guarded as in `ports.py`. Deinit test: asserts both are `None`, and `set_pixel` 4/-1, `show_sequence`, `scroll_sequence` raise afterwards; mutants (no `_token = None`, no early return) both caught. Error text is still Python's `'NoneType' object has no attribute ...`. Host `pytest`: 1051 passed, 1 xfailed. Supersedes the `elif` proposal in the entry below.
+
+## 2026-12-09 (latest) — constructors share an unchecked `_init_strip`
+
+Alex: a common private method without the `pixel_count` checks, so each class checks its own arguments with its own class name in the message. `PlanetXNeoPixel.__init__` checks, then calls `_init_strip(port, pixel_count, brightness)`; `PlanetXRainbowRing.__init__` calls `_init_strip(port, RAINBOW_RING_PIXELS, brightness)` directly (no `super().__init__`, commented). The ring has no argument checked today; `brightness` is unchecked in both classes (offered, not done). Host `pytest`: 1051 passed, 1 xfailed.
+
+## 2026-12-09 (later) — `off` replaced by `clear`; `pixel_count` type check
+
+Alex: no backward compatibility during initial development, so `clear` everywhere. `ring.off()` → `ring.clear()` in `neopixel.py` docstrings and examples, `planetx/__init__.py`, `code_stage4.py`, `code_stage4b.py` (5 calls) and the test; ``off`` dropped from the method lists. `code_stage4b.py` slips fixed on the way: header ``count`` → ``pixel_count``, print "3 count" → "3 pixel_count", the start=6 print said "wraps" (now: cell 2 past the last pixel, not shown). `lib/planetx/neopixel_unfinished_scrolling.py` (old draft, still defines `off`) left alone. `PlanetXNeoPixel.__init__`: `type(pixel_count) is not int` → `TypeError`; the `ValueError` now uses the same message format (`'pixel_count' must be >= 1, got '0'`); class docstring says so. Test parametrized over 0, -1, 4.0, 0.5, True, False, "4", None (mutants `isinstance` and no check both caught). Host `pytest`: 1051 passed, 1 xfailed. Open: Alex asked why `set_pixel` outside the strip does not raise after `deinit`. Reason: the other calls fail only because they touch `self._pixels = None`; nothing checks for deinit. Proposed an `elif self._pixels is None: raise` on the out-of-range branch (in-range path unchanged); not applied. Not on the board.
+
+## 2026-12-09 — strip/ring test coverage completed; `off()` missing from the live file
+
+`tests/test_planetx_drivers.py`: strip/ring/`hsl`/`PixelSequence` tests went from about 30 to 190 cases (file: 62 → 221 tests). Covered now: `hsl` all six sectors at edge and middle, hue wrap, clamps, and a `colorsys` grid within 6 counts; `PixelSequence` empty, whitespace kinds, CRLF, a second row, `len`, and the docstring example; constructor `pixel_count` 0/-1 (raises before the `NeoPixel` is built), lengths 1/24, brightness passthrough, keyword-only; `set_pixel` first/middle/last and 4/99/-1/-4; `clear`; `rotate` 0, ±`pixel_count`, ±5, -10; one-pixel strip; a take-over matrix (11 take-overs + 4 non-take-overs × show/scroll/loop; a loop is paired only with take-overs); strips do not share a token; 31 bad-argument cases raise before drawing and before cancelling a running show; hold pieces of 47 ms against a fake wrapping clock (46/47/48/94/95/1000 ms, wrap, late wake-up) and a take-over noticed within one piece; `was_completed` stays set; `steps=0`; loop restart at `start`; ring entry and exit at both ends; the 8 scroll pictures parsed from the module and `scroll_sequence` docstrings and checked cell by cell; the `ABCDABCD` rotation example against `rotate`; `loop` with `steps=3` never repeats a frame; `deinit` once, twice, and drawing after it. Mutation check (41 hand-made mutants on a scratch copy): all caught except `cells[(p - start) % len(cells)]`, which is equivalent there. Uncovered lines: the CircuitPython-only imports, `hsl` `if sector > 5` (dead: `h // 60 ≤ 5`), and the `_run_frames` top-of-loop expiry check (dead: no `await` between `_acquire` and the first frame; repeats are guarded by the `while`). Host `pytest` from `tests/`: 1044 passed, 1 xfailed, 1 failed. The failure is `test_ring_uses_second_wire_and_eight_pixels`: Alex's 2026-12-08 22:34 save removed `off()`, while docstrings, `planetx/__init__.py`, `code_stage4.py`, `code_stage4b.py` and that test still call it. Asked Alex whether to restore `off` or replace the references with `clear`. Also reported, not changed: the constructor has no exact type check on `pixel_count` (`True` makes a 1-pixel strip); after `deinit`, `set_pixel` outside the strip returns silently, although the docstring says every drawing call raises. Not on the board.
+
+## 2026-12-08 (later) — `set_brightness` replaces the brightness setter; no take-over
+
+`lib/planetx/neopixel.py`: `set_brightness(value)` (no `_acquire`, one `show()`), read-only `brightness`; module, strip and ring docstrings updated (Tier 1 list; cancellation: dimming leaves a running animation going). `code_stage4b.py`: uses `set_brightness`, new dim-during-scroll step. `tests/test_planetx_drivers.py`: two new tests; 886 passed, 1 xfailed. Reason: consistency with `Display.set_brightness`. `CODING_PRINCIPLES.md` row *A similar component uses the existing API shape* reinforced to 3. Not run on the board.
+
+## 2026-12-08 — `_place` rewritten with the docstring's symbols; placement tests added
+
+`lib/planetx/neopixel.py` `_place`: `p_min` / `p_max` computed with compares (not `min` / `max`, per `concepts/circuitpython-runtime.md` timings), three loops write every pixel once (off, cells, off), `if p_max <= p_min: p_min = p_max = 0` for the empty case; maintainer comment with a necessary-and-sufficient argument for `p_min ≥ p_max` (its corollary about `elif` was false for `start ≥ pixel_count` and is not in the code); docstring opening rewritten to match (every pixel written once); seven documented placement cases (0)–(6) in the `_place` docstring. `tests/test_planetx_drivers.py`: `FakePixels.fill` sets every pixel of its `count`, records `stores`; new parametrized `test_strip_render_places_cells_as_documented` (12 placements). Host `pytest` from `tests/`: 884 passed, 1 xfailed. Not on the board. `fill` versus three loops was Alex's call: three loops. Details: `CONTEXT.md` § Resumption point.
+
+## 2026-12-07 — re-entry; memory brought in line with the tree (no code change)
+
+`CONTEXT.md` § Resumption point, the project roster row and the central pointer now say that the active manifest line is `code_stage4b.py` (ring on J2) and that the strip/ring API is the clip-only `start` + `steps` form with `direction` ±1. Alex's `neopixel.py` of 2026-12-07 23:12 no longer has the typo slips or the unfinished `scroll_sequence` sentence listed on 2026-12-06; `rotate` has a docstring and `scroll_sequence` carries the rotation example. Wording items still present: "By default," before "cell 0 … lands on pixel 0", "so they are off" in the `PixelSequence` docstring. Host `pytest` from `tests/`: 872 passed, 1 xfailed. Not on the board.
+
+## 2026-12-06 — handoff: finish the scroll pictures Alex started
+
+No plan file. Resume from this bullet. Live file: exp16 `lib/planetx/neopixel.py`. Alex has written the module-intro and `scroll_sequence` frames: `+1` is `start` increasing each step, `-1` is `start` decreasing, including negative `start`. Marks are `▣` `☐` `▪` only. Do not number cells. Do not put the eight-row `blank_edges` gallery back. Snapshot of that API: `lib/planetx/neopixel_unfinished_scrolling.py` (do not edit).
+
+Still open in the same file, re-read before editing: `PlanetXNeoPixel` still says `LEFT` moves toward pixel 0 (rejected — true only while the landing index is positive). `scroll_sequence` docstring ends mid-sentence at "If is possible to implement". Slips in his new text: `setps`, `Settin`, "takes the over". `rotate`'s three-line letter picture is not drawn. Behavior is clip-on-both, `rotate` turns colors already showing. Last host run before these doc edits: `pytest test_planetx_drivers.py` from `tests/`, 48 passed. Not on the board. Argument: exp16 `ai-notes/planetx-drivers/NOTES.md` § Scroll pictures.
+
+## 2026-12-06 — strip docs slips fixed; `count` renamed `pixel_count`
+
+`lib/planetx/neopixel.py`: `setps`/`Settin`/"takes the over" fixed; the `PlanetXNeoPixel` sentence now says `RIGHT`/`CLOCKWISE` makes `start` increase by 1 per step and `LEFT`/`COUNTERCLOCKWISE` decrease it, also below 0 (the `rotate` "toward pixel 0" wording stays; it is true there). Alex then named the strip size `pixel_count`: constructor argument (`PlanetXNeoPixel(port=J1, pixel_count=24)`; `PlanetXRainbowRing` passes it on), read-only property, `_pixel_count`, and the locals and docstring math in `_place` / `rotate`. Tests and `code_stage4b.py` follow; the fake firmware `NeoPixel` in the tests keeps its own `count`. Host `pytest` from `tests/`: 872 passed, 1 xfailed. Not on the board. Still open: `scroll_sequence` docstring ends at "If is possible to implement"; `rotate` letter picture not drawn; first line "Place … then moves" mixes mood. Older log entries below still say `count` for the old name.
+
+## 2026-12-06 — `PixelSequence` docstring introduces "parsing" and "cell"
+
+`lib/planetx/neopixel.py`: the `PixelSequence` class docstring now defines "parsing" the way `render_pattern` in `lib/display/core.py` does (the constructor decodes every character into an LED color; do it once, keep the object). Alex's rule: introduce the term for students, do not remove it. A "cell" paragraph and a 9-cells-on-6-pixels picture (`start=-5`) were added, with matching example code. Alex added the shared picture legend (`[…]` strip, `▣` pixel showing a cell, `☐` pixel no cell covers, `▪` cell outside the strip) to the module intro and the class docstring. Pending, Alex to choose: tighten the cell paragraph, state `start` in the picture caption, name which calls take `start`, line 191 wording, `Image` mention at module intro line 34, "Times are integers" referent, and the false clause "The method name tells you whether to `await`". Typos fixed in `neopixel.py` (double space, missing backticks, "Whitespaces", "nregative"). Alex then added `●` for a cell to the class-docstring picture (legend now consistent), named the calls that take `start`, and added the import to the example. The `start` paragraph, line 36 wording and legend are settled. Alex's directive for `PlanetXNeoPixel`: the class docstring stays high level (what you can do, concepts to watch, pointer to the module docstring), as `Display` does in `lib/display/core.py`; per-method detail (`start`, `steps`, `direction`, pictures) lives in the method docstrings. Agreed wording for its awaited-calls sentence: "These two calls give you a `Token`, an object that tells you afterwards how the call ended" (name the two calls; avoid "Each"). Alex applied that class-docstring rewrite and the awaited example. Alex's call: no blank line is needed above a ``` fence in a docstring (the doc formatter spaces it, and the fence reads as spacing in source). After Alex's third pass the class docstring is consistent: the duplicate paragraph is gone, LED/pixel indexing is stated once, and `await` is deliberately not explained (guideline in `CONTEXT.md` § Constraints). Open from the last review: name `PlanetXRainbowRing` in the class docstring instead of "the ring" (the class docstring is read alone via `help()`), drop "By default," before "cell 0 … lands on pixel 0 unless you pass `start`", change "are off" to "are not shown" at module-intro line 55, optionally drop the second "Pixel 0 is the first LED" sentence at line 24. Still open: `scroll_sequence` unfinished sentence ("If is possible to implement"), scroll pictures duplicated in module intro and method docstring.
+
+## 2026-12-05 — `LEFT` does not always move cell 0 toward pixel 0
+
+`-1` decreases `start`. That moves cell 0 toward pixel 0 only while the landing index is positive. At `start<=0` the next `LEFT` step moves cell 0 further left. Alex's module-intro framing (each `+1` frame is the placement at `start+1`) matches `_scroll_starts`. The destination-LED sentences are still in the module intro, the class, and `scroll_sequence`.
+
+## 2026-12-05 — where a public scroll picture would sit
+
+Not drawn. The eight-row `blank_edges` gallery stays out. If frames are added: one-step clip pictures (longer sequence and shorter sequence, both at `start=0`, marks `▣` `☐` `▪` only, no cell numbers or letters) in the module intro and again on `scroll_sequence`, because `help()` splits those pages. `rotate` is the picture that needs letters, on its method, because every LED stays lit. No ring-only pair. Detail: exp16 `ai-notes/planetx-drivers/NOTES.md` § Scroll pictures.
+
+## 2026-12-05 — sequence placement clips on the ring
+
+Alex dropped wrapping of a `PixelSequence`. `_place` has one path: a cell before pixel 0 or past the last LED is off, on the strip and on the ring. `_wraps` is gone. `rotate` still turns the colors already showing. A sequence of length `count` plus `rotate`, or a sequence of length `2 * count` slid across the window, is how a caller gets a picture to go around. Host `pytest test_planetx_drivers.py` from `tests/`: 48 passed. Detail: exp16 `ai-notes/planetx-drivers/NOTES.md` § Scroll pictures. Not copied to the board.
+
+## 2026-12-05 — short scroll pictures do not generalize to a longer sequence
+
+A 2-cell or 1-cell frame on 4 LEDs is a different regime from 6 cells on those same 4. Argument, both devices, one step each way: exp16 `ai-notes/planetx-drivers/NOTES.md` § Scroll pictures. Strip `RIGHT` opens a blank at pixel 0 and drops the last visible cell; ring `CLOCKWISE` rotates the first 4 cells and never draws cells 4 and 5. Not drawn into `neopixel.py`.
+
+## 2026-12-05 — strip scroll is start + steps; rotate is one wrap of the current lamps
+
+Alex parked the enter-and-leave scroll. Snapshot: exp16 `lib/planetx/neopixel_unfinished_scrolling.py` (the `blank_edges` version). Live `scroll_sequence` takes `start`, required `steps`, `direction` (`RIGHT`/`CLOCKWISE` = `+1`), `interval_ms`, `loop`. Placement uses `self._wraps` (ring wraps, strip clips). `rotate(positions)` is immediate, one `show`, wraps, checks the int before `_acquire`. `3 * COUNTERCLOCKWISE` is `-3`; on a 4-pixel strip that is the same move as `+1`. Host `pytest test_planetx_drivers.py` from `tests/`: 48 passed. Not copied to the board.
+
+## 2026-12-04 — re-entry; `go_to` argument check gap found (no code change)
+
+Alex reviews `lib/planetx/neopixel.py` and `lib/planetx/motor.py` himself and works through his planned refactors; `code_stage5.py` is the review after that. Tree: both files, `lib/leds.py` (untracked), `lib/display/core.py`, tests and notes are uncommitted. Host pytest from `tests/`: **870 passed, 1 xfailed**. Probe (host, fake bus): `go_to(90.5)` raises `TypeError` from the `>>` in the frame fill after `_acquire`, so a running `start` token is already expired; `go_to(True)` is accepted. The 2026-12-02 note says `go_to` checks the angle first; the code checks only `speed` and `direction` before `_acquire`. Not fixed: his review is open. Other candidates, unconfirmed: `_wait_seconds` uses `time.monotonic()` (float) where the strip hold uses `ticks_ms`; `_check_amount` has no 16-bit cap (`& 0xFF` truncates); `_send_limit` repeats `_check_speed`; module docstring typo "aranged" in `neopixel.py`.
+
+## 2026-12-02 — `_fill` notes I2C to the breakout, UART on the motor jack
+
+WRO labels M1–M4 UART to the smart motor and the blue jacks I2C. This file only sends the I2C frame at `0x10`. Elecfreaks' wiki does not say UART. Not confirmed on the wire. Detail stays in `ai-notes/digests/nezha-v2-motor-controller-identity.md`.
+
+## 2026-12-02 — no catalog IC for the Nezha motor opcodes
+
+Research record: exp16 `ai-notes/digests/nezha-v2-motor-controller-identity.md`. The `0xFF 0xF9` opcodes are firmware (angle, encoder, version), not a TB6612-class map. WRO labels M1–M4 UART. Wiki title SKU EF05070 vs spec-table SKU EF02055. Chip markings unverified.
+
+## 2026-12-02 — position waits have no host deadline
+
+`_wait_student` and `_wait_delta` return only on arrival or `is_expired`. `turn` for seconds still ends when those seconds elapse. A clock jump no longer marks a position `turn` completed. Host tests: 46 passed.
+
+## 2026-12-02 — motor token model is in the driver notes
+
+Alex’s two modes, the own end of each command, and the host deadlines that do not match the model: exp16 `ai-notes/planetx-drivers/NOTES.md` § Awaited return and the two modes. Code still has the deadlines in `_wait_student` and `_wait_delta`.
+
+## 2026-12-02 — awaited motor call returns only when finished or cancelled
+
+Alex: an awaited move returns only when it has reached its own end or another command took the motor. Right after that return, `was_completed` or `is_expired` is true. `start` returns immediately; both flags stay false while the shaft is still turning. `go_to` and `turn` by degrees or turns end when the shaft arrives. `turn` for seconds ends when those seconds elapse. The host deadlines in `_wait_student` and `_wait_delta` (about 2× estimated travel + 0.5 s) are not part of that model. They return the wait, then the token is marked completed, even if the shaft has not arrived. A stalled motor would otherwise keep the `await` running until another command cancels it.
+
+## 2026-12-02 — class text: `go_to` angle is from the zero
+
+`go_to` specifies the destination as an angle relative to the zero position. `turn` stays a step from the current shaft pose.
+
+## 2026-12-02 — class zero sentence waits on the `0x1D` test
+
+`PlanetXSmartMotor` says that until `set_zero`, zero is the power-on pose. TODO there, and on the `0x1D` opcode bullet: update that sentence after the marked-shaft test of `encoder_zero` if that command changes which pose reads 0.
+
+## 2026-12-02 — motor constructor is `port` only
+
+`PlanetXSmartMotor(*, port)`. The stand-in bus and the zero waits live on `PlanetXSmartMotor._for_test`. Host `test_planetx_drivers.py`: 46 passed.
+
+## 2026-12-02 — TODO: benchmark `delay_us` for the motor I2C pauses
+
+`_read_encoder` waits with `time.sleep`: 1 ms while taking the bus lock, then the reply settle (default 4 ms). `time.sleep` steps in whole milliseconds. `microcontroller.delay_us` can wait less and busy-waits. Benchmark before switching. The pauses are not an overly long I2C wait. `_send` uses the same 1 ms lock retry.
+
+## 2026-12-02 — TODO: cheaper wrap than `%` in `_firmware_degrees_from`
+
+`raw % 3600` folds the encoder tenths into one turn. Modulo can be expensive on a microcontroller. TODO in the function: check a lighter wrap into 0..3599. Behavior unchanged.
+
+## 2026-12-02 — speed and amount checks return nothing
+
+`_check_speed` and `_check_amount` returned the same object the caller passed in. Call sites no longer assign that result. A rejected value still raises before `_acquire`.
+
+## 2026-12-02 — `_firmware_degrees_from` is private
+
+Students read degrees through `angle()`. The helper only decodes the 4-byte `0x46` reply. Not in `planetx.__all__`. Tests import the private name. `laps_per_sec` is the same shape and is still public.
+
+## 2026-12-02 — encode helpers and `type(x) is int` checks
+
+`_path_byte` is `_encode_path_to_byte`. `_move_dir` is `_encode_direction_to_byte` (leading `_` so it stays private). Both return the wire byte. `_check_amount` no longer shifts: `type(amount) is int`, then `>= 0`. `_check_speed` uses the same type test, so `True` and a float no longer pass. The shift did not test a 16-bit fit. Host tests for these paths passed.
+
+## 2026-12-02 — speed error includes the rejected value
+
+`_check_speed` `ValueError` now says `Got {speed}` after the 0..100 rule. A non-number still fails the comparison before that message.
+
+## 2026-12-02 — speed percent is "a percent of top speed"
+
+No "full scale" left in `motor.py`. Command speed text now says a percent of top speed: opcode notes for `0x77` and `0x60`, the `_check_speed` error, and `start`, `turn`, and `go_to`. 100 on `0x77` is still encoded as 900. `speed()` rotations per second are unchanged.
+
+## 2026-12-02 — speed does not carry a direction
+
+`_check_speed` still accepts 0..100 and rejects a negative. The error tells the student a negative number is not the other direction, and to pass `CLOCKWISE` or `COUNTERCLOCKWISE`. The helper note says a signed angular velocity would use the sign, and this function does not.
+
+## 2026-12-02 — `_path_byte` direction hint names the three constants
+
+`_path_byte(direction: SHORTEST | CLOCKWISE | COUNTERCLOCKWISE) -> int`. The return stays `int`: the wire bytes are 1, 2, and 3, which are not the student constants (`SHORTEST` is 0).
+
+## 2026-12-02 — `_move_dir` direction hint names the two constants
+
+`_move_dir(direction: CLOCKWISE | COUNTERCLOCKWISE)`. `from __future__ import annotations` keeps the board from evaluating it. The constants are plain ints, so a type checker still reads the hint as `int`.
+
+## 2026-12-02 — `_move_dir` also covers `0x5E`
+
+`[3]` direction 1 clockwise, 2 counterclockwise is used by `0x70`, `0x60`, and `0x5E`. This file does not send `0x5E`. `_path_byte` remains the different field for `0x5D`.
+
+## 2026-12-02 — opcode bullets name `[3]`, `[5]`, `[6]`, and `[7]`
+
+`[2]` stays in the shared preamble: the motor port, or 0 for the whole board. Opcode bullets repeat `[2]` only when it is 0 (`0x77`, `0x88`). `0x70` names `[3]` as direction.
+
+## 2026-12-02 — `0x5D` path: assume MicroPython `modePostion` is the bug
+
+Same motor, so one `[6]` mapping is likely wrong. `_path_byte` and the `_fill` difference now assume `Nezha_V2.py` `modePostion` is the bug and keep MakeCode numbers. TODO remains: marked shaft, confirm the numbers.
+
+## 2026-12-02 — `_fill` docstring last pass
+
+Grammar only: `0x5D` path list is parallel ("for"), and "neither does our current implementation." Left as claims: the opcode list is not only current `main.ts` (`0x5E` is the older file); `0x70` seconds are how long, not how far; `0x77` is also sent before `0x5D`, not only before `0x70`.
+
+## 2026-12-02 — `0x5D` path numbers: one motor, so one stack is likely wrong
+
+MakeCode and `Nezha_V2.py` assign different `[6]` numbers to shortest, clockwise, and counterclockwise. Same motor and board, so the bytes for one path must match. One mapping is likely a bug. This file still follows MakeCode. Marked-shaft test still open. Digest §5.1 updated.
+
+## 2026-12-02 — `_fill` drops the second `[5]`/`[6]`/`[7]` map
+
+Each opcode bullet already names those bytes. Kept two facts the bullets do not state: only `0x70`, `0x77`, and `0x5D` put a 16-bit value in `[5]` and `[7]` around `[6]`, and `0xF5` in `[6]` is filler. That 16-bit value is the `0x70` amount (turns, degrees, or seconds), the `0x77` speed, or the `0x5D` angle. `0x60` speed is one byte in `[5]`. `0x77` can hold 0–900; this file still sends integer percent × 9, so `speed=` has the same 101 steps as `0x60`. Unverified whether the motor honors a non-multiple of 9.
+
+## 2026-12-02 — no second start via `0x5E`
+
+Hypothesis: `0x5E` might use the speed last sent as `0x77`. Not in the sources. `start` already sends `0x60` with the percent in the same frame. No student benefit unless a board test shows `0x5E` still runs and uses a speed `0x60` cannot express. Not implemented.
+
+## 2026-12-02 — `0x1D` may drive back to the power-on pose
+
+Alex, MakeCode: zeroing turns the shaft to the pose from power-on, then the reading is 0. That is not declaring the current pose to be 0 (`set_zero`). `Nezha_V2.py` `servoPostionReset` text says reset position to the initial state and only sends `0x1D`. Public `encoder_zero` has the caution and a marked-shaft TODO. The `_fill` `0x1D` sentence is a TODO to rewrite after that test.
+
+## 2026-12-02 — student text for `speed` and `angular_velocity`
+
+`speed` docstring: rotations per second (rps), one full turn each second, steps of 0.01 (3.6 degrees per second). `angular_velocity`: degrees per second, steps of 1. Example 100 → 0.27. Behavior unchanged.
+
+## 2026-12-02 — `angular_velocity` is degrees per second
+
+`PlanetXSmartMotor.speed` stays rotations per second (`floor(raw / 3.6) * 0.01`, steps of 0.01). `angular_velocity` returns the `0x47` count, which is degrees per second. Host test: raw 100 → 100 and 0.27. Not on the board.
+
+## 2026-12-02 — `Nezha_V2.py` note lists differences only
+
+`_fill` opcode bullets no longer say where `Nezha_V2.py` matches. The closing note names four differences, bytes and meaning: `0x5D` path, missing `0x77`, `0x5E` start with no speed, `0x47` reply formula.
+
+## 2026-12-02 — opcode bullets do not repeat the opcode on later bytes
+
+Alex's `0x70` bullet is the pattern: name the value, then which byte holds the high byte and which the low byte. Later opcode bullets no longer say "the `0x5D` angle" and the like. Behavior unchanged.
+
+## 2026-12-02 — opcode cases are a list under `[4]`
+
+`_fill`: ``[4]`` is the opcode, and each bullet is one value of ``[4]`` plus the other bytes of that same frame. Alex started the ``0x70`` bullet. The dash indent matches the caution list.
+
+## 2026-12-02 — no reason given for the `0x77` layout
+
+MakeCode writes percent × 9 in `[5]` and `[7]` of `0x77`. `0x60` puts 0..100 in `[5]` only. `[5]` plus `[7]` can hold 0..900, so "900 does not fit in one byte" is not why the layouts differ. The source does not say why. Removed that clause from `_fill`.
+
+## 2026-12-02 — `Nezha_V2.py` confirms most motor frames
+
+Local `EF_Produce_MicroPython/Nezha_V2.py`: header, `0x70` amount split, `0x60` percent in `[5]`, stop, angle read, speed-read request, and `0x1D` match MakeCode. Not copied: `0x5D` path bytes, no `0x77`, extra `0x5E`, `0x47` formula `raw * 0.0926`. This file follows MakeCode. Caution is on `_fill`.
+
+## 2026-12-02 — `0x77` is the speed of a later `0x70`
+
+Not a separate ceiling. MakeCode stores it as `servoSpeedGlobal` (`setServoSpeed`). Percent × 9 is the rate, 100 → 900 deg/s. This driver keeps the name `_send_limit` / `_limit` because the same number estimates the wait. The `_fill` sentence says speed.
+
+## 2026-12-02 — no detailed motor stage
+
+Stages stop at `code_stage5.py`. Stage 4 turns the motor 10° each way and prints `angle()`. Stage 5 is the font stepper. No stage covers `go_to`, `start`, `speed`, the units, or the `0x5D` path bytes. Important TODO: add that on-device stage. The marked-shaft MakeCode check is one case in it. Note: `ai-notes/planetx-drivers/NOTES.md` § Stop and tokens.
+
+## 2026-12-02 — `0x5D` path check is an important TODO
+
+Alex: assume MakeCode matches the motor firmware, so this file keeps shortest=1, clockwise=2, counterclockwise=3. Validate on a marked shaft before treating the assumption as confirmed. Caution sits after the frame description on `_fill`. Note: `ai-notes/planetx-drivers/NOTES.md` § Stop and tokens.
+
+## 2026-12-02 — `_fill` source paragraph reflowed
+
+Same sentences. Split into the two source files, the byte `[6]` numbers, and which file this driver follows. The two numberings are a list.
+
+## 2026-12-02 — `_fill` source paragraph names the `0x5D` byte
+
+The source paragraph no longer uses "that frame" or "there" for the path. It names the `0x5D` frame, byte `[6]`, and MakeCode versus `Nezha_V2.py`. Behavior unchanged.
+
+## 2026-12-02 — `0x5D` path disagreement is one wrong host
+
+The motor accepts one path numbering. MakeCode and `Nezha_V2.py` both name clockwise and send different bytes, so one host is wrong. This file follows MakeCode. Which host matches the firmware is still an on-device check.
+
+## 2026-12-02 — `_fill` states the `0x5D` path numbers
+
+The source paragraph now gives both files' path bytes: MakeCode shortest=1, clockwise=2, counterclockwise=3; `Nezha_V2.py` clockwise=1, counterclockwise=2, shortest=3. Behavior unchanged.
+
+## 2026-12-02 — motor frame bytes are listed on `_fill`
+
+`_fill` documents every index of the 8-byte frame and every opcode in current MakeCode `pxt-nezha2` `main.ts`, including `0x5E` and `0x88`, which this file does not send. `0xF5` is recorded as filler with no further meaning in the extension. Sources are the MakeCode URL and `Nezha_V2.py`. Behavior unchanged.
+
+## 2026-12-02 — `_path_byte` states the vendor byte disagreement
+
+MakeCode and `Nezha_V2.py` assign different bytes to opcode `0x5D`. The helper sends the MakeCode bytes. The docstring says both assignments. Which one the firmware obeys is still the open on-device check in `ai-notes/digests/nezha-v2-motor-protocol.md` § 5.1.
+
+## 2026-12-02 — `_path_byte` names the two path enums
+
+"MicroPython swaps those numbers" was the wrong picture. MakeCode `0x5D` is shortest=1, clockwise=2, counterclockwise=3. `Nezha_V2.py` is clockwise=1, counterclockwise=2, shortest=3. The helper follows MakeCode. Not re-checked on the motor.
+
+## 2026-12-02 — maintainer docs on the motor frame helpers
+
+Docstrings on `_fill`, `_path_byte`, `_move_dir`, `_check_speed`, and `_check_amount` in `lib/planetx/motor.py`. Behavior unchanged.
+
+## 2026-12-02 — motor token, claim order, and 2-byte speed read
+
+Built in `lib/planetx/motor.py`. Bad arguments raise before `_acquire`. Motor `Token` is its own class with the same two bits as `leds.Token`: a wait that ends on its own, including the time limit, sets `was_completed`; `start` does not; a later command does not clear it. `speed()` reads 2 bytes, `angle()` reads 4. Host `tests/test_planetx_drivers.py`: 45 passed. Not on the board.
+
+## 2026-12-02 — claim-before-error is a TODO, not a fix
+
+Alex: mark every motor path where a bad argument expires the token before the error. `# TODO` on `set_zero`, `start`, `turn`, and `go_to` (`go_zero` goes through `go_to`). Behavior unchanged. Note: `ai-notes/planetx-drivers/NOTES.md` § Stop and tokens.
+
+## 2026-12-02 — session opened on motor and strip/ring polish, before Stage 5
+
+`code_stage5.py` is the pending script review. Before that: `lib/planetx/motor.py` and `lib/planetx/neopixel.py`. No driver edit this turn. Review to carry in: a bad `start` / `turn` speed or `go_to` direction claims the motor before the error, so the previous token is already expired; the motor `Token` is still one bit (two-bit decision of 2026-11-15 is unbuilt; `ai-notes/design/token-equivalence.md` is not on disk); `speed()` passes a 2-byte length that `_read_encoder` ignores. The strip already checks, then acquires. Alex's current `PixelSequence` is one row (`_one_row`): blank lines skipped, a second row raises, same whitespace collapse as `Image`. Leave that. Detail: chat review of this date. Notes corrected: `ai-notes/planetx-drivers/NOTES.md` § Ring pattern string is built.
 
 ## 2026-11-29 — `deinit` typo
 
@@ -103,6 +361,194 @@ Digest, not a copy. Matrix is `en/latest` (moving); BPI-Bit-S2 row that day has 
 ## 2026-11-28 — ulab 10× does not move this 5×5; no board probe
 
 Parallel to the Stage 4/5 review (other chat). Todbot's fade is ~40 ms → ~4 ms on 256 LEDs, RP2040, `show()` not in the timer. This board's `show()` of 25 is 1954 µs, and the blit is bit tests plus a LUT. Stock 10.3.0 `bpi_bit_s2` builds with `ulab`; `import ulab` not run here. Host CPython matched the two fade kernels; its microseconds are not a forecast. `lib/display/` and the stage scripts were not edited. Log: exp16 `ai-notes/2026-11-28_ulab-fade-bound/EXPERIMENT.md`.
+
+## 2026-12-05 — MakeCode NeoPixel API noted
+
+Screenshot of the MakeCode Neopixel drawer, plus `microsoft/pxt-neopixel` `neopixel.ts` at `92248f15994d` (2026-09-20). `pxt-PlanetX` 1.6.12 does not define those blocks. Spec: exp16 `ai-notes/planetx-drivers/makecode-neopixel-api.md`. `shift`/`rotate` of `+1` move colors toward pixel 0 and do not `show`. Brightness starts at 128 and does not repaint the buffer.
+
+## 2026-12-05 — short LEFT scroll sits on the last LEDs
+
+`blank_edges=False` and a sequence that fits: `_scroll_starts` returns pixel 0 for `+1`, and `count - length` for `-1`. The module-intro picture is `[▣▣☐☐]` for `RIGHT` / `CLOCKWISE` and `[☐☐▣▣]` for `LEFT` / `COUNTERCLOCKWISE`. Host `test_planetx_drivers.py`: 49 passed.
+
+## 2026-12-05 — scroll picture labels name the comparison
+
+Exp16 `lib/planetx/neopixel.py` module intro: each first-frame picture is labeled `content sequence longer than LED strip` or `content sequence shorter than LED strip`, with the direction named on that line.
+
+## 2026-12-05 — scroll start pictures name both directions
+
+Exp16 `lib/planetx/neopixel.py` module intro `blank_edges` text no longer says "the default direction". First-frame pictures, strip of 4: long and short, for `RIGHT`/`CLOCKWISE` and for `LEFT`/`COUNTERCLOCKWISE`. Same marks as `_place`: `[ ]` the strip, `▣` on an LED, `☐` off, `▪` off the strip.
+
+## 2026-12-05 — cell introduced before the scroll sentences
+
+Exp16 `lib/planetx/neopixel.py` module intro: ``PixelSequence`` now says each picture entry is a cell, cell 0 is the first entry, and it lands on pixel 0 unless ``start`` is passed. The scroll sentences still say "cell 0".
+
+## 2026-12-05 — stage 4b task comments
+
+`code_stage4b.py` cut-off scroll: comments on `create_task` (starts now, value is a Task) and `await scroll` (the Task's result is the Token).
+
+## 2026-12-05 — stage 4b cuts off a looping scroll
+
+`code_stage4b.py` starts `scroll_sequence(..., loop=True)` and `fill` yellow after 0.5 s. The log prints `OK` when `was_completed` is false and `is_expired` is true. Not redeployed.
+
+## 2026-12-05 — stage 4b one ring, show cut off
+
+`code_stage4b.py` builds `PlanetXRainbowRing` once. Each cycle starts `show_sequence` for 2000 ms and `fill` yellow after 0.5 s. The show token should report `was_completed` false and `is_expired` true. No `deinit`. Not redeployed.
+
+## 2026-12-05 — scroll direction built
+
+Alex: do the refactoring. `lib/planetx/neopixel.py`: `RIGHT = CLOCKWISE = 1`, `LEFT = COUNTERCLOCKWISE = -1`. `scroll_sequence(..., direction=RIGHT)` uses that integer as the index step of cell 0. Default `+1` enters at pixel 0 when `blank_edges` is true. Not exported from `planetx` (motor `COUNTERCLOCKWISE` stays 2). Tests: `test_planetx_drivers.py` 49 passed. `code_stage4b.py` scroll print lines match the default. Not redeployed.
+
+## 2026-12-05 — stage 4b repeats
+
+`code_stage4b.py` loops. Each pass prints `=== cycle N ===`, runs the ring calls, `deinit`s, and the next pass builds a new `PlanetXRainbowRing` on J2. Not redeployed.
+
+## 2026-12-05 — scroll signs confirmed, still not built
+
+Alex, after the ring layout check: clockwise is a right shift and counterclockwise is a left shift. Uniform assignment stands: `CLOCKWISE = RIGHT = +1`, `COUNTERCLOCKWISE = LEFT = -1`. `+1` is the next higher pixel number on both the strip and the ring. Recorded in `Notes/scroll-direction-plan.md`. Not an execution go-ahead.
+
+## 2026-12-05 — ring confirmation left the library
+
+The 2026-12-05 confirmation comment above `PlanetXRainbowRing` in `lib/planetx/neopixel.py` was removed. The drawing stays in the module intro and the class docstring. The confirmation and the still-open straight-strip `_place` diagram are in `ai-notes/planetx-drivers/NOTES.md` § Ring layout.
+
+## 2026-12-05 — ring layout confirmed
+
+Alex, after `code_stage4b.py` on the ring: the ASCII on `PlanetXRainbowRing` is the physical layout. Cable on the left, pixel 0 beside the connector, then clockwise. Pixel 2 is the top LED. Pixel 6 is the bottom LED. The class sentence that still said pixel 0 is at the top is corrected. Module intro typo "calbe" → "cable". Scroll plan updated: `+1` is still the next higher index, and that is clockwise on this ring. `_place` linear diagram still pending.
+
+## 2026-12-05 — stage 4b deployed
+
+Alex asked to deploy current `lib/` and `code_stage4b.py` to check which lamp is pixel 0. Manifest switched: `code_stage4.py` commented, `code_stage4b.py -> /code.py` active. `scripts/sync_lib_to_board.py` copied 7 (including `lib/leds.py` and `lib/planetx/neopixel.py`), 23 unchanged. `scripts/sync_files_to_board.py` copied `code_stage4b.py` to `/Volumes/CIRCUITPY/code.py`. Board: CircuitPython 10.3.0, BPI-Bit-S2. Ring observation not yet reported.
+
+## 2026-12-05 — scroll direction plan revised, still not executed
+
+Alex: the library is being designed, so scroll need not keep the frames the current code produces. `Notes/scroll-direction-plan.md` replaced. `+1` is the index step of cell 0 on both the strip and the ring. `RIGHT = CLOCKWISE = +1`, `LEFT = COUNTERCLOCKWISE = -1`. Default is `+1` (right / clockwise). No per-class sign flip, no per-class default. Constants stay in `planetx.neopixel` because the package `COUNTERCLOCKWISE` is the motor's `2`. Not approved for execution.
+
+## 2026-12-05 — scroll direction plan, not executed
+
+Plan: `Notes/scroll-direction-plan.md` in the Exp16 repo. Strip left/right and ring clockwise/counterclockwise share `+1`/`-1` as names, not as the raw index step. `LEFT = CLOCKWISE = +1`, `RIGHT = COUNTERCLOCKWISE = -1`. Strip maps `+1` to index step `-1` (today's scroll, toward pixel 0). Ring maps `+1` to index step `+1` (clockwise on the working picture). Default omits `direction` and keeps today's frames, so the ring default is `COUNTERCLOCKWISE`. Constants stay in `planetx.neopixel` because `from planetx import COUNTERCLOCKWISE` is the motor's `2`. Not approved for execution. Open point: ring default could instead be clockwise, which would change current ring scrolls.
+
+## 2026-12-05 — ring pixel numbers, working picture
+
+Exp16 `lib/planetx/neopixel.py` module intro now draws the 8-LED ring: pixel 0 at the top, then clockwise, pixel 4 at the bottom. Alex set that numbering. Not checked on the ring. `code_stage4b.py` steps 1 and 2 are the check. TODO above `PlanetXRainbowRing` says to correct the picture if those lamps are not top and bottom. The `_place` linear diagram is still pending.
+
+## 2026-12-04 — WS2812B nutshell in the strip intro
+
+Exp16 `lib/planetx/neopixel.py` module intro: Alex started "In a nutshell, ...". Completed for a student: one data wire, one color per LED, the first LED keeps the first color and passes the rest on, that LED is pixel 0, colors are `(red, green, blue)` 0–255. "a LED" → "an LED". No wire-order detail in that paragraph.
+
+## 2026-12-04 — stage 4b ring check, diagram still pending
+
+`code_stage4b.py` lights pixel 0, then the last pixel, then the other public ring calls (`count`, `fill`, `brightness`, `clear`, `off`, `hsl`, `render_sequence`, `show_sequence`, `scroll_sequence`, `deinit`). Ring on J2. Manifest line is commented. `code_stage4.py` stays the active `/code.py`. ASCII circle in `PlanetXRainbowRing` waits on watching steps 1 and 2. TODO sits above that class in `lib/planetx/neopixel.py`. Do not assign a clock position before that.
+
+## 2026-12-04 — say GPIO interface port, not jack
+
+Alex: Elecfreaks' name, and the clearer phrase, is "GPIO interface port" (not "jack", and not "GPIO interface" alone). Exp16 `lib/planetx/neopixel.py` module intro uses that. The pin-to-port direction from the entry below stays.
+
+## 2026-12-04 — jack wiring reads pin → jack
+
+Exp16 `lib/planetx/neopixel.py` module intro no longer says `J1 → P8`. The microcontroller pin is routed out to the jack: P8 to J1, P12 to J2, P14 to J3, P16 to J4. The strip uses one of the jack's two signal wires. Same arrow turned around in `lib/planetx/crash.py`. EF05052 GPIO adapter silkscreen is G, V, S1, S2, V, G; which of S1 or S2 is that signal wire is not in the photos or the pin table. Noted in `ai-notes/planetx-drivers/sources.md` § Jack wires. Not guessed into the student text.
+
+## 2026-12-02 — ring wrap is two loops, one modulo
+
+Exp16 `lib/planetx/neopixel.py` `_place`: the per-pixel `%` is gone. On the ring, `start` is reduced into `0 .. count-1` once, and only when it is outside that range; then two straight loops (through the last pixel, then from pixel 0). A strip still clips. Negative `start` stays legal (`start=-1` is the last lamp on the ring). The Kolibrie interval fast-forward (double the step instead of dividing, for a clock that skips many periods) is the wrong tool: a pixel index is folded once, and one `%` is cheaper than a Python doubling loop. Not used. Host `test_planetx_drivers.py`: 41 passed.
+
+## 2026-12-02 — maintainer docs on strip private helpers
+
+Exp16 `lib/planetx/neopixel.py` `_acquire`, `_check_int`, `_check_time`, `_place`, `_sleep`: docstrings follow the display private-helper shape (contract, who calls, error example, check-before-acquire). `#` comments carry the bool/`type is int` reason, why `_check_time` writes the type test out, one push per frame, and the ticks / final-await limits. The old "same hold as display" pointer is replaced by that full text.
+
+## 2026-12-02 — PixelSequence third sentence
+
+Alex simplified the cell-0 sentence in Exp16 `lib/planetx/neopixel.py` and left "unless you pass start" as a fragment. Completed as its own sentence: unless you pass ``start``, cell 0 stays on that first LED pixel. Also "pixels show" → "shows" (the subject is "string"). His "Whitespaces are for readability only." kept.
+
+## 2026-12-02 — "worked example" dropped
+
+`lib/leds.py` `Token` docstring now says "The example below is for the display." immediately above the ``scroll_string`` sample. "Worked example" is textbook jargon, not a student term.
+
+## 2026-12-02 — shared LED module built
+
+`lib/leds.py` holds `RGBcolor`, `ColorDict` (inside the `typing` guard) and the two-bit `Token`. Exp16 `lib/display/core.py` and `lib/planetx/neopixel.py` import that class. The class docstring is the display text, plus two sentences: the strip returns this same token, and the worked example is for the display. Property text is the display text, unchanged. `from planetx import Token` stays the motor's one-flag token. Host pytest from `tests/`: `test_planetx_drivers.py` and `test_display_core_host.py`, 623 passed, 1 xfailed.
+
+## 2026-12-02 — shared LED module, not a shared device class
+
+Alex asked whether `RGBcolor`, `ColorDict`, and `Token` should live in one module that Exp16 `lib/display/core.py` and `lib/planetx/neopixel.py` both import, on the `lib/buttons.py` pattern. Recommendation, not built: a small `lib/leds.py` (same seat as `buttons.py`) holding the two aliases inside the `typing` guard and the two-bit `Token` body. Each device keeps a thin `Token` subclass so `help()` still shows that device's example (`scroll_string` / `clear` vs `scroll_sequence` / `off`). `Display` and `PlanetXNeoPixel` stay separate classes. `planetx.Token` stays the motor's one-flag token in `motor.py`. Neither device module imports the other.
+
+## 2026-12-02 — why the strip spells color types out
+
+`RGBcolor` and `ColorDict` exist only in Exp16 `lib/display/core.py`, inside the `typing` import the board skips (recorded 2026-11-08: strip left inline). `planetx/neopixel.py` does not import `display`. `PixelSequence` now takes the same pair as `Image` (`tuple[int, int, int] | dict[str, tuple[int, int, int]]`). `fill` and `set_pixel` take the single tuple. Names were not copied into the strip file.
+
+## 2026-12-02 — one row, stop at the second
+
+`_one_row` keeps a single `row`. A blank line is skipped. The first content line is stored. The next content line raises `ValueError` and the rest of the pattern is not read. Host `test_pixel_sequence_is_one_row` passed.
+
+## 2026-12-02 — strip tier block matches the display frame
+
+Exp16 `lib/planetx/neopixel.py` module intro now uses the same frame as Exp16 `lib/display/core.py`: "Two kinds of methods, called tiers", Tier 1 names then the sentence, Tier 2 "inside your own code, write await before calling the following methods" then the names, then the wait and the Token. No ``async def`` in that lead-in. No ``repeat_until_cancelled`` on the strip. Setting ``brightness`` is listed with the immediate calls because it is a property, not a method name.
+
+## 2026-12-02 — slip versus revert on the Tier 2 line
+
+Alex's edit put the method names immediately after "write await" and removed ``async def``. "inside your own" and "before the calling the" do not parse. Restoring ``async def`` was a revert. The repair is "inside your own code, write ``await`` before calling the following methods". The strip lead-in matches. Guideline: `CODING_PRINCIPLES.md` *Fix a slip in the user's edit. Do not restore what the edit removed.*
+
+## 2026-12-02 — do not restore a deleted phrase
+
+Alex removed ``async def`` from the Exp16 display Tier 2 line. I put it back. That restoration is rejected. The line is his wording again: "inside your own, write ``await`` before the calling the following methods". Recorded in `CODING_PRINCIPLES.md`.
+
+## 2026-12-02 — awaited-method intro, display and strip
+
+Exp16 `lib/display/core.py` Tier 2 intro now says: write ``await`` inside your own ``async def``, your code stays on that line, other tasks keep running, the ``Token`` facts, and that ``repeat_until_cancelled`` does not finish. Exp16 `lib/planetx/neopixel.py` uses the same sentences for ``show_sequence`` and ``scroll_sequence``. The strip has no ``repeat_until_cancelled``.
+
+## 2026-12-02 — strip docs carry the display explanations
+
+Exp16 `lib/planetx/neopixel.py` module text now states the two tiers, `start`, times, and cancellation in the same kind of sentences as Exp16 `lib/display/core.py`. `render_sequence`, `show_sequence`, `scroll_sequence`, `PixelSequence`, `set_pixel`, and `deinit` restate their contracts instead of pointing at `show_image`. `set_pixel` outside the strip draws nothing and still expires a running token, as on the matrix. Host `test_planetx_drivers.py` includes that case.
+
+## 2026-12-02 — strip Token docstring follows the display Token
+
+Alex: Exp16 `lib/display/core.py` `Token` (about lines 572–585) is the polished student text. The strip `Token` had condensed it. Rewritten sentence by sentence with strip words (`pixels`, `scroll_sequence`, `off`). Do not shorten a reviewed display docstring when carrying it to a similar class. `CODING_PRINCIPLES.md` *A similar component uses the existing API shape* 1→2.
+
+## 2026-12-02 — strip hold imports adafruit_ticks
+
+`planetx/neopixel.py` no longer copies the `2**29` clock. It imports `ticks_add`, `ticks_diff`, and `ticks_ms` the way Exp16 `lib/display/core.py` does. Host tests install a stub in `tests/conftest.py` because `lib/adafruit_ticks.mpy` does not import there. `test_planetx_drivers.py` and one display host test passed (40).
+
+## 2026-12-02 — strip API follows the display tiers
+
+Alex: the NeoPixel strip is the display's kind of thing. Use that API and those practices. Generalize. Do not invent a parallel vocabulary. Sequence calls are `render_sequence`, `show_sequence`, `scroll_sequence`. `start` is the 1D `start_col`. The hold copies `display._sleep_pollable` (47 ms, ticks deadline). Recorded in `CODING_PRINCIPLES.md` *A similar component uses the existing API shape*.
+
+## 2026-12-02 — strip Token matches the display Token
+
+The strip `Token` had only `is_expired`. It now uses the display's two bits: `was_completed` and `is_expired`, set by `_expire` and `_complete_unless_expired`. `show` and `scroll` mark completion on return. Alex: keep the same design across classes unless matching it is significantly cumbersome. Recorded in `CODING_PRINCIPLES.md`. The motor `Token` is still one flag. Host `test_planetx_drivers.py`: 39 passed.
+
+## 2026-12-02 — a strip pattern is one row
+
+`PixelSequence` uses the `Image` row rules: split on newlines, drop whitespace inside the row, skip a blank line. A second row of marks raises `ValueError`. A newline is no longer another lamp. Host `test_pixel_sequence_is_one_row` covers it.
+
+## 2026-12-02 — PixelSequence render, show, and scroll
+
+`lib/planetx/neopixel.py`: one parsed object, `PixelSequence(pattern, color=WHITE)`. `PlanetXNeoPixel` and `PlanetXRainbowRing` gain `render`, `show`, and `scroll`. The old no-argument `show` is gone. Ring `start` wraps. Scroll slides on and off both. Class docstrings say which calls return immediately and which are awaited, and name the port instead of the P-number list. Host `test_planetx_drivers.py`: 39 passed. Not on the board.
+
+## 2026-12-02 — parsed pixels are PixelSequence and PixelRing
+
+Hardware classes stay `PlanetXNeoPixel` and `PlanetXRainbowRing`. `pattern` is the source string. A parsed line is a `PixelSequence`. A parsed circle, last cell next to the first, is a `PixelRing`. Not built. Note: exp16 `ai-notes/planetx-drivers/NOTES.md` § Ring pattern string.
+
+## 2026-12-02 — ring pattern string, zero not yet on the hardware
+
+A strip pattern will use the display pattern grammar. First cell is pixel 0, the first LED on the data wire. The EF05015 lamp that is pixel 0 is unset until a one-LED test. Not built. Note: exp16 `ai-notes/planetx-drivers/NOTES.md` § Ring pattern string.
+
+## 2026-12-02 — strip docstring states the sync LED rule
+
+`PlanetXNeoPixel` and `PlanetXRainbowRing` class docstrings: methods that change the LEDs do so before they return; they are not async. Public `show` has no caller in this repo; each mutator already calls the firmware `show`. A multi-pixel write that shows once is the open API question. Not built.
+
+## 2026-12-02 — ring docstrings name the data wire
+
+`lib/planetx/neopixel.py`: class docstrings state the second-pin map. `brightness` says a set lights the strip immediately. `deinit` says the strip cannot light pixels afterwards. The `0.20` comment no longer cites MakeCode's 0.5 default; that comparison is in `ai-notes/planetx-drivers/NOTES.md` § Ring versus Display.
+
+## 2026-12-02 — ring constructors take no test double
+
+`PlanetXNeoPixel` and `PlanetXRainbowRing` no longer take `pixels=`. Tests monkeypatch `planetx.neopixel.neopixel`, same seam as `planetx.light.analogio`. Host: the three ring tests in `test_planetx_drivers.py` passed. `PlanetXSmartMotor` still takes `bus`, `settle_s`, `poll_s`.
+
+## 2026-11-29 — clarification belongs in the source
+
+Alex thanked the chat explanation together with the maintainer comment on `firmware_degrees_from`. Recorded as `CODING_PRINCIPLES.md` *A chat clarification of a line also lands beside that line* (`[user]`, experimental, 1).
+
+## 2026-11-29 — encoder sign bit follows the byte count
+
+`firmware_degrees_from` no longer subtracts a fixed `2**32`. The modulus is `2**(8*len(word))` for `word = buf[:4]`. Same value on host and board; the 32 is the 4-byte reply, not the CPU word. Host test also passes −10 tenths in a 2-byte word. Not on the board.
 
 ## 2026-11-28 — Stage 4 motor shaft did not move
 

@@ -9,7 +9,7 @@ that, you only call the object's methods; you do not name the port again:
 
     ring = PlanetXRainbowRing(port=J2)
     ring.fill((255, 150, 0))   # yellow
-    ring.off()
+    ring.clear()
 
 The other modules work the same way:
 
@@ -45,12 +45,13 @@ from .motor import (
     PlanetXSmartMotor,
     Token,
 )
-from .neopixel import PlanetXNeoPixel, PlanetXRainbowRing, hsl
+from .neopixel import PixelSequence, PlanetXNeoPixel, PlanetXRainbowRing, hsl
 from .ports import I2C, I2CBus, J1, J2, J3, J4, M1, M2, M3, M4, MotorPort, Port
 
 __all__ = [
     "PlanetXButtonSensor",
     "PlanetXLightSensor",
+    "PixelSequence",
     "PlanetXNeoPixel",
     "PlanetXRainbowRing",
     "PlanetXSmartMotor",

@@ -7,12 +7,14 @@ Two kinds of methods, called tiers:
                    render_pattern, render_icon, render_arrow, render_string, render_number,
                    render_image, set_pixel, render_filled, set_rotation, set_brightness,
                    get_pixel, clear.
-  Tier 2, awaited (calling an ``async def`` method): the code that awaits it waits until it ends, while your other tasks keep running. Run it the usual
-                   asyncio way, for example with ``await`` inside your own ``async def``. All but ``repeat_until_cancelled``, which never returns,
-                   return a ``Token``:
+  Tier 2, awaited: inside your own code, write ``await`` before calling the following methods:
                    show_pattern, show_icon, show_arrow, show_image, show_filled, show_string,
                    show_number, scroll_image, scroll_string, scroll_number, hold,
                    repeat_until_cancelled.
+                   Your code stays on that line until the call finishes. Your other tasks keep running while it waits.
+                   The call then gives you a ``Token``. ``Token.was_completed`` means the call ran to its own end.
+                   ``Token.is_expired`` means a later call has taken the display.
+                   ``repeat_until_cancelled`` does not finish, and it does not give you a ``Token``. Stop it by cancelling its task.
   Lifecycle:      deinit — frees the LED data pin. This ``Display`` object is unusable
                    afterwards, but a newly created ``Display()`` can use the pin.
 
@@ -103,30 +105,20 @@ from __future__ import annotations
 # https://learn.adafruit.com/creating-and-sharing-a-circuitpython-library/typing-information
 # https://github.com/adafruit/Adafruit_CircuitPython_NTP/issues/18
 try:
-    from typing import Awaitable, Callable, Iterator, NoReturn, TypeAlias
+    from typing import Awaitable, Callable, Iterator, NoReturn
     from .text_layout import _ColumnReader, _FixedColumnReader
-
-    # One ``(red, green, blue)`` color, each channel 0–255. ``ColorDict`` maps a pattern character to such a color.
-    # Defined here, after the ``typing`` import, so that CircuitPython (no ``typing``) never evaluates ``tuple[...]``.
-    RGBcolor: TypeAlias = tuple[int, int, int]
-    ColorDict: TypeAlias = dict[str, RGBcolor]
+    from leds import ColorDict, RGBcolor
 except ImportError:
     pass
 
 import asyncio
 
-try:
-    from micropython import const
-except ImportError:  # host tests; CircuitPython always provides micropython.const
-
-    def const(value):
-        return value
-
-
 import board
 from adafruit_ticks import ticks_add, ticks_diff, ticks_ms
 import neopixel
 from rainbowio import colorwheel  # noqa: F401 — re-export for user convenience
+
+from leds import Token
 
 from ._constants import WIDTH, HEIGHT, NUM_PIXELS, WHITE, OFF
 from .geometry import build_lut
@@ -216,8 +208,8 @@ class Image:
     ) -> None:
         """Parse a pattern string into an Image.
 
-        If ``color`` is a single RGB tuple ``(red, green, blue)``: the entire image is drawn in that color, with illuminated pixels marked by ``#``.
-        If a dictionary ``{character: RGB tuple}`` is given for the input ``color``, then characters such as ``G`` or ``c`` in the pattern stand
+        If ``color`` is a single ``RGBcolor`` (e.g. orange (255, 100, 10)): the entire image is drawn in that color, with illuminated pixels marked by ``#``.
+        If a dictionary ``{character: RGBcolor}`` is given for the input ``color``, then characters such as ``G`` or ``c`` in the pattern stand
         for colors. You set each character's RGB tuple in ``color``, for example ``color["G"] = (0, 255, 0)``. Keep the Image and pass it to
         ``show_image`` or ``scroll_image`` again.
 
@@ -559,67 +551,6 @@ def _build_icon_namespace(names: tuple[str, ...], data: bytes) -> type:
 
 Emojis = _build_icon_namespace(EMOJI_NAMES, EMOJIS)
 Arrows = _build_icon_namespace(ARROW_NAMES, ARROWS)
-
-
-# ---------------------------------------------------------------------------
-# Cancellation token. The two facts are bits in one small int (``_state``).
-# ---------------------------------------------------------------------------
-_EXPIRED_MASK = const(1)
-_COMPLETED_MASK = const(2)
-
-
-class Token:
-    """Reports two facts about one display operation, such as a ``show_*``, ``scroll_*``, or ``hold`` call.
-    ``Token.was_completed`` stays true once the call has run to its own end (a later operation taking over the display
-    does not change it). ``Token.is_expired`` becomes true when a later display operation takes the display (no matter
-    whether this call completed or was cancelled). After the ``await`` for a display operation returns, when
-    ``Token.is_expired`` is False, the display is still as that operation left it.
-    You can read ``Token.was_completed`` and ``Token.is_expired``, but not set them.
-
-        token = await display.scroll_string("Hello", blank_edges=False)  # the scroll's last frame stays lit, with the text ending at the right display edge
-        if token.was_completed and not token.is_expired:
-            display.clear()
-
-    ``clear()`` runs only when the scroll finished and that last frame is still up. Otherwise another display call has already
-    overwritten the display, either during the scroll or after it finished.
-    """
-
-    # __slots__ = ("_state",)
-
-    # Formally we use the trailing two bits of the integer ``_state`` to encode two boolean values ``COMPLETED`` and ``EXPIRED``;
-    # in binary representation:  _state ≡ … 0 0 0 [COMPLETED] [EXPIRED].
-    # State machine:
-    #  - when a display operation successfully completes, it sets the COMPLETED bit of its own token to True, by calling ``Token._complete_unless_expired``.
-    #    This should never happen if the display operation was already cancelled, i.e. the token expired. Therefore, ``_complete_unless_expired`` sets
-    #    the COMPLETED bit to True, only if the EXPIRED bit is still clear. (Possible TODO: consider error in case the token is expired).
-    #  - ``_acquire`` and the ``_ensure_*_and_acquire`` methods set the EXPIRED bit of the previous token always to True.
-    #     (irrespective of whether the previous display operation was completed or not, thereby cancelling it if it is still ongoing).
-    _state: int
-
-    def __init__(self) -> None:
-        self._state = 0  # COMPLETED = EXPIRED ≡ False
-
-    @property
-    def was_completed(self) -> bool:
-        """True once the display operation associated with this token has run to its own end. For a cancelled display operation,
-        this remains False. Once it is True, a later operation taking over the display does not change it."""
-        return (self._state & _COMPLETED_MASK) != 0
-
-    @property
-    def is_expired(self) -> bool:
-        """True when a later operation has already taken control of the display, no matter whether the token's own operation was completed or
-        cancelled. After the ``await`` for a display operation returns, False means the display is still as this call left it."""
-        return (self._state & _EXPIRED_MASK) != 0
-
-    def _expire(self) -> None:
-        """Set the expired bit. A completed bit that is already set stays set. Idempotent."""
-        self._state |= _EXPIRED_MASK
-
-    def _complete_unless_expired(self) -> None:
-        """Set the completed bit only when this Token's display operation was not already cancelled. A cancelled call already has the
-        expired bit set and must stay ``was_completed`` false. Repeated calls are harmless."""
-        if not (self._state & _EXPIRED_MASK):
-            self._state |= _COMPLETED_MASK
 
 
 # ---------------------------------------------------------------------------

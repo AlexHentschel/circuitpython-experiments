@@ -15,6 +15,7 @@ duration of each test and removes them again, so ``board`` and
 import asyncio
 import pathlib
 import sys
+import types
 
 import pytest
 
@@ -28,6 +29,22 @@ import pytest
 sys.dont_write_bytecode = True
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "lib"))
+
+# ``lib/adafruit_ticks.mpy`` does not import on the host. The display tests install
+# their own stub for one test and then restore this one. A frozen clock is enough
+# for holds of at most 47 ms, which is the only hold these driver tests use.
+if "adafruit_ticks" not in sys.modules:
+    _period = 1 << 29
+    _max = _period - 1
+    _half = _period // 2
+    _ticks = types.ModuleType("adafruit_ticks")
+    _ticks.ticks_ms = lambda: 0
+    _ticks.ticks_add = lambda base, delta: (base + delta) % _period
+    def _ticks_diff(later, earlier):
+        diff = (later - earlier) & _max
+        return ((diff + _half) & _max) - _half
+    _ticks.ticks_diff = _ticks_diff
+    sys.modules["adafruit_ticks"] = _ticks
 
 
 @pytest.fixture
