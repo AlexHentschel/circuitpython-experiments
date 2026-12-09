@@ -71,8 +71,8 @@ duplication that the earlier flat layout forced.
 |--------|----------------|
 | `_constants.py` | Dimensions, encoding-format limits, colors. Pure (no hardware imports). |
 | `bitmap_codec.py` | Row-major ASCII art <-> column-major bytes. Design-time authoring tool. |
-| `geometry.py` | Pure `build_lut(rotation)` + `xy_to_index(x, y, lut)`. |
-| `icons.py` | 40 icon + 8 arrow bitmap data plus `IconNames` / `ArrowNames` enums. |
+| `geometry.py` | Pure `build_lut(rotation, dest=None)` + `xy_to_index(x, y, lut)`. |
+| `icons.py` | 40 icon + 8 arrow bitmap data plus `ICON_NAMES` / `ARROW_NAMES` ordered name tuples (`Icons` / `Arrows` wrapper classes built in `core.py`). |
 | `core.py` | `Display` + `Image` runtime, NeoPixel buffer, font, async methods. Only module importing `board` / `neopixel`. |
 | `__init__.py` | Public-API re-exports; guards the core import so pure sub-modules remain importable on CPython without a device. |
 
@@ -129,11 +129,12 @@ async MakeCode-compatible methods), Image class with scrolling, font rendering
 via `adafruit_bitmap_font`, 40 hand-designed 8×8 icons, 8 arrows, unified
 color/palette parameter. Full design in the Phase 2 plan file.
 
-Restructure (Tier 1 tests): the library now lives in a package
-(`lib/display/`) split into `_constants` / `bitmap_codec` / `geometry` /
-`icons` / `core` sub-modules plus `__init__.py` re-exports. User-facing
-imports (`from display import display, IconNames, RED, ...`) are
-unchanged.
+Package layout: the library lives in `lib/display/` split across
+`_constants` / `bitmap_codec` / `geometry` / `icons` / `core`
+sub-modules, with `__init__.py` re-exporting everything user-facing at
+the top level (`from display import display, Icons, Arrows, RED, ...`).
+`Icons.<NAME>` / `Arrows.<NAME>` are `Image` instances; ordering comes
+from the `ICON_NAMES` / `ARROW_NAMES` tuples in `icons.py`.
 
 ---
 
@@ -240,8 +241,8 @@ Core deliverable. Phase 2 is implemented (hardware test pending). The library is
 |--------|----------------|
 | `_constants.py` | `WIDTH` (8), `HEIGHT` (8), `NUM_PIXELS` (64), `_MAX_HEIGHT_PER_COLUMN_BYTE` (8), full color palette. Pure -- no hardware imports. |
 | `bitmap_codec.py` | `pattern_to_colmajor` / `colmajor_to_pattern` design-time helpers. |
-| `geometry.py` | Pure `build_lut(rotation)` returning a fresh `bytearray` + `xy_to_index(x, y, lut)`. |
-| `icons.py` | `ICONS`, `ARROWS`, `IconNames`, `ArrowNames` (bytes + enums kept together so ordering cannot drift). |
+| `geometry.py` | Pure `build_lut(rotation, dest=None)` (fresh `bytearray`, or writes into `dest` in place) + `xy_to_index(x, y, lut)`. |
+| `icons.py` | `ICONS`, `ARROWS` bytes + ordered name tuples `ICON_NAMES` / `ARROW_NAMES` (kept together so slot ordering cannot drift). |
 | `core.py` | `Display` + `Image` runtime, NeoPixel buffer, LUT, font, `PIXEL_PIN` (`board.GP0`), `BRIGHTNESS` (0.05). Only module importing `board` / `neopixel`. |
 | `__init__.py` | Public-API re-exports. Core import is guarded by a `board` presence check so host-side tests can load pure sub-modules without a device. |
 
@@ -249,21 +250,22 @@ Core deliverable. Phase 2 is implemented (hardware test pending). The library is
 
 **Coordinate mapping**: A pre-computed 64-byte lookup table (LUT) bakes rotation (0/90/180/270) and bottom-up progressive wiring into a single array: `LUT[x * HEIGHT + y]` yields the NeoPixel strip index for logical pixel `(x, y)` where `x` = column (0 = left) and `y` = row (0 = top). `set_rotation(degrees)` mutates the LUT in place so references stay valid.
 
-**Cancellation-token counter**: A per-instance sequence counter `Display._seq` enables cooperative multitasking. `_acquire()` increments `_seq` and returns the new value as a token. `_cancelled(token)` returns `True` if `_seq` has advanced past that token, meaning a newer operation has taken control.
+**Cancellation-token counter**: A per-instance sequence counter `Display._seq` enables cooperative multitasking. `_acquire()` increments `_seq` and returns the new value as a token. `_is_cancelled(token)` returns `True` if `_seq` has advanced past that token, meaning a newer operation has taken control.
 
 **Two-tier API**:
 - **Tier 1 (sync)**: Immediate rendering to NeoPixel buffer. `render_pattern`, `render_icon`, `render_arrow`, `clear_screen`, `set_pixel`, `fill`, `set_brightness`, `set_rotation`, `get_pixel`. Display-mutating methods call `_acquire()` to cancel ongoing Tier 2 animations.
-- **Tier 2 (async)**: MakeCode-compatible convenience methods with `await`. `show_leds`, `show_icon`, `show_arrow`, `show_string`, `show_number`, `pause`. Use `await asyncio.sleep()` and check `_cancelled(token)` between animation frames.
+- **Tier 2 (async)**: MakeCode-compatible convenience methods with `await`. `show_leds`, `show_icon`, `show_arrow`, `show_string`, `show_number`, `pause`. Use `await asyncio.sleep()` and check `_is_cancelled(token)` between animation frames.
+- **Lifecycle**: `deinit()` cancels any ongoing animation (calls `_acquire()`), then calls `_pixels.deinit()` to release the PIO state machine and the GP0 data pin. No re-init path -- the singleton is spent afterwards. Singleton-over-multi-instance design rationale documented in `lib/display/README.md`.
 
-**Bitmap format — column-major bytes**: Monochrome bitmaps (icons, arrows, font glyphs, mono `Image` data) are stored as one byte per column, where bit N of a column byte indicates whether row N is lit. This layout enables efficient horizontal scrolling by iterating contiguous column bytes. Icons use 40 × 8 bytes in `ICONS`; arrows use 8 × 8 bytes in `ARROWS`. Lookup: `ICONS[icon_id * WIDTH : (icon_id + 1) * WIDTH]`.
+**Bitmap format — column-major bytes**: Monochrome bitmaps (icons, arrows, font glyphs, mono `Image` data) are stored as one byte per column, where bit N of a column byte indicates whether row N is lit. This layout enables efficient horizontal scrolling by iterating contiguous column bytes. Icons use 40 × 8 bytes in `ICONS`; arrows use 8 × 8 bytes in `ARROWS`. User-facing access is by name via `Icons.<NAME>` / `Arrows.<NAME>` (each an `Image` instance); the bulk bytes are an internal storage detail used only by `core._build_image_namespace` at import to construct those instances in `ICON_NAMES` / `ARROW_NAMES` order.
 
 **Image class**: Column-major bytes (mono) or per-pixel tuple array (multi-color). `from_pattern()`, `recolor()`, async `show_image()` / `scroll_image()`. Module-level factories: `create_image()`, `create_big_image()`.
 
-**Parameter convention**: `color_palette` (tuple or dict) for pattern-based methods; `color` (tuple only) for single-color methods.
+**Parameter convention**: `color` is the single kwarg across the API; it accepts either an RGB tuple (single-color) or a palette `dict` (multi-color, for pattern-based methods). Time intervals are named with an explicit unit suffix, e.g. `interval_ms`, `pause(ms)`.
 
 **Coordinate system**: Origin (0, 0) at top-left. x → right, y → down.
 
-**Pattern string format**: 8 rows of 8 characters (`#` = ON, `.` = OFF, or palette chars when using a dict). Spaces are stripped. Missing rows/columns filled with OFF.
+**Pattern string format**: 8 rows of 8 characters (`#` = ON, `.` = OFF, or palette chars when using a dict). All whitespace (spaces, tabs, CRs) stripped; blank lines ignored. Missing rows/columns filled with OFF.
 
 ---
 
@@ -286,7 +288,7 @@ Core deliverable. Phase 2 is implemented (hardware test pending). The library is
 │   │   ├── _constants.py         Dimensions + encoding limit + colors (pure)
 │   │   ├── bitmap_codec.py       Design-time ASCII art <-> column-major bytes
 │   │   ├── geometry.py           Pure build_lut / xy_to_index
-│   │   ├── icons.py              ICONS, ARROWS, IconNames, ArrowNames
+│   │   ├── icons.py              ICONS, ARROWS, ICON_NAMES, ARROW_NAMES
 │   │   ├── core.py               Display + Image runtime, NeoPixel buffer, font
 │   │   ├── font_free_mono_8/     PCF font (ships with the package)
 │   │   └── README.md             Package architecture + design rationale
