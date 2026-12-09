@@ -8,7 +8,7 @@ Per-project session memory for **ai-tooling** (`meta` family: AI tooling + self-
 - Planned (not executed) a full cycle after a `/wake` could read only half of `WORKING_STYLE.md` / `CODING_PRINCIPLES.md`. Alex's decisions
   (cards + evidence, autonomous merges reviewed at end, four extra scope items, copy-based staging + gated switchover with fold-in) and the
   method imported from the high-assurance-engineering persona's 2026-08/09 cycles are in the plan:
-  `ai-persona/ai-notes/2026-12-09_memory-maintenance-cycle/plan_v1.1.md`; execution starts from `KICKOFF.md` there. Backlog item:
+  `ai-persona/ai-notes/2026-12-09_memory-maintenance-cycle/plan_v1.2.md` (one end-of-planning lens sweep, notes in `reviews/`); execution granted, started from `KICKOFF.md` there; probes Haiku/low with a 10-run Sonnet/low calibration arm. Backlog item:
   `memory/MAINTENANCE_BACKLOG.md`.
 
 ## 2026-10-20: Session — [project:ai-tooling] (Claude Code `Stop` hook now targets this persona)
