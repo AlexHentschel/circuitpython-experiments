@@ -6,7 +6,13 @@ Created 2026-06-15 (first entry).
 
 ## Open items
 
-_None._ (DN-MP-1 new-project-vs-extend heuristic is at the “refine after 3–5 projects” review point — **not** auto-queued here; escalate if Alex wants a pass.)
+- [ ] **2026-12 memory-maintenance cycle (planned 2026-12-09, Alex-approved scope).** Always-read catalogs outgrew one read
+  (`WORKING_STYLE.md` 123 KB, `CODING_PRINCIPLES.md` 127 KB), so session start reads them only partly. Scope: directive cards + on-demand
+  evidence files, directive consolidation, persona-wide staleness/correctness/cross-link sweep, `concepts/_INDEX.md` + `circuitpython-runtime.md`
+  split, exp16 `CONTEXT`/`CONCLUSIONS` slimming, size-budget guard, adaptive-planning ingest. Runs on staged copies; live switchover is
+  Alex-gated. Plan + state: `ai-persona/ai-notes/2026-12-09_memory-maintenance-cycle/` (gitignored; `plan_v1.1.md`, `HEARTBEAT.md`).
+- [ ] DN-MP-1 new-project-vs-extend heuristic: past its "refine after 3–5 projects" review point (6 projects); fold into the 2026-12 cycle's
+  staleness sweep or escalate to Alex.
 
 ## Completed
 

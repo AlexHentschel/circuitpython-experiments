@@ -3,6 +3,14 @@
 Per-project session memory for **ai-tooling** (`meta` family: AI tooling + self-improvement of *this* persona). Behavioral/process directives: `../../universal/`. Method-discipline references: `../../../reference/*` + `../../../00-memory-system.mdc`. Roster + routing: `../_INDEX.md`. External method/harness source (read-only, not this persona): `high-assurance-engineering` — see `CONTEXT.md § Entry points`.
 
 ## Sessions
+## 2026-12-09: Session — [project:ai-tooling] (2026-12 memory-maintenance cycle planned)
+
+- Planned (not executed) a full cycle after a `/wake` could read only half of `WORKING_STYLE.md` / `CODING_PRINCIPLES.md`. Alex's decisions
+  (cards + evidence, autonomous merges reviewed at end, four extra scope items, copy-based staging + gated switchover with fold-in) and the
+  method imported from the high-assurance-engineering persona's 2026-08/09 cycles are in the plan:
+  `ai-persona/ai-notes/2026-12-09_memory-maintenance-cycle/plan_v1.1.md`; execution starts from `KICKOFF.md` there. Backlog item:
+  `memory/MAINTENANCE_BACKLOG.md`.
+
 ## 2026-10-20: Session — [project:ai-tooling] (Claude Code `Stop` hook now targets this persona)
 
 - Ask (Alex, in the Cursor-hosted Claude Code extension): make the Claude Code Stop hook use `ai-persona` as the persona. Decisions (Alex, via question): reflection **writes into this `memory/` tree** (not Claude auto-memory / `~/Git/claude-persona`), and applies **only when the ai-persona workspace is open**.
