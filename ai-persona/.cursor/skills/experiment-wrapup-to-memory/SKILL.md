@@ -20,7 +20,7 @@ argument-hint: "[project-slug] [phase]"
 - Plan discipline: `.cursor/rules/reference/flexible-plans-for-ai-execution.md` (layered commitment).
 - Review loop (**replaces the source's KU3 Claude-bridge skill**): `.cursor/rules/reference/plan-refinement-loop.md` — self-review + optional read-only subagents (§5 model classes). No Claude bridge required.
 - Destructive cleanup: `.cursor/rules/06-destructive-operations.mdc` (+ `reference/destructive-operations.md`) — human-run; ledger `.cursor/rules/memory/PERMITTED_DESTRUCTIVE_ACTIONS.md`.
-- Cold-AI write gate: `.cursor/rules/reference/cold-ai-paradigm.md` + `00-memory-system.mdc § The cold-AI test`.
+- Cold-AI write gate: `.cursor/rules/reference/cold-ai-paradigm.md` + `04-multi-project.mdc § Cold-AI write gate`.
 - Placement + active-project detection: `.cursor/rules/04-multi-project.mdc § Placement gate` / `§ M1`; roster `.cursor/rules/memory/projects/_INDEX.md`.
 - ai-notes scratch: `.cursor/rules/reference/ai-notes-convention.md` — working tree lives in gitignored `ai-persona/ai-notes/<slug>/`.
 
@@ -113,8 +113,8 @@ Migrate lands under `.cursor/rules/memory/` per the placement gate:
 
 | Wrap-up output | Destination |
 |---|---|
-| **Level-1** behavioral directive | `universal/WORKING_STYLE.md` (new row or reinforcement increment) |
-| **Level-1** coding-craft directive | `universal/CODING_PRINCIPLES.md` |
+| **Level-1** behavioral directive | `universal/WORKING_STYLE.md` (new card or reinforcement increment; incident text → `WORKING_STYLE_EVIDENCE.md`) |
+| **Level-1** coding-craft directive | `universal/CODING_PRINCIPLES.md` (incident text → `CODING_PRINCIPLES_EVIDENCE.md`) |
 | Domain/technical knowledge | `concepts/<domain>.md` (+ `_INDEX.md` line; `_RELATIONS.md` edge). Enumerated tables that don't fit the parent → **≤1 KB sidecar** (stream on demand). Seed a new domain only on evidence (C7) — else nearest domain + candidate note |
 | Validated project finding (with evidence status) | `projects/<slug>/CONCLUSIONS.md` |
 | Session insight / decision / open question | `projects/<slug>/SESSION_LOG.md` (cross-project/tooling → central `memory/SESSION_LOG.md`) |

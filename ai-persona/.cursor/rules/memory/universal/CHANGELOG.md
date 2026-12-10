@@ -4,6 +4,184 @@ Provenance log for **structural changes** to the memory system — new files, sc
 
 Evolution-vocabulary reminder (from `00-memory-system.mdc § Evolution vocabulary`): `extend` · `refine` · `abstract` · `simplify` · `generalize` · `split` · `compact`.
 
+## 2026-12-10 — directive index (`extend`, structure `provisional`)
+
+**Trigger:** the fold-in raised the size limits of `CODING_PRINCIPLES.md` (50 KB) and `MONITORING.md` (30 KB); Alex (2026-12-09)
+expected "we will eventually handle this differently from just raising the limit" and delegated an experiment on the staged copies.
+
+**Change:**
+- New generated file `universal/DIRECTIVES_INDEX.md` (one line per card of both catalogs; 118 lines, 16.8 KB) and its generator
+  `projects/ai-tooling/lifecycle-kit/harness/gen_directive_index.py` (`--check` reports a stale index).
+- Read order (`04-multi-project.mdc § M5` steps 1–2, the `00-memory-system.mdc § Active Retrieval` summary): the index + the
+  `WORKING_STYLE.md` header lines instead of the two catalogs whole; matching cards opened by line. Marked `provisional` with a watch-for.
+- Budgets (`00 § Maintenance` item 7, `check_budgets.py`, both `checker.py` copies): + index ≤ 20 KB; the catalogs keep 50 KB each so the
+  whole-file read remains a fallback. Catalog headers and `CATALOG_CONVENTIONS.md`: regenerate the index after a card edit.
+  `MONITORING.md`: *Directive index missed a card*.
+- No card text changed; no content moved (the index is derived and can be regenerated or dropped).
+
+**Evidence:** 36 paired probe runs, prior snapshot vs this one, no correctness regression; session-start catalog bytes −56% (non-code) /
+−77% (code work), tokens per run −10%. Finding: `concepts/ai-tooling.md` § *Generated directive index instead of whole-catalog reads*.
+
+**Watch-for / revert:** a directive that applied was not opened because its index line did not match the task — first miss → record it
+and adjust the generator's cut; second miss → restore the whole-catalog reads in M5.
+
+## 2026-12-09 — cycle 2026-12 (`split`, `compact`, `refine`, `extend`)
+
+**Trigger:** the session-start reads no longer fit one Read call (`WORKING_STYLE.md` 125.5 KB, `CODING_PRINCIPLES.md` 127.0 KB, `MONITORING.md` 32.5 KB, `concepts/_INDEX.md` 28.4 KB, central `SESSION_LOG.md` summary + map 12.9 KB, exp16 `CONTEXT.md` 55.0 KB). Alex's scope (2026-12-09): "apply staleness sweeps across the persona, consolidate bloat, fix incorrect aspects, add missing cross links". Run unattended on staged copies of the persona at baseline commit `d2f592f`, one copy per iteration, each checked before the next.
+
+**Change:**
+- **Directive cards** (`split`): every `WORKING_STYLE.md` / `CODING_PRINCIPLES.md` row is a card — title, Goal / Evaluate / Act, scope, count, status, Last Applied, siblings. The full Direction text and Notes (incidents, Alex quotes, rationale) moved verbatim to `universal/WORKING_STYLE_EVIDENCE.md` / `CODING_PRINCIPLES_EVIDENCE.md`, under a heading equal to the card title. Catalog conventions (retention, abstraction, import, status) moved verbatim to `universal/CATALOG_CONVENTIONS.md` (provisional; watch-for in its header).
+- **Consolidation** (`compact`): five merges, each within one scope tag, counts summed, each absorbed entry kept under its own evidence heading; four placement moves between WS and CP by the placement gate (code shape → CP, collaboration → WS). No `[universal]` promotion.
+- **MONITORING** (`compact`): retired entries and the full text of five compacted live entries in `universal/MONITORING_ARCHIVE.md`; *Cold-AI discoverability probes* resolved on its second run and promoted to `concepts/ai-tooling.md` § *Cold-AI retrieval probes*.
+- **Concepts** (`split`): `concepts/_INDEX.md` one line per concept (full lines in `concepts/_INDEX_DETAIL.md`); `circuitpython-runtime.md` split into `circuitpython-runtime-{memory,asyncio,performance,language}.md`, the original kept as hub with stub headings so inbound references resolve.
+- **exp16** (`compact`): `CONTEXT.md` keeps resumption entries from 2026-12-07 (older ones verbatim in `CONTEXT.history.md`); `CONCLUSIONS.md` dated review sections + § Invalidated verbatim in `CONCLUSIONS.archive.md`.
+- **Staleness / correctness / cross-links** (`refine`): table defects and stale header dates fixed; header provenance moved here (I1 section below); project roster status refreshed; references to moved sections re-pointed; new files added to `00-memory-system.mdc § File Architecture` and the central Source-of-truth map.
+- **Regrowth guard** (`extend`): size budgets in `00-memory-system.mdc § Maintenance` item 7 and the `04 § M5` health check; checker `projects/ai-tooling/lifecycle-kit/harness/check_budgets.py`; the Claude Code SessionStart hook warns when a file is over budget.
+- **Adaptive planning** (`extend`): `reference/flexible-plans-for-ai-execution.md` gained loop bounds, recoverability-keyed defaults, both-levels learning plans and the end-of-planning path + kickoff shape (adapted from the high-assurance persona's plan-authoring rule).
+- **Decisions after review** (Alex, 2026-12-09; `refine`): `WORKING_STYLE.md` budget 45 → 50 KB, chosen after comparing with the high-assurance persona, which keeps its style catalog off the read path behind a generated index (that index is the backlog's next step at 50 KB). The WS `[task]` row (Exp16 checkpoint learnings) retired: the plan file it named is gone; row and notes in `WORKING_STYLE_EVIDENCE.md § Retired`, count kept there; retirement rule added to `CATALOG_CONVENTIONS.md`. *Internally iterate a non-trivial plan* promoted to `established`: its own condition (a third distinct planning goal) is met; Alex delegated clear promotions. The maintenance method is a concept, `concepts/ai-tooling.md § Memory-maintenance cycle`, which references the high-assurance persona's method and keeps only this persona's additions.
+- **Reference repair** (`refine`): 211 unresolved file references classified (three `sonnet` / `medium` agents, then a stronger-model pass): 3 fixed (two high-assurance paths that moved to `concepts/agent-self/`, one `memory/universal/` path), 5 without a clear successor (backlog), the rest history, generic device files, template names or files outside the persona. Section anchors: four `CODING_PRINCIPLES_EVIDENCE.md` pointers to `WORKING_STYLE.md § Retention` (moved this cycle) now point to `CATALOG_CONVENTIONS.md`; three skill pointers to a `00` section that no longer exists now point to `04-multi-project.mdc § Cold-AI write gate`.
+
+**Result:** `WORKING_STYLE.md` 44.4 KB (budget 50 KB), `CODING_PRINCIPLES.md` 44.2 KB, `MONITORING.md` 23.6 KB, `concepts/_INDEX.md` 17.0 KB, central summary + map 10.1 KB, exp16 `CONTEXT.md` 19.9 KB — each within budget.
+
+**Verification:** claims coverage over 6,948 items of the baseline (119 directives with count, status and Last Applied; incidents; Alex quotes): 100%; 22 items changed on purpose (corrections, re-pointed references, status updates), each recorded with its reason. Paired cold-AI probes (prior vs candidate snapshot, same question; `haiku` main arm, one `sonnet` calibration pair per iteration): no correctness regression. `06-destructive-operations.mdc` and `PERMITTED_DESTRUCTIVE_ACTIONS.md` unchanged.
+
+**Open for Alex:** promotion-due directives that are not clear by the catalogs' own bar — listed in `MAINTENANCE_BACKLOG.md`. Line-length numbers: Alex called WS 120–160 and CP 120–140 (soft cap ~160) "consistent enough"; both stay, with his scope note in each evidence entry.
+
+## 2026-12-09 — cycle 2026-12, I1: relocated directive-header provenance and stale text (`compact`)
+
+**Trigger:** memory-maintenance cycle 2026-12 (plan in the gitignored cycle folder). Always-read files carried header provenance chains, superseded history and resolved questions. **Change:** each block below moved here verbatim; its source now holds the current state only. Retired MONITORING entries moved to `MONITORING_ARCHIVE.md` (with reasons).
+
+### From `WORKING_STYLE.md` header
+
+Last updated: 2026-10-21 (**extend** § Communication Style — when the human owns a framing, critique only). Previously 2026-10-02 (**extend** § Domain-Specific — persist broadly applicable research on a tool/domain, reuse-filtered).
+
+### From `WORKING_STYLE.md` header pointer
+
+*Prior dated provenance entries (2026-04-20 … 2026-09-13) are relocated to `CHANGELOG.md § 2026-09-15 — relocated directive-header provenance` to keep this always-read header lean; per-entry lifecycle detail also lives in each directive's own Notes column.*
+
+### From `WORKING_STYLE.md` scope legend, `[project]` row (corrected: the memory is multi-project since 2026-06-14)
+
+| `[project]` | Specific to this project (Exp14 display library, CircuitPython on YD-RP2040) |
+
+### From `WORKING_STYLE.md § Hypothesis-test directives` (seeded empty 2026-09-07; never used)
+
+## Hypothesis-test directives
+
+Pattern-extraction directives (the tables above) compress to a row because the knowledge is *the behavior*. A second flavor is needed when a new approach is **proposed but not yet observed** — the load-bearing knowledge is *the test*. Do **not** retrofit existing `(experimental)` table rows into this shape.
+
+Seeded empty 2026-09-07 (`reference/10-adaptive-memory-structure.md` §3–4, §11 item 2; plan default R1). First real entry may be `refined` after one use. Watch-for: section stays unused across 3+ structural decisions → F-S4/F-S5, consider MONITORING deferral.
+
+**When to use:** you can *not* name a past instance where the behavior worked; you conjecture it would help. **When not:** a behavior already worked once → pattern-extraction `(experimental)` row instead.
+
+**Six fields** (full prose entry, not a table row):
+
+| Field | Question |
+|---|---|
+| **Directive** | What action does this prescribe? |
+| **Hypothesis** | What falsifiable outcome is this expected to improve? |
+| **Confirm signals** (1–3) | What observations would support it? |
+| **Refute signals** (1–3) | What observations would refute it? |
+| **Re-evaluation trigger** | After N applications / at an event / at next reflection? |
+| **Provenance** | Date, motivating observation, status (`hypothesis` / `confirmed` / `refuted` / `refined` / `extended`) |
+
+**Active entries**
+
+_None yet._
+
+### From `CODING_PRINCIPLES.md` header
+
+Last updated: 2026-12-09 (exp16 shared names: new `(experimental)` row *A shared name lives in the module whose scope matches the name*). Prior: 2026-12-09 (exp16 strip `deinit`: new row *Library code carries no logic that exists only for tests*). Prior: 2026-12-02 (exp16 display Tier 2: new `(experimental)` row *A deletion in the user's text is intentional. Do not restore the deleted words*). Prior: 2026-12-02 (exp16 strip: new `(experimental)` row *A similar component uses the existing API shape*). Prior: 2026-12-02 (exp16 strip token: new `(experimental)` row *Match an existing class's behavior unless matching it is cumbersome*). Prior: 2026-12-02 (exp16 ring: *A test substitution stays off the user-facing signature* 3→4, `pixels=` removed). Prior: 2026-11-29 (exp16 motor sign-extend: new `(experimental)` row *A chat clarification of a line also lands beside that line*). Prior: 2026-11-28 (exp16 light: *A test substitution stays off the user-facing signature* 2→3). Prior: 2026-11-20 (exp16 display docstring pass: new `(experimental)` row *Split docstring audiences*; argument-first refinement on *Runtime-validate numeric ...*). Prior: 2026-11-16 (exp16 display bench: new `(experimental)` row *Take a hot-path saving of about 1% when the edit is local*). Prior: 2026-10-20 (exp16 `planetx/button.py`: *Function and method docstrings should be self-contained* 1→2, extended to module docstrings). Prior: 2026-10-20 (exp16 `buttons.py` overflow comment: new `(experimental)` row *When finishing a half-written comment, finish the author's argument*). Prior: 2026-10-12 (exp16 text width: new `(experimental)` row *A test substitution stays off the user-facing signature*). Prior: 2026-10-02 (exp16 display + planetx: new `(experimental)` row *Teaching-library waits use `asyncio.sleep_ms`* — one float per `sleep(seconds)`, not a shorter frame). Prior: 2026-09-29 (exp16 `buttons.py`: teaching-example row refined — named sync and async functions, no lambda; reinforcement 1→2). Prior: 2026-09-29 (exp16 rotation: new `(experimental)` row *Do not make a frequent operation pay to spare an infrequent one*). Prior: 2026-09-29 (exp16 `_sleep_pollable`: *Docstring quality triage* audience axis 4→5 — say other ready coroutines get a chance to run, not "scheduler lap"). Prior: 2026-09-28 (exp16 `lib/buttons.py` `_pump`: new `(experimental)` row *A comment describes the code as it is* — Alex: design history and rejected alternatives belong in the note). Prior: 2026-09-26 (exp16 `Image._scroll_image`: new `(experimental)` row *An edge follows the same formula as the common case* — Alex rejected a snap off the step lattice). Prior: 2026-09-26 (exp16 `lib/display/core.py`: new row *A helper becomes a method only if it reads/writes instance state* — Alex caught two sleep-helper methods on `Display` that never touched `self`, moved to module-level free functions). Prior: 2026-09-25 (exp16 `lib/display/core.py`/`README.md`/`geometry.py` + `ai-notes/design/display-instance-ownership.md`: new row *State the affirmative fact directly; avoid "not X, but Y" / "X rather than Y" contrastive framing* — Alex's direct style correction, established from the start). Prior: 2026-09-21 (exp16 `code_stage1.py` / `code_stage2.py`: same behavior-vs-run-status split as `code_stage3.py` — row 2→3). Prior: 2026-09-21 (exp16 `code_stage3.py`: source describes behavior; run-status stays in adjacent docs — new row). Prior: 2026-09-14 (exp16 `lib/buttons.py` docstring split — *Public object descriptions* 3→4 and *Docstring quality triage* 2→3, both `(experimental)` → `established`; first four-axis pass outside `core.py`. Prior: 2026-09-13 (exp16 `Button()` fail-close — reinforced *Strict input validation on cold call sites is free insurance* 1→2; second distinct primitive after `set_rotation`. Prior: 2026-09-13 (exp16 font-spacing scripts — new `(experimental)` `[user]`-scope row *A named binding implies a degree of freedom; don't extract one the algorithm does not have*, from Alex's question whether `left_bit = 0` would work in `row_bytes_to_column_major`. Prior: 2026-09-12 (exp16 Session 22/24 continuation — new `[universal]`-scope row *Separate build-time policy computation from runtime business logic; ship the derived result as data, not the deriving algorithm*, from the font-inter-glyph-spacing design exploration's storage-layout discussion. Established directly as a stated general principle (Alex's explicit request to "persist a digest as important general guideline"), not yet awaiting a second incident.)
+
+### From `CODING_PRINCIPLES.md` header pointer
+
+*Prior dated provenance entries (2026-04-21 … 2026-09-12) are relocated to `CHANGELOG.md § 2026-09-15 — relocated directive-header provenance` to keep this always-read header lean; per-entry lifecycle detail also lives in each directive's own Notes column.*
+
+### From central `SESSION_LOG.md` living summary — reachability paragraph
+
+**Reachability model (superseded 2026-07-15 — see below)**: ~~central tree lived at `CircuitPython/.cursor/rules/`, symlinked into `Exp14/.cursor/rules` and `Bamboo-Lamp/.cursor/rules`~~. **Current model (2026-07-15)**: the physical rules tree now lives **only** at `CircuitPython/ai-persona/.cursor/rules/`, a dedicated workspace-root folder — no symlinks anywhere. Root cause: Cursor does not deduplicate `alwaysApply: true` rules across workspace roots in a multi-root session (confirmed open bug, no ETA) — the old symlink-fanout meant every co-attached symlinked root re-injected the full rule set, wasting context tokens. **Folder order is not the gating factor** (confirmed 2026-09-11 while planning an unrelated multi-root reorder) — every root is scanned independently regardless of position; detail + sources: `concepts/tooling.md § Cursor .cursor/rules discovery`. Trade-off accepted: persona now loads **only when `ai-persona` is a folder in the active Cursor workspace** (confirmed present in `/Users/alex/Development/Cursor Workspaces/circuitpython.code-workspace`); opening a project folder standalone, bypassing that workspace file, yields zero persona coverage. Full rationale + rejected alternatives: `universal/CHANGELOG.md § 2026-07-15`.
+
+### From central `SESSION_LOG.md` living summary — Bamboo-Lamp paragraph
+
+**Bamboo-Lamp (unified 2026-06-14; reachability superseded 2026-07-15)**: its high-level memory still lives centrally at `projects/bamboo-lamp/`; its technical artifacts (`AI-Notes.md`, `diagrams/`, `open-discussions/`) stay in the `~/Projects/Family/Bamboo-Lamp` repo, linked from `projects/bamboo-lamp/CONTEXT.md`. `Bamboo-Lamp/memory/` still holds only a pointer back to central. **Historical note**: reachability was via a `Bamboo-Lamp/.cursor/rules` symlink → central tree (created + verified resolving 2026-06-14; standalone-open test R-6 PASSED 2026-06-14). **That symlink was deleted 2026-07-15** as part of the dedicated-root move above — R-6's standalone-open guarantee no longer holds. Bamboo-Lamp now reaches the persona only via the combined Cursor workspace (same as every other project).
+
+### From central `SESSION_LOG.md` living summary — Retrieval/placement (confirmed 2026-09-08)
+
+**Retrieval/placement (confirmed 2026-09-08):** June-14 experiment banners dropped. Confirm = one-hop index→domain/project→detail + deterministic placement; evidence exceeded the ~5-addition watch-for with no refute (`power`/`i2c`/`git`; five projects). Dedicated-root attachment remains the 2026-07-15 settlement — not re-opened. See `universal/CHANGELOG.md § 2026-09-08`. Future *new* structure still gets a provisional marker (`00-memory-system.mdc § Content vs structure`).
+
+### From central `SESSION_LOG.md` living summary — Corpus ingest (2026-09-07)
+
+**Corpus ingest (2026-09-07):** complete (gap-close, not a second warm-reset). Durable record: `universal/CHANGELOG.md § 2026-09-07`. PROVISIONAL-marker promotion was left unbundled then; **executed 2026-09-08** (this living-summary block).
+
+### From central `SESSION_LOG.md` living summary — active project status pointers
+
+**Active project status pointers** (detail in each `projects/<slug>/`):
+- `circuitpython-exp14-display` — **active**; Phase 3 in progress (P3.1–P3.5 done, P3.6 on-device smoke + P3.7 audit remain). Branch `alex/display-mvp`. See `projects/circuitpython-exp14-display/SESSION_LOG.md`.
+- `circuitpython-exp15-microbit` — **active (early)**; Milestone 1 blink set up, on-device run pending board connection. See `projects/circuitpython-exp15-microbit/`.
+- `bamboo-lamp` — **active**; standby/sleep-mode design discussion pending; S3-vs-C6 MCU divergence open. See `projects/bamboo-lamp/`.
+- `coding-tutor` — **active (knowledge-gathering)**; family `education`. Build an AI tutor persona (distinct from this assisting persona) teaching CircuitPython on micro:bit+Nezha2+PlanetX to student persona "Alice". Setup + Scheiter transcript ingested; **research loop iteration 1 done 2026-07-15** — 17-source corpus downloaded (`CodingTutor/materials/papers/`, git-ignored) + cataloged/triaged/ranked in `CodingTutor/notes-.../05_research-corpus_iteration-1.md` (with a ranked can't-access list for Alex). Next: iteration-2 deep-read/digest T1/T2, then tutor-design guidelines. Design not started. See `projects/coding-tutor/`.
+- `circuitpython-exp16-planetx` — **Stage 4 is the open device review (active manifest line `code_stage4b.py`, ring on J2, since 2026-12-06), then Stage 5**; strip/ring docs in `lib/planetx/neopixel.py` are being polished by Alex (2026-12-07). UID `0740D10F1BE9`, CircuitPython 10.3.0. Lux tracks a flashlight; the J2 ring lit yellow; `turn` died on `signed=True` until Sync Lib of the sign-extend fix (source fixed, not re-run). Stage 3 `"loop"` and `"repeat"` already passed. Stage 5 stays commented. A 2026-11-28 side analysis says Todbot's ulab 10× does not speed the 5×5 blit; no board probe. Boot at `projects/circuitpython-exp16-planetx/CONTEXT.md` § Resumption point.
+- exp09 / exp11 / exp13 — residue only; no project folder yet (create a `_INDEX.md` row + folder when content surfaces). Exp09 5×5 LUT/icons are prior art consumed by exp16.
+
+### From central `SESSION_LOG.md` — resolved open questions (OQ-MP-1..3)
+
+## Open questions & mandate notes — RESOLVED at the 2026-06-14 warm reset
+
+OQ-MP-1/2/3 (project granularity, promotion autonomy, pre-existing-entry tagging) map to plan decisions D1/D2/D3 — **all closed by Alex 2026-06-14** (see `universal/CHANGELOG.md` warm-reset entry + `working-docs/warm-reset-plan/warm-reset-plan_v1.0.md` §3). DN-MP-1 (new-project-vs-extend heuristic) is now seeded in `projects/_INDEX.md` header, to be refined after 3–5 projects. The `warm reset` mandate has now executed. Verbatim pre-reset text preserved below for provenance:
+
+## Open Questions
+
+| ID | Question | Since | Refs |
+|----|----------|-------|------|
+| OQ-MP-1 | Project granularity for multi-project layout: per-experiment, per-theme, mixed, or cross-domain families? | 2026-04-17 | `mandates/multi-project.md § OQ1` |
+| OQ-MP-2 | Promotion autonomy: propose-only, auto-cross-project with manual universal, or fully agentic with CHANGELOG? | 2026-04-17 | `mandates/multi-project.md § OQ2` |
+| OQ-MP-3 | How to tag pre-existing untagged entries at warm-reset time? (Default to active project for TECHNICAL/CONCLUSIONS, `[universal]` for WORKING_STYLE, flag ambiguous.) | 2026-04-17 | `mandates/multi-project.md § OQ3` |
+
+### From central `SESSION_LOG.md` — notes on open mandates (pre-warm-reset)
+
+### Notes on open mandates
+
+The human has declared an **open mandate** for a multi-project memory architecture, triggered by the phrase **"warm reset"**. Full spec at `mandates/multi-project.md`. Do not pre-emptively restructure — wait for the explicit trigger, then follow the pre-flight checklist in that file. OQ-MP-1 through OQ-MP-3 above should be resolved with the human *before* warm reset executes; DN-MP-1 is intentionally deferred until post-warm-reset evidence exists.
+
+### From `projects/_INDEX.md` roster `circuitpython-exp14-display` column 5 (v0)
+
+active
+
+### From `projects/_INDEX.md` roster `circuitpython-exp14-display` column 6 (v0)
+
+2026-06-12
+
+### From `projects/_INDEX.md` roster `circuitpython-exp15-microbit` column 5 (v0)
+
+active (early)
+
+### From `projects/_INDEX.md` roster `bamboo-lamp` column 5 (v0)
+
+active
+
+### From `projects/_INDEX.md` roster `bamboo-lamp` column 6 (v0)
+
+2026-06-14
+
+### From `projects/_INDEX.md` roster `coding-tutor` column 6 (v0)
+
+2026-07-15
+
+### From `projects/_INDEX.md` roster `circuitpython-exp16-planetx` column 5 (v0)
+
+`code_stage4b.py` (ring on J2) is the active manifest line; Stage 4 and 5 are commented. Strip/ring docs are being polished. Encoder read sign-extends without `signed=`; not re-run. Stage 5 commented. 2026-11-28: ulab 10× does not transfer to the 5×5; no board probe.
+
+### From `projects/_INDEX.md` roster `circuitpython-exp16-planetx` column 6 (v0)
+
+2026-12-07
+
+### From `projects/_INDEX.md` roster `ai-tooling` column 6 (v0)
+
+2026-09-27
+
+### From exp14 `CONCLUSIONS.md` header
+
+Last updated: 2026-04-20 (session 3: dropped human-elevation `verified` tier; promotion now depends on independent corroboration — see `00-memory-system.mdc` § Evidence-Status Discipline)
+
 ## 2026-11-26 — deploy-tool map (`extend`)
 
 **Trigger:** Exp16 routine copies go through host scripts, and CircuitPythonSync's limits were buried in one long concept. Alex asked for a cold-AI map of which tool lives in which experiment, plus a per-tool note.

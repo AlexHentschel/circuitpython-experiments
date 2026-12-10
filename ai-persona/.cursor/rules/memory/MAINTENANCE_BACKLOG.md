@@ -6,14 +6,40 @@ Created 2026-06-15 (first entry).
 
 ## Open items
 
-- [ ] **2026-12 memory-maintenance cycle (planned 2026-12-09, Alex-approved scope).** Always-read catalogs outgrew one read
-  (`WORKING_STYLE.md` 123 KB, `CODING_PRINCIPLES.md` 127 KB), so session start reads them only partly. Scope: directive cards + on-demand
-  evidence files, directive consolidation, persona-wide staleness/correctness/cross-link sweep, `concepts/_INDEX.md` + `circuitpython-runtime.md`
-  split, exp16 `CONTEXT`/`CONCLUSIONS` slimming, size-budget guard, adaptive-planning ingest. Runs on staged copies; live switchover is
-  Alex-gated. Plan + state: `ai-persona/ai-notes/2026-12-09_memory-maintenance-cycle/` (gitignored; `plan_v1.2.md`, `KICKOFF.md`, `HEARTBEAT.md` once running). Execution granted by Alex 2026-12-09; switchover not yet granted.
-- [ ] DN-MP-1 new-project-vs-extend heuristic: past its "refine after 3–5 projects" review point (6 projects); fold into the 2026-12 cycle's
-  staleness sweep or escalate to Alex.
+- [ ] **2026-12 memory-maintenance cycle — executed 2026-12-09 on staged copies; switchover pending Alex's grant.** Delivered: directive
+  cards + on-demand evidence files, same-scope merges, staleness / correctness / cross-link sweep, `concepts/_INDEX.md` + runtime split,
+  exp16 `CONTEXT` / `CONCLUSIONS` slimming, size-budget guard (`00 § Maintenance` item 7), adaptive-planning refresh. Record:
+  `universal/CHANGELOG.md § 2026-12-09 — cycle 2026-12`. On switchover: move this item to Completed with the switch tag.
+- [ ] **Session logs and CHANGELOG past one read** (on-demand files, no budget): exp16 `SESSION_LOG.md` 254 KB, exp14 `SESSION_LOG.md`
+  107 KB, `universal/CHANGELOG.md` 111 KB. Move entries older than the last N months verbatim to a dated `*.archive.md` sibling with a
+  pointer, as done for exp16 `CONTEXT.history.md` (deferred from cycle 2026-12).
+- [ ] **Oversize concept files**: `concepts/tooling.md` 59.6 KB and `concepts/circuitpython-runtime-performance.md` 40 KB — split by topic
+  with stub headings in the parent, as for `circuitpython-runtime.md` (deferred from cycle 2026-12, I4).
+- [ ] **Promotion-due directives that need Alex** (clear cases are promoted autonomously since 2026-12-09; these are not clear by the
+  catalogs' own bar). WS *Reflect explicitly at every meaningful checkpoint* (3) and *Persist task working notes on disk* (3): one recorded
+  clean application short; cycle 2026-12 is a candidate second one. WS *Do not report routine `ai-notes/` upkeep* (3), CP *A test
+  substitution stays off the user-facing signature* (5) and *A similar component uses the existing API shape* (4): Alex's stated rules,
+  but every recorded instance is a correction, so the "applied without correction" bar cannot be met by them; decide whether a directive
+  Alex stated is `established` from the start (the *Single-incident entries* rule in `CATALOG_CONVENTIONS.md`). CP *Test design follows the bug
+  taxonomy* (3): promote if Alex accepts the 2026-12-09 neopixel tests. WS *Pre-commit to targets, not shape* (4): all four in one
+  session, no later application recorded; not due.
+- [ ] **When `WORKING_STYLE.md` nears its 50 KB budget**: give it a generated one-line-per-card index for the session-start read and read
+  cards on demand, as the high-assurance persona does for its style catalog (`concepts/ai-tooling.md § Memory-maintenance cycle`).
+  Needs paired probes: it changes the read order (`04 § M5`, the SessionStart hook, `/wake`).
+- [ ] **Five unresolved references with no clear successor** (low value; fix only when editing the file): `reference/11-multi-project-bootstrap.md`
+  `SOURCE_PATH_TABLE.md` (×3), exp16 `CONCLUSIONS.md` `tests/test_font.py` (deleted; `test_font_spacing.py` is a different file),
+  `lifecycle-kit/harness/probe-pool-v1.md` `../eval/iter1-prior/ANALYSIS.md`. The other ~200 unresolved file references were checked on
+  2026-12-09 and are not broken (history, generic device files, template names, files outside the persona).
 
 ## Completed
+
+- [x] DN-MP-1 new-project-vs-extend heuristic: past its "refine after 3–5 projects" review point (6 projects). Cycle 2026-12 kept the
+  heuristic and marked the revisit due in the `projects/_INDEX.md` header; revisit in the next ai-tooling session.
+  **Done 2026-12-09** (Alex): kept; next review at 30–50 projects, or at 20 if projects start to blur (warning sign: `universal/MONITORING.md`
+  *Projects blur…*). Record: `projects/_INDEX.md § New-project-vs-extend heuristic`.
+
+- [x] **Cycle 2026-12 decisions** (2026-12-09; Alex decided or delegated each): `WORKING_STYLE.md` budget raised to 50 KB; WS `[task]` row retired
+  (`WORKING_STYLE_EVIDENCE.md § Retired`); *Internally iterate a non-trivial plan* promoted to `established`; maintenance method recorded as
+  `concepts/ai-tooling.md § Memory-maintenance cycle`; clear broken references fixed; line-length numbers kept as they are (Alex: "consistent enough", 120–140 or up to 160 by context). Record: `universal/CHANGELOG.md § 2026-12-09 — cycle 2026-12`.
 
 - [x] **Promote the concept-graph / retrieval-placement layout from PROVISIONAL → confirmed.** Executed **2026-09-08** (Alex grant: “please proceed with pass”). Edit set followed `ai-notes/provisional-marker-pass/analysis/marker-inventory.md`, not only the original three-file list. Durable record: `universal/CHANGELOG.md § 2026-09-08`. Did **not** re-open dedicated-root (2026-07-15). Did **not** rewrite `00-memory-system.mdc § Content vs structure` (future structure still gets a provisional marker).

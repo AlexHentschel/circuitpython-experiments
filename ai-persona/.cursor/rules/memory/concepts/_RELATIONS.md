@@ -6,6 +6,8 @@ Read on placement (to find where a new concept connects) and on lateral traversa
 
 Format: `<concept A>  —<relation>—  <concept B>   (note)`
 
+> **2026-12-09**: `circuitpython-runtime` concepts now live in four topic files (`circuitpython-runtime-memory.md`, `circuitpython-runtime-asyncio.md`, `circuitpython-runtime-performance.md`, `circuitpython-runtime-language.md`); edge names below are unchanged and resolve through the hub's stub headings.
+
 ## Edges (as of 2026-09-15 — 8 edge-bearing domains: `circuitpython-runtime`, `fonts`, `power`, `i2c`, `git`, `tooling`, `led-driving`, `nezha`; the `[meta]` `ai-tooling` domain, seeded 2026-09-15, has no concepts/edges yet)
 
 - `fonts: outline-fonts-unsuitable`  —complemented-by—  `circuitpython-runtime: memoryview`   (glyph raster access goes through buffer-protocol views / `displayio.Bitmap`).

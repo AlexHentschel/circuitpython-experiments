@@ -1,6 +1,6 @@
 # Conclusions
 
-Last updated: 2026-04-20 (session 3: dropped human-elevation `verified` tier; promotion now depends on independent corroboration — see `00-memory-system.mdc` § Evidence-Status Discipline)
+Last updated: 2026-06-11 (newest finding). Tier model: `00-memory-system.mdc § Evidence-Status Discipline`.
 
 Status tiers: `unverified` · `evidence-supported` · `disputed` · `invalidated`. There is no separate human-elevation tier on this project — the user is project owner but not the CircuitPython domain authority, so promotion to `evidence-supported` depends on independent corroboration (datasheets, official CircuitPython docs, on-device behavior, mechanical verification). Tag every conclusion with experiment scope: `[expNN]`, `[tooling]`, `[cross-experiment]`, or `[universal]`.
 
