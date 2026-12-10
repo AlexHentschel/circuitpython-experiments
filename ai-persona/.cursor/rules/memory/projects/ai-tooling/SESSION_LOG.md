@@ -3,6 +3,13 @@
 Per-project session memory for **ai-tooling** (`meta` family: AI tooling + self-improvement of *this* persona). Behavioral/process directives: `../../universal/`. Method-discipline references: `../../../reference/*` + `../../../00-memory-system.mdc`. Roster + routing: `../_INDEX.md`. External method/harness source (read-only, not this persona): `high-assurance-engineering` — see `CONTEXT.md § Entry points`.
 
 ## Sessions
+## 2026-12-10: Session — [project:ai-tooling] (2026-12 cycle switchover)
+
+- Switchover under Alex's grant: the live diff since `d2f592f` was unchanged since the fold-in, so the only new input was one staged exp16
+  entry (host-test traps), folded onto the last snapshot; candidate checks passed (coverage 100%, no new dangling references, budgets ok,
+  index current, `06` and the grant ledger identical to the baseline). Mirrored over `.cursor/` without deletions; commit `f646242`, tags
+  `persona/pre-2026-12-switch` (before) and `persona/2026-12-cycle` (after). SessionStart / Stop hooks and `/wake` skill installed from the
+  staged copies (originals backed up first, outside the repo). Record: `../../universal/CHANGELOG.md § 2026-12-10 — switchover`.
 ## 2026-12-10: Session — [project:ai-tooling] (directive-index experiment on staged copies)
 
 - Ran the directive-index experiment Alex delegated (2026-12-09) on the cycle's staged copies; nothing live changed. Kept: session start

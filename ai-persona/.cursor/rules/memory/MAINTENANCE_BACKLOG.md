@@ -6,10 +6,6 @@ Created 2026-06-15 (first entry).
 
 ## Open items
 
-- [ ] **2026-12 memory-maintenance cycle — executed 2026-12-09 on staged copies; switchover pending Alex's grant.** Delivered: directive
-  cards + on-demand evidence files, same-scope merges, staleness / correctness / cross-link sweep, `concepts/_INDEX.md` + runtime split,
-  exp16 `CONTEXT` / `CONCLUSIONS` slimming, size-budget guard (`00 § Maintenance` item 7), adaptive-planning refresh. Record:
-  `universal/CHANGELOG.md § 2026-12-09 — cycle 2026-12`. On switchover: move this item to Completed with the switch tag.
 - [ ] **Session logs and CHANGELOG past one read** (on-demand files, no budget): exp16 `SESSION_LOG.md` 254 KB, exp14 `SESSION_LOG.md`
   107 KB, `universal/CHANGELOG.md` 111 KB. Move entries older than the last N months verbatim to a dated `*.archive.md` sibling with a
   pointer, as done for exp16 `CONTEXT.history.md` (deferred from cycle 2026-12).
@@ -33,6 +29,11 @@ Created 2026-06-15 (first entry).
 
 ## Completed
 
+- [x] **2026-12 memory-maintenance cycle.** Delivered: directive cards + on-demand evidence files, same-scope merges, staleness /
+  correctness / cross-link sweep, `concepts/_INDEX.md` + runtime split, exp16 `CONTEXT` / `CONCLUSIONS` slimming, size-budget guard
+  (`00 § Maintenance` item 7), adaptive-planning refresh, generated directive index. Record: `universal/CHANGELOG.md § 2026-12-09 — cycle
+  2026-12` and `§ 2026-12-10 — switchover`. **Done 2026-12-10** (Alex's switchover grant): live since commit `f646242`, tag
+  `persona/2026-12-cycle`; state before the switch: tag `persona/pre-2026-12-switch`.
 - [x] DN-MP-1 new-project-vs-extend heuristic: past its "refine after 3–5 projects" review point (6 projects). Cycle 2026-12 kept the
   heuristic and marked the revisit due in the `projects/_INDEX.md` header; revisit in the next ai-tooling session.
   **Done 2026-12-09** (Alex): kept; next review at 30–50 projects, or at 20 if projects start to blur (warning sign: `universal/MONITORING.md`

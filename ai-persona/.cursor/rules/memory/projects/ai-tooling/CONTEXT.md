@@ -21,9 +21,10 @@ Self-maintenance uses a dedicated git branch as the reversibility net (currently
 
 ## Resumption point
 
-2026-12-09: **2026-12 memory-maintenance cycle executed on staged copies; switchover pending Alex's grant.** Record:
-`../../universal/CHANGELOG.md § 2026-12-09 — cycle 2026-12`; open decisions in `../../MAINTENANCE_BACKLOG.md`. Instruments for the next run:
-`lifecycle-kit/harness/cycle-2026-12/` + `check_budgets.py` + `gen_directive_index.py` (directive index, 2026-12-10). Next: switchover in a fresh chat (Alex-gated), then the backlog items
-(session-log archives, oversize concept files, WS budget decision, lifecycle method as a concept).
+2026-12-10: **2026-12 memory-maintenance cycle live** (switchover granted by Alex; commit `f646242`, tag `persona/2026-12-cycle`; rollback
+point tag `persona/pre-2026-12-switch`). Record: `../../universal/CHANGELOG.md § 2026-12-09 — cycle 2026-12` and `§ 2026-12-10 —
+switchover`; open items in `../../MAINTENANCE_BACKLOG.md`. Instruments for the next run: `lifecycle-kit/harness/cycle-2026-12/` +
+`check_budgets.py` + `gen_directive_index.py`. Next: the backlog items (session-log archives, oversize concept files, WS budget decision,
+lifecycle method as a concept).
 
 2026-09-15: **full memory-maintenance lifecycle EXECUTED end-to-end** on branch `alex/ai-persona-maintanance` (not merged to `master` — adoption = Alex's fast-forward when he chooses). Analysis → PLAN-v2 (self-critique integrated) → 3 measured probe iterations → 8 human-approved proposals (P1–P7 + P-prov) → follow-up (P8 MONITORING compaction + central-log thinning) → final paired cold-AI probe (no discoverability regression; `reference/_INDEX.md` used as a directed hub) → consistency/bloat audit → **wrap-up to durable memory** (this record). **Durable homes:** `CHANGELOG.md § 2026-09-15 — full memory-maintenance lifecycle (umbrella)` + its four children + `SESSION_LOG.md` (this project) Session below. The re-runnable machinery + prior-run evidence (launcher prompt, `harness/run_probe.py` + probe pool, EXPERIMENT-LOG, final VERDICT) are preserved in-tree at `lifecycle-kit/`; the remaining gitignored `ai-notes/` working store (scratch: `plan/`, `baseline/`, `eval/` traces, `ledger/`, HUMAN-REVIEW-DIGEST, WRAP-STATE) is pending cleanup. **Open: none** (only the optional branch merge, Alex's call). If a future cycle runs, start from `lifecycle-kit/README.md` (reuse `harness/run_probe.py` + the paired prior-vs-candidate method); the probe-shape lesson (a strong `auto` navigator saturates raw REACH → judge on route-directness, not reach) is banked in `MONITORING.md`. Per-session detail: `SESSION_LOG.md`.

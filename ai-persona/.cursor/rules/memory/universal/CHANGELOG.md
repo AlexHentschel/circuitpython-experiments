@@ -4,6 +4,22 @@ Provenance log for **structural changes** to the memory system — new files, sc
 
 Evolution-vocabulary reminder (from `00-memory-system.mdc § Evolution vocabulary`): `extend` · `refine` · `abstract` · `simplify` · `generalize` · `split` · `compact`.
 
+## 2026-12-10 — switchover of cycle 2026-12 (`extend`)
+
+**Trigger:** Alex's switchover grant (2026-12-10), plan `§ Switchover` of the cycle.
+
+**Change:** the cycle's final candidate (cycle work of 2026-12-09, the directive index of 2026-12-10, fold-ins of live edits and staged
+learnings) mirrored over `ai-persona/.cursor/` without deletions; no file absent versus the baseline `d2f592f`. Commit `f646242`; tags
+`persona/pre-2026-12-switch` (state before) and `persona/2026-12-cycle` (state after). SessionStart / Stop hooks and the `/wake` skill
+replaced by the staged copies (they read files whole under the size budgets and the catalogs through `DIRECTIVES_INDEX.md`).
+
+**Verification:** claims coverage 100% of the baseline inventory (48 changes waived, each with its reason); no new dangling references;
+size budgets within limits; directive index current; `06-destructive-operations.mdc` and `PERMITTED_DESTRUCTIVE_ACTIONS.md`
+byte-identical to the baseline; live tree identical to the candidate after the mirror.
+
+**Rollback:** `git revert f646242`, or restore `.cursor/` from tag `persona/pre-2026-12-switch` (removing the cycle's new files then
+needs its own deletion grant). The hooks and the skill live outside the repo; their pre-switch originals were backed up before the install.
+
 ## 2026-12-10 — directive index (`extend`, structure `provisional`)
 
 **Trigger:** the fold-in raised the size limits of `CODING_PRINCIPLES.md` (50 KB) and `MONITORING.md` (30 KB); Alex (2026-12-09)
