@@ -19,15 +19,16 @@ Created 2026-06-15 (first entry).
   Alex stated is `established` from the start (the *Single-incident entries* rule in `CATALOG_CONVENTIONS.md`). CP *Test design follows the bug
   taxonomy* (3): promote if Alex accepts the 2026-12-09 neopixel tests. WS *Pre-commit to targets, not shape* (4): all four in one
   session, no later application recorded; not due.
-- [ ] **When `WORKING_STYLE.md` nears its 50 KB budget**: give it a generated one-line-per-card index for the session-start read and read
-  cards on demand, as the high-assurance persona does for its style catalog (`concepts/ai-tooling.md § Memory-maintenance cycle`).
-  Needs paired probes: it changes the read order (`04 § M5`, the SessionStart hook, `/wake`).
 - [ ] **Five unresolved references with no clear successor** (low value; fix only when editing the file): `reference/11-multi-project-bootstrap.md`
   `SOURCE_PATH_TABLE.md` (×3), exp16 `CONCLUSIONS.md` `tests/test_font.py` (deleted; `test_font_spacing.py` is a different file),
   `lifecycle-kit/harness/probe-pool-v1.md` `../eval/iter1-prior/ANALYSIS.md`. The other ~200 unresolved file references were checked on
   2026-12-09 and are not broken (history, generic device files, template names, files outside the persona).
 
 ## Completed
+
+- [x] **Generated one-line-per-card index for the session-start read.** Done 2026-12-10, ahead of the WS budget, as an experiment Alex
+  delegated: `universal/DIRECTIVES_INDEX.md` covers both catalogs (`provisional`; budget 30 KB). Record: `universal/CHANGELOG.md § 2026-12-10 —
+  directive index`; log `projects/ai-tooling/lifecycle-kit/archive/2026-12_EXPERIMENT-LOG.md`.
 
 - [x] **2026-12 memory-maintenance cycle.** Delivered: directive cards + on-demand evidence files, same-scope merges, staleness /
   correctness / cross-link sweep, `concepts/_INDEX.md` + runtime split, exp16 `CONTEXT` / `CONCLUSIONS` slimming, size-budget guard

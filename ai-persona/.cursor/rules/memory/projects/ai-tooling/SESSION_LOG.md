@@ -13,6 +13,8 @@ Per-project session memory for **ai-tooling** (`meta` family: AI tooling + self-
   `lifecycle-kit/harness/cycle-2026-12/` (`check_plus_lines.py`, `index-experiment/`).
 - Also archived verbatim: the 2026-09 structure passes `ai-notes/corpus-persona-integration/` and `ai-notes/provisional-marker-pass/`
   → `lifecycle-kit/archive/2026-09_passes/` (88 KB, with a README).
+- Close-out consolidation: WS / CP header dates, roster last-touched (exp16, ai-tooling), central living summary names the directive index,
+  backlog index item → Completed, ai-tooling `CONTEXT.md` next steps current. Working folders removed by Alex (moved to the macOS Trash).
 - Directive-index budget 20 → 30 KB (Alex approved the recommendation): `../../../00-memory-system.mdc § Maintenance` item 7,
   `lifecycle-kit/harness/check_budgets.py`, cycle checker; record `../../universal/CHANGELOG.md § 2026-12-10 — directive-index budget`.
 ## 2026-12-10: Session — [project:ai-tooling] (2026-12 cycle switchover)

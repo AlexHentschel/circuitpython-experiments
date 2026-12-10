@@ -1,6 +1,6 @@
 # Coding Principles
 
-Last updated: 2026-12-09.
+Last updated: 2026-12-10.
 
 **Cards and evidence**: each row is a card; its incidents, Alex quotes and rationale sit in `CODING_PRINCIPLES_EVIDENCE.md` under a heading equal to the card title — append new incidents there, update count / status / Last Applied here. Header provenance: `CHANGELOG.md` (2026-09-15, 2026-12-09). **Index**: session start reads `DIRECTIVES_INDEX.md` (one generated line per card) instead of this whole file; after editing a card, regenerate it: `python3 memory/projects/ai-tooling/lifecycle-kit/harness/gen_directive_index.py`.
 
