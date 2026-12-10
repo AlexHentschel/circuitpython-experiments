@@ -110,6 +110,60 @@ def test_write_pattern_puts_each_cell_on_its_pixel(pixel_count, color):
             _check_frame(log, _expected_frame(cells, start, pixel_count), (pixel_count, row, start))
 
 
+class _CountingRow(str):
+    """A row that counts the characters the scan takes from it, so a test can see where the scan stops."""
+
+    reads = 0
+
+    def __iter__(self):
+        for ch in str.__iter__(self):
+            self.reads += 1
+            yield ch
+
+
+@pytest.mark.parametrize("color", [_RED, _DICT_COLOR], ids=["single-color", "color-dict"])
+def test_write_pattern_stops_at_the_first_cell_past_the_last_pixel(color):
+    """The scan reads up to and including the first cell that would land after the last pixel, and no further.
+
+    - Covers: a scan that keeps going through the rest of a long row (the frame stays right, the time on the board does not).
+    - How: a 4-pixel strip and 40 ``#`` cells. Cells dropped before pixel 0 are read, then the 4 cells on the strip, then one more
+      that ends the scan. ``start`` 8 and beyond reads one character, the first cell, which lands past the strip.
+    """
+    for start in range(-6, 12):
+        row = _CountingRow("#" * 40)
+        log = _PixelLog(4)
+        _write_pattern(log, 4, row, color, start)
+        assert row.reads == max(4 - start, 0) + 1, start
+
+
+@pytest.mark.parametrize("start", [-(2**31), -(2**30), -(10**9), 10**9, 2**30, 2**31])
+def test_a_start_far_outside_the_strip_leaves_every_pixel_off_and_stores_each_once(start):
+    """A huge ``start``, in either direction and past the 31-bit range of a board integer, blanks the strip without a store outside it.
+
+    - Covers: a margin loop whose length follows ``start`` instead of the strip, or a bound that overflows.
+    - How: both writers, a 3-pixel strip and a few cells, ``start`` at ``±2**30``, ``±2**31`` and ``±10**9``. Every pixel is off
+      and was stored once. The strict ``_PixelLog`` raises on any store outside the strip.
+    """
+    cells = ((1, 0, 0), (2, 0, 0))
+    log = _PixelLog(3)
+    _write_cells(log, 3, cells, start)
+    _check_frame(log, [_OFF] * 3, ("cells", start))
+    log = _PixelLog(3)
+    _write_pattern(log, 3, "#.#", _RED, start)
+    _check_frame(log, [_OFF] * 3, ("pattern", start))
+
+
+def test_write_pattern_with_a_dict_that_names_nothing_turns_every_cell_off():
+    """An empty dict is a dict: every character is a cell and is off. The strip is fully written.
+
+    - Covers: an empty dict treated like "no color given", or a cell that is not stored when its mark is not in the dict.
+    - How: ``"#R."`` with ``{}`` on four pixels that hold an old color. Every pixel is off and was stored once.
+    """
+    log = _PixelLog(4)
+    _write_pattern(log, 4, "#R.", {}, 1)
+    _check_frame(log, [_OFF] * 4, "empty dict")
+
+
 def test_write_pattern_skips_only_space_tab_and_carriage_return():
     """Any other whitespace character, such as a form feed or a vertical tab, is a cell.
 

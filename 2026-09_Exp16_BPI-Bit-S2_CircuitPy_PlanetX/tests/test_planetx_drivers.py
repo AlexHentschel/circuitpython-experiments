@@ -39,9 +39,11 @@ from planetx.neopixel import (
     RAINBOW_RING_PIXELS,
     RIGHT,
     PixelSequence,
+    _sleep,
     hsl,
 )
 from buttons import Button
+from leds import Token
 from planetx.ports import M2, M3, MotorPort
 
 
@@ -1573,16 +1575,21 @@ def test_set_pixel_outside_the_strip_cancels_without_drawing(monkeypatch):
     """An index outside the strip draws nothing and still takes the pixels.
 
     - Covers: raising ``ValueError`` and leaving a running scroll untouched, or writing a pixel anyway.
-    - How: fill red, then ``set_pixel(-1)``. The red fill is still the recorded color. No new pixel write.
+    - How: fill red, then ``set_pixel(-1)``. The red fill is still the recorded color. No new pixel write. The token of the
+      fill is expired, and the strip holds a new live one.
     """
     made = _install_neopixel(monkeypatch)
     strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
     strip.fill(_RED)
     shows = made[0].shows
+    token_of_fill = strip._token
     strip.set_pixel(-1, _WHITE)
     assert made[0].shows == shows
     assert made[0].filled == _RED
     assert _lamps(made[0]) == [_RED] * 4
+    assert token_of_fill.is_expired is True
+    assert strip._token is not token_of_fill
+    assert strip._token.is_expired is False
 
 
 def test_show_rejects_a_bool_before_drawing(monkeypatch):
@@ -1965,6 +1972,8 @@ _OPERATIONS = [
     pytest.param(lambda strip: strip.rotate(0), _TAKES_OVER, id="rotate-0"),
     pytest.param(lambda strip: strip.clear(), _TAKES_OVER, id="clear"),
     pytest.param(lambda strip: strip.render_sequence(PixelSequence("##")), _TAKES_OVER, id="render_sequence"),
+    pytest.param(lambda strip: strip.render_pattern("##"), _TAKES_OVER, id="render_pattern"),
+    pytest.param(lambda strip: strip.show_pattern("##", duration_ms=0), _TAKES_OVER, id="show_pattern"),
     pytest.param(lambda strip: strip.show_sequence(PixelSequence("##"), duration_ms=0), _TAKES_OVER, id="show_sequence"),
     pytest.param(
         lambda strip: strip.scroll_sequence(PixelSequence("##"), steps=1, interval_ms=0), _TAKES_OVER, id="scroll_sequence"
@@ -1980,6 +1989,7 @@ _ENDS_ON_ITS_OWN = True
 
 _RUNNING_CALLS = [
     pytest.param(lambda strip: strip.show_sequence(PixelSequence("#"), duration_ms=20), _ENDS_ON_ITS_OWN, id="show"),
+    pytest.param(lambda strip: strip.show_pattern("#", duration_ms=20), _ENDS_ON_ITS_OWN, id="show_pattern"),
     pytest.param(
         lambda strip: strip.scroll_sequence(PixelSequence("#"), steps=2, interval_ms=10), _ENDS_ON_ITS_OWN, id="scroll"
     ),
@@ -2006,7 +2016,8 @@ async def test_every_drawing_call_ends_a_running_call_and_nothing_else_does(
     """Each call that changes the LEDs ends a running ``show_sequence`` / ``scroll_sequence``; brightness and reads do not.
 
     - Covers: a drawing call that forgets ``_acquire`` (the old call keeps drawing over it), ``set_pixel`` outside the strip
-      or ``rotate(0)`` not cancelling, a stopped call drawing once more after it wakes (or crashing after ``deinit``), and
+      or ``rotate(0)`` not cancelling, a stopped call drawing once more after it wakes (or crashing after ``deinit``), a
+      pattern call (``render_pattern``, ``show_pattern``) that does not take over or does not hold its own token, and
       ``set_brightness`` or a property read cancelling.
     - How: the running call is a task that has drawn its first frame and is waiting. The operation runs (awaited when it
       is a second ``show_sequence`` / ``scroll_sequence``). A take-over leaves the running token expired and not completed,
@@ -2057,6 +2068,10 @@ def _scroll(**kwargs):
     return lambda strip: strip.scroll_sequence(PixelSequence("#"), **kwargs)
 
 
+def _show_pattern(**kwargs):
+    return lambda strip: strip.show_pattern("#", **kwargs)
+
+
 _BAD_CALLS = [
     pytest.param(lambda strip: strip.set_pixel(1.0, _RED), TypeError, "'index'", id="set_pixel-index-float"),
     pytest.param(lambda strip: strip.set_pixel(True, _RED), TypeError, "'index'", id="set_pixel-index-bool"),
@@ -2089,6 +2104,20 @@ _BAD_CALLS = [
     pytest.param(_scroll(steps=1, direction=-2), ValueError, "'direction'", id="scroll-direction-minus-2"),
     pytest.param(lambda strip: strip.scroll_sequence(PixelSequence("#"), 0, 4), TypeError, None, id="scroll-positional"),
     pytest.param(lambda strip: strip.scroll_sequence(PixelSequence("#")), TypeError, None, id="scroll-without-steps"),
+    pytest.param(lambda strip: strip.render_pattern("#", start=1.0), TypeError, "'start'", id="render_pattern-start-float"),
+    pytest.param(lambda strip: strip.render_pattern("#", start=True), TypeError, "'start'", id="render_pattern-start-bool"),
+    pytest.param(lambda strip: strip.render_pattern("#", _RED, 2), TypeError, None, id="render_pattern-start-positional"),
+    pytest.param(lambda strip: strip.render_pattern("#\n#"), ValueError, "single row", id="render_pattern-two-rows"),
+    pytest.param(lambda strip: strip.render_pattern(5), AttributeError, None, id="render_pattern-not-a-string"),
+    pytest.param(_show_pattern(duration_ms=1.5), TypeError, "'duration_ms'", id="show_pattern-duration-float"),
+    pytest.param(_show_pattern(duration_ms=True), TypeError, "'duration_ms'", id="show_pattern-duration-bool"),
+    pytest.param(_show_pattern(duration_ms=-1), ValueError, "'duration_ms'", id="show_pattern-duration-minus-1"),
+    pytest.param(_show_pattern(duration_ms=10, start=1.0), TypeError, "'start'", id="show_pattern-start-float"),
+    pytest.param(_show_pattern(duration_ms=10, start=False), TypeError, "'start'", id="show_pattern-start-bool"),
+    pytest.param(lambda strip: strip.show_pattern("#", _RED, 10), TypeError, None, id="show_pattern-duration-positional"),
+    pytest.param(_show_pattern(), TypeError, None, id="show_pattern-without-duration"),
+    pytest.param(lambda strip: strip.show_pattern("#\n#", duration_ms=10), ValueError, "single row", id="show_pattern-two-rows"),
+    pytest.param(lambda strip: strip.show_pattern(5, duration_ms=10), AttributeError, None, id="show_pattern-not-a-string"),
 ]
 
 
@@ -2115,6 +2144,13 @@ async def test_a_bad_argument_raises_before_drawing_or_taking_over(monkeypatch, 
     assert made[0].shows == 2
 
 
+_HOLDS = [
+    pytest.param(lambda strip, **kwargs: strip.show_sequence(PixelSequence("#"), start=1, **kwargs), id="show_sequence"),
+    pytest.param(lambda strip, **kwargs: strip.show_pattern("#", start=1, **kwargs), id="show_pattern"),
+]
+
+
+@pytest.mark.parametrize("hold", _HOLDS)
 @pytest.mark.parametrize(
     ("duration_ms", "now", "overshoot_ms", "sleeps"),
     [
@@ -2131,9 +2167,9 @@ async def test_a_bad_argument_raises_before_drawing_or_taking_over(monkeypatch, 
     ],
 )
 async def test_show_hold_waits_in_pieces_of_at_most_47_ms_and_ends_at_the_deadline(
-    monkeypatch, duration_ms, now, overshoot_ms, sleeps
+    monkeypatch, hold, duration_ms, now, overshoot_ms, sleeps
 ):
-    """A hold is slept in pieces of at most 47 ms, measured against the clock, then the pixels turn off.
+    """A hold is slept in pieces of at most 47 ms, measured against the clock, then the pixels turn off. ``show_pattern`` holds the same way.
 
     - Covers: one long sleep that a take-over cannot interrupt, a piece off by one at the 47 ms boundary, adding up the
       pieces instead of reading the clock (a late wake-up would then stretch the hold), a negative last piece, and a
@@ -2146,7 +2182,7 @@ async def test_show_hold_waits_in_pieces_of_at_most_47_ms_and_ends_at_the_deadli
     _install_clock(monkeypatch, clock)
     made = _install_neopixel(monkeypatch)
     strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
-    token = await strip.show_sequence(PixelSequence("#"), start=1, duration_ms=duration_ms)
+    token = await hold(strip, duration_ms=duration_ms)
     assert clock.slept == sleeps
     assert made[0].history[0] == {0: _OFF, 1: _WHITE, 2: _OFF, 3: _OFF}
     assert _lamps(made[0]) == [_OFF] * 4
@@ -2154,10 +2190,12 @@ async def test_show_hold_waits_in_pieces_of_at_most_47_ms_and_ends_at_the_deadli
     assert (token.was_completed, token.is_expired) == (True, False)
 
 
-async def test_a_take_over_during_a_long_hold_is_noticed_within_one_piece(monkeypatch):
+@pytest.mark.parametrize("hold", _HOLDS)
+async def test_a_take_over_during_a_long_hold_is_noticed_within_one_piece(monkeypatch, hold):
     """A long hold notices a take-over at the end of the current 47 ms piece and returns at once.
 
-    - Covers: waiting out the whole hold after being cancelled, or a last piece that is not shortened to 0.
+    - Covers: waiting out the whole hold after being cancelled, a last piece that is not shortened to 0, or a hold that
+      waits on a token other than its own (``show_pattern`` and ``show_sequence`` both).
     - How: a 1000 ms hold; a ``fill`` inside the second piece. The pieces are 47, 47, then 0. The fill stays.
     """
     made = _install_neopixel(monkeypatch)
@@ -2169,10 +2207,85 @@ async def test_a_take_over_during_a_long_hold_is_noticed_within_one_piece(monkey
 
     clock = _Clock(during_sleep=take_over)
     _install_clock(monkeypatch, clock)
-    token = await strip.show_sequence(PixelSequence("#"), duration_ms=1000)
+    token = await hold(strip, duration_ms=1000)
     assert clock.slept == [47, 47, 0]
     assert (token.was_completed, token.is_expired) == (False, True)
     assert _lamps(made[0]) == [_RED] * 4
+
+
+@pytest.mark.parametrize(
+    ("total_ms", "poll_ms", "sleeps"),
+    [
+        pytest.param(0, 47, [0], id="0-still-yields-once"),
+        pytest.param(-1, 47, [0], id="minus-1-acts-like-0"),
+        pytest.param(-100000, 47, [0], id="far-below-0-acts-like-0"),
+        pytest.param(10, 47, [10], id="shorter-than-a-piece"),
+        pytest.param(10, 3, [3, 3, 3, 1], id="pieces-of-3"),
+        pytest.param(9, 3, [3, 3, 3], id="pieces-of-3-ending-exactly"),
+    ],
+)
+async def test_sleep_always_yields_and_waits_the_whole_time_in_pieces(monkeypatch, total_ms, poll_ms, sleeps):
+    """``_sleep`` waits ``total_ms`` in pieces of at most ``poll_ms``, and always yields at least once, also for 0 and negative times.
+
+    - Covers: a zero or negative time that never yields (a hot loop in a caller), a negative time passed on to ``sleep_ms``, or
+      a last piece that is missing or off by one.
+    - How: a fake clock that moves by each fake sleep. A fresh token stays unchanged: not completed, not expired. The public
+      methods reject a negative time, so the helper is called directly.
+    """
+    clock = _Clock()
+    _install_clock(monkeypatch, clock)
+    token = Token()
+    await _sleep(token, total_ms, poll_ms)
+    assert clock.slept == sleeps
+    assert (token.was_completed, token.is_expired) == (False, False)
+
+
+async def test_sleep_with_an_expired_token_on_entry_yields_once_without_waiting(monkeypatch):
+    """A token that is already expired shortens the wait to one yield of 0 ms and stays expired, not completed.
+
+    - Covers: waiting out the time for a call that was already superseded, or ``_sleep`` changing the token it only reads.
+    - How: an expired token and a 1000 ms wait. A public method never gets an expired token on entry (it acquires a fresh one
+      right before), so the helper is called directly. The only sleep is 0 ms.
+    """
+    clock = _Clock()
+    _install_clock(monkeypatch, clock)
+    token = Token()
+    token._expire()
+    await _sleep(token, 1000)
+    assert clock.slept == [0]
+    assert (token.was_completed, token.is_expired) == (False, True)
+
+
+async def test_sleep_stops_waiting_in_pieces_once_the_token_expires_and_never_completes_it(monkeypatch):
+    """The token expiring in a piece ends the wait with one last yield of 0 ms. The helper never marks the token completed.
+
+    - Covers: a wait that goes on in 47 ms pieces after the take-over, or ``_sleep`` completing the token it only reads.
+    - How: the token is expired inside the third fake sleep of a 1000 ms wait. The pieces are 47, 47, 47, then 0.
+    """
+    token = Token()
+    clock = _Clock(during_sleep=lambda n: token._expire() if n == 3 else None)
+    _install_clock(monkeypatch, clock)
+    await _sleep(token, 1000)
+    assert clock.slept == [47, 47, 47, 0]
+    assert (token.was_completed, token.is_expired) == (False, True)
+
+
+@pytest.mark.parametrize("direction", [RIGHT, LEFT], ids=["RIGHT", "LEFT"])
+async def test_scroll_of_an_empty_sequence_blanks_the_strip_in_every_frame(monkeypatch, sleep_ms_shim, direction):
+    """A sequence with no cells draws ``steps + 1`` blank frames, waits between them, and completes.
+
+    - Covers: an empty sequence that leaves old colors, indexes ``cells[0]``, or ends the trip early.
+    - How: four red lamps, then ``PixelSequence("")`` scrolled three steps from ``start=1`` in both directions. Every frame of
+      the scroll has all four pixels off, there are three waits, and the token is completed.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    strip.fill(_RED)
+    shows = made[0].shows
+    token = await strip.scroll_sequence(PixelSequence(""), start=1, steps=3, direction=direction, interval_ms=0)
+    assert made[0].history[shows:] == [{0: _OFF, 1: _OFF, 2: _OFF, 3: _OFF}] * 4
+    assert sleep_ms_shim == [0, 0, 0]
+    assert (token.was_completed, token.is_expired) == (True, False)
 
 
 async def test_was_completed_stays_true_after_a_later_call(monkeypatch, sleep_ms_shim):
@@ -2370,7 +2483,7 @@ async def test_looped_rotation_with_steps_3_never_repeats_a_frame(monkeypatch):
 
     monkeypatch.setattr(asyncio, "sleep_ms", sleep_ms, raising=False)
     sequence = PixelSequence("ABCDABCD", color=_ROTATION_COLORS)
-    await strip.scroll_sequence(sequence, start=0, steps=3, direction=LEFT, interval_ms=100, loop=True)
+    await strip.scroll_sequence(sequence, start=0, steps=3, direction=LEFT, interval_ms=40, loop=True)
     frames = [_letters(frame, 4, _ROTATION_NAMES) for frame in made[0].history[:-1]]
     assert frames == ["ABCD", "BCDA", "CDAB", "DABC"] * 2 + ["ABCD", "BCDA"]
     assert all(first != second for first, second in zip(frames, frames[1:]))
@@ -2540,6 +2653,43 @@ async def test_a_looped_scroll_that_misses_its_take_over_fails_instead_of_hangin
     assert (token.was_completed, token.is_expired) == (False, True)
 
 
+async def test_a_scroll_waits_in_pieces_of_at_most_47_ms_between_frames(monkeypatch):
+    """A long ``interval_ms`` is slept in pieces of at most 47 ms, with the clock deciding where each wait ends.
+
+    - Covers: a wait of the whole interval in one sleep, which a take-over cannot interrupt, or an interval that is added up
+      from the pieces instead of read from the clock.
+    - How: a fake clock; two steps with ``interval_ms=100``. Each wait is 47, 47 and 6 ms, and the token completes.
+    """
+    made = _install_neopixel(monkeypatch)
+    clock = _Clock()
+    _install_clock(monkeypatch, clock)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    token = await strip.scroll_sequence(PixelSequence("#"), steps=2, interval_ms=100)
+    assert clock.slept == [47, 47, 6] * 2
+    assert made[0].shows == 3
+    assert (token.was_completed, token.is_expired) == (True, False)
+
+
+@pytest.mark.parametrize("loop", [False, True], ids=["one-trip", "loop"])
+async def test_a_take_over_during_a_long_interval_ends_the_scroll_within_one_piece(monkeypatch, loop):
+    """A call that takes the strip during a long wait ends the scroll at the end of the current 47 ms piece, with no further frame.
+
+    - Covers: a scroll that sleeps the whole ``interval_ms`` before it notices the take-over (a late return), or one that draws
+      once more after it.
+    - How: ``interval_ms=10_000``; a ``fill`` inside the second piece of the first wait. The pieces are 47, 47, then 0. Only the
+      first frame was drawn, then the fill stays. The token is expired, not completed.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    clock = _Clock(during_sleep=lambda n: strip.fill(_RED) if n == 2 else None)
+    _install_clock(monkeypatch, clock)
+    token = await strip.scroll_sequence(PixelSequence("#"), steps=3, interval_ms=10_000, loop=loop)
+    assert clock.slept == [47, 47, 0]
+    assert [_lit_pixels(frame, 4) for frame in made[0].history] == [[0], []]
+    assert made[0].filled == _RED
+    assert (token.was_completed, token.is_expired) == (False, True)
+
+
 def _scroll_docstring_program():
     """The code of the one example program in the ``scroll_sequence`` docstring, without its indentation."""
     blocks = PlanetXNeoPixel.scroll_sequence.__doc__.split("```")[1::2]
@@ -2553,19 +2703,21 @@ async def test_the_scroll_docstring_example_rotates_the_four_colors_toward_pixel
 
     - Covers: an example with a wrong import, name, direction or step count, or one that stops after one trip.
     - How: the example's text is run inside an ``async def`` with ``J1`` replaced by a stub port. The seventh wait cancels
-      the task. The frames are ``ABCD BCDA CDAB DABC`` and around again (seven of them), each wait is the default 150 ms.
+      the task. The frames are ``ABCD BCDA CDAB DABC`` and around again (seven of them), each wait is the default 150 ms, slept
+      in pieces of 47, 47, 47 and 9 ms.
     """
     made = _install_neopixel(monkeypatch)
     monkeypatch.setattr("planetx.J1", StubPort())
     namespace = {}
     exec("async def main():\n" + textwrap.indent(_scroll_docstring_program(), "    "), namespace)
     holder = {}
-    waits = _record_sleeps(monkeypatch, made, during_sleep=lambda n: holder["task"].cancel() if n == 7 else None)
+    clock = _Clock(during_sleep=lambda n: holder["task"].cancel() if n == 25 else None)  # first piece of the seventh wait
+    _install_clock(monkeypatch, clock)
     holder["task"] = asyncio.create_task(namespace["main"]())
     with pytest.raises(asyncio.CancelledError):
         await holder["task"]
     assert [_letters(frame, 4, _ROTATION_NAMES) for frame in made[0].history] == ["ABCD", "BCDA", "CDAB", "DABC", "ABCD", "BCDA", "CDAB"]
-    assert [ms for ms, _ in waits] == [150] * 7
+    assert clock.slept == [47, 47, 47, 9] * 6 + [47]
 
 
 def test_deinit_releases_the_firmware_strip_once_and_later_drawing_raises(monkeypatch):
@@ -2575,7 +2727,8 @@ def test_deinit_releases_the_firmware_strip_once_and_later_drawing_raises(monkey
       in particular ``set_pixel`` outside the strip, which never touches the pixel buffer.
     - How: the fake counts ``deinit`` calls. ``deinit`` leaves ``_pixels`` and ``_token`` as ``None`` (the documented
       convention). After it, ``fill``, ``set_pixel`` on, past and before the strip, ``rotate``, ``clear``, ``render_sequence``,
-      ``show_sequence``, ``scroll_sequence`` and ``set_brightness`` each raise.
+      ``show_sequence``, ``scroll_sequence``, ``render_pattern``, ``show_pattern`` and ``set_brightness`` each raise.
+      ``pixel_count`` is still readable.
     """
     made = _install_neopixel(monkeypatch)
     strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
@@ -2593,7 +2746,10 @@ def test_deinit_releases_the_firmware_strip_once_and_later_drawing_raises(monkey
         lambda: strip.rotate(1),
         lambda: strip.clear(),
         lambda: strip.render_sequence(PixelSequence("#")),
+        lambda: strip.render_pattern("#"),
+        lambda: asyncio.run(strip.show_pattern("#", duration_ms=0)),
         lambda: strip.set_brightness(0.1),
     ):
         with pytest.raises((AttributeError, TypeError)):
             draw()
+    assert strip.pixel_count == 4

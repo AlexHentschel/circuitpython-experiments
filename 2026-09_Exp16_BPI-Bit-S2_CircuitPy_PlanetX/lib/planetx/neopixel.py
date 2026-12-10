@@ -619,7 +619,7 @@ class PlanetXNeoPixel:
         ``start=2``. ``start=0`` means the pattern starts at the first LED on the data wire. A positive value moves the pattern
         toward the last LED, so ``start=2`` leaves pixels 0 and 1 off. A negative value moves the pattern back past pixel 0, partly off the
         strip. Cells that would land before pixel 0, or at ``pixel_count`` and further on, are cut off, and LEDs the pattern does not
-        cover are off. Paramter ``start`` must be an integer; a float or a bool raises ``TypeError`` before the pixels change.
+        cover are off. Parameter ``start`` must be an integer; a float or a bool raises ``TypeError`` before the pixels change.
 
         If ``color`` is an RGB tuple ``(red, green, blue)``, every ``#`` is an LED lit in that color and every other character is off, so
         ``#.#`` shows "on, off, on". The default color is white. If ``color`` is a dict ``{character: RGB tuple}``, you can specify
@@ -815,8 +815,9 @@ class PlanetXNeoPixel:
         strip_pixels.show()
         # The first frame is on the strip and nothing has been awaited yet. Another call can take the strip only while this coroutine
         # is suspended, and that happens only at the ``await`` below. So one token check, right after that sleep, is sufficient.
+        # ``_sleep`` waits in pieces of at most 47 ms, so a take-over ends the call within one piece, however long ``interval_ms`` is.
         while loop or landing != last:
-            await asyncio.sleep_ms(interval_ms)
+            await _sleep(token, interval_ms)
             if token.is_expired:
                 break
             # A frame at ``last`` ends a trip. When looping, the next frame starts the next trip at ``start``.
