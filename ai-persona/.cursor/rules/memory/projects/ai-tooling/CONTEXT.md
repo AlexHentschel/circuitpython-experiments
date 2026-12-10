@@ -21,6 +21,9 @@ Self-maintenance uses a dedicated git branch as the reversibility net (currently
 
 ## Resumption point
 
+2026-12-10: cycle 2026-12 archived: `lifecycle-kit/archive/2026-12_EXPERIMENT-LOG.md` (+ `2026-12_cycle/` records and raw archive); the
+gitignored working folder `ai-notes/2026-12-09_memory-maintenance-cycle/` is no longer needed once that archive is committed.
+
 2026-12-10: **2026-12 memory-maintenance cycle live** (switchover granted by Alex; commit `f646242`, tag `persona/2026-12-cycle`; rollback
 point tag `persona/pre-2026-12-switch`). Record: `../../universal/CHANGELOG.md § 2026-12-09 — cycle 2026-12` and `§ 2026-12-10 —
 switchover`; open items in `../../MAINTENANCE_BACKLOG.md`. Instruments for the next run: `lifecycle-kit/harness/cycle-2026-12/` +

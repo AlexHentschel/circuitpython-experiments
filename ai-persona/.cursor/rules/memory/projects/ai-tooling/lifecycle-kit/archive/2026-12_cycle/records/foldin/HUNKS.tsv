@@ -1,0 +1,10 @@
+id	file	hunk header	method	v10 target	status	note
+H01	concepts/_INDEX.md	@@ -67,7 +67,7 @@	hand	concepts/_INDEX_DETAIL.md:55 (PlanetX RJ11 line)	applied	class rename PlanetXRainbowRing → RainbowRing; one-liner in _INDEX.md has no class name
+H02	concepts/led-driving.md	@@ -40,7 +40,7 @@	patch -p1	concepts/led-driving.md (same line)	applied	file not reshaped (cmp v0 v9 equal); dry-run clean
+H03	projects/circuitpython-exp16-planetx/CONCLUSIONS.md	@@ -7,9 +7,9 @@	hand	CONCLUSIONS.md rows 10, 12 (in place)	applied	class rename in two rows
+H04	projects/circuitpython-exp16-planetx/CONTEXT.md	@@ -58,7 +58,7 @@	hand	CONTEXT.md entry-point row "Ring and strip public-call check"	applied	class rename
+H05	projects/circuitpython-exp16-planetx/CONTEXT.md	@@ -74,9 +74,11 @@	hand	(a) CONTEXT.md § Resumption point top; (b) CONTEXT.history.md 2026-12-07 entry; (c) CONTEXT.md 2026-12-07/08 digest	applied; ESCALATED E2	(a) +619 B pushes CONTEXT.md to 20,456 B > 20,000 budget; (c) derived rename
+H06	projects/circuitpython-exp16-planetx/SESSION_LOG.md	@@ -16,6 +16,16 @@	hand	SESSION_LOG.md, above "## 2026-12-09 (final)"	applied	two new entries; context unchanged vs v0
+H07	universal/CODING_PRINCIPLES.md	@@ -1,6 +1,6 @@	hand	universal/CHANGELOG.md § From CODING_PRINCIPLES.md header	applied	provenance chain moved there in the cycle
+H08	universal/CODING_PRINCIPLES.md	@@ -23,6 +23,7 @@	hand	new CP card (first row § Core Principles) + CODING_PRINCIPLES_EVIDENCE.md new first entry	applied; ESCALATED E1	CP 45,056 B > 45,000 budget
+H09	universal/WORKING_STYLE.md	@@ -71,7 +71,7 @@	hand	CP card "Before writing … per-frame path" (moved WS→CP in cycle) + its CP evidence Notes	applied	count delta +1 (1→2), Last Applied 2026-12-09

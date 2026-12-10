@@ -521,6 +521,11 @@ Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `experime
 
 **Refinement 2026-12-09 (same day; count unchanged)**: on the two over-limit files, Alex: "This could we worth to declutter and debloat. For the The coding-rules file you have to me more careful to not remove important context that might be relevant in some cases but with notewrothy significant relevant, so relevant for the braoder applicability of the guidelines." Applied: the exp16 `CONTEXT.md` was decluttered (stale status text and validation history moved verbatim to `CONTEXT.history.md`; 20,456 → 17,830 B); the coding-principles limit was raised instead of shortening its rules.
 
+**Application 2026-12-10 (count unchanged)**: reviewing the adopted directive index unasked, I reported its headroom (~20 new cards to its
+20 KB limit) and recommended 30 KB; Alex: "If you'd recommend it, I trust your judegment wrt the organization of your internal
+knowledge and persona." Raised to 30 KB (room for ~90 cards). One file, not a per-file report in a maintenance pass, so the promotion
+condition is not yet met.
+
 ### When a memory-structure change is foreseeable, try it now as a reversible, measured experiment rather than deferring it
 
 Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `experimental`.

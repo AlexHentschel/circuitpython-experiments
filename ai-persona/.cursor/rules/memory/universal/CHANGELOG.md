@@ -4,6 +4,13 @@ Provenance log for **structural changes** to the memory system — new files, sc
 
 Evolution-vocabulary reminder (from `00-memory-system.mdc § Evolution vocabulary`): `extend` · `refine` · `abstract` · `simplify` · `generalize` · `split` · `compact`.
 
+## 2026-12-10 — directive-index budget 20 → 30 KB (`refine`)
+
+**Trigger:** the index had room for only ~20 new cards (119 cards, 16,964 B at ~143 B per line) right after adoption.
+**Change:** `00-memory-system.mdc § Maintenance` item 7, `check_budgets.py` and the cycle checker: `DIRECTIVES_INDEX.md` ≤ 30 KB (Alex:
+"If you'd recommend it, I trust your judegment wrt the organization of your internal knowledge and persona."). The generator's cuts are
+unchanged; the room is for new cards and, if an index miss calls for it, longer titles or cues. Record: `projects/ai-tooling/lifecycle-kit/archive/2026-12_EXPERIMENT-LOG.md § 9`.
+
 ## 2026-12-10 — switchover of cycle 2026-12 (`extend`)
 
 **Trigger:** Alex's switchover grant (2026-12-10), plan `§ Switchover` of the cycle.

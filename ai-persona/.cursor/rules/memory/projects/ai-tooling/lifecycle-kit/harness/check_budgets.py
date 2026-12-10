@@ -15,7 +15,7 @@ import sys
 
 # Bytes, not characters: the Read tool's size limit is in bytes. Keep in step with `00-memory-system.mdc § Maintenance`.
 BUDGETS = {
-    'memory/universal/DIRECTIVES_INDEX.md': 20_000,
+    'memory/universal/DIRECTIVES_INDEX.md': 30_000,
     'memory/universal/WORKING_STYLE.md': 50_000,
     'memory/universal/CODING_PRINCIPLES.md': 50_000,
     'memory/universal/MONITORING.md': 30_000,

@@ -14,6 +14,9 @@ into a fresh, gitignored working folder to reuse it; `pl.WD` is the parent of `s
 | `probes.py verify / brief / score` | Probe pool tools: verify each key against a snapshot, print the subagent brief for one probe on one arm, score an answer. Pool: `../probes/pool.json` (keys are layout-specific — re-verify before reuse). |
 | `newversion.sh <prev> <next>` | Copy-forward of a snapshot; refuses to overwrite. |
 | `v0check.sh` | Re-checks `v0` against `ref.sha256`; drift is a hard stop. |
+| `check_plus_lines.py <v>` | Fold-in check: every added line of `<WD>/foldin/live-since-<baseline>.patch` is found by content in snapshot `<v>` (walks hidden folders). |
+| `index-experiment/probe.py verify / brief / score` | Boot-then-task probes for a read-order change: the run executes the snapshot's own read order, may not search the memory tree afterwards, then answers a task. Pool: `index-experiment/pool.json` (16 probes: 8 name the rule's topic, 8 only describe a situation; keys re-verify before reuse). |
+| `index-experiment/verify_index.py <rules-dir>` | Every index line points at the card it names (title on the line it gives). |
 
 Probe method (subagents, not a script): one question per run, brief confined to the snapshot root, a weak main arm (`haiku`, effort `low`) for every
 pair and a `sonnet` / `low` calibration pair per iteration; score answer correctness first (see `../../../../../concepts/ai-tooling.md § Cold-AI retrieval probes`).

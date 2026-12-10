@@ -3,6 +3,18 @@
 Per-project session memory for **ai-tooling** (`meta` family: AI tooling + self-improvement of *this* persona). Behavioral/process directives: `../../universal/`. Method-discipline references: `../../../reference/*` + `../../../00-memory-system.mdc`. Roster + routing: `../_INDEX.md`. External method/harness source (read-only, not this persona): `high-assurance-engineering` — see `CONTEXT.md § Entry points`.
 
 ## Sessions
+## 2026-12-10: Session — [project:ai-tooling] (cycle 2026-12 archived for later learning)
+
+- Alex asked for "a well-organized experiment log that later persona memory can inspect for inspiration and learning" and for an archive
+  of what to keep before the cycle's working folder is cleaned. Written: `lifecycle-kit/archive/2026-12_EXPERIMENT-LOG.md` (timeline, size
+  trajectory, probes, decisions, what worked, difficulties, tuning; § 9 *After adoption* is maintained, fed by the MONITORING entry
+  *Directive index missed a card*); `lifecycle-kit/archive/2026-12_cycle/` (verbatim records + `2026-12_cycle-raw.tar.gz`: the whole
+  working folder and all 17 snapshots as a diff chain from `d2f592f`, rebuild verified byte-identical). Reusable instruments added to
+  `lifecycle-kit/harness/cycle-2026-12/` (`check_plus_lines.py`, `index-experiment/`).
+- Also archived verbatim: the 2026-09 structure passes `ai-notes/corpus-persona-integration/` and `ai-notes/provisional-marker-pass/`
+  → `lifecycle-kit/archive/2026-09_passes/` (88 KB, with a README).
+- Directive-index budget 20 → 30 KB (Alex approved the recommendation): `../../../00-memory-system.mdc § Maintenance` item 7,
+  `lifecycle-kit/harness/check_budgets.py`, cycle checker; record `../../universal/CHANGELOG.md § 2026-12-10 — directive-index budget`.
 ## 2026-12-10: Session — [project:ai-tooling] (2026-12 cycle switchover)
 
 - Switchover under Alex's grant: the live diff since `d2f592f` was unchanged since the fold-in, so the only new input was one staged exp16
