@@ -5,8 +5,7 @@ color per LED down that wire. The first LED keeps the first color and passes the
 following LED does the same. That first LED is pixel 0.
 While each LED (except for the last) is connected with a wire to the next LED, the LEDs don't have to be
 arranged in a straight line. They can be arranged in a circle, or in zigzag patterns to create more complex shapes.
-For example, the ``PlanetXRainbowRing`` arranges 8 LEDs in a circle like this:
-
+For example, the ``RainbowRing`` arranges 8 LEDs in a circle like this:
 ```
            ╭────────────────────────╮
            │             [2]        │
@@ -16,21 +15,18 @@ For example, the ``PlanetXRainbowRing`` arranges 8 LEDs in a circle like this:
            │             [6]        │
            ╰────────────────────────╯
 ```
-
 Pixel 0 sits next to the cable connector and the "strip" of LED lights continues clockwise.
 
 Each GPIO interface port J1, J2, J3, or J4 has two data wires, plus power and ground. The LED strip uses
 only one of the two data wires. The microcontroller pin is routed out through the Nezha2 board to that wire:
 P8 → J1, P12 → J2, P14 → J3, and P16 → J4.
-
 ```
-    from planetx import J2, PlanetXRainbowRing
+    from planetx import J2, RainbowRing
 
-    ring = PlanetXRainbowRing(port=J2)
+    ring = RainbowRing(port=J2)
     ring.fill((255, 150, 0))   # yellow
     ring.clear()
 ```
-
 With the ``PlanetXNeoPixel`` object, you can control a strip of any length; you just need to specify the number of
 LEDs in the strip, for example: ``PlanetXNeoPixel(port=J1, pixel_count=24)``.
 ``PixelSequence`` holds a picture you can draw on an LED strip, written as a pattern string such as ``".#..##"``.
@@ -39,9 +35,9 @@ another pixel with ``start``, for example ``render_sequence(picture, start=2)``.
 
 We have two kinds of methods, called tiers:
   Tier 1, immediate (no ``await``): updates the pixels once and returns right away. No other task runs meanwhile:
-                   ``fill``, ``set_pixel``, ``rotate``, ``clear``, ``render_sequence``, and ``set_brightness``.
+                   ``fill``, ``set_pixel``, ``rotate``, ``clear``, ``render_sequence``, ``render_pattern``, and ``set_brightness``.
   Tier 2, awaited: inside your own code, write ``await`` before calling the following methods:
-                   ``show_sequence``, ``scroll_sequence``.
+                   ``show_sequence``, ``show_pattern``, ``scroll_sequence``.
                    Your code stays on that line until the call finishes. Your other tasks keep running while it waits.
                    The call then gives you a ``Token``. ``Token.was_completed`` means the call ran to its own end.
                    ``Token.is_expired`` means a later call has taken the strip.
@@ -53,6 +49,12 @@ We have two kinds of methods, called tiers:
   A sequence longer than the strip is cut off at the end. The call returns a ``Token``. ``Token.was_completed``
   tells whether the operation ran to its end. ``Token.is_expired`` tells whether another operation has since
   taken the pixels. To move a sequence, use ``scroll_sequence``.
+* ``render_pattern`` and ``show_pattern`` behave similarly to ``render_sequence`` and ``show_sequence``, but take the pattern string itself,
+  such as ``strip.render_pattern("#.#.#")``. They are essentially convenience methods: you do not build a ``PixelSequence`` first. They are best
+  for a picture you draw once. For a picture you draw many times, or scroll, build a ``PixelSequence`` once instead, so the string is not
+  parsed again on every call. As when constructing a ``PixelSequence`` from a string, the pattern must be a single row. An optional
+  ``color`` (default white) and ``start`` work the same as when showing a ``PixelSequence``. ``show_pattern`` also needs ``duration_ms``,
+  just like ``show_sequence``, specifying how long the pattern should stay on the LEDs.
 * ``scroll_sequence`` places cell 0 on the pixel with index ``start``, then moves the sequence ``steps`` times, one pixel every
   ``interval_ms`` milliseconds. Cells that land before pixel 0, or past the last LED, are not shown. The ring clips the same way.
   In the illustration below, ``[…]`` is the LED strip. ``▣`` is an LED pixel showing a cell, ``☐`` is an LED pixel that is not
@@ -79,19 +81,20 @@ We have two kinds of methods, called tiers:
   ```
   ``loop=True`` repeats that trip, so the call returns only when some other operation takes the strip.
 * ``rotate`` moves the colors already on the LEDs, in one step, and takes over the strip.
-  ``rotate(3 * CLOCKWISE)`` moves each color three LEDs toward the last pixel. ``rotate(3 * COUNTERCLOCKWISE)``
-  moves them toward pixel 0. A color that passes one end comes back at the other end.
-* ``start`` chooses where the sequence starts: the pixel that gets cell 0. ``0`` is the first LED on the data
+  ``rotate(3 * CLOCKWISE)`` moves every color three LEDs along the strip toward the last LED, and a color that runs off the end comes
+  back at the start. ``rotate(3 * COUNTERCLOCKWISE)`` moves them the other way, toward pixel 0, and a color that runs off pixel 0
+  comes back at the end of the LED strip.
+* ``start`` chooses where the sequence (or pattern) starts: the LED that gets cell 0. ``0`` is the first LED on the data
   wire and is the default, so ``render_sequence(picture, start=2)`` starts two LEDs further along.
   Cells before pixel 0, and cells past the last LED, are cut off, on a strip and on the ring. Always write the
   parameter with its name: ``start=2``. ``set_pixel``, ``fill``, ``rotate`` and ``clear`` do not take it.
 * The times ``duration_ms`` and ``interval_ms`` are non-negative integers (value ``0`` or higher).
-  A negative value raises ``ValueError``, and the pixels do not change in that case.
-* Write ``await`` before ``show_sequence`` and ``scroll_sequence``. The other methods above draw and then return immediately.
+  A negative value raises ``ValueError``, and the LEDs do not change in that case.
+* Write ``await`` before ``show_sequence``, ``show_pattern`` and ``scroll_sequence``. The other methods above draw and then return immediately.
 
 Cancellation:
-* A call that changes the LEDs takes over the strip: ``render_sequence``, ``show_sequence``, ``scroll_sequence``,
-  ``fill``, ``set_pixel``, ``rotate`` and ``clear``. A running awaited call then stops, and its ``Token`` reports
+* A call that changes the LEDs takes over the strip: ``render_sequence``, ``render_pattern``, ``show_sequence``, ``show_pattern``,
+  ``scroll_sequence``, ``fill``, ``set_pixel``, ``rotate`` and ``clear``. A running awaited call then stops, and its ``Token`` reports
   ``is_expired``. ``set_brightness`` and reading ``pixel_count`` or ``brightness`` do not take over the strip. Dimming leaves
   the running animation going.
 * ``set_pixel`` leaves the latest frame, with that pixel updated when the index is on the strip. An index outside
@@ -104,7 +107,7 @@ from __future__ import annotations
 import asyncio
 import sys
 
-from leds import Token
+from leds import WHITE, Token
 
 # Type hints only. ``typing`` does not exist on CircuitPython, so nothing after it in this block runs there.
 try:
@@ -120,6 +123,7 @@ except ImportError:
 
 from adafruit_ticks import ticks_add, ticks_diff, ticks_ms
 
+from .direction import CLOCKWISE, COUNTERCLOCKWISE
 from .ports import Port
 
 # ``neopixel`` here is the firmware driver, not this module. It exists only on CircuitPython.
@@ -138,10 +142,9 @@ _OFF = (0, 0, 0)
 # directional convention for scrolling:
 # ``+1`` moves cell 0 to the next higher pixel. On a strip that is toward the last LED.
 # On the ring that is clockwise: pixel 0 is beside the cable, then 1, 2, ...
-RIGHT = 1
-CLOCKWISE = RIGHT
-LEFT = -1
-COUNTERCLOCKWISE = LEFT
+# ``CLOCKWISE`` and ``COUNTERCLOCKWISE`` are the package-wide pair (``planetx.direction``), shared with the motor.
+RIGHT = CLOCKWISE
+LEFT = COUNTERCLOCKWISE
 
 
 def hsl(hue: int, saturation: int, luminosity: int) -> RGBcolor:
@@ -177,23 +180,150 @@ def hsl(hue: int, saturation: int, luminosity: int) -> RGBcolor:
     return ((r + m) * 255 // 100, (g + m) * 255 // 100, (b + m) * 255 // 100)
 
 
-def _one_row(pattern: str) -> str:
-    """Parse a string that represents the pixels for an LED strip.
+def _single_row(pattern: str, method_name: str) -> str:
+    """Return ``pattern`` without the whitespace at its two ends, or raise ``ValueError`` if it has a second row of cells.
 
-    An LED strip is a line of pixels, and the pattern encodes what the LEDs in that strip show. Whitespace in the ``pattern`` helps
-    human readability, but it is not a pixel and is filtered out here. A line that is empty or only whitespace is ignored. A string with
-    no pixel characters returns an empty string. A second line of pixel characters would represent an LED grid. An LED strip is not a grid,
-    so that second line raises ``ValueError``.
+    An LED strip is a line of pixels, not a grid, so the pattern should have cells on one line only. Lines that are empty or hold only
+    whitespace are ignored. ``strip()`` removes all whitespace, newlines included, from both ends. A newline that is left in the middle
+    has a character that is not whitespace before it and another after it, so the pattern has cells on two different lines.
+
+    This check should be run before the strip is touched: raising partway through a draw would leave a half-written frame that the next
+    ``set_pixel`` or ``set_brightness`` call would put on the LEDs. Used by ``PixelSequence`` and by ``render_pattern`` / ``show_pattern``.
     """
-    row = ""
-    for raw in pattern.split("\n"):
-        r = "".join(raw.split())
-        if not r:  # this source line has no entries representing pixels (i.e. empty, or whitespace only)
-            continue
-        if row:
-            raise ValueError("PixelSequence(): the pattern must be a single row")
-        row = r
+    row = pattern.strip()
+    if "\n" in row:
+        raise ValueError(f"{method_name}(): the pattern must be a single row")
     return row
+
+
+def _write_pattern(pixels, n: int, row: str, color: RGBcolor | ColorDict, start: int) -> None:
+    """Write the cells of a pattern ``row`` straight into ``pixels`` (a NeoPixel strip of ``n`` pixels): cell 0 lands on pixel ``start``.
+    Does not call ``show()``. REQUIREMENT: ``row`` contains no newline character; call ``_single_row`` first to guarantee that.
+
+    One scan over ``row`` decodes each character and stores its color. Space, tab and carriage return are skipped; every other
+    character is a cell. The loop is written twice, once per form of ``color``, so the per-cell store needs no type test.
+
+    The whole strip is rewritten in this one call, and each pixel is written exactly once, so no separate clearing pass is needed.
+    The pixels fall into three consecutive stretches: the pixels before the pattern are set off, then come the pattern's cells, then
+    the pixels after the pattern are set off. Cells that would land before pixel 0 are dropped. The scan stops at the first cell that
+    would land after the last pixel, so the rest of the row is never looked at.
+
+    This is a plain function, not a method: it sees only the pixels, so it cannot touch a token. The caller already holds the
+    token for this operation.
+    """
+    off = _OFF
+    x = start
+    if type(color) is dict:
+        for ch in row:
+            if ch == " " or ch == "\t" or ch == "\r":
+                continue
+            if x >= n:
+                break
+            if x >= 0:
+                pixels[x] = color.get(ch, off)
+            x += 1
+    else:
+        for ch in row:
+            if ch == " " or ch == "\t" or ch == "\r":
+                continue
+            if x >= n:
+                break
+            if x >= 0:
+                pixels[x] = color if ch == "#" else off
+            x += 1
+    b = start if start < n else n  # left margin [0, b); a negative start gives an empty range
+    for p in range(b):
+        pixels[p] = off
+    b = x if x > 0 else 0  # right margin [b, n); empty when the scan stopped at n or start was beyond it
+    for p in range(b, n):
+        pixels[p] = off
+
+
+def _write_cells(pixels, pixel_count: int, cells: tuple[RGBcolor, ...], start: int) -> None:
+    """Write one frame into ``pixels`` (a NeoPixel strip of ``pixel_count`` pixels): element 0 of ``cells`` lands on pixel ``start``.
+    Does not call ``show()``.
+
+    ``p_min`` is the first pixel that shows a cell, and ``p_max`` is one past the last such pixel (formulas below). They split the
+    strip into three segments, and every pixel is written once: pixels ``[0, p_min)`` are set off, pixels ``[p_min, p_max)`` show
+    cells (pixel ``p`` shows ``cells[p - start]``), and pixels ``[p_max, pixel_count)`` are set off.
+    ```
+        0           p_min               p_max           pixel_count
+        │          [──── sequence ──── )┊               ┊
+        ☐ ☐ ☐ ☐ ☐ ☐ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ┊
+        ╰── off ──╯                     ╰──── off ────╯
+    ```
+    Let ``n`` denote the number of cells, formally ``n = len(cells)``. Pixel ``p`` is covered if and only if ``0 ≤ p - start < n``,
+    so the covered pixels are ``p ∈ [max(0, start), min(pixel_count, start + n))``. The interval is empty when the lower bound is at
+    least the upper bound, and the strip stays off.
+    In the following, we illustrate with ``[...]`` the LED strip; ``▣`` is a cell on the strip, ``☐`` an LED left off, ``▪`` a cell
+    that did not land on the strip (not shown). Each picture illustrates a strip with 4 LEDs:
+    ```
+        (0) start = 0, sequence longer than the strip   [▣▣▣▣]▪▪    p_min=0,      p_max=pixel_count
+        (1) start = 0, sequence ends on the strip       [▣▣☐☐]      p_min=0,      p_max=start+n
+        (2) start > 0, sequence runs off the end        [☐☐▣▣]▪▪    p_min=start,  p_max=pixel_count
+        (3) start > 0, sequence ends on the strip       [☐▣▣☐]      p_min=start,  p_max=start+n
+        (4) start < 0, sequence ends on the strip     ▪▪[▣▣☐☐]      p_min=0,      p_max=start+n
+        (5) start < 0, sequence runs off the end      ▪▪[▣▣▣▣]▪▪    p_min=0,      p_max=pixel_count
+        (6) no cell on the strip                        [☐☐☐☐]      p_min ≥ p_max (argument in the code below)
+    ```
+    Nothing wraps around, on a strip or on a ring: a cell before pixel 0, or at ``pixel_count`` and further on, is not shown.
+    To move the colors already on the LEDs around the ring, use ``rotate``. A suitable sequence of ``2 * pixel_count`` cells
+    that slides across the strip can look like such a rotation, because its second half repeats the first.
+
+    This is a plain function, not a method: it sees only the pixels, so it cannot touch a token. The caller already holds the
+    token for this operation.
+    """
+    # In the following, we implement:
+    #  p_min = max(0, start)
+    #  p_max = min(pixel_count, start + n)    with n = len(cells)
+    # Lemma: condition ``p_min ≥ p_max`` is necessary and sufficient to ensure that no cell lands on the LED strip.
+    # Proof: pixel ``p`` shows a cell if and only if ``start ≤ p < start + n`` and ``0 ≤ p < pixel_count``.
+    # Conditions ``start ≤ p`` and ``0 ≤ p`` are equivalently expressed as ``p ≥ max(0, start) = p_min``. Furthermore,
+    # ``p < start + n`` and ``p < pixel_count`` are true if and only if ``p < min(pixel_count, start + n) = p_max``.
+    # Therefore, we conclude that ``p`` shows a cell if and only if ``p_min ≤ p < p_max``. Hence no cell lands if and only if
+    # no pixel lies in ``[p_min, p_max)``, i.e. ``p_min ≥ p_max`` (if ``p_min < p_max``, pixel ``p_min`` shows a cell). QED.
+    p_min = start if start > 0 else 0  # max(0, start); but cheaper to implement with comparison on the board
+    p_max = start + len(cells)
+    if p_max > pixel_count:
+        p_max = pixel_count
+    if p_max <= p_min:  # nothing shown, so every pixel is off; the reset also keeps the first and third loops inside the strip
+        p_min = p_max = 0
+    # Each pixel is written exactly once, by either of the three loops. If we first ran ``pixels.fill(_OFF)``, we could limit
+    # the individual LED writes to the pixels covered by cells, i.e. to ``[p_min, p_max)``. (Current NeoPixel configuration with
+    # ``auto_write=False`` does not immediately update the LEDs, so flickering is not a concern.)
+    # A pre-emptive fill of all 25 pixels cost 69.6 µs, but saves an explicit write for each LED that no cell covers.
+    # So the following code is faster only when at most one pixel is uncovered for a 25-pixel strip.
+    for p in range(p_min):
+        pixels[p] = _OFF
+    for p in range(p_min, p_max):
+        pixels[p] = cells[p - start]
+    for p in range(p_max, pixel_count):
+        pixels[p] = _OFF
+
+
+async def _sleep(token: Token, total_ms: int, poll_ms: int = 47) -> None:
+    """Sleep up to ``total_ms`` milliseconds, returning early once ``token.is_expired``. Only reads the ``token``; never changes its state.
+
+    Chunks the sleep into at most ``poll_ms``-sized pieces so a caller notices a superseding strip operation approximately within ``poll_ms``
+    (not only after the full ``total_ms`` has elapsed). Without cancellation the wait ends close to ``total_ms``, usually negligibly longer:
+    other coroutines run until their next ``await``, so this coroutine might resume a little beyond the requested ``total_ms``.
+
+    This method always awaits at least once, so other coroutines get a turn even when ``total_ms`` is very small, 0 or negative (a negative
+    value behaves like 0).
+    """
+    # Maintainer: only durations in about [0, 2**28] ms are waited out (0 included; about 75 h). Past that, ``ticks_diff``
+    # could mis-read the time still left. The clock overflows at 2**29 ms (about 149 h), so that duration is stored by
+    # ``ticks_add`` as 0. Not rejected in code.
+    deadline = ticks_add(ticks_ms(), total_ms)
+    remaining = total_ms
+    while remaining > poll_ms and not token.is_expired:
+        await asyncio.sleep_ms(poll_ms)
+        remaining = ticks_diff(deadline, ticks_ms())
+    # Last piece, always awaited: ensures we yield at least once, even if ``total_ms`` is negative, 0 or very small. An expired token (also on entry)
+    # shortens it to 0. ``remaining`` can be negative, since scheduling jitter may overshoot the deadline, and ``total_ms`` itself may be negative.
+    # Note: ``asyncio.sleep_ms`` clamping negative values to 0 is an undocumented feature of asyncio ``core.py`` (10.3.0). Therefore, we do not rely
+    # on it and clamp explicitly with ``max(0, remaining)``.
+    await asyncio.sleep_ms(0 if token.is_expired else max(0, remaining))
 
 
 class PixelSequence:
@@ -202,7 +332,8 @@ class PixelSequence:
 
     When creating a ``PixelSequence``, the constructor goes over the ``pattern`` string and decodes every character into an LED color. This
     is called "parsing" the ``pattern``. Parsing takes time, so do it once: keep the ``PixelSequence`` and pass it to ``render_sequence``,
-    ``show_sequence``, or ``scroll_sequence`` as often as you like. Each of those calls draws the already parsed colors.
+    ``show_sequence``, or ``scroll_sequence`` as often as you like. Each of those calls draws the already parsed colors. For a picture you
+    draw only once, ``render_pattern`` takes the string directly and skips building a ``PixelSequence``.
 
     If ``color`` is a single ``RGBcolor`` (e.g. orange (255, 100, 10)), every ``#`` is lit in that color and every other
     character represents off, so ``#.#`` is on, off, on. Whitespace is for readability only and ignored, so ``. # . . ##`` is
@@ -252,7 +383,9 @@ class PixelSequence:
     """
 
     def __init__(self, pattern: str, color: RGBcolor | ColorDict = (255, 255, 255)) -> None:
-        row = _one_row(pattern)
+        # By calling `_single_row` first, we enforce that there is only a single non-whitespace row, and we clip leading and trailing
+        # whitespace. Then, by splitting and rejoining the resulting string, we drop every whitespace character inside the row.
+        row = "".join(_single_row(pattern, "PixelSequence").split())
         if type(color) is dict:
             self._cells = tuple(color.get(mark, _OFF) for mark in row)
         else:
@@ -273,14 +406,14 @@ class PlanetXNeoPixel:
                       ╰──────── Strip with `pixel_count` LEDs ────────╯
     ```
 
-    ``fill``, ``set_pixel``, ``rotate``, ``clear``, ``render_sequence``, and ``set_brightness`` change the LEDs once
-    and then return right away, so you do not write ``await`` before them. ``show_sequence`` and ``scroll_sequence`` take time, so
-    you write ``await`` before them. These two calls give you a ``Token``, which is an object that tells you afterwards how the call
+    ``fill``, ``set_pixel``, ``rotate``, ``clear``, ``render_sequence``, ``render_pattern``, and ``set_brightness`` change the LEDs once
+    and then return right away, so you do not write ``await`` before them. ``show_sequence``, ``show_pattern`` and ``scroll_sequence``
+    take time, so you write ``await`` before them. These three calls give you a ``Token``, which is an object that tells you afterwards how the call
     ended: ``token.was_completed`` is ``True`` if it ran to its own end, and ``token.is_expired`` is ``True`` if a later call took over
     the LED strip before the call completed. The module docstring explains the two tiers and what happens when a call is interrupted.
 
     By default, cell 0 of a ``PixelSequence`` lands on pixel 0 unless you pass ``start``. Cells that fall before pixel 0 or past the
-    last LED are not shown. A ``PlanetXRainbowRing``, which is a ``PlanetXNeoPixel`` with 8 LEDs in a circle, works the same way. The
+    last LED are not shown. A ``RainbowRing``, which is a ``PlanetXNeoPixel`` with 8 LEDs in a circle, works the same way. The
     documentation of each method has the details.
     ```
         from planetx import J1, PixelSequence, PlanetXNeoPixel
@@ -288,9 +421,11 @@ class PlanetXNeoPixel:
         strip = PlanetXNeoPixel(port=J1, pixel_count=8)
         strip.fill((255, 0, 0))
         strip.render_sequence(PixelSequence(".#..##"))
+        strip.render_pattern(".#..##", (255, 100, 10))  # the same picture, straight from the string, in orange
 
         # Inside an async function, you can call:
         await strip.show_sequence(PixelSequence(".#..##"), duration_ms=1000)
+        await strip.show_pattern(".#..##", duration_ms=1000)
     ```
     """
 
@@ -307,8 +442,11 @@ class PlanetXNeoPixel:
     _token: Token | None
     """The token of the current strip operation. A public method that changes the pixels calls ``_acquire()`` before it changes
     a pixel; that expires the previous token, which cancels a running ``show_sequence`` / ``scroll_sequence``. A Tier 2 method
-    calls ``Token._complete_unless_expired()`` right before it returns. Helpers such as ``_place``, ``_sleep`` and ``_run_frames``
-    neither acquire nor complete. ``set_brightness`` and the properties do not acquire, so a running animation keeps going.
+    calls ``Token._complete_unless_expired()`` right before it returns. ``set_brightness`` and the properties do not acquire, so a
+    running animation keeps going.
+
+    The module-level helpers ``_write_pattern``, ``_write_cells`` and ``_sleep`` neither acquire nor complete: the first two never see
+    a token, and ``_sleep`` only reads ``token.is_expired``.
 
     ``None`` if and only if ``deinit`` has run: the next ``_acquire()`` raises before any pixel changes. This is the only thing that
     makes a call fail when it never touches ``_pixels``, for example ``set_pixel`` with an index outside the strip. ``deinit`` relies
@@ -340,91 +478,6 @@ class PlanetXNeoPixel:
         self._token._expire()
         self._token = Token()
         return self._token
-
-    def _place(self, cells: tuple[RGBcolor, ...], start: int) -> None:
-        """Write one frame: element 0 of ``cells`` lands on pixel ``start``. Then ``show()``.
-
-        ``p_min`` is the first pixel that shows a cell, and ``p_max`` is one past the last such pixel (formulas below). They split the
-        strip into three segments, and every pixel is written once: pixels ``[0, p_min)`` are set off, pixels ``[p_min, p_max)`` show
-        cells (pixel ``p`` shows ``cells[p - start]``), and pixels ``[p_max, pixel_count)`` are set off.
-        ```
-            0           p_min               p_max           pixel_count
-            │          [──── sequence ──── )┊               ┊
-            ☐ ☐ ☐ ☐ ☐ ☐ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ┊
-            ╰── off ──╯                     ╰──── off ────╯
-        ```
-        Let ``n`` denote the number of cells, formally ``n = len(cells)``. Pixel ``p`` is covered if and only if ``0 ≤ p - start < n``,
-        so the covered pixels are ``p ∈ [max(0, start), min(pixel_count, start + n))``. The interval is empty when the lower bound is at
-        least the upper bound, and the strip stays off.
-        In the following, we illustrate with ``[...]`` the LED strip; ``▣`` is a cell on the strip, ``☐`` an LED left off, ``▪`` a cell
-        that did not land on the strip (not shown). Each picture illustrates a strip with 4 LEDs:
-        ```
-            (0) start = 0, sequence longer than the strip   [▣▣▣▣]▪▪    p_min=0,      p_max=pixel_count
-            (1) start = 0, sequence ends on the strip       [▣▣☐☐]      p_min=0,      p_max=start+n
-            (2) start > 0, sequence runs off the end        [☐☐▣▣]▪▪    p_min=start,  p_max=pixel_count
-            (3) start > 0, sequence ends on the strip       [☐▣▣☐]      p_min=start,  p_max=start+n
-            (4) start < 0, sequence ends on the strip     ▪▪[▣▣☐☐]      p_min=0,      p_max=start+n
-            (5) start < 0, sequence runs off the end      ▪▪[▣▣▣▣]▪▪    p_min=0,      p_max=pixel_count
-            (6) no cell on the strip                        [☐☐☐☐]      p_min ≥ p_max (argument in the code below)
-        ```
-        Nothing wraps around, on a strip or on a ring: a cell before pixel 0, or at ``pixel_count`` and further on, is not shown.
-        To move the colors already on the LEDs around the ring, use ``rotate``. A suitable sequence of ``2 * pixel_count`` cells
-        that slides across the strip can look like such a rotation, because its second half repeats the first.
-
-        This method does not acquire a token and does not mark one completed. The caller already holds the token for this operation.
-        """
-        # In the following, we implement:
-        #  p_min = max(0, start)
-        #  p_max = min(pixel_count, start + n)    with n = len(cells)
-        # Lemma: condition ``p_min ≥ p_max`` is necessary and sufficient to ensure that no cell lands on the LED strip.
-        # Proof: pixel ``p`` shows a cell if and only if ``start ≤ p < start + n`` and ``0 ≤ p < pixel_count``.
-        # Conditions ``start ≤ p`` and ``0 ≤ p`` are equivalently expressed as ``p ≥ max(0, start) = p_min``. Furthermore,
-        # ``p < start + n`` and ``p < pixel_count`` are true if and only if ``p < min(pixel_count, start + n) = p_max``.
-        # Therefore, we conclude that ``p`` shows a cell if and only if ``p_min ≤ p < p_max``. Hence no cell lands if and only if
-        # no pixel lies in ``[p_min, p_max)``, i.e. ``p_min ≥ p_max`` (if ``p_min < p_max``, pixel ``p_min`` shows a cell). QED.
-        pixel_count = self._pixel_count
-        p_min = start if start > 0 else 0  # max(0, start); but cheaper to implement with comparison on the board
-        p_max = start + len(cells)
-        if p_max > pixel_count:
-            p_max = pixel_count
-        if p_max <= p_min:  # nothing shown, so every pixel is off; the reset also keeps the first and third loops inside the strip
-            p_min = p_max = 0
-        # Each pixel is written exactly once, by either of the three loops. If we first ran ``self._pixels.fill(_OFF)``, we could limit
-        # the individual LED writes to the pixels covered by cells, i.e. to ``[p_min, p_max)``. (Current NeoPixel configuration with
-        # ``auto_write=False`` does not immediately update the LEDs, so flickering is not a concern.)
-        # A pre-emptive fill of all 25 pixels cost 69.6 µs, but saves an explicit write for each LED that no cell covers.
-        # So the following code is faster only when at most one pixel is uncovered for a 25-pixel strip.
-        for p in range(p_min):
-            self._pixels[p] = _OFF
-        for p in range(p_min, p_max):
-            self._pixels[p] = cells[p - start]
-        for p in range(p_max, pixel_count):
-            self._pixels[p] = _OFF
-        self._pixels.show()
-
-    async def _sleep(self, token: Token, total_ms: int, poll_ms: int = 47) -> None:
-        """Sleep up to ``total_ms`` milliseconds, returning early once ``token.is_expired``.
-
-        Chunks the sleep into at most ``poll_ms``-sized pieces so a caller notices a superseding strip operation approximately within ``poll_ms``
-        (not only after the full ``total_ms`` has elapsed). Without cancellation the wait ends close to ``total_ms``, usually negligibly longer:
-        other coroutines run until their next ``await``, so this coroutine might resume a little beyond the requested ``total_ms``.
-
-        This method always awaits at least once, so other coroutines get a turn even when ``total_ms`` is very small, 0 or negative (a negative
-        value behaves like 0).
-        """
-        # Maintainer: only durations in about [0, 2**28] ms are waited out (0 included; about 75 h). Past that, ``ticks_diff``
-        # could mis-read the time still left. The clock overflows at 2**29 ms (about 149 h), so that duration is stored by
-        # ``ticks_add`` as 0. Not rejected in code.
-        deadline = ticks_add(ticks_ms(), total_ms)
-        remaining = total_ms
-        while remaining > poll_ms and not token.is_expired:
-            await asyncio.sleep_ms(poll_ms)
-            remaining = ticks_diff(deadline, ticks_ms())
-        # Last piece, always awaited: ensures we yield at least once, even if ``total_ms`` is negative, 0 or very small. An expired token (also on entry)
-        # shortens it to 0. ``remaining`` can be negative, since scheduling jitter may overshoot the deadline, and ``total_ms`` itself may be negative.
-        # Note: ``asyncio.sleep_ms`` clamping negative values to 0 is an undocumented feature of asyncio ``core.py`` (10.3.0). Therefore, we do not rely
-        # on it and clamp explicitly with ``max(0, remaining)``.
-        await asyncio.sleep_ms(0 if token.is_expired else max(0, remaining))
 
     @property
     def pixel_count(self) -> int:
@@ -480,20 +533,59 @@ class PlanetXNeoPixel:
     def rotate(self, positions: int) -> None:
         """Move the colors on the LEDs by ``positions`` pixels, all together in one step.
 
-        For example, ``3 * CLOCKWISE`` moves the color of each pixel three pixels toward the last pixel. ``3 * COUNTERCLOCKWISE``
-        moves them toward pixel 0. A color that passes one end comes back at the other end: with 8 pixels, ``rotate(3)`` moves
-        the color of pixel 6 to pixel 1. The call takes over the strip, so a running ``scroll_sequence`` or ``show_sequence``
-        stops. A float or a bool raises ``TypeError`` before the pixels change.
+        For example, ``3 * CLOCKWISE`` moves every color three LEDs along the strip toward the last LED, and a color that runs off the end
+        comes back at the start. ``3 * COUNTERCLOCKWISE`` moves them the other way, toward pixel 0, and a color that moves before pixel 0 comes
+        back at the last LED. For example, with 8 pixels, ``rotate(3)`` moves the color of pixel 6 to pixel 1. The call takes over the strip,
+        so a running ``scroll_sequence`` or ``show_sequence`` stops. A float or a bool raises ``TypeError`` before the pixels change.
         """
         if type(positions) is not int:
             raise TypeError(f"rotate(): 'positions' must be an integer, got '{positions}'")
         self._acquire()
+        pixels = self._pixels
         pixel_count = self._pixel_count
-        colors = [self._pixels[i] for i in range(pixel_count)]
-        shift = positions % pixel_count
-        for index in range(pixel_count):
-            self._pixels[index] = colors[(index - shift) % pixel_count]
-        self._pixels.show()
+        shift = positions % pixel_count  # Python's `%` has the sign of the divisor, so 0 ≤ shift < pixel_count also for negative positions
+        # In-place rotation by cycles, known as the "juggling" algorithm. Background (that page rotates left and computes the gcd up front;
+        # this version rotates right and counts writes instead): https://nishant-nimbare.github.io/algorithm/understanding-juggling-algo/
+        #
+        # Pixel `dst` takes the color of pixel `dst - shift`, wrapped around the ends. Equivalently, it takes the color `back` places ahead,
+        # with `back = pixel_count - shift`. Starting at pixel `start` and stepping `back` places ahead each time (wrapped) walks a cycle that
+        # returns to `start`. https://stackoverflow.com/questions/21910835/juggling-algorithm-of-string-rotation
+        #
+        # We define: g = gcd(pixel_count, shift)
+        # Note: A cycle never changes a pixel's remainder modulo g. Each step adds back = pixel_count − shift, and a wrap subtracts
+        # pixel_count. g divides both, so the remainder modulo g stays the same along the whole walk.
+        #
+        # There are g = gcd(pixel_count, shift) such cycles, of pixel_count / g pixels each. A cycle holds exactly the
+        # pixels with the same remainder modulo g, so the starts 0, 1, …, g-1 each open a different cycle and together cover every pixel.
+        #   Example, 8 pixels, shift 3 (g = 1): one cycle 0 ← 5 ← 2 ← 7 ← 4 ← 1 ← 6 ← 3 ← (saved color of 0).
+        #   Example, 8 pixels, shift 2 (g = 2): two cycles 0 ← 6 ← 4 ← 2 ← (saved 0) and 1 ← 7 ← 5 ← 3 ← (saved 1).
+        # Within a cycle, each pixel is read before it is written, and the color of `start` is saved before its cycle begins, so no color
+        # is lost. Every pixel is written exactly once, so counting writes up to pixel_count ends the loop without computing g.
+        # shift = 0 needs no special case: every pixel is its own cycle and gets its own color back.
+        #
+        # Why not copy the colors into a list first: each `pixels[i]` read builds a new tuple, which is unavoidable. A list adds a growing
+        # allocation per call and keeps all those tuples alive until the call returns. Here at most two tuples are alive at once.
+        # Wrapping uses a compare and a subtraction instead of `%` per pixel, which is slower on the board.
+        back = pixel_count - shift
+        written = 0
+        start = 0
+        while written < pixel_count:  # one pass per cycle
+            saved = pixels[start]
+            dst = start
+            src = start + back
+            if src >= pixel_count:
+                src -= pixel_count
+            while src != start:
+                pixels[dst] = pixels[src]
+                written += 1
+                dst = src
+                src += back
+                if src >= pixel_count:
+                    src -= pixel_count
+            pixels[dst] = saved  # close the cycle
+            written += 1
+            start += 1
+        pixels.show()
 
     def render_sequence(self, pixels: PixelSequence, *, start: int = 0) -> None:
         """Draw ``pixels`` and leave them lit until some other call overwrites them.
@@ -508,8 +600,42 @@ class PlanetXNeoPixel:
         """
         if type(start) is not int:  # type check is strict; rejects ``bool`` even though ``bool`` is a subclass of ``int``
             raise TypeError(f"render_sequence(): 'start' must be an integer, got '{start}'")
+        cells = pixels._cells  # before ``_acquire``: a ``pixels`` that is not a ``PixelSequence`` raises while a running animation is untouched
         self._acquire()
-        self._place(pixels._cells, start)
+        _write_cells(self._pixels, self._pixel_count, cells, start)
+        self._pixels.show()
+
+    def render_pattern(self, pattern: str, color: RGBcolor | ColorDict = WHITE, *, start: int = 0) -> None:
+        """Draw a pattern string straight onto the LEDs. Leave it lit until some other call overwrites the pixels.
+        Best for a picture you show once, because this method goes over the string and decodes every character into a pixel color (this
+        is called "parsing" the pattern). For pictures you want to draw repeatedly, or scroll, parse the pattern only once: construct
+        a ``PixelSequence(pattern)``, keep it, and pass it to ``render_sequence``, ``show_sequence`` or ``scroll_sequence``.
+
+        The pattern is one row: cell 0 is the first character and lands on pixel 0 by default. A pattern longer than the strip is cut off at
+        the end. A line that is empty or only whitespace is ignored. A second line of cells would be a grid, and a strip is not a grid, so it
+        raises ``ValueError`` before the pixels change.
+
+        ``start`` is the pixel where cell 0 goes. It must be an integer and defaults to 0. Always pass it by name, for example
+        ``start=2``. ``start=0`` means the pattern starts at the first LED on the data wire. A positive value moves the pattern
+        toward the last LED, so ``start=2`` leaves pixels 0 and 1 off. A negative value moves the pattern back past pixel 0, partly off the
+        strip. Cells that would land before pixel 0, or at ``pixel_count`` and further on, are cut off, and LEDs the pattern does not
+        cover are off. Paramter ``start`` must be an integer; a float or a bool raises ``TypeError`` before the pixels change.
+
+        If ``color`` is an RGB tuple ``(red, green, blue)``, every ``#`` is an LED lit in that color and every other character is off, so
+        ``#.#`` shows "on, off, on". The default color is white. If ``color`` is a dict ``{character: RGB tuple}``, you can specify
+        different letters to represent different colors, such as ``color["G"] = (0, 255, 0)`` for green and ``color["R"] = (255, 0, 0)``
+        for red (and so on). Then, writing ``G.RG`` shows "green, off, red, green". Any character that is not in the dict represents off.
+
+        Whitespace at the start and end of the pattern is ignored. Inside the pattern, spaces, tabs and carriage returns are skipped, so
+        ``#.#`` and ``# .  #`` are the same picture. Any other character represents one pixel. (``PixelSequence`` skips every whitespace
+        character inside the pattern.)
+        """
+        if type(start) is not int:  # type check is strict; rejects ``bool`` even though ``bool`` is a subclass of ``int``
+            raise TypeError(f"render_pattern(): 'start' must be an integer, got '{start}'")
+        row = _single_row(pattern, "render_pattern")
+        self._acquire()
+        _write_pattern(self._pixels, self._pixel_count, row, color, start)
+        self._pixels.show()
 
     async def show_sequence(self, pixels: PixelSequence, *, start: int = 0, duration_ms: int) -> Token:
         """Draw ``pixels``, hold them for ``duration_ms`` milliseconds, then turn the pixels off.
@@ -532,18 +658,59 @@ class PlanetXNeoPixel:
             raise ValueError(f"show_sequence(): 'duration_ms' must be >= 0, got '{duration_ms}'")
         if type(start) is not int:  # type check is strict; rejects ``bool`` even though ``bool`` is a subclass of ``int``
             raise TypeError(f"show_sequence(): 'start' must be an integer, got '{start}'")
+        cells = pixels._cells  # before ``_acquire``, as in ``render_sequence``
         token = self._acquire()
-        self._place(pixels._cells, start)
-        await self._sleep(token, duration_ms)
+        _write_cells(self._pixels, self._pixel_count, cells, start)
+        self._pixels.show()
+        await _sleep(token, duration_ms)
         if not token.is_expired:
             self._pixels.fill(_OFF)
             self._pixels.show()
         token._complete_unless_expired()
         return token
 
-    def _scroll_starts(self, start: int, steps: int, step: int) -> tuple[int, ...]:
-        """Landing pixel of cell 0 for the first frame and each of the ``steps`` moves after it."""
-        return tuple(start + i * step for i in range(steps + 1))
+    async def show_pattern(
+        self,
+        pattern: str,
+        color: RGBcolor | ColorDict = WHITE,
+        *,
+        start: int = 0,
+        duration_ms: int,
+    ) -> Token:
+        """Draw a pattern string, hold it for ``duration_ms`` milliseconds, then turn the pixels off.
+
+        Always pass the duration by name, for example ``duration_ms=1000`` (without the parameter name the call raises ``TypeError``). The picture
+        stays up for the hold duration. If another call takes the pixels during the hold, ``show_pattern`` returns at that point (leaving the pixels
+        to the other caller) and its returned token is expired. With ``duration_ms=0``, the call draws, lets other ready tasks run once, and then turns the
+        pixels off (if no other call has taken over). This is probably just a short flicker.
+
+        ``start`` is the pixel where cell 0 goes, as on ``render_pattern``. By default, cell 0 lands on pixel 0, and cells that land before
+        pixel 0 or at ``pixel_count`` and further on are cut off.
+
+        If ``color`` is an RGB tuple, every ``#`` is an LED lit in that color and every other character is off.
+        If ``color`` is a dict ``{character: RGB tuple}``, each listed character lights its LED in the given color
+        and any character not in the dict is off. Whitespace at the two ends is ignored, and inside the pattern spaces, tabs and
+        carriage returns are skipped; any other character represents one pixel. The pattern is one row. See ``render_pattern`` for more detailed examples.
+
+        Raises ``TypeError`` if ``duration_ms`` or ``start`` is not an integer, ``ValueError`` if ``duration_ms < 0`` or if
+        the pattern has a second row of cells. Those errors are raised before this operation takes over the LED strip.
+        """
+        if type(duration_ms) is not int:
+            raise TypeError(f"show_pattern(): 'duration_ms' must be an integer, got '{duration_ms}'")
+        if duration_ms < 0:
+            raise ValueError(f"show_pattern(): 'duration_ms' must be >= 0, got '{duration_ms}'")
+        if type(start) is not int:  # type check is strict; rejects ``bool`` even though ``bool`` is a subclass of ``int``
+            raise TypeError(f"show_pattern(): 'start' must be an integer, got '{start}'")
+        row = _single_row(pattern, "show_pattern")
+        token = self._acquire()
+        _write_pattern(self._pixels, self._pixel_count, row, color, start)
+        self._pixels.show()
+        await _sleep(token, duration_ms)
+        if not token.is_expired:
+            self._pixels.fill(_OFF)
+            self._pixels.show()
+        token._complete_unless_expired()
+        return token
 
     async def scroll_sequence(
         self,
@@ -561,6 +728,18 @@ class PlanetXNeoPixel:
         other ready tasks run once between frames.
         ``direction`` can be ``RIGHT`` or ``CLOCKWISE`` (``+1``), or ``LEFT`` or ``COUNTERCLOCKWISE`` (``-1``). A value other than ``1`` or ``-1`` raises
         ``ValueError``. A float or a bool raises ``TypeError``.
+
+        Example of a simple program that looks like a counterclockwise rotation:
+        ```
+            from planetx import COUNTERCLOCKWISE, J1, PixelSequence, PlanetXNeoPixel
+
+            strip = PlanetXNeoPixel(port=J1, pixel_count=4)
+            colors = {"A": (255, 0, 0), "B": (0, 255, 0), "C": (0, 0, 255), "D": (255, 255, 0)}
+            ps = PixelSequence("A B C D   A B C D", color=colors)
+
+            # Inside an async function: the four colors go around the strip until another call takes over the LEDs.
+            await strip.scroll_sequence(ps, steps=3, direction=COUNTERCLOCKWISE, loop=True)
+        ```
 
         If ``direction`` is set to ``RIGHT`` or ``CLOCKWISE`` (``+1``), the cells move as if ``start`` was increasing every step:
         ```
@@ -626,24 +805,26 @@ class PlanetXNeoPixel:
             raise TypeError(f"scroll_sequence(): 'direction' must be an integer, got '{direction}'")
         if direction not in (LEFT, RIGHT):
             raise ValueError(f"scroll_sequence(): 'direction' must be 1 or -1, got '{direction}'")
+        cells = pixels._cells  # before ``_acquire``, as in ``render_sequence``
         token = self._acquire()
-        frames = self._scroll_starts(start, steps, direction)
-        await self._run_frames(token, pixels._cells, frames, interval_ms, leading_wait=False)
-        while loop and not token.is_expired:
-            await self._run_frames(token, pixels._cells, frames, interval_ms, leading_wait=True)
+        strip_pixels = self._pixels
+        pixel_count = self._pixel_count
+        landing = start  # the pixel that gets cell 0 in the current frame
+        last = start + direction * steps  # the pixel that gets cell 0 in the last frame of a trip
+        _write_cells(strip_pixels, pixel_count, cells, start)
+        strip_pixels.show()
+        # The first frame is on the strip and nothing has been awaited yet. Another call can take the strip only while this coroutine
+        # is suspended, and that happens only at the ``await`` below. So one token check, right after that sleep, is sufficient.
+        while loop or landing != last:
+            await asyncio.sleep_ms(interval_ms)
+            if token.is_expired:
+                break
+            # A frame at ``last`` ends a trip. When looping, the next frame starts the next trip at ``start``.
+            landing = start if landing == last else landing + direction
+            _write_cells(strip_pixels, pixel_count, cells, landing)
+            strip_pixels.show()
         token._complete_unless_expired()
         return token
-
-    async def _run_frames(self, token: Token, cells, frames: tuple[int, ...], interval_ms: int, *, leading_wait: bool) -> None:
-        for start in frames:
-            if token.is_expired:
-                return
-            if leading_wait:
-                await asyncio.sleep_ms(interval_ms)
-                if token.is_expired:
-                    return
-            leading_wait = True
-            self._place(cells, start)
 
     def deinit(self) -> None:
         """Shut the strip down and free the pin it uses for the LEDs. This method is idempotent, meaning
@@ -651,7 +832,7 @@ class PlanetXNeoPixel:
 
         Call this only when you are completely done with this strip, for example when you want to use the same pin for something else.
         It stops any ``show_sequence`` or ``scroll_sequence`` that is running. After that, this object can no longer be used: any drawing
-        call on it raises an error. To use the same LEDs again, create a new ``PlanetXNeoPixel`` or ``PlanetXRainbowRing``.
+        call on it raises an error. To use the same LEDs again, create a new ``PlanetXNeoPixel`` or ``RainbowRing``.
         """
         # REQUIREMENT: ``deinit()`` must leave both ``_pixels`` and ``_token`` as ``None``; other methods rely on that
         # to fail after ``deinit``. See the ``_pixels`` and ``_token`` attribute docs on this class.
@@ -664,9 +845,9 @@ class PlanetXNeoPixel:
         pixels.deinit()
 
 
-class PlanetXRainbowRing(PlanetXNeoPixel):
+class RainbowRing(PlanetXNeoPixel):
     """PlanetX RainbowRing, plugged into J1, J2, J3, or J4.
-    The ``PlanetXRainbowRing`` arranges 8 LEDs in a circle like this:
+    The ``RainbowRing`` arranges 8 LEDs in a circle like this:
     ```
                 ╭────────────────────────╮
                 │             [2]        │
@@ -676,25 +857,32 @@ class PlanetXRainbowRing(PlanetXNeoPixel):
                 │             [6]        │
                 ╰────────────────────────╯
     ```
-    Pixel 0 sits next to the cable connector. The numbers continue clockwise, so pixel 2 is the LED at the top and pixel 6 is the LED at the bottom.
-
-    ``port`` is the port you plugged the ring into. The ring has the same methods as a ``PlanetXNeoPixel`` strip. ``fill``, ``set_pixel``,
-    ``rotate``, ``clear``, ``render_sequence``, and ``set_brightness`` change the LEDs once and then return right away, so you
-    do not write ``await`` before them. ``show_sequence`` and ``scroll_sequence`` take time, so you write ``await`` before them.
-    A sequence is clipped here the same way as on an LED strip. Cells before pixel 0, and cells at pixel 8 and further on, are not
-    shown. ``rotate`` turns the colors already showing. ``CLOCKWISE`` (``+1``, same value as ``RIGHT``) moves each color
-    to the next higher pixel. ``COUNTERCLOCKWISE`` (``-1``, same value as ``LEFT``) moves it to the next lower pixel. To send a picture
-    around the ring, draw a sequence of 8 cells (one per LED) with ``render_sequence`` and move it with ``rotate``; a color that leaves
-    one end comes back at the other. Scrolling a sequence of 16 cells across the 8 LEDs with ``scroll_sequence`` can look the same,
-    because the second 8 cells repeat the first.
+    Pixel 0 sits next to the cable connector. The pixel indices continue clockwise as shown in the diagram above.
     ```
-        ring = PlanetXRainbowRing(port=J2)
-        ring.fill((255, 150, 0))
+        import leds
+        from planetx import CLOCKWISE, J2, PixelSequence, RainbowRing
+
+        ring = RainbowRing(port=J2)
+        # We draw a pattern with 8 cells, one per LED. Every `#` is orange, and character `.` represents off:
+        arc = PixelSequence("##..#...", color=leds.ORANGE)
+        ring.render_sequence(arc)  # pixels 0, 1 and 4 are orange
+        ring.rotate(2 * CLOCKWISE)  # now pixels 2, 3 and 6 are orange
         ring.clear()
     ```
+    ``port`` is the port you plugged the ring into. The ring has the same methods as a ``PlanetXNeoPixel`` strip. ``fill(…)``, ``set_pixel(…)``,
+    ``rotate(…)``, ``clear()``, ``render_sequence(…)``, ``render_pattern(…)``, and ``set_brightness(…)`` change the LEDs once and then
+    return right away, so you do not write ``await`` before them. Methods ``show_sequence(…)``, ``show_pattern(…)`` and ``scroll_sequence(…)``
+    take time, so you write ``await`` before them.
+    For a RainbowRing, a ``PixelSequence`` or a pattern string is clipped the same way as on an LED strip: cells before pixel 0, and cells at
+    pixel 8 and further on, are not shown. ``rotate(…)`` turns the colors already showing. ``CLOCKWISE`` (``+1``, same value as ``RIGHT``) moves
+    each color to the next higher pixel. ``COUNTERCLOCKWISE`` (``-1``, same value as ``LEFT``) moves each color to the next lower pixel.
+
+    To send a picture around the ring, draw a sequence of 8 cells (one per LED) with ``render_sequence`` and move it with ``rotate``; a color
+    that moves past pixel 7 comes back at pixel 0, and one that moves past pixel 0 comes back at pixel 7. Scrolling a sequence of 16 cells across
+    the 8 LEDs with ``scroll_sequence(…)`` can look the same, if the second 8 cells repeat the first.
     """
 
     def __init__(self, *, port: Port, brightness: float = _DEFAULT_BRIGHTNESS) -> None:
         # Skips ``PlanetXNeoPixel.__init__`` on purpose: its checks are for a caller-supplied ``pixel_count``, and the ring's is fixed.
-        # Checks on the ring's own arguments go here, with ``PlanetXRainbowRing()`` in their messages.
+        # Checks on the ring's own arguments go here, with ``RainbowRing()`` in their messages.
         self._init_strip(port, RAINBOW_RING_PIXELS, brightness)

@@ -16,6 +16,59 @@ Display and button work since the 2026-09-13 on-device confirm is still not re-r
 | Rotation during scroll | Stage 2 steps 12 and 13 (`show_string("ROTATE")` with `set_rotation(270)`, `scroll_image` with `set_rotation(180)`). | Not run on-device. |
 | LightTower extras | Drivers in `lib/planetx/`: light (`lux`), NeoPixel ring, `PlanetXSmartMotor` (bookmark zero, `stop` returns None), crash via `buttons.Button`. | Stage 4 deployed 2026-11-27: lux and the yellow ring confirmed; motor raised `signed=True` on the board copy. Source sign-extends without `signed=` and is not re-run. `stop` still does not report whether it cut off a live motion. |
 
+## 2026-12-10 (review close) — drawing helpers detached from the strip; direct helper tests
+
+`neopixel.py`: `_one_row` removed and `_single_row` uses `strip()`; `_write_pattern` and `_place` (renamed `_write_cells`) are now module functions taking `(pixels, n, ...)`, so they cannot touch a token; `show()` moved to the callers (`render_sequence`, `show_sequence`, `scroll_sequence`, which hoists `strip_pixels` and `pixel_count`). New `tests/test_planetx_neopixel_writers.py` (33 tests: a pixel stand-in that has item assignment only and rejects out-of-range stores, rule-based oracle sweeps, `_single_row` table). Mutation check on a scratch copy: 17 of 17 mutants killed by the new module alone. Host suite 1250 passed, 1 xfailed. `_sleep` is also a module function now (`await _sleep(token, duration_ms)`); the `_token` docstring describes the class methods first, then the module helpers. `scroll_sequence` has no `wait` flag any more (draw first frame, then `while loop or landing != last:` sleep, check, advance, draw; applied at Alex's request; the `moves_left` counter alternative was offered, not taken). `render_sequence` / `show_sequence` / `scroll_sequence` read `pixels._cells` before `_acquire()`, and `display`'s `render_image` / `show_image` read `image._render_window` before acquiring, so a wrong object raises while a running animation is untouched (tests: `test_a_wrong_sequence_object_raises_before_it_takes_the_strip`, `test_a_wrong_image_object_raises_before_it_takes_the_display`; each fails with the read moved back). Exp14 `display` copy not updated: Alex put Exp14 out of scope for now. Colors have one home, `leds` (Alex's decision, 2026-12-10: no student code exists yet, so the API can change; examples are cheap to update): `display._constants` and `display/__init__.py` no longer carry colors, `core.py` and the host test import from `leds`, the six example programs (`code.py`, `code_stage0/1/2/3/5.py`; 63 uses) write `leds.RED` etc. with `import leds`; guards `test_display_package_does_not_re_export_colors` and `test_example_programs_get_colors_from_leds_only` in `tests/test_public_names.py`. Host suite 1257 passed, 1 xfailed. Not timed on the board. Alex's choices: detach helpers, consolidate, "cleanup and consolidation is generally a benefit".
+
+## 2026-12-10 (scroll chat) — `rotate` exhaustive test; `scroll_sequence` as one loop; scroll tests; mutation check
+
+Files: `lib/planetx/neopixel.py` (`PlanetXNeoPixel.rotate`, `scroll_sequence`, `_acquire`, `_place`, `_sleep`; `Token._complete_unless_expired`) and
+`tests/test_planetx_drivers.py`, uncommitted. The same two files also hold the strip-pattern thread's work (the entries below, `Notes/strip-pattern-plan.md`);
+it is not part of this chat.
+- `rotate` is the cycle algorithm (Option 4 of the 2026-12-09 night entry, approved by Alex): `g = gcd(n, shift)` cycles, writes counted, wrap by
+  compare-and-subtract. `test_rotate_covers_every_cycle_for_every_shift`: `pixel_count` 1..100 (about the most the supply can power) × positions −2n..2n.
+- `scroll_sequence` is one `while True` around `for _ in trip` (`trip = range(steps + 1)`, built once) with `break`; `landing += direction`. Frame 0 draws
+  with no wait; every later frame, including the first of a repeated trip, sleeps and then checks expiry. `loop=False` / `loop=True` ends as before.
+  No `_run_frames` / `_scroll_starts`.
+- One expiry check per frame, after the sleep (Alex's argument, derived from the suspension points before the edit): a call can take the strip only while
+  the coroutine is suspended, the only suspension is `await asyncio.sleep_ms`, `_place` is synchronous, `_acquire` makes a fresh token. Maintainer
+  comment at the check; `_token` attribute doc updated.
+- Saving, not timed on the board: about one coroutine object, one tuple and one call per scroll call (per trip when looping), one `is_expired` read per
+  frame. Cost model: extra call 9.4 µs, 25-pixel `show()` 1954 µs.
+- Docstring example in `scroll_sequence`: 4-pixel strip, four colors, `PixelSequence("A B C D   A B C D")`, `steps=3`, `direction=COUNTERCLOCKWISE`,
+  `loop=True` (colors move toward pixel 0). Alex: "choose one of the examples discussed in the doc". Offered to move it to the class or module docstring.
+- New tests (helpers `_lit_pixels`, `_expected_scroll_frames`, `_record_sleeps`, `_scroll_docstring_program`): frame count, lit pixel and wait placement per
+  frame for steps 0/1/2/3/10 × both directions × intervals 0 and 7 × nine `start` values −12..12; `_TAKE_OVER_CASES` (a take-over in the n-th wait ends the
+  scroll before its next frame; fill is the newest frame; repeated trips restart at `start`); a take-over by another task during a looped scroll; the
+  docstring example extracted and run as written.
+- Results: full host suite 1190 passed, 1 xfailed at the end of the chat; 1209 passed, 1 xfailed at handoff (the other 19 tests are not from this chat;
+  the strip entry below says 14 new tests, so the difference is not reconciled). `tests/test_display_core_host.py`: 583 passed, 1 xfailed.
+- Mutation check on a scratch copy (it predates the strip thread's additions to `neopixel.py`): wait before frame 0, no check after the sleep, trip restart
+  not resetting `start`, wrong step, one frame short, one frame extra, wrong docstring direction, docstring without `loop=True` all fail. Two mutants (loop
+  ignores expiry; a repeated trip skips its wait) only hang at `steps=0, loop=True`: the coroutine never yields, so a timeout detects them, not a failing
+  test. "Wait only on the first trip" was behaviorally equivalent and proved nothing.
+- Open: nothing run or timed on the board, nothing committed; no clean failing test for the two hanging mutants; `Notes/scroll-direction-plan.md`
+  (superseded) and `lib/planetx/neopixel_unfinished_scrolling.py` (untouched draft) still name `_run_frames` / `_scroll_starts`; docstring example
+  placement (class or module docstring?) awaits Alex.
+- Alex moved the `scroll_sequence` docstring example to the start of the docstring (most tangible content first) and judged that location good: placement
+  closed. He accepted the recommended test for the hanging mutants, with minimal maintainer documentation in the test.
+- `test_a_looped_scroll_that_misses_its_take_over_fails_instead_of_hanging` (`steps` 0 and 1, `loop=True`): the stand-in sleep fills the strip in wait 3; the scroll must
+  end after three frames and the fill. Two caps turn a runaway into a failure: `show` raises on the 10th draw, the stand-in sleep on the 10th wait. A draw cap
+  alone was not enough: "loop ignores expiry" keeps waiting without drawing (still hung); "repeated trip skips its wait" keeps drawing without waiting.
+  With both caps both mutants fail in 0.1 s (scratch copy of the current tree). Host suite 1211 passed, 1 xfailed.
+- Diminishing returns: further wording, mutant or micro-optimization passes on `rotate` / `scroll_sequence` change nothing; the next gain is the board run
+  (Sync Lib, then `code_stage4b.py`).
+- Docstring edits in `lib/planetx/neopixel.py` at Alex's direction: the `render_pattern` / `show_pattern` bullet (typos; "best for a picture you draw once"
+  instead of an untimed speed claim; `show_pattern` also needs `duration_ms`); LED wording and an explicit wrap in both directions for `rotate` (module
+  bullet and method docstring); `start` bullet says "the LED that gets cell 0".
+- One single-row rule (Alex: "Cleanup and consolidation is generally a benefit"; the strip plan had left the two checks apart): `_single_row` uses `strip()`
+  (all whitespace at the two ends), `PixelSequence` calls it and drops inner whitespace with `"".join(row.split())`, `_one_row` is gone. Equivalent to the old
+  `PixelSequence` check on 597,871 strings (up to 6 characters; space, tab, CR, LF, `#`, `.`, form feed, vertical tab, a Unicode space); the narrow
+  `strip(" \t\r\n")` differed on 102,468. Effect: `render_pattern` / `show_pattern` ignore odd whitespace (form feed, vertical tab, Unicode spaces) at the
+  two ends of the pattern; inside the pattern the scan still skips only space, tab and CR. Two new tests (odd whitespace at the ends; odd whitespace-only line
+  between two rows still raises), the narrow-strip mutant fails three cases. Docstrings and `Notes/strip-pattern-plan.md` updated. Host suite 1217 passed,
+  1 xfailed; `test_display_core_host.py` 583 passed, 1 xfailed. Not on the board.
+
 ## 2026-12-10 (later) — strip `render_pattern` / `show_pattern` implemented; two host-test traps
 
 Implemented strip `render_pattern` / `show_pattern` per `Notes/strip-pattern-plan.md` (helpers `_single_row`,

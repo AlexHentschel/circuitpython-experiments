@@ -28,7 +28,7 @@ from planetx import (
     J2,
     M4,
     PlanetXLightSensor,
-    PlanetXRainbowRing,
+    RainbowRing,
     PlanetXSmartMotor,
 )
 
@@ -59,7 +59,7 @@ async def main() -> None:
     time_lux(light_sensor)
     await time_average_lux(light_sensor)
 
-    ring = PlanetXRainbowRing(port=J2)
+    ring = RainbowRing(port=J2)
     ring.fill((255, 150, 0))
     await asyncio.sleep(1)
     ring.clear()

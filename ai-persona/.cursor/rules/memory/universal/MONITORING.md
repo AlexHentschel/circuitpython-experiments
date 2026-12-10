@@ -40,6 +40,18 @@ Bullet-per-entry. Keep each entry to 2–4 lines. Fields:
 
 ## Entries
 
+- **Asking permission for a small in-scope edit that costs the human nothing**
+  - **Observation**: twice in one review (moving `pixels._cells` ahead of `_acquire()` in the strip; the same fix in `display` for `render_image` / `show_image`) I proposed a small, tested, easily reversed change and ended with "do you want me to…?". Alex answered: "that's a quick change, which can be done by AI autonomously. So cheap in terms of human effort. Please apply." The question cost him a round trip; the change cost him nothing.
+  - **Trigger**: I am about to ask whether to apply an edit that is small, inside files already under review, covered by a test I can add, and not outward-facing (no commit, no other experiment's copy).
+  - **Action on trigger**: apply it, add the test, report what changed and how to undo it. Still ask for anything outward-facing, destructive, or in another experiment (Alex kept Exp14 out of scope). Promote to `WORKING_STYLE.md` on a second explicit statement from Alex.
+  - **First observed**: 2026-12-10, Exp16 neopixel review. **Scope**: `[user]`.
+
+- **A helper that needs only data should be a plain function, which also makes it directly testable**
+  - **Observation**: Alex asked to detach `_write_pattern` and `_place` (`_write_cells`) from the strip class, taking the pixel buffer and count as inputs and leaving `show()` to the caller; that shows at a glance that the helper cannot touch the token, and it let 33 direct tests run without a strip, token or `neopixel` fake. A stand-in that only supports what the helper may do (item assignment, rejecting negative indexes) caught 17 of 17 mutants.
+  - **Trigger**: I write or review a private method that reads only a few `self` attributes, or a test that builds a whole object to reach one helper.
+  - **Action on trigger**: propose the plain function with explicit inputs and a strict stand-in test before writing the method; on a second incident add a `CODING_PRINCIPLES.md` card (test design / code structure) and regenerate `DIRECTIVES_INDEX.md`.
+  - **First observed**: 2026-12-10, Exp16 neopixel review. **Scope**: `[universal]`.
+
 - **After a history rewrite, old commit IDs survive in gitignored notes**
   - **Observation**: after rewriting a branch I updated the old commit IDs only in git-tracked files (`git grep`); the experiment's gitignored `ai-notes/` still named the old review range until Alex asked. A recursive `grep -r` over the repo also returned nothing while `find … | xargs grep -l` found the files (cause not established).
   - **Trigger**: any rewrite, rebase or amend that changes commit IDs which notes or memory cite.
@@ -96,13 +108,6 @@ Bullet-per-entry. Keep each entry to 2–4 lines. Fields:
   - **Action on trigger**: gitignore at the work unit (repo-root `**/<dir>/` + experiment `.gitignore`); do **not** copy a prior committed instance as a template; do **not** `git rm --cached` a never-indexed folder, and never `git rm --cached` an indexed one without a fresh grant; do not delete the folder unless Alex asks.
   - **First observed**: 2026-09-08 (`ai-notes/` transitional tracked state) / 2026-09-09 (`.kilo/`). Both instances **closed**; the `[user]` default stands.
   - **Scope**: `[user]`.
-
-- **Promotion candidate: body-size threshold for *consolidate duplicated code in a shared function***
-  - **Observation**: the consolidation rule (P2.1 audit established it for the previously-shared `_iter_pattern_rows`) has a body-size threshold below which it stops carrying weight, plus an interaction with call-site-profile distinctness. For the `_iter_pattern_rows` case (4 lines of body, two distinct call-site profiles — cold parse-once vs hot parse-per-frame), the right answer turned out to be two specialised functions, not one shared function with a configuration knob. Single incident so far; pattern not yet promoted.
-  - **Trigger**: a second incident where the question "extract this duplicate into a shared helper, or keep two specialised copies" comes up on a code shape *other than* a pattern-row generator (e.g. a small render helper, a small validator, a small encoding step). The decision point is: does the body cross the drift-risk threshold, and how distinct are the call-site optimization profiles?
-  - **Action on trigger**: log the second incident's resolution against the shape of the code, then if the decision criteria match this one, write a `(experimental)` directive in `CODING_PRINCIPLES.md` covering the threshold and the call-site-distinctness factor. Until then, single-incident — keep here.
-  - **First observed**: 2026-04-25 (session 7 continuation, this entry).
-  - **Scope**: `[universal]` candidate (the calculation isn't language-specific or experiment-specific — just code-shape-specific).
 
 - **Chat-only deliverables in no-plan-mode handoff sessions have no durable-retrieval path**
   - **Observation**: exp16 Session 17 (no-plan-mode `/handoff-exec-prompt`) gave a 4-stage LED-matrix test-plan summary only in chat; `SESSION_LOG.md` records its shape, not its content. Single incident.

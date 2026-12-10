@@ -10,34 +10,7 @@ share state (each ``Display`` owns its own NeoPixel buffer and LUT; an
 See ``README.md`` in this package for architecture and design rationale.
 """
 
-from ._constants import (
-    WIDTH,
-    HEIGHT,
-    NUM_PIXELS,
-    RED,
-    YELLOW,
-    ORANGE,
-    GREEN,
-    TEAL,
-    CYAN,
-    BLUE,
-    PURPLE,
-    MAGENTA,
-    WHITE,
-    BLACK,
-    GOLD,
-    PINK,
-    AQUA,
-    JADE,
-    AMBER,
-    OLD_LACE,
-    RAINBOW,
-    GRAY,
-    DARKSLATEBLUE,
-    YELLOWGREEN,
-    DEEPPINK,
-    OFF,
-)
+from ._constants import WIDTH, HEIGHT, NUM_PIXELS
 from .icons import EMOJIS, ARROWS, EMOJI_NAMES, ARROW_NAMES
 from .text_layout import ScreenText, centered
 

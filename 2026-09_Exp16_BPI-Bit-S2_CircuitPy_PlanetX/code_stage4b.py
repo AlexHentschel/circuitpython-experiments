@@ -14,16 +14,18 @@ public calls. Watch the ring. The log line explain what should be visible on the
    moving until a ``fill`` cuts it off after 0.5 s, a ``scroll_sequence`` that
    keeps moving while ``set_brightness`` dims and restores it, then two more
    scrolls of 8 and 4 steps from pixel 0. The same ring is used for every cycle.
+
+Colors come from the shared ``leds`` module, and each portion uses its own color, so the log line
+and the lit ring can be matched at a glance: red, blue, yellow, white, ``hsl`` green, purple,
+red-green-blue, orange, gold (cut off by magenta), pink, teal, cyan.
 """
 
 import asyncio
 
-from planetx import J2, PixelSequence, PlanetXRainbowRing, hsl
+import leds
+from planetx import J2, PixelSequence, RainbowRing, hsl
 
 _HOLD_S = 2
-_RED = (255, 0, 0)
-_BLUE = (0, 0, 255)
-_WHITE = (255, 255, 255)
 
 
 async def hold() -> None:
@@ -31,7 +33,7 @@ async def hold() -> None:
     await asyncio.sleep(_HOLD_S)
 
 
-ring = PlanetXRainbowRing(port=J2)
+ring = RainbowRing(port=J2)
 
 
 async def main() -> None:
@@ -42,19 +44,19 @@ async def main() -> None:
         print(f"\n=== cycle {cycle} ===")
 
         print("1 set_pixel 0 only, red. Which lamp is lit? That lamp is pixel 0.")
-        ring.set_pixel(0, _RED)
+        ring.set_pixel(0, leds.RED)
         await hold()
         ring.clear()
 
         print("2 set_pixel", last, "only, blue. That lamp is the last pixel.")
-        ring.set_pixel(last, _BLUE)
+        ring.set_pixel(last, leds.BLUE)
         await hold()
         ring.clear()
 
         print("3 pixel_count", ring.pixel_count)
 
         print("3 fill yellow")
-        ring.fill((255, 150, 0))
+        ring.fill(leds.YELLOW)
         await hold()
 
         print("3 brightness", ring.brightness, "-> set_brightness(0.05), then back to 0.20")
@@ -68,7 +70,7 @@ async def main() -> None:
         await hold()
 
         print("3 fill white, then clear")
-        ring.fill(_WHITE)
+        ring.fill(leds.WHITE)
         await hold()
         ring.clear()
         await hold()
@@ -78,30 +80,30 @@ async def main() -> None:
         await hold()
         ring.clear()
 
-        print("3 render_sequence #.#.#.#")
-        ring.render_sequence(PixelSequence("#.#.#.#"))
+        print("3 render_sequence #.#.#.#, purple")
+        ring.render_sequence(PixelSequence("#.#.#.#", color=leds.PURPLE))
         await hold()
 
         print("3 render_sequence R G B")
         ring.render_sequence(
             PixelSequence(
                 "R . G . B",
-                color={"R": _RED, "G": (0, 255, 0), "B": _BLUE},
+                color={"R": leds.RED, "G": leds.GREEN, "B": leds.BLUE},
             )
         )
         await hold()
 
-        print("3 render_sequence start=6: cell 0 on pixel 6; cell 2 is past the last pixel, not shown")
-        ring.render_sequence(PixelSequence("#.#"), start=6)
+        print("3 render_sequence start=6, orange: cell 0 on pixel 6; cell 2 is past the last pixel, not shown")
+        ring.render_sequence(PixelSequence("#.#", color=leds.ORANGE), start=6)
         await hold()
         ring.clear()
 
-        print("3 scroll_sequence keeps moving; fill yellow after 0.5 s cuts it off")
+        print("3 scroll_sequence, gold, keeps moving; fill magenta after 0.5 s cuts it off")
         scroll = asyncio.create_task(  # the scroll starts now; return value is a Task, not a Token.
-            ring.scroll_sequence(PixelSequence("####"), start=0, steps=8, interval_ms=150, loop=True)
+            ring.scroll_sequence(PixelSequence("####", color=leds.GOLD), start=0, steps=8, interval_ms=150, loop=True)
         )
         await asyncio.sleep(0.5)  # the scroll keeps moving during this wait
-        ring.fill((255, 150, 0))  # takes the ring, so the scroll is expired and returns
+        ring.fill(leds.MAGENTA)  # takes the ring, so the scroll is expired and returns
         token = await scroll  # the Task's result is the Token ``scroll_sequence`` returned
         cut_off = (token.was_completed is False) and (token.is_expired is True)
         print(
@@ -114,8 +116,10 @@ async def main() -> None:
         )
         await hold()
 
-        print("3 set_brightness during a scroll: the scroll keeps moving, dims, then brightens")
-        scroll = asyncio.create_task(ring.scroll_sequence(PixelSequence("####"), start=0, steps=16, interval_ms=150))
+        print("3 set_brightness during a scroll, pink: the scroll keeps moving, dims, then brightens")
+        scroll = asyncio.create_task(
+            ring.scroll_sequence(PixelSequence("####", color=leds.PINK), start=0, steps=16, interval_ms=150)
+        )
         await asyncio.sleep(0.6)
         ring.set_brightness(0.05)  # does not take the ring, so the scroll goes on
         await asyncio.sleep(0.6)
@@ -132,13 +136,13 @@ async def main() -> None:
         )
         await hold()
 
-        print("3 scroll_sequence, clockwise, 8 steps from pixel 0")
-        token = await ring.scroll_sequence(PixelSequence("####"), start=0, steps=8, interval_ms=150)
+        print("3 scroll_sequence, clockwise, 8 steps from pixel 0, teal")
+        token = await ring.scroll_sequence(PixelSequence("####", color=leds.TEAL), start=0, steps=8, interval_ms=150)
         print("   was_completed", token.was_completed, "is_expired", token.is_expired)
 
-        print("3 scroll_sequence, clockwise, 4 steps from pixel 0")
+        print("3 scroll_sequence, clockwise, 4 steps from pixel 0, cyan")
         token = await ring.scroll_sequence(
-            PixelSequence("#.#.#.#.#.#"),
+            PixelSequence("#.#.#.#.#.#", color=leds.CYAN),
             start=0,
             steps=4,
             interval_ms=150,

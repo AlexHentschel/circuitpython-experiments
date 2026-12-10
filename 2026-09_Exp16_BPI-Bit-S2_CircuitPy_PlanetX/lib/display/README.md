@@ -274,7 +274,7 @@ new one; a program that wants to reconfigure and resume can construct one.
 
 | Module | Responsibility (one sentence) |
 |--------|-------------------------------|
-| [`_constants.py`](_constants.py) | Dimensions, encoding-format limits, and color constants — single source of truth, pure (no hardware imports). |
+| [`_constants.py`](_constants.py) | Dimensions and encoding-format limits — single source of truth, pure (no hardware imports). Colors are not here: they live in `leds.py` (`leds.RED`, …), shared with the PlanetX strip. |
 | [`bitmap_codec.py`](bitmap_codec.py) | Design-time conversion between row-major ASCII art and column-major bytes. |
 | [`geometry.py`](geometry.py) | Pure `build_lut(rotation, dest=None)` + `xy_to_index(x, y, lut)` — no hardware dependency. Optional `dest` lets `set_rotation` rebuild the live LUT in place (no per-rotation allocation). |
 | [`icons.py`](icons.py) | Emoji + arrow bitmap data and `EMOJI_NAMES` / `ARROW_NAMES` ordered name tuples (kept together so slot ordering cannot drift). `Emojis` / `Arrows` wrapper classes exposing one `Icon` attribute per name are built in `core.py` at import (each `Icon` owns its own `WIDTH`-byte backing block — `bytes` slicing copies in (Circuit)Python). |

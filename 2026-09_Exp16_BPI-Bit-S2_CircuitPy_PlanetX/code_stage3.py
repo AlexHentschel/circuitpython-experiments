@@ -39,6 +39,7 @@ import asyncio
 import time
 
 import display
+import leds
 from display import Arrows
 
 from buttons import OnboardButtons
@@ -66,7 +67,7 @@ _BIG_PATTERN = """
 . # # # . # . . # #
 . . . . # # . . . #
 """
-_big_image = display.Image(_BIG_PATTERN, display.CYAN)
+_big_image = display.Image(_BIG_PATTERN, leds.CYAN)
 
 _LETTER_ARROW = {
     "a": Arrows.WEST,
@@ -75,10 +76,10 @@ _LETTER_ARROW = {
     "d": Arrows.SOUTH,
 }
 _LETTER_COLOR = {
-    "a": display.CYAN,
-    "b": display.MAGENTA,
-    "c": display.GREEN,
-    "d": display.GOLD,
+    "a": leds.CYAN,
+    "b": leds.MAGENTA,
+    "c": leds.GREEN,
+    "d": leds.GOLD,
 }
 
 # How long the arrow stays up after a press of A or B, or a release of C or D, ends the idle scroll.
@@ -143,7 +144,7 @@ async def _display_loop() -> None:
         )
 
         d.clear()
-        _big_image.recolor(display.CYAN)
+        _big_image.recolor(leds.CYAN)
         if _IDLE == "repeat":
             print("3/4: repeat_until_cancelled(scroll_image). A press does not end this. Step 4 does not run.")
             await d.repeat_until_cancelled(_one_image_pass)
@@ -154,7 +155,7 @@ async def _display_loop() -> None:
             print("3/4: scroll_image(loop=True). A press keeps its arrow up for 800 ms, restarted by a later press.")
 
             _status_line = f"A{press_a.count}B{press_b.count}C{press_c.count}D{press_d.count}"
-            await d.scroll_string(_status_line, display.WHITE, interval_ms=150)
+            await d.scroll_string(_status_line, leds.WHITE, interval_ms=150)
             print(f"4/4: scroll_string('{_status_line}'), live press-count status")
 
             print("Cycle complete. Press A, B, C, or D any time; watch the arrow and the scroll cut short.")

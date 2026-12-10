@@ -118,9 +118,9 @@ from adafruit_ticks import ticks_add, ticks_diff, ticks_ms
 import neopixel
 from rainbowio import colorwheel  # noqa: F401 — re-export for user convenience
 
-from leds import Token
+from leds import OFF, WHITE, Token
 
-from ._constants import WIDTH, HEIGHT, NUM_PIXELS, WHITE, OFF
+from ._constants import WIDTH, HEIGHT, NUM_PIXELS
 from .geometry import build_lut
 from .text_layout import ScreenText, _reader_for
 from .icons import EMOJIS, ARROWS, EMOJI_NAMES, ARROW_NAMES
@@ -1073,8 +1073,9 @@ class Display:
         leaves columns 0 and 1 off. A negative value moves it to the left, partly off the screen. Columns that would land left of 0, or at ``WIDTH`` and further
         right, are cut off, and LEDs the image does not cover are off. A float or a bool raises ``TypeError`` before the display changes.
         """
+        render_window = image._render_window  # before acquiring: a wrong ``image`` raises while a running animation is untouched
         self._ensure_integer_offset_and_acquire("render_image", start_col)
-        image._render_window(self, -start_col)
+        render_window(self, -start_col)
 
     def render_number(self, n: int | float, color: RGBcolor = WHITE, *, start_col: int = 0) -> None:
         """Draws number ``n`` as text (internally converted using python's ``str(n)``) and leaves it lit until some other call overwrites the display.
@@ -1308,8 +1309,9 @@ class Display:
 
         Raises ``TypeError`` if ``duration_ms`` or ``start_col`` is not an integer, and ``ValueError`` if ``duration_ms < 0``, before the display changes.
         """
+        render_window = image._render_window  # before acquiring: a wrong ``image`` raises while a running animation is untouched
         token = self._ensure_duration_and_start_col_and_acquire("show_image", duration_ms, start_col)
-        image._render_window(self, -start_col)
+        render_window(self, -start_col)
         await self._hold_then_blank(token, duration_ms)
         token._complete_unless_expired()
         return token

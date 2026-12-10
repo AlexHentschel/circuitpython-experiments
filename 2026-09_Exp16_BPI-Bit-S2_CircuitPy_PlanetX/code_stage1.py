@@ -36,6 +36,7 @@ The sequence repeats so the script does not fall through to the REPL.
 import time
 
 import display
+import leds
 from display import Emojis, Arrows
 
 d = display.display
@@ -74,21 +75,21 @@ while True:
 
     # 1) render_pattern writes the grid string directly. No Image object.
     d.clear()
-    d.render_pattern(_DIAMOND, display.GREEN, start_col=0)
+    d.render_pattern(_DIAMOND, leds.GREEN, start_col=0)
     print("1/11: render_pattern(diamond) -- direct grid string, green diamond")
     time.sleep(2)
 
     # 2) render_arrow(Arrows.NORTH). The arrow table is separate from icons.
     d.clear()
-    d.render_arrow(Arrows.NORTH, display.CYAN, start_col=0)
+    d.render_arrow(Arrows.NORTH, leds.CYAN, start_col=0)
     print("2/11: render_arrow(Arrows.NORTH) -- arrow pointing up")
     time.sleep(2)
 
     # 3) set_pixel then get_pixel. [OK] means the read-back equals MAGENTA.
     d.clear()
-    d.set_pixel(2, 2, display.MAGENTA)
+    d.set_pixel(2, 2, leds.MAGENTA)
     _readback = d.get_pixel(2, 2)
-    _match = "OK" if _readback == display.MAGENTA else "MISMATCH"
+    _match = "OK" if _readback == leds.MAGENTA else "MISMATCH"
     print(f"3/11: set_pixel(2,2,MAGENTA) -> get_pixel(2,2) = {_readback} [{_match}] -- center LED")
     time.sleep(2)
 
@@ -97,7 +98,7 @@ while True:
     d.clear()
     for _deg in (0, 90, 180, 270):
         d.set_rotation(_deg)
-        d.render_icon(Emojis.HAPPY, color=display.YELLOW, start_col=0)
+        d.render_icon(Emojis.HAPPY, color=leds.YELLOW, start_col=0)
         print(f"4/11: render_icon(Emojis.HAPPY) at rotation {_deg}deg")
         time.sleep(1.5)
     d.set_rotation(0)
@@ -105,7 +106,7 @@ while True:
     # 5) The ring Icon was built once above. render_icon draws it.
     #    Icon(pattern) decoded it; step 1's render_pattern does not.
     d.clear()
-    d.render_icon(_ring_icon, color=display.ORANGE, start_col=0)
+    d.render_icon(_ring_icon, color=leds.ORANGE, start_col=0)
     print("5/11: Icon(ring pattern) + render_icon -- Icon decode path")
     time.sleep(2)
 
@@ -141,7 +142,7 @@ while True:
     time.sleep(2)
 
     # 10) An empty string draws a blank screen and leaves it blank.
-    d.render_filled(display.RED)
+    d.render_filled(leds.RED)
     d.render_string("", start_col=0)
     print("10/11: fill display red and right away render_string('') -- red goes blank and stays blank")
     time.sleep(2)

@@ -33,6 +33,7 @@ behaves as described:
 import time
 
 import display
+import leds
 from display import Emojis
 
 d = display.display
@@ -54,19 +55,19 @@ while True:
     print(f"=== cycle {cycle} ===")
 
     # 1) render_filled -- confirms NeoPixel init + render_filled() writes all 25 pixels the same color.
-    d.render_filled(display.RED)
+    d.render_filled(leds.RED)
     print("1/6: render_filled(RED) -- whole 5x5 should be solid red")
     time.sleep(2)
 
     # 2) set_pixel -- confirms logical origin is top-left, as documented.
     d.clear()
-    d.set_pixel(0, 0, display.WHITE)
+    d.set_pixel(0, 0, leds.WHITE)
     print("2/6: set_pixel(0, 0, WHITE) -- exactly one LED lit, top-left corner")
     time.sleep(2)
 
     # 3) render_icon -- confirms icon-table lookup + column-major bitmap decode.
     d.clear()
-    d.render_icon(Emojis.HEART, color=display.RED, start_col=0)
+    d.render_icon(Emojis.HEART, color=leds.RED, start_col=0)
     print("3/6: render_icon(Emojis.HEART) -- recognizable heart shape")
     time.sleep(2)
 
@@ -74,7 +75,7 @@ while True:
     #    same heart re-rendered after rotating 90 deg so the shape should visibly turn.
     d.set_brightness(0.05)
     d.set_rotation(90)
-    d.render_icon(Emojis.HEART, color=display.RED, start_col=1)
+    d.render_icon(Emojis.HEART, color=leds.RED, start_col=1)
     print("4/6: set_brightness(0.05) + set_rotation(90) -- dimmer, heart rotated 90deg")
     time.sleep(2)
 
@@ -94,7 +95,7 @@ while True:
     #    only changing variable.
     #
     # Observation: 0.02 still shows very dim blue, while 0.01 is completely off.
-    d.render_filled(display.BLUE)
+    d.render_filled(leds.BLUE)
     for _level in (0.05, 0.04, 0.03, 0.02, 0.01, 0.005, 0.0):
         d.set_brightness(_level)
         print(f"6/6: set_brightness({_level}) -- solid blue fill, watch for the visual floor")

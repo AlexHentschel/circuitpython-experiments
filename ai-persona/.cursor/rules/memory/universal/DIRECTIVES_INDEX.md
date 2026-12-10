@@ -42,7 +42,7 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 - Check a self-descriptive word before flagging or cutting it… — does a checkable fact stand behind… — [user] · 1 · exp · L71
 - Do not report routine ai-notes/ upkeep to the human… — Did the human ask for this file or… — [user] · 3 · est · L72
 - When a different check satisfies a verification I asked for, say… — did I ask for check A while a result… — [user] · 1 · exp · L73
-- A message to the human stands on its own: no internal IDs… — would a reader who has never seen my… — [user] · 1 · est · L74
+- A message to the human stands on its own: no internal IDs… — would a reader who has never seen my… — [user] · 2 · est · L74
 
 ### Document Authoring
 
@@ -99,9 +99,9 @@ Lines 1–10: header (file scope, card schema).
 ### Core Principles
 
 - A shared name lives in the module whose scope matches the name… — Does this name's scope reach beyond… — [user] · 0 · exp · L13
-- Take a hot-path saving of about 1% when the edit is local, low… — Is this about 1% of one frame or of… — [user] · 0 · exp · L14
+- Take a hot-path saving of about 1% when the edit is local, low… — Is this about 1% of one frame or of… — [user] · 1 · exp · L14
 - Before writing or rewriting code on the board's per-frame path… — Am I writing or restructuring a… — [user] · 2 · exp · L15
-- Student docstrings show correct sample code with a short… — Would a student copy-paste this… — [user] · 0 · exp · L16
+- Student docstrings show correct sample code with a short… — Would a student copy-paste this… — [user] · 1 · exp · L16
 - Type hints name the accepted types; no bare object — Is this parameter object or an… — [user] · 0 · exp · L17
 - Teaching-library waits use asyncio.sleep_ms when the duration is… — Is this wait allowed to yield, and… — [project] · 2 · exp · L18
 - A similar component uses the existing API shape — is this the display's render / show… — [user] · 4 · est · L19
@@ -109,16 +109,16 @@ Lines 1–10: header (file scope, card schema).
 - A comment describes the code as it is — Does this sentence describe behavior… — [user] · 2 · exp · L21
 - When finishing a half-written comment, finish the author's… — What does the reader need after this… — [user] · 1 · exp · L22
 - Source describes what the file does… — Is this sentence about behavior the… — [user] · 3 · est · L23
-- Provide a correctness argument alongside every non-trivial… — Is the step from version A to… — [universal] · 1 · exp · L24
+- Provide a correctness argument alongside every non-trivial… — Is the step from version A to… — [universal] · 2 · exp · L24
 - Clarity debt accrues as per-reader tax… — Over this code's expected lifetime… — [universal] · 1 · exp · L25
 - Primitive convenience is justified only when the marginal cost… — Of this primitive's expected… — [universal] · 1 · exp · L26
 - Library primitives do not bake convenience operations into their… — Does every caller pay this… — [user] · 1 · exp · L27
 - Strict input validation on cold call sites is free insurance — human/startup cadence? Discrete or… — [universal] · 2 · est · L28
 - Runtime-validate numeric and enum-like values… — Is this parameter a number, an… — [user] · 0 · exp · L29
-- Split docstring audiences: public docstrings address a student… — would a capable student need this… — [user] · 1 · exp · L30
+- Split docstring audiences: public docstrings address a student… — would a capable student need this… — [user] · 2 · exp · L30
 - A named binding implies a degree of freedom… — If I assigned this binding another… — [user] · 1 · exp · L31
 - Code uses the symbols its docstring defines… — Does the docstring name quantities… — [user] · 1 · exp · L32
-- Test design follows the bug taxonomy, not line coverage — for each plausible bug class… — [universal] · 3 · exp · L33
+- Test design follows the bug taxonomy, not line coverage — for each plausible bug class… — [universal] · 4 · est · L33
 - Custom pattern strings render one grid row per source line… — Is this pattern string written as… — [project] · 1 · est · L34
 - Structure milestone/stage test scripts additively, not… — Does this stage's script re-exercise… — [user] · 1 · est · L35
 - Test docstrings state what the test covers and how it proceeds — If I only had this docstring, would… — [user] · 2 · est · L36
@@ -157,3 +157,4 @@ Lines 1–10: header (file scope, card schema).
 - A test substitution stays off the user-facing signature — If this parameter disappeared, would… — [user] · 5 · est · L69
 - Library code carries no logic that exists only for tests… — Would this line, branch, getattr… — [user] · 1 · est · L70
 - A trivial wrapper does not repeat a check its callee already makes — Is this body a one-call composition… — [user] · 0 · exp · L71
+- Duplicated rules and checks live in one function… — Do two functions check or parse the… — [user] · 1 · exp · L72

@@ -42,6 +42,14 @@ Retired `MONITORING.md` entries, moved verbatim with the reason (retention rule:
   - **Scope**: `[user]` — applies to any cold-AI retrieval measurement in Alex's persona-tooling, not CircuitPython-specific.
   - **Resolved 2026-12-09 (cycle 2026-12)**: second run confirmed it (reach saturated on `haiku` / low as well); promoted to the concept `concepts/ai-tooling.md` § *Cold-AI retrieval probes: "key file reached" saturates; score answer correctness first*.
 
+- **Promotion candidate: body-size threshold for *consolidate duplicated code in a shared function***
+  - **Observation**: the consolidation rule (P2.1 audit established it for the previously-shared `_iter_pattern_rows`) has a body-size threshold below which it stops carrying weight, plus an interaction with call-site-profile distinctness. For the `_iter_pattern_rows` case (4 lines of body, two distinct call-site profiles — cold parse-once vs hot parse-per-frame), the right answer turned out to be two specialised functions, not one shared function with a configuration knob. Single incident so far; pattern not yet promoted.
+  - **Trigger**: a second incident where the question "extract this duplicate into a shared helper, or keep two specialised copies" comes up on a code shape *other than* a pattern-row generator (e.g. a small render helper, a small validator, a small encoding step). The decision point is: does the body cross the drift-risk threshold, and how distinct are the call-site optimization profiles?
+  - **Action on trigger**: log the second incident's resolution against the shape of the code, then if the decision criteria match this one, write a `(experimental)` directive in `CODING_PRINCIPLES.md` covering the threshold and the call-site-distinctness factor. Until then, single-incident — keep here.
+  - **First observed**: 2026-04-25 (session 7 continuation, this entry).
+  - **Scope**: `[universal]` candidate (the calculation isn't language-specific or experiment-specific — just code-shape-specific).
+  - **Retired 2026-12-10**: trigger fired. Second incident: exp16 strip single-row check (`_single_row` / `PixelSequence._one_row`), a small validator; Alex asked for consolidation and it was done. Promoted to the `CODING_PRINCIPLES.md` card *Duplicated rules and checks live in one function…* (evidence entry holds both incidents).
+
 ## Full text of compacted live entries
 
 These entries are live in `MONITORING.md` in a compacted form (2026-12-09, cycle 2026-12); the text below is the full entry as it stood then.

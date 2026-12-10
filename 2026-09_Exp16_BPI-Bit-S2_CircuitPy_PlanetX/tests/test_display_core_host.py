@@ -22,7 +22,8 @@ import types
 
 import pytest
 
-from display._constants import HEIGHT, OFF, RED, WHITE, WIDTH
+from display._constants import HEIGHT, WIDTH
+from leds import OFF, RED, WHITE
 from display.text_layout import ScreenText, _ColumnReader, centered
 
 _STUB_NAMES = ("board", "neopixel", "adafruit_ticks", "rainbowio")
@@ -727,6 +728,30 @@ def test_show_image_negative_duration_does_not_take_over(host):
     assert token.is_expired is False
     assert host.logical() == before
     assert host.sleeps == []
+
+
+@pytest.mark.parametrize("method", ["render_image", "show_image"])
+def test_a_wrong_image_object_raises_before_it_takes_the_display(host, method):
+    """An ``image`` argument that is not an ``Image`` raises ``AttributeError`` and does not take over the display.
+
+    - Covers: reading ``image._render_window`` after ``_acquire``, which expires the running animation before the call fails.
+    - How: paint red; call the method with a plain string; it raises. Same token, not expired, frame still red.
+    """
+    disp = host.disp
+    disp.render_filled(RED)
+    before = host.logical()
+    token = disp._token
+
+    async def run():
+        result = getattr(disp, method)("#", **({"duration_ms": 5} if method == "show_image" else {}))
+        if asyncio.iscoroutine(result):
+            await result
+
+    with pytest.raises(AttributeError):
+        asyncio.run(run())
+    assert disp._token is token
+    assert token.is_expired is False
+    assert host.logical() == before
 
 
 def test_show_string_negative_duration_does_not_cancel(host):

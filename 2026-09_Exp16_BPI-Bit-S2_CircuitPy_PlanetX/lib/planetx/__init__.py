@@ -5,9 +5,9 @@ Each PlanetX module has its own class. When you create the object, you tell it w
 module is plugged in: a GPIO interface port (``J1`` to ``J4``) or a motor port (``M1`` to ``M4``). After
 that, you only call the object's methods; you do not name the port again:
 
-    from planetx import J2, PlanetXRainbowRing
+    from planetx import J2, RainbowRing
 
-    ring = PlanetXRainbowRing(port=J2)
+    ring = RainbowRing(port=J2)
     ring.fill((255, 150, 0))   # yellow
     ring.clear()
 
@@ -35,9 +35,8 @@ in ``ports``. Do not wrap Exp09 ``elecfreaks_planetx``.
 from .button import PlanetXButtonSensor
 from .crash import PlanetXCrashSensor
 from .light import PlanetXLightSensor
+from .direction import CLOCKWISE, COUNTERCLOCKWISE
 from .motor import (
-    CLOCKWISE,
-    COUNTERCLOCKWISE,
     DEGREES,
     SECONDS,
     SHORTEST,
@@ -45,7 +44,7 @@ from .motor import (
     PlanetXSmartMotor,
     Token,
 )
-from .neopixel import PixelSequence, PlanetXNeoPixel, PlanetXRainbowRing, hsl
+from .neopixel import PixelSequence, PlanetXNeoPixel, RainbowRing, hsl
 from .ports import I2C, I2CBus, J1, J2, J3, J4, M1, M2, M3, M4, MotorPort, Port
 
 __all__ = [
@@ -53,7 +52,7 @@ __all__ = [
     "PlanetXLightSensor",
     "PixelSequence",
     "PlanetXNeoPixel",
-    "PlanetXRainbowRing",
+    "RainbowRing",
     "PlanetXSmartMotor",
     "PlanetXCrashSensor",
     "Token",
