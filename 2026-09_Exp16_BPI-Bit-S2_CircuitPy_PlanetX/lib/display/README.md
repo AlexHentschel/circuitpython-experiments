@@ -117,7 +117,8 @@ Tier 2 animations capture the token at start and re-check the expired bit betwee
 use `core.py`'s `_sleep_pollable(token, total_ms)` instead of a single bare
 `await asyncio.sleep_ms(...)`. The `show_*` methods hold through
 `Display._hold_then_blank(token, duration_ms)`: wait, then wipe the display,
-unless a later call took the display. Like the other helpers, it neither acquires nor marks the token completed. `_sleep_pollable`
+unless a later call took the display. The wipe sits in a `finally`, so cancelling the task that runs a `show_*` call (`task.cancel()`, or an
+`asyncio.wait_for` timeout) wipes the display too, again unless a later call took it. A cancelled scroll leaves its current frame. Like the other helpers, it neither acquires nor marks the token completed. `_sleep_pollable`
 is a free function — it takes a
 `Token` and has no dependency on any `Display` instance's state — that
 chunks the wait into 47 ms pieces and

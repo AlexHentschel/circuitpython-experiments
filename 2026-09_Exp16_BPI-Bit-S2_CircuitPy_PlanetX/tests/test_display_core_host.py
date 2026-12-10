@@ -1361,6 +1361,57 @@ def test_show_takeover_during_hold_keeps_the_other_frame(host, noun):
 
 
 @pytest.mark.parametrize("noun", _SHOW_NOUNS)
+def test_show_cancelled_during_hold_blanks_the_display(host, noun):
+    """Cancelling the task that runs a ``show_*`` call during its hold wipes the display and lets the cancellation through.
+
+    - Covers: a cancelled show that leaves its picture lit, or one that swallows the cancellation.
+    - How: the first sleep of the hold cancels the task. It ends with ``CancelledError``; the display is blank and the call's
+      token was not completed.
+    """
+    disp = host.disp
+
+    async def run():
+        task = asyncio.ensure_future(_start_show(disp, host.core, noun, 200))
+
+        def cancel():
+            host.hook["fn"] = None
+            task.cancel()
+
+        host.hook["fn"] = cancel
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(run())
+    assert host.logical() == _BLANK
+    assert disp._token.was_completed is False
+
+
+@pytest.mark.parametrize("noun", _SHOW_NOUNS)
+def test_show_cancelled_after_a_takeover_keeps_the_other_frame(host, noun):
+    """A hold that was superseded and is then cancelled does not wipe the other call's picture.
+
+    - Covers: the cancel path wiping the display without looking at the token.
+    - How: the first sleep of the hold calls ``render_filled(RED)`` and cancels the task. The display stays red.
+    """
+    disp = host.disp
+
+    async def run():
+        task = asyncio.ensure_future(_start_show(disp, host.core, noun, 200))
+
+        def take_over_and_cancel():
+            host.hook["fn"] = None
+            disp.render_filled(RED)
+            task.cancel()
+
+        host.hook["fn"] = take_over_and_cancel
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(run())
+    assert host.logical() == tuple(tuple(RED for _ in range(WIDTH)) for _ in range(HEIGHT))
+
+
+@pytest.mark.parametrize("noun", _SHOW_NOUNS)
 def test_show_negative_duration_does_not_draw(host, noun):
     """A negative ``duration_ms`` raises before the display changes.
 

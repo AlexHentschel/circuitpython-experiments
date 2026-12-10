@@ -100,6 +100,9 @@ Cancellation:
 * ``set_pixel`` leaves the latest frame, with that pixel updated when the index is on the strip. An index outside
   the strip leaves the frame unchanged and still expires the running token.
 * After the ``await`` returns, when ``Token.is_expired`` is false, the pixels are still as that call left them.
+* Cancelling the asyncio task that runs a call (``task.cancel()``, or a timeout of ``asyncio.wait_for``) is different from taking over the strip.
+  ``show_sequence`` and ``show_pattern`` turn the pixels off before the cancellation reaches your code, as they do when the hold ends, unless
+  another call has taken the strip. ``scroll_sequence`` leaves the frame that is on the strip.
 """
 
 from __future__ import annotations
@@ -648,7 +651,8 @@ class PlanetXNeoPixel:
         By default, cell 0 lands on pixel 0, and a sequence longer than the strip is cut off at the end.
         To scroll a longer sequence, call ``scroll_sequence``. ``start`` is the same placement as on ``render_sequence``.
         A float or a bool for ``duration_ms`` or ``start`` raises ``TypeError``, and a negative ``duration_ms`` raises ``ValueError``,
-        both before the pixels change.
+        both before the pixels change. If the task running this call is cancelled during the hold, the pixels are turned off as well
+        (unless another call has taken them).
         """
         # We type check time durations, so a hot loop cannot spin on an accidental zero wait. ``False`` would be that
         # zero. Integer 0 stays legal (one yield).
@@ -662,10 +666,12 @@ class PlanetXNeoPixel:
         token = self._acquire()
         _write_cells(self._pixels, self._pixel_count, cells, start)
         self._pixels.show()
-        await _sleep(token, duration_ms)
-        if not token.is_expired:
-            self._pixels.fill(_OFF)
-            self._pixels.show()
+        try:
+            await _sleep(token, duration_ms)
+        finally:  # also runs when the task is cancelled during the hold, so a cancelled show does not leave its picture lit
+            if not token.is_expired:
+                self._pixels.fill(_OFF)
+                self._pixels.show()
         token._complete_unless_expired()
         return token
 
@@ -694,6 +700,7 @@ class PlanetXNeoPixel:
 
         Raises ``TypeError`` if ``duration_ms`` or ``start`` is not an integer, ``ValueError`` if ``duration_ms < 0`` or if
         the pattern has a second row of cells. Those errors are raised before this operation takes over the LED strip.
+        If the task running this call is cancelled during the hold, the pixels are turned off as well (unless another call has taken them).
         """
         if type(duration_ms) is not int:
             raise TypeError(f"show_pattern(): 'duration_ms' must be an integer, got '{duration_ms}'")
@@ -705,10 +712,12 @@ class PlanetXNeoPixel:
         token = self._acquire()
         _write_pattern(self._pixels, self._pixel_count, row, color, start)
         self._pixels.show()
-        await _sleep(token, duration_ms)
-        if not token.is_expired:
-            self._pixels.fill(_OFF)
-            self._pixels.show()
+        try:
+            await _sleep(token, duration_ms)
+        finally:  # also runs when the task is cancelled during the hold, so a cancelled show does not leave its picture lit
+            if not token.is_expired:
+                self._pixels.fill(_OFF)
+                self._pixels.show()
         token._complete_unless_expired()
         return token
 
@@ -765,6 +774,7 @@ class PlanetXNeoPixel:
         The first frame is the sequence at ``start``. Setting ``steps=0`` puts up the sequence and leaves it there. Each later frame is
         one step. When the call runs to its own end, the last frame stays lit. With ``loop=True`` that trip repeats until another call
         takes over the LED strip, and only then does ``scroll_sequence`` return (leaving the pixels to the other caller).
+        If the task running a scroll is cancelled, the frame that is on the strip stays lit.
 
         With method ``scroll_sequence`` it is possible to implement a rotation similar to ``rotate(…)``:
         For a strip with ``pixel_count`` LEDs, you define a ``PixelSequence`` with ``2 * pixel_count`` cells. For example, with

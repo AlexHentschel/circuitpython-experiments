@@ -67,6 +67,9 @@ Cancellation:
   it). ``Token.is_expired`` becomes true when a later display call takes the display, including
   after completion. After the ``await`` returns, when ``Token.is_expired`` is false, the
   display is still as that call left it.
+* Cancelling the asyncio task that runs a call (``task.cancel()``, or a timeout of ``asyncio.wait_for``) is different from taking over the
+  display. ``show_*`` calls wipe the display before the cancellation reaches your code, as they do when the hold ends, unless another call
+  has taken the display. ``scroll_*`` calls leave the frame that is on the display.
 
 Bitmap encoding (used throughout this module): images are stored one column
 at a time (not one row at a time). Monochrome icons/arrows (``Icon``), glyphs, and
@@ -1184,12 +1187,16 @@ class Display:
         a caller may compose this wait into a larger operation. See ``lib/display/README.md`` § "Cooperative multitasking & ``Token``".
         The token is read only to see whether another display call has expired it. If so, the wait ends early and the display is not
         touched (the wipe that would follow a finished wait is skipped). The display is left to that other call.
+
+        If the asyncio task running the call is cancelled during the wait (``task.cancel()``, or a timeout of ``asyncio.wait_for``), the display
+        is wiped as well, unless another call has taken it.
         """
-        await _sleep_pollable(token, duration_ms)
-        if token.is_expired:
-            return token
-        self._pixels.fill(OFF)
-        self._pixels.show()
+        try:
+            await _sleep_pollable(token, duration_ms)
+        finally:  # also runs when the task is cancelled during the wait, so a cancelled show does not leave its picture lit
+            if not token.is_expired:
+                self._pixels.fill(OFF)
+                self._pixels.show()
         return token
 
     async def show_pattern(

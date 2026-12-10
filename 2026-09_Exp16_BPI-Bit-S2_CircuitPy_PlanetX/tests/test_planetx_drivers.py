@@ -2213,6 +2213,81 @@ async def test_a_take_over_during_a_long_hold_is_noticed_within_one_piece(monkey
     assert _lamps(made[0]) == [_RED] * 4
 
 
+@pytest.mark.parametrize("hold", _HOLDS)
+async def test_a_cancelled_hold_turns_the_lamps_off(monkeypatch, hold):
+    """Cancelling the task that runs a ``show_*`` call during its hold turns the lamps off and lets the cancellation through.
+
+    - Covers: a cancelled show that leaves its picture lit, or one that swallows the cancellation.
+    - How: a 1000 ms hold runs as a task; the fake clock cancels it inside the second piece. The task ends with
+      ``CancelledError``. The first frame was the picture, the last is off, and ``was_completed`` of the strip's token is false.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    clock = _Clock(during_sleep=lambda n: task.cancel() if n == 2 else None)
+    _install_clock(monkeypatch, clock)
+    task = asyncio.create_task(hold(strip, duration_ms=1000))
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert clock.slept == [47, 47]
+    assert made[0].history[0] == {0: _OFF, 1: _WHITE, 2: _OFF, 3: _OFF}
+    assert _lamps(made[0]) == [_OFF] * 4
+    assert made[0].shows == 2
+    assert strip._token.was_completed is False
+
+
+@pytest.mark.parametrize("hold", _HOLDS)
+async def test_a_hold_that_times_out_turns_the_lamps_off(monkeypatch, sleep_ms_shim, hold):
+    """``asyncio.wait_for`` timing out on a ``show_*`` call turns the lamps off, as a student would meet it.
+
+    - Covers: a timeout that leaves the picture lit.
+    - How: a 1000 ms hold with a timeout of 0.02 s raises ``TimeoutError``. The lamps are off.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    with pytest.raises(asyncio.TimeoutError):
+        await asyncio.wait_for(hold(strip, duration_ms=1000), timeout=0.02)
+    assert _lamps(made[0]) == [_OFF] * 4
+
+
+@pytest.mark.parametrize("hold", _HOLDS)
+async def test_a_cancel_after_a_take_over_leaves_the_other_picture(monkeypatch, hold):
+    """A hold that was already superseded and is then cancelled does not wipe the other call's picture.
+
+    - Covers: the cancel path turning the lamps off without looking at the token.
+    - How: inside the second piece a ``fill`` takes the strip and the task is cancelled. The lamps stay red.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+
+    def take_over_and_cancel(n):
+        if n == 2:
+            strip.fill(_RED)
+            task.cancel()
+
+    clock = _Clock(during_sleep=take_over_and_cancel)
+    _install_clock(monkeypatch, clock)
+    task = asyncio.create_task(hold(strip, duration_ms=1000))
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert _lamps(made[0]) == [_RED] * 4
+
+
+async def test_a_cancelled_scroll_leaves_the_frame_it_drew(monkeypatch):
+    """Cancelling the task that runs a looped ``scroll_sequence`` leaves the frame on the strip and lets the cancellation through.
+
+    - Covers: a scroll that wipes the strip on cancellation (the scroll's contract is that its last frame stays lit).
+    - How: a looped one-cell scroll is cancelled inside its third wait. The strip shows the third frame, pixel 2.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    clock = _Clock(during_sleep=lambda n: task.cancel() if n == 3 else None)
+    _install_clock(monkeypatch, clock)
+    task = asyncio.create_task(strip.scroll_sequence(PixelSequence("#"), steps=3, interval_ms=10, loop=True))
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert _lamps(made[0]) == [_OFF, _OFF, _WHITE, _OFF]
+
+
 @pytest.mark.parametrize(
     ("total_ms", "poll_ms", "sleeps"),
     [
