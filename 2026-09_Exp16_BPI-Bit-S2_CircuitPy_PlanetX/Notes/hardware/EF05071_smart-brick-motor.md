@@ -36,4 +36,5 @@ go-to-zero block and a firmware-version read-back. Colour recognition has no lib
 - How the speed percent relates to degrees per second. The `0x77` frame carries percent times 9, so 100 percent is 900, while the no-load
   speed in the table is 750 degrees per second. Experiment 1 in `code_stage4c.py` measures it.
 - The meaning of the unit of the speed read-back (opcode `0x47`) and what `encoder_zero` does to the shaft.
-- Whether two `PlanetXSmartMotor` objects can share the I2C bus as the library is written now (each opens its own `busio.I2C`).
+- Whether two `PlanetXSmartMotor` objects work at the same time on the one shared bus. The library opens one `busio.I2C` for all of them (`Nezha2.I2C`); host tests
+  pass, a board run has not happened.

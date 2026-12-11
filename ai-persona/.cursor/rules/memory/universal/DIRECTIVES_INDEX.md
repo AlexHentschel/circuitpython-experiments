@@ -112,7 +112,7 @@ Lines 1–10: header (file scope, card schema).
 - Provide a correctness argument alongside every non-trivial… — Is the step from version A to… — [universal] · 2 · exp · L24
 - Clarity debt accrues as per-reader tax… — Over this code's expected lifetime… — [universal] · 1 · exp · L25
 - Primitive convenience is justified only when the marginal cost… — Of this primitive's expected… — [universal] · 1 · exp · L26
-- Library primitives do not bake convenience operations into their… — Does every caller pay this… — [user] · 1 · exp · L27
+- Library primitives do not bake convenience operations into their… — Does every caller pay this… — [user] · 2 · exp · L27
 - Strict input validation on cold call sites is free insurance — human/startup cadence? Discrete or… — [universal] · 2 · est · L28
 - Runtime-validate numeric and enum-like values… — Is this parameter a number, an… — [user] · 0 · exp · L29
 - Split docstring audiences: public docstrings address a student… — would a capable student need this… — [user] · 2 · exp · L30

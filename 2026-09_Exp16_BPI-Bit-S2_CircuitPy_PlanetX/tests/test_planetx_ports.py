@@ -1,62 +1,47 @@
 """Nezha2 jack map (``Nezha2.J1``–``Nezha2.J4`` + shared ``Nezha2.I2C``): host-checkable without ``board`` / ``keypad``."""
 
-import types
-
 from planetx.ports import I2CBus, Nezha2, Port
 from planetx.button import PlanetXButtonSensor
 
 import pytest
 
 
-def test_ports_without_board_are_pinless():
-    """In the test environment ``board`` is ``None``: ``Nezha2.J1``–``Nezha2.J4`` and ``Nezha2.I2C`` exist but have no pin objects.
+def test_a_port_holds_the_pins_it_is_given():
+    """``Port`` and ``I2CBus`` store the pin objects they receive, and an analog pin only when one is given.
 
-    - Covers: the module import failing off-device, or a pin attribute being set without ``board``.
-    - How: ``Nezha2.J1`` has neither ``pins`` nor ``analog_pin``; ``Nezha2.I2C`` has no ``scl``. Wiring data is still there.
+    - Covers: pins being looked up, reordered or dropped on the way in; an analog pin on a digital port.
+    - How: labelled strings stand in for pins; an analog and a digital ``Port``, and an ``I2CBus``.
     """
-    assert Nezha2.J1.p_numbers == (1, 8)
-    assert not hasattr(Nezha2.J1, "pins") and not hasattr(Nezha2.J1, "analog_pin")
-    assert Nezha2.I2C.p_number_scl == 19 and not hasattr(Nezha2.I2C, "scl")
-
-
-def test_ports_bind_the_board_pins_when_board_is_present(monkeypatch):
-    """With a ``board``, a ``Port`` binds ``board.IO{n}`` for its P-numbers, and ``I2CBus`` binds IO19 / IO20.
-
-    - Covers: the on-device binding branch (untested while ``board`` was never available), analog pin on a
-      digital port, or SCL/SDA swapped.
-    - How: fake ``board`` with ``IO1`` … ``IO20`` as labelled strings; build a J1-like and a J3-like port.
-    """
-    board = types.SimpleNamespace(**{f"IO{n}": f"pin{n}" for n in (1, 8, 13, 14, 19, 20)})
-    monkeypatch.setattr("planetx.ports.board", board)
-    analog = Port("T1", (1, 8), analog_p_number=1)
-    digital = Port("T3", (13, 14))
+    analog = Port("T1", ("pin1", "pin8"), analog_pin="pin1")
+    digital = Port("T3", ("pin13", "pin14"))
     assert analog.pins == ("pin1", "pin8") and analog.analog_pin == "pin1"
     assert digital.pins == ("pin13", "pin14") and digital.analog_pin is None
-    assert I2CBus().pins == ("pin19", "pin20")
+    bus = I2CBus("pinSCL", "pinSDA")
+    assert bus.pins == ("pinSCL", "pinSDA") and bus.frequency == 100000
 
 
-def test_j_port_p_numbers_match_nezha_then_goldfinger():
-    """Jack P-numbers are ElecFreaks order, analog on J1/J2 only.
+def test_j_port_wiring_matches_nezha_then_goldfinger():
+    """Jack pins follow the ElecFreaks order (P-numbers in the comments of ``Nezha2``); analog on J1 and J2 only.
 
-    - Covers: swapped P13/P14, analog assigned to J3, or GPIO numbers stored as P-numbers.
-    - How: ``J1.p_numbers == (1, 8)`` … ``J3.p_numbers == (13, 14)``; analog_p_number only on J1/J2.
+    - Covers: swapped P13/P14, analog assigned to J3, or GPIO numbers used instead of the goldfinger pin names.
+    - How: the test environment's stand-in ``board`` names pin ``IOn`` as the string ``"IOn"``; J1 is ``("IO1", "IO8")`` and so on.
     """
-    assert Nezha2.J1.name == "J1" and Nezha2.J1.p_numbers == (1, 8) and Nezha2.J1.analog_p_number == 1
-    assert Nezha2.J2.name == "J2" and Nezha2.J2.p_numbers == (2, 12) and Nezha2.J2.analog_p_number == 2
-    assert Nezha2.J3.name == "J3" and Nezha2.J3.p_numbers == (13, 14) and Nezha2.J3.analog_p_number is None
-    assert Nezha2.J4.name == "J4" and Nezha2.J4.p_numbers == (15, 16) and Nezha2.J4.analog_p_number is None
+    assert Nezha2.J1.name == "J1" and Nezha2.J1.pins == ("IO1", "IO8") and Nezha2.J1.analog_pin == "IO1"
+    assert Nezha2.J2.name == "J2" and Nezha2.J2.pins == ("IO2", "IO12") and Nezha2.J2.analog_pin == "IO2"
+    assert Nezha2.J3.name == "J3" and Nezha2.J3.pins == ("IO13", "IO14") and Nezha2.J3.analog_pin is None
+    assert Nezha2.J4.name == "J4" and Nezha2.J4.pins == ("IO15", "IO16") and Nezha2.J4.analog_pin is None
 
 
 def test_i2c_bus_is_shared_p19_scl_p20_sda():
     """All Nezha2 IIC jacks are one bus: P19 = SCL, P20 = SDA.
 
-    - Covers: treating IIC as four independent buses, or swapping SCL/SDA P-numbers.
-    - How: ``Nezha2.I2C.p_number_scl == 19`` and ``Nezha2.I2C.p_number_sda == 20``; instance of ``I2CBus``.
+    - Covers: treating IIC as four independent buses, or swapping SCL and SDA.
+    - How: ``Nezha2.I2C.scl == "IO19"`` and ``sda == "IO20"`` (stand-in ``board``); instance of ``I2CBus``.
     """
     assert isinstance(Nezha2.I2C, I2CBus)
     assert Nezha2.I2C.name == "I2C"
-    assert Nezha2.I2C.p_number_scl == 19
-    assert Nezha2.I2C.p_number_sda == 20
+    assert Nezha2.I2C.scl == "IO19"
+    assert Nezha2.I2C.sda == "IO20"
 
 
 def test_port_instances_are_port():

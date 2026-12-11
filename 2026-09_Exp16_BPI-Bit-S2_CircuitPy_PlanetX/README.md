@@ -20,7 +20,7 @@ Display architecture: [`lib/display/README.md`](lib/display/README.md).
 | Wiring | Column-major, right-to-left. Logical (0,0) = top-left. Strip index `row + 20 - column * 5` |
 | Buttons A/B | Onboard, `board.BUTTON_A` / `board.BUTTON_B` (active-low) |
 | Buttons C (blue) / D (red) | [ElecFreaks PlanetX Push Button Module](https://wiki.elecfreaks.com/en/microbit/sensor/planet-x-sensors/Plant_X_EF05017/) on Nezha2 **J3** (P13/P14) = `board.IO13` / `board.IO14`. Port map: `Nezha2.J1`–`Nezha2.J4`. |
-| Nezha2 I2C | All IIC interface ports share one bus: silk **P19 = SCL**, **P20 = SDA** (`board.SCL` / `board.SDA`). `Nezha2.I2C`. |
+| Nezha2 I2C | All IIC interface ports share one bus: silk **P19 = SCL**, **P20 = SDA** (`board.SCL` / `board.SDA`). `Nezha2.I2C` holds one `busio.I2C`, opened by `init()` (creating a motor or an `I2CDevice` calls it for you); motors and I2C sensors (`I2CDevice(address, port=Nezha2.I2C)`) all share it, and `Nezha2.I2C.scan()` lists what answers. |
 
 ### Port mapping from Nezha2 interfaces → `board.IOn` (the BPI-Bit-S2's CircuitPython name for goldfinger pin)
 
@@ -94,7 +94,7 @@ Student-API stability target (5×5 → later 8×8): [`Notes/student-api-portabil
 ```
 lib/display/       5×5 display package (fork of Exp14; work here, not in Exp14)
 lib/buttons.py      Async onboard buttons (`Button`, `OnboardButtons`): one handler per press and per release
-lib/planetx/        PlanetX modules (`Nezha2.J1`–`Nezha2.J4` GPIO interface ports; shared `Nezha2.I2C` bus; `PlanetXButtonSensor` C/D)
+lib/planetx/        PlanetX modules (`Nezha2.J1`–`Nezha2.J4` GPIO interface ports; shared `Nezha2.I2C` bus and `I2CDevice`; `PlanetXButtonSensor` C/D)
 code_stage0-5.py    Stage scripts (which one runs: `.vscode/cpfiles.txt`). Stages 0–3 confirmed on the current or recorded API. Stage 4 (PlanetX light, ring, motor) is the active manifest line and stopped on the first motor read. Stage 5 (polished font stepper) is commented.
 scripts/            Human-run deploy + font-build scripts (see § Deploy)
 .vscode/            Per-experiment CircuitPythonSync config + tasks.json + cpfiles.txt

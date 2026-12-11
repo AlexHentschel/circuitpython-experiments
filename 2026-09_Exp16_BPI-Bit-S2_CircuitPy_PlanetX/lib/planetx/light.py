@@ -77,7 +77,7 @@ class PlanetXLightSensor:
     """
 
     def __init__(self, *, port: Port) -> None:
-        if port.analog_p_number is None:
+        if port.analog_pin is None:
             raise ValueError("The light sensor needs an analog port: J1 or J2.")
         assert analogio is not None, "analogio is CircuitPython-only; tests must replace light.analogio"
         self._adc = analogio.AnalogIn(port.analog_pin)

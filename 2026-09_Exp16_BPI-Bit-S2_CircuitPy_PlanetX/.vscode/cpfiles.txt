@@ -38,7 +38,10 @@ readme.txt
 # code_stage4.py -> /code.py
 
 # Ring on J2: pixel 0, last pixel, then the other public strip calls
-code_stage4b.py -> /code.py
+# code_stage4b.py -> /code.py
+
+# Motor testing
+code_stage4c.py -> /code.py
 
 # Polished 5×5 font: button A shows the previous glyph, button B the next
 # code_stage5.py -> /code.py

@@ -114,7 +114,6 @@ class FakePixels:
 class StubPort:
     def __init__(self):
         self.pins = ("analog", "digital")
-        self.p_numbers = (2, 12)
 
 
 def _tenths(degrees):
@@ -133,7 +132,7 @@ def test_lux_curve_matches_makecode_points(monkeypatch):
             self.value = 0
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_pin="analog"))
 
     def at(raw: int) -> int:
         light._adc.value = raw
@@ -159,7 +158,7 @@ def test_u16_full_scale_is_1023_counts(monkeypatch):
             self.pin = pin
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_pin="analog"))
     assert light.lux() == 14000
     light._adc.value = 0
     assert light.lux() == 0
@@ -179,7 +178,7 @@ def test_u16_clamps_and_steps_at_65(monkeypatch):
             self.value = 0
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_pin="analog"))
 
     def at(raw: int) -> int:
         light._adc.value = raw
@@ -203,7 +202,7 @@ def test_counts_to_lux_neighbors_the_split(monkeypatch):
             self.value = 0
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_pin="analog"))
     light._adc.value = 12812
     assert light.lux() == 1592
     light._adc.value = 12877
@@ -223,7 +222,7 @@ def test_lux_maps_raw_zero_the_split_and_midscale(monkeypatch):
             self.value = 0
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_pin="analog"))
     assert light.lux() == 0
     light._adc.value = 12812
     assert light.lux() == 1592
@@ -251,7 +250,7 @@ def test_lux_reads_once(monkeypatch):
             return 65535
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_pin="analog"))
     assert light.lux() == 14000
     assert len(reads) == 1
 
@@ -272,7 +271,7 @@ def test_lux_uses_only_the_current_reading(monkeypatch):
             return self._samples.pop(0)
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_pin="analog"))
     assert light.lux() == 0
     assert light._adc._samples == [65535]
 
@@ -294,7 +293,7 @@ async def test_average_lux_waits_between_readings_and_converts_once(monkeypatch,
             return self._samples.pop(0)
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_pin="analog"))
     assert await light.average_lux(2, pause_ms=20) == 6285
     assert sleep_ms_shim == [20]
 
@@ -314,7 +313,7 @@ async def test_average_lux_rejects_a_bad_sample_count(monkeypatch, sleep_ms_shim
             pass
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_pin="analog"))
     with pytest.raises(ValueError, match="measurements"):
         await light.average_lux(0)
     with pytest.raises(ValueError, match="measurements"):
@@ -353,8 +352,8 @@ def test_ring_uses_second_wire_and_eight_pixels(monkeypatch):
     assert ring._pin == "digital"
     assert ring.pixel_count == 8
     assert RAINBOW_RING_PIXELS == 8
-    assert Nezha2.J2.p_numbers[1] == 12
-    assert Nezha2.J1.p_numbers[1] == 8
+    assert Nezha2.J2.pins[1] == "IO12"
+    assert Nezha2.J1.pins[1] == "IO8"
     ring.fill((255, 150, 0))
     assert pixels.filled == (255, 150, 0)
     assert pixels.shows == 1
@@ -382,7 +381,7 @@ def test_light_sensor_reads_the_analog_pin(monkeypatch):
             self.deinited = True
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_pin="analog"))
     assert opened[0].pin == "analog"
     assert light.lux() == 14000
     light.deinit()
@@ -407,28 +406,6 @@ def test_ring_builds_the_firmware_neopixel_on_the_second_wire(monkeypatch):
     assert seen == [("digital", RAINBOW_RING_PIXELS, 0.20, False)]
 
 
-def test_motor_opens_the_shared_i2c_bus_once(monkeypatch):
-    """Without ``bus=``, the first command opens ``busio.I2C`` on the shared SCL/SDA pins at 100 kHz, and reuses it.
-
-    - Covers: the real-hardware bus path, a wrong frequency, or opening a new bus per command.
-    - How: fake ``busio`` and a fake shared ``I2C`` pin pair; two ``start`` calls, one bus, two frames.
-    """
-    opened = []
-
-    class I2C(FakeBus):
-        def __init__(self, scl, sda, *, frequency):
-            super().__init__()
-            opened.append((scl, sda, frequency, self))
-
-    monkeypatch.setattr("planetx.motor.busio", types.SimpleNamespace(I2C=I2C))
-    monkeypatch.setattr(Nezha2, "I2C", types.SimpleNamespace(scl="scl", sda="sda"))
-    motor = PlanetXSmartMotor(port=Nezha2.M4)
-    motor.start(10, CLOCKWISE)
-    motor.start(20, CLOCKWISE)
-    assert [(scl, sda, frequency) for scl, sda, frequency, _bus in opened] == [("scl", "sda", 100000)]
-    assert len(opened[0][3].writes) == 2
-
-
 def test_unreplaced_hardware_modules_fail_with_a_clear_message():
     """In the test environment ``analogio``, ``neopixel`` and ``busio`` are ``None`` and say so when used.
 
@@ -436,10 +413,10 @@ def test_unreplaced_hardware_modules_fail_with_a_clear_message():
     - How: no fakes; each constructor or first bus use raises ``AssertionError`` naming the missing replacement.
     """
     with pytest.raises(AssertionError, match="light.analogio"):
-        PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+        PlanetXLightSensor(port=types.SimpleNamespace(analog_pin="analog"))
     with pytest.raises(AssertionError, match="planetx.neopixel.neopixel"):
         RainbowRing(port=StubPort())
-    with pytest.raises(AssertionError, match="motor.busio"):
+    with pytest.raises(AssertionError, match="ports.busio"):
         PlanetXSmartMotor(port=Nezha2.M4).start(10, CLOCKWISE)
 
 
@@ -878,7 +855,7 @@ def test_crash_sensor_source_uses_second_wire():
         if arg.value.attr == "pins" and isinstance(arg.value.value, ast.Name) and arg.value.value.id == "port":
             found = True
     assert found
-    assert Nezha2.J3.p_numbers[1] == 14
+    assert Nezha2.J3.pins[1] == "IO14"
 
 
 def _install_neopixel(monkeypatch):

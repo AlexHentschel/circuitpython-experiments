@@ -26,7 +26,8 @@ Every fact carries the strength of its source:
 ## Wiring shared by all elements: the Nezha2 ports
 
 The elements plug into the Nezha2 expansion board with RJ11 cables. The board has four GPIO interface ports (J1 to J4), four IIC ports that share one bus,
-and four motor connectors (M1 to M4). The code names are `Nezha2.J1` to `Nezha2.J4`, `Nezha2.I2C` and `Nezha2.M1` to `Nezha2.M4` (`lib/planetx/ports.py`).
+and four motor connectors (M1 to M4). The IIC ports and the motor controller are one I2C bus: P19 (SCL) and P20 (SDA) run through the edge connector
+("goldfinger") at 100 kHz, and `Nezha2.I2C` holds the one open bus for everything (opened by `init()`, which creating a motor or an `I2CDevice` calls). Each `MotorPort` carries that bus as `.i2c`. The code names are `Nezha2.J1` to `Nezha2.J4`, `Nezha2.I2C` and `Nezha2.M1` to `Nezha2.M4` (`lib/planetx/ports.py`).
 
 | Port | First signal wire (P-number, `board` name) | Second signal wire | Analog-capable first wire |
 |---|---|---|---|
