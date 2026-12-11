@@ -19,6 +19,7 @@ distinct from its neighbors.
 import time
 
 import display
+import leds
 from display import Emojis
 
 d = display.display
@@ -29,14 +30,14 @@ d.set_brightness(0.10)  # matches Alex's live brightness preference for this fil
 # Named constants from lib/display/_constants.py, chosen to be visually
 # distinct from each other (and from the flagged YELLOW/ORANGE pair above).
 _COLORS = (
-    ("RED", display.RED),
-    ("GREEN", display.GREEN),
-    ("BLUE", display.BLUE),
-    ("CYAN", display.CYAN),
-    ("MAGENTA", display.MAGENTA),
-    ("PURPLE", display.PURPLE),
-    ("GOLD", display.GOLD),
-    ("WHITE", display.WHITE),
+    ("RED", leds.RED),
+    ("GREEN", leds.GREEN),
+    ("BLUE", leds.BLUE),
+    ("CYAN", leds.CYAN),
+    ("MAGENTA", leds.MAGENTA),
+    ("PURPLE", leds.PURPLE),
+    ("GOLD", leds.GOLD),
+    ("WHITE", leds.WHITE),
 )
 _HOLD_S = 3
 

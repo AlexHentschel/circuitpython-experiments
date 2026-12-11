@@ -4,13 +4,13 @@ The switch is on the signal wire the Nezha2 board routes out from the microcontr
 Pressed means the contacts are closed.
 
     import asyncio
-    from planetx import J3, PlanetXCrashSensor
+    from planetx import Nezha2, PlanetXCrashSensor
 
     def on_hit():
         print("hit")
 
     async def main():
-        crash = PlanetXCrashSensor(port=J3)
+        crash = PlanetXCrashSensor(port=Nezha2.J3)
         crash.on_pressed(on_hit)
         await crash.run()
 

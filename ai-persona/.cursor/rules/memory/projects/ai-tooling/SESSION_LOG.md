@@ -3,6 +3,77 @@
 Per-project session memory for **ai-tooling** (`meta` family: AI tooling + self-improvement of *this* persona). Behavioral/process directives: `../../universal/`. Method-discipline references: `../../../reference/*` + `../../../00-memory-system.mdc`. Roster + routing: `../_INDEX.md`. External method/harness source (read-only, not this persona): `high-assurance-engineering` — see `CONTEXT.md § Entry points`.
 
 ## Sessions
+## 2026-12-10: Session — [project:ai-tooling] (cycle 2026-12 archived for later learning)
+
+- Alex asked for "a well-organized experiment log that later persona memory can inspect for inspiration and learning" and for an archive
+  of what to keep before the cycle's working folder is cleaned. Written: `lifecycle-kit/archive/2026-12_EXPERIMENT-LOG.md` (timeline, size
+  trajectory, probes, decisions, what worked, difficulties, tuning; § 9 *After adoption* is maintained, fed by the MONITORING entry
+  *Directive index missed a card*); `lifecycle-kit/archive/2026-12_cycle/` (verbatim records + `2026-12_cycle-raw.tar.gz`: the whole
+  working folder and all 17 snapshots as a diff chain from `d2f592f`, rebuild verified byte-identical). Reusable instruments added to
+  `lifecycle-kit/harness/cycle-2026-12/` (`check_plus_lines.py`, `index-experiment/`).
+- Also archived verbatim: the 2026-09 structure passes `ai-notes/corpus-persona-integration/` and `ai-notes/provisional-marker-pass/`
+  → `lifecycle-kit/archive/2026-09_passes/` (88 KB, with a README).
+- Close-out consolidation: WS / CP header dates, roster last-touched (exp16, ai-tooling), central living summary names the directive index,
+  backlog index item → Completed, ai-tooling `CONTEXT.md` next steps current. Working folders removed by Alex (moved to the macOS Trash).
+- Directive-index budget 20 → 30 KB (Alex approved the recommendation): `../../../00-memory-system.mdc § Maintenance` item 7,
+  `lifecycle-kit/harness/check_budgets.py`, cycle checker; record `../../universal/CHANGELOG.md § 2026-12-10 — directive-index budget`.
+## 2026-12-10: Session — [project:ai-tooling] (2026-12 cycle switchover)
+
+- Switchover under Alex's grant: the live diff since `d2f592f` was unchanged since the fold-in, so the only new input was one staged exp16
+  entry (host-test traps), folded onto the last snapshot; candidate checks passed (coverage 100%, no new dangling references, budgets ok,
+  index current, `06` and the grant ledger identical to the baseline). Mirrored over `.cursor/` without deletions; commit `f646242`, tags
+  `persona/pre-2026-12-switch` (before) and `persona/2026-12-cycle` (after). SessionStart / Stop hooks and `/wake` skill installed from the
+  staged copies (originals backed up first, outside the repo). Record: `../../universal/CHANGELOG.md § 2026-12-10 — switchover`.
+## 2026-12-10: Session — [project:ai-tooling] (directive-index experiment on staged copies)
+
+- Ran the directive-index experiment Alex delegated (2026-12-09) on the cycle's staged copies; nothing live changed. Kept: session start
+  reads a generated one-line-per-card index instead of the two catalogs whole. Record: `../../universal/CHANGELOG.md § 2026-12-10 —
+  directive index`; finding: `../../concepts/ai-tooling.md` § *Generated directive index instead of whole-catalog reads*.
+- Artifacts: `lifecycle-kit/harness/gen_directive_index.py`, `../../universal/DIRECTIVES_INDEX.md`; staged SessionStart / Stop hook and
+  `/wake` skill edits (installed at switchover).
+- `00-memory-system.mdc § File Architecture` row for the index: approved by Alex 2026-12-10, added on the follow-up snapshot together
+  with the card *When a memory-structure change is foreseeable, try it now as a reversible, measured experiment*.
+
+## 2026-12-09: Session — [project:ai-tooling] (2026-12 memory-maintenance cycle executed on staged copies)
+
+- Executed iterations I0–I6 + close unattended in Claude Code, one full persona copy per iteration, each verified before the next; nothing
+  live changed. Outcome and file map: `../../universal/CHANGELOG.md § 2026-12-09 — cycle 2026-12`. Switchover (fold-in of live changes,
+  mirror, tag) waits for Alex's grant.
+- Artifacts: `lifecycle-kit/harness/check_budgets.py` (size-budget guard), `lifecycle-kit/harness/cycle-2026-12/` (inventory, coverage,
+  checker, section-ref and probe tools + pool); staged edits to the SessionStart / Stop hooks and the `/wake` skill (installed at switchover).
+- Insight [project:ai-tooling]: no-loss restructuring was checkable mechanically — a frozen claims inventory of the baseline (6,948 items),
+  content-based matching and a per-item waiver ledger made every intentional change visible (22) and every accidental loss a miss.
+- Insight [project:ai-tooling]: probe reach saturated again, now on `haiku` / low — promoted to `../../concepts/ai-tooling.md § Cold-AI
+  retrieval probes`. Moving content to an on-demand archive kept answers correct but raised probe cost on the moved topics.
+- Insight [project:ai-tooling]: card trimming to fit a byte budget hit diminishing returns after four passes (< 300 B each in the last two);
+  the next lever for `WORKING_STYLE.md` is a budget decision or a split by section (backlog).
+- Review round with Alex (same day): decisions applied on the staged copy — WS budget 50 KB, `[task]` row retired, one promotion, method
+  concept `../../concepts/ai-tooling.md § Memory-maintenance cycle` (references the high-assurance persona's method), reference repair.
+- Insight [project:ai-tooling]: the close check resolved file paths but not `file § Section` anchors, so four evidence pointers into a
+  section this cycle moved stayed broken until a section-anchor pass; recorded in the method concept.
+- Insight [project:ai-tooling]: three `sonnet` / `medium` agents with a fixed verdict table classified 211 unresolved references in about
+  a minute each; 1 fix from them, 2 more from the stronger-model pass on their "external" and "placeholder" rows. Cheap classification,
+  then a strong pass on the leftovers, fit this job; most "dangling" references were not broken.
+- Insight [project:ai-tooling]: during the cycle the Stop hook kept asking for live memory writes the cycle forbade; the answer was
+  "staged in the candidate" each time. The hooks installed at switchover read `ai-notes/*/staging/ACTIVE` and point the session to
+  the stage instead (`concepts/ai-tooling.md § Staging persona learnings during a maintenance window`).
+- Fold-in kickoff written: `ai-notes/2026-12-09_memory-maintenance-cycle/FOLDIN-KICKOFF.md` (live git diff + staged entries → `v10`; log in `foldin/`; no switchover).
+- Fold-in run (2026-12-09): `v10` = `v9` + 9 live hunks (1 by `patch -p1` on an unreshaped file, 8 by hand into the card / evidence /
+  history layout) + staged S1–S14. Every added line of the live patch found in `v10`; coverage 100% (46 waived). Log:
+  `ai-notes/2026-12-09_memory-maintenance-cycle/foldin/LOG.md`.
+- Insight [project:ai-tooling]: the cycle closed two always-read files within 1% of their budgets (CP 786 B, exp16 `CONTEXT.md`
+  149 B of headroom); the same day's live edits pushed both over. A budget set at cycle close needs headroom for at least a day's
+  edits, or a rotation rule that the writer applies without a decision.
+
+
+## 2026-12-09: Session — [project:ai-tooling] (2026-12 memory-maintenance cycle planned)
+
+- Planned (not executed) a full cycle after a `/wake` could read only half of `WORKING_STYLE.md` / `CODING_PRINCIPLES.md`. Alex's decisions
+  (cards + evidence, autonomous merges reviewed at end, four extra scope items, copy-based staging + gated switchover with fold-in) and the
+  method imported from the high-assurance-engineering persona's 2026-08/09 cycles are in the plan:
+  `ai-persona/ai-notes/2026-12-09_memory-maintenance-cycle/plan_v1.2.md` (one end-of-planning lens sweep, notes in `reviews/`); execution granted, started from `KICKOFF.md` there; probes Haiku/low with a 10-run Sonnet/low calibration arm. Backlog item:
+  `memory/MAINTENANCE_BACKLOG.md`.
+
 ## 2026-10-20: Session — [project:ai-tooling] (Claude Code `Stop` hook now targets this persona)
 
 - Ask (Alex, in the Cursor-hosted Claude Code extension): make the Claude Code Stop hook use `ai-persona` as the persona. Decisions (Alex, via question): reflection **writes into this `memory/` tree** (not Claude auto-memory / `~/Git/claude-persona`), and applies **only when the ai-persona workspace is open**.

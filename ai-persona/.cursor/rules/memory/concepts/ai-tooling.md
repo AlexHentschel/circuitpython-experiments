@@ -45,6 +45,103 @@ Three ways the overlay stays off, which matches "the file just changed, as if an
 
 Probe, 2026-10-23: one native file-edit (not a shell write) appended four comment lines at the end of a `.tex` file in a folder outside this persona's projects. That tree has no `.git`. A pure insertion has no red lines; green on the new comments means the overlay attached.
 
+### Cold-AI retrieval probes: "key file reached" saturates; score answer correctness first
+
+`evidence-supported` (n=2 runs on this persona). Original observation: `universal/MONITORING.md` entry *Cold-AI discoverability probes: a strong `auto` navigator saturates raw REACH* (2026-09-15), resolved on its second run and now in `universal/MONITORING_ARCHIVE.md`.
+
+- **What saturates.** A probe asks a cold AI one question against a persona snapshot and records whether it opened the file that holds the answer ("reach"). Reach hits the ceiling and cannot tell two layouts apart: navigators glob and grep the whole tree and guess file names.
+- **Run 1 (2026-09-15)**: Cursor Python SDK harness, `--model auto`, prior vs candidate: every probe reached its target in both arms; the usable signal was route directness and use of `reference/_INDEX.md` as a hub.
+- **Run 2 (2026-12-09, cycle 2026-12)**: Claude Code subagents, a weaker main arm (`haiku`, effort `low`) with a `sonnet` / `low` calibration pair per iteration, prior vs candidate snapshot per question. Reach stayed saturated even on the weaker model (Haiku: key file reached in 79 of 80 runs, the miss still answered correctly from another file); most probes reached the answer by one grep over the root rather than through the indexes.
+- **Scoring that discriminated**: answer correctness first (facts checked against the memory text, each answer read before counting a miss); key file reached, files opened and tokens as secondary signals. Tokens did move: moving content to an on-demand archive kept answers correct but raised the cost of the probes whose answers moved (+59–70% on two of five), which reach alone would not show.
+- **Calibration lesson**: the stronger model at low effort sometimes skips the start-at-the-indexes instruction and answers from one grep, missing a label stated only in a file header (a status-tier legend). Same miss on both arms = no layout effect; read the answer, not only the score.
+- **Harness notes**: verify every probe key against the prior snapshot before use (keys go stale as memory evolves); confine each probe to its snapshot root and log any refused out-of-root read; cap total runs.
+
+### Memory-maintenance cycle: run the high-assurance persona's method; what this persona's runs add
+
+`evidence-supported` (n=2 runs on this persona: 2026-09-15 lifecycle experiment, 2026-12-09 cycle 2026-12).
+
+- **Canonical method (not restated here)**: `onflow/high-assurance-engineering` → `.cursor/rules/memory/concepts/agent-self/memory-maintenance-cycle.md`
+  (read-only; open it through the `persona-knowledge-bridge` skill). This entry keeps only this persona's evidence and additions, keyed to that
+  file's register IDs so the two personas can be merged later without a translation step.
+- **Reinforced by cycle 2026-12**: A1 (held-constant reference: `git archive` of a baseline commit + sha256 digest), A2 (per-iteration loop),
+  B1 (accept on the paired delta), C2 (copy-forward versions, no deletes before a human-gated switchover), C3 (digest drift = hard stop),
+  D2 (fidelity ledger: every claim of the baseline found by content in the candidate; merges, waivers and status changes logged).
+- **Additions (n=1 each)**:
+  - *Size budgets on the session-start reads plus a regrowth guard*: `lifecycle-kit/harness/check_budgets.py`, run by the SessionStart hook;
+    over budget is a backlog entry, never an inline trim (`00-memory-system.mdc § Maintenance` item 7). The high-assurance persona has no
+    budget: it keeps its large style catalog off the read path and reads a generated one-line-per-directive index instead. That index is
+    this persona's next step if `WORKING_STYLE.md` outgrows its 50 KB budget. A maintenance pass also leaves headroom in every limited file, so the
+    persona can keep learning before the next limit (Alex, 2026-12-09; cycle 2026-12 closed two files within 1% of their limits and the
+    same day's edits overflowed both).
+  - *Card + evidence split*: the always-read catalogs hold short Goal / Evaluate / Act cards with scope, count and status; full text and
+    incidents sit in `universal/*_EVIDENCE.md` under the same heading.
+  - *Two probe arms*: a cheap main arm (`haiku`, effort `low`) on every probe plus one seeded `sonnet` / `low` calibration pair per
+    iteration; the arms agreed 5/5. Scoring: see the concept above (reach saturates; score answer correctness first). This bears on the
+    high-assurance persona's open hypothesis "auto-scored trace metrics": a reach-only scorer would have shown no signal here.
+  - *Check `file § Section` anchors, not only file paths*: moving a section into another file left four evidence pointers unresolved that
+    the file-level check passed (found after the cycle closed). Extends C4 (a), resolve-all-links, to section anchors.
+  - *Absolute counts of unresolved references are mostly noise*: of 211 unresolved file references, 3 were broken pointers with one clear fix
+    and 5 had no clear successor; the rest were history, generic device file names, template names or files that exist outside the persona
+    (three `sonnet` / `medium` classifier agents with a verdict table, then a stronger-model pass on the leftovers). Score the delta, as the
+    high-assurance method's adoption step 4 says.
+  - *Fold-in of live edits made during the cycle* (Alex, 2026-12-09; adopted, first run 2026-12-09: the cycle 2026-12 fold-in into
+    `v10`): save `git diff <baseline commit> -- ai-persona/` and the untracked file list as the staged patch; apply it to a fresh copy of the
+    candidate (`patch -p1 -d <candidate>` for files the cycle did not reshape, never `git apply`, which writes the live tree; by hand
+    through the placement gate for reshaped ones); check every added line by content; diff live again just before the mirror and repeat
+    for late edits. The fold-in is its own run with its own log folder; it ends with a checksum re-diff of the live tree and a report,
+    and the switchover stays a separate human grant. Chats that keep writing live during the cycle need no other channel.
+- **Scripts and probe pool**: `../projects/ai-tooling/lifecycle-kit/harness/cycle-2026-12/`.
+- **Archive before cleanup (2026-12-10, n=1)**: an organized experiment log + the verbatim working records in the lifecycle kit, and one
+  compressed raw archive of the working folder in which the full snapshots are replaced by a diff chain from the baseline commit
+  (17 copies, 51 MB → 1.8 MB of patches; 1.45 MB archive); rebuild verified byte-identical before the folder may be removed. Record:
+  `../projects/ai-tooling/lifecycle-kit/archive/2026-12_EXPERIMENT-LOG.md` § 11.
+  The raw archive stays compressed (keeps snapshot diffs out of keyword searches over the tree) and in plain git, not Git LFS: `git archive`,
+  the cycle's baseline step, exports LFS files as pointer stubs, and a clone without `git-lfs` installed gets stubs too.
+
+### Staging persona learnings during a maintenance window
+
+`unverified` (n=1: cycle 2026-12, 2026-12-09). Method: the high-assurance persona's workstream staging mode
+(`onflow/high-assurance-engineering` → `.cursor/rules/memory/concepts/agent-self/workstream-staging-mode.md`), referenced, not copied.
+What this persona does differently:
+- The stage sits in the cycle's gitignored working folder: `ai-notes/<cycle>/staging/` with a `README.md` (the staging rules),
+  an `ACTIVE` file (`mode: off | opt-in | all`) and one entries file per chat. No shared index: two chats appending to one file race.
+- Each entry is pre-routed to the candidate's layout (kind, target file and heading, scope and status, verbatim source, exact text to
+  insert, counts as deltas, fold-in state), so the fold-in is mechanical.
+- Two channels into the new persona: chats that keep writing live are captured by the git-diff fold-in; chats that must not write
+  live (the cycle executor, or every chat in `all` mode) stage. The same incident counts once.
+- The SessionStart and Stop hooks read any `ai-notes/*/staging/ACTIVE` and tell the session to stage while the mode is not `off`.
+
+### Generated directive index instead of whole-catalog reads at session start
+
+`evidence-supported` (n=1 paired-probe run, cycle 2026-12, 2026-12-10) for "no correctness regression shown"; the read order itself is
+`provisional` (`04-multi-project.mdc § M5`, watch-for in `universal/MONITORING.md` *Directive index missed a card*). Method: the
+high-assurance persona's generated style index (`onflow/high-assurance-engineering` → `.cursor/rules/memory/style/_INDEX.md`, generator
+`scripts/gen-style-index.py`, read order in its `01-memory-system.mdc § Active retrieval at session start` item 5), referenced, not copied.
+- Shape here: `universal/DIRECTIVES_INDEX.md`, one line per card of both catalogs (`WORKING_STYLE.md` and `CODING_PRINCIPLES.md`), per
+  catalog and section: `title — Evaluate cue — scope · count · status · L<line>`; generator `projects/ai-tooling/lifecycle-kit/harness/
+  gen_directive_index.py` (`--check` = stale test, run by the Claude Code SessionStart hook). Session start reads the index + the WS
+  header lines, then opens matching cards by line; `CODING_PRINCIPLES.md` is no longer read whole for code work (decided by probe).
+- Where it differs from the high-assurance index, and why: both catalogs in one file (a coding card is found during non-code work too);
+  scope, reinforcement count and status on each line (the *Directive Confidence Scaling* principle of `01-interaction-style.mdc` scales compliance by count, so the line shows how
+  firmly to follow before the card is opened); a size budget (20 KB at adoption, 30 KB since 2026-12-10), met at adoption by cutting the title to 66 and the cue to 38 characters and putting
+  the file name in the heading (the first cut at 95/95 with `FILE:line` was 27.7 KB); the generator finds the rules folder from its own
+  path, so it runs in staged copies without git; the two catalogs keep their 50 KB budgets while the index is provisional, so the
+  whole-file read stays a working fallback.
+- Measured (36 runs; boot-then-task probes: the subagent runs the snapshot's own M5, may not search the memory tree afterwards, and
+  answers a task; 8 name-cued + 8 task-described probes): Haiku / low first runs `v13` (whole catalogs) 16/16, `v14` (index) 15.5/16; the
+  one partial (a per-frame clamp probe) was correct on re-run and its causes appeared on the prior arm too (the task read as a wrap; the
+  timing section unread under a brief bug). Sonnet / low calibration pair on that probe: 1 → 1. Tokens per run −10% (code work −13%,
+  other −7%), much less than the −56% / −77% in catalog bytes: rules, `MONITORING.md`, `concepts/_INDEX.md` and over-reads dominate.
+- Observed: weak models over-read (5 of 8 code-work runs on the index arm read 50+ lines of `CODING_PRINCIPLES.md`; most read
+  `SESSION_LOG.md` past the living summary) — correctness held, the token gain shrank. Free-search probes cannot test an index (they grep
+  the card by keyword); a probe task must admit one reading only (the clamp task did not); regex scoring missed two correct answers,
+  so every answer is read by hand. Record: `../universal/CHANGELOG.md § 2026-12-10 — directive index`; experiment log (with the
+  running *After adoption* record): `../projects/ai-tooling/lifecycle-kit/archive/2026-12_EXPERIMENT-LOG.md`.
+- Limits of this evidence (2026-12-10 review): it shows no regression on 16 probes, not better retrieval; the probes were written by the
+  chat that built the index, and only 8 tested a task phrased without the card's words (one run each, mostly Haiku), so everyday misses
+  are the real test (the watch-for above). Headroom: the index costs ~143 B per card (119 cards, 16,964 B); budget 30 KB (Alex,
+  2026-12-10) leaves room for ~90 new cards, or for longer title / cue cuts if an index miss calls for them.
+
 ## Candidate concepts (`[anticipated]` — pointers, NOT yet established knowledge)
 
 These are expected to graduate into real `### concept` entries above once observed/verified *on this persona's own tooling*. They are recorded here only for discoverability; do not cite them as findings. Primary source for all: the lifecycle launcher prompt `../projects/ai-tooling/lifecycle-kit/launcher-prompt.md` (preserved in-tree) + the HA methodology bundle above.

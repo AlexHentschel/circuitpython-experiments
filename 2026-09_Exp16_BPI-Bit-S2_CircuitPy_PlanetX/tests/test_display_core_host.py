@@ -22,7 +22,8 @@ import types
 
 import pytest
 
-from display._constants import HEIGHT, OFF, RED, WHITE, WIDTH
+from display._constants import HEIGHT, WIDTH
+from leds import OFF, RED, WHITE
 from display.text_layout import ScreenText, _ColumnReader, centered
 
 _STUB_NAMES = ("board", "neopixel", "adafruit_ticks", "rainbowio")
@@ -66,6 +67,13 @@ class FakePixels:
 
     def deinit(self):
         self.alive = False
+
+
+def _ticks_add(base, delta):
+    """Same rule as the real ``adafruit_ticks.ticks_add``: a delta of 2**28 ms or more raises, as it does on the board."""
+    if not -_TICKS_HALF < delta < _TICKS_HALF:
+        raise OverflowError("ticks interval overflow")
+    return (base + delta) & _TICKS_MAX
 
 
 def _ticks_diff(end, start):
@@ -213,7 +221,7 @@ def host():
     clock = {"now": 0}
     ticks = types.ModuleType("adafruit_ticks")
     ticks.ticks_ms = lambda: clock["now"] & _TICKS_MAX
-    ticks.ticks_add = lambda base, delta: (base + delta) & _TICKS_MAX
+    ticks.ticks_add = _ticks_add
     ticks.ticks_diff = _ticks_diff
     sys.modules["adafruit_ticks"] = ticks
 
@@ -727,6 +735,30 @@ def test_show_image_negative_duration_does_not_take_over(host):
     assert token.is_expired is False
     assert host.logical() == before
     assert host.sleeps == []
+
+
+@pytest.mark.parametrize("method", ["render_image", "show_image"])
+def test_a_wrong_image_object_raises_before_it_takes_the_display(host, method):
+    """An ``image`` argument that is not an ``Image`` raises ``AttributeError`` and does not take over the display.
+
+    - Covers: reading ``image._render_window`` after ``_acquire``, which expires the running animation before the call fails.
+    - How: paint red; call the method with a plain string; it raises. Same token, not expired, frame still red.
+    """
+    disp = host.disp
+    disp.render_filled(RED)
+    before = host.logical()
+    token = disp._token
+
+    async def run():
+        result = getattr(disp, method)("#", **({"duration_ms": 5} if method == "show_image" else {}))
+        if asyncio.iscoroutine(result):
+            await result
+
+    with pytest.raises(AttributeError):
+        asyncio.run(run())
+    assert disp._token is token
+    assert token.is_expired is False
+    assert host.logical() == before
 
 
 def test_show_string_negative_duration_does_not_cancel(host):
@@ -1332,6 +1364,57 @@ def test_show_takeover_during_hold_keeps_the_other_frame(host, noun):
     token = asyncio.run(run())
     host.hook["fn"] = None
     assert token.is_expired is True
+    assert host.logical() == tuple(tuple(RED for _ in range(WIDTH)) for _ in range(HEIGHT))
+
+
+@pytest.mark.parametrize("noun", _SHOW_NOUNS)
+def test_show_cancelled_during_hold_blanks_the_display(host, noun):
+    """Cancelling the task that runs a ``show_*`` call during its hold wipes the display and lets the cancellation through.
+
+    - Covers: a cancelled show that leaves its picture lit, or one that swallows the cancellation.
+    - How: the first sleep of the hold cancels the task. It ends with ``CancelledError``; the display is blank and the call's
+      token was not completed.
+    """
+    disp = host.disp
+
+    async def run():
+        task = asyncio.ensure_future(_start_show(disp, host.core, noun, 200))
+
+        def cancel():
+            host.hook["fn"] = None
+            task.cancel()
+
+        host.hook["fn"] = cancel
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(run())
+    assert host.logical() == _BLANK
+    assert disp._token.was_completed is False
+
+
+@pytest.mark.parametrize("noun", _SHOW_NOUNS)
+def test_show_cancelled_after_a_takeover_keeps_the_other_frame(host, noun):
+    """A hold that was superseded and is then cancelled does not wipe the other call's picture.
+
+    - Covers: the cancel path wiping the display without looking at the token.
+    - How: the first sleep of the hold calls ``render_filled(RED)`` and cancels the task. The display stays red.
+    """
+    disp = host.disp
+
+    async def run():
+        task = asyncio.ensure_future(_start_show(disp, host.core, noun, 200))
+
+        def take_over_and_cancel():
+            host.hook["fn"] = None
+            disp.render_filled(RED)
+            task.cancel()
+
+        host.hook["fn"] = take_over_and_cancel
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(run())
     assert host.logical() == tuple(tuple(RED for _ in range(WIDTH)) for _ in range(HEIGHT))
 
 
@@ -3261,23 +3344,20 @@ def test_deinit_during_scroll_does_not_draw_again(host):
     assert disp._pixels.shows == shows
 
 
-@pytest.mark.xfail(strict=True, reason="F6: a duration past the tick horizon ends after one poll and must wait the full time")
-def test_sleep_pollable_past_the_tick_horizon_waits_the_full_duration(host):
-    """``_sleep_pollable`` waits the whole duration when the leftover after one poll is at least half the tick period.
+@pytest.mark.parametrize("total_ms", (_TICKS_HALF, _TICKS_HALF + 1, _TICKS_HALF + _TICKS_HALF // 2))
+def test_sleep_pollable_raises_overflow_error_at_the_tick_horizon(host, total_ms):
+    """``_sleep_pollable`` raises ``OverflowError`` for a duration of ``2**28`` ms or more, before it sleeps.
 
-    The poll here is ``2**27`` ms, so a correct split is a few sleeps. The default poll of 47 fails the same way once
-    ``duration_ms >= 2**28 + 47``, which is what ``hold`` and ``show_*`` use.
+    ``adafruit_ticks.ticks_add`` rejects a delta outside ``-2**28 < delta < 2**28``; the first line of ``_sleep_pollable`` builds the
+    deadline with it. Measured on the board (CircuitPython 10.3.0, ``adafruit_ticks`` 1.1.5), not just assumed.
 
-    - Covers: ``ticks_diff`` of an interval at least ``2**28`` ms ending the wait, and the caller then treating that as done.
-    - How: total ``2**28 + 2**27``, poll ``2**27``; the sleeps sum to the total and the fake clock advances by the total.
+    - Covers: a fake ``ticks_add`` that wraps instead of raising, which hid this and made a long wait look like a silent early return.
+    - How: the fake ``ticks_add`` follows the real rule; a ``total_ms`` of exactly ``2**28``, one more, and ``2**28 + 2**27`` all raise
+      ``OverflowError`` and no sleep is requested.
     """
-    half = _TICKS_HALF
-    poll = half // 2
-    total = half + poll
-    sleeps, elapsed = _run_sleep_pollable(host, host.core.Token(), total, poll_ms=poll)
-    assert sleeps
-    assert sum(sleeps) == total
-    assert elapsed == total
+    with pytest.raises(OverflowError, match="ticks interval overflow"):
+        _run_sleep_pollable(host, host.core.Token(), total_ms)
+    assert host.sleeps == []
 
 
 def test_sleep_pollable_just_inside_the_tick_horizon_waits_the_full_duration(host):

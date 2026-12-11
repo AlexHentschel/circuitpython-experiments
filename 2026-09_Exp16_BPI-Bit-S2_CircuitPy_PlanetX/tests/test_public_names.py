@@ -236,3 +236,46 @@ def test_verb_grid_names_and_keyword_only_times():
     for name in ("show_string", "show_number", "show_pattern", "show_icon", "show_arrow", "show_image", "show_filled"):
         method = _display_method(name)
         assert "duration_ms" in [arg.arg for arg in method.args.kwonlyargs], name
+
+
+def _leds_color_names():
+    import leds
+
+    return sorted(n for n in vars(leds) if n.isupper() and isinstance(getattr(leds, n), tuple))
+
+
+def test_display_package_does_not_re_export_colors():
+    """Colors have one home, ``leds``. ``display`` has no ``RED``, ``WHITE``, ``OFF`` and so on.
+
+    - Covers: a student seeing two names for one color (``display.RED`` and ``leds.RED``), or a color constant slipping back into ``display``.
+    - How: every upper-case tuple in ``leds`` (the colors and ``RAINBOW``) is absent from the ``display`` package namespace.
+    """
+    import display
+
+    names = _leds_color_names()
+    assert "RED" in names and "OFF" in names and "RAINBOW" in names
+    assert [n for n in names if hasattr(display, n)] == []
+
+
+def test_example_programs_get_colors_from_leds_only():
+    """The ``code*.py`` programs write ``leds.<COLOR>`` for a color, with ``import leds``, and never ``display.<COLOR>``.
+
+    - Covers: an example that still uses a removed ``display.RED``, a misspelled ``leds.`` name, or ``leds`` used without being imported.
+    - How: AST walk of each ``code*.py``. Every ``leds.X`` names an attribute that exists in ``leds``. No ``display.X`` is a color name.
+      A program that uses ``leds`` has an ``import leds`` statement.
+    """
+    import leds
+
+    colors = set(_leds_color_names())
+    for path in sorted(ROOT.glob("code*.py")):
+        tree = ast.parse(path.read_text())
+        imports_leds = any(isinstance(n, ast.Import) and any(a.name == "leds" for a in n.names) for n in ast.walk(tree))
+        uses_leds = False
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+                if node.value.id == "leds":
+                    uses_leds = True
+                    assert hasattr(leds, node.attr), f"{path.name}:{node.lineno}: leds.{node.attr} does not exist"
+                if node.value.id == "display":
+                    assert node.attr not in colors, f"{path.name}:{node.lineno}: display.{node.attr} is a color; use leds.{node.attr}"
+        assert imports_leds or not uses_leds, f"{path.name} uses leds without importing it"

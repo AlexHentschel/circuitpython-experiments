@@ -1,0 +1,50 @@
+# item_id	reason
+16b40dbd697c	I1 corrected: concept-domain echo list was missing `sensors` and the `tooling-*` sidecars (source: concepts/_INDEX.md headers)
+7b4c1ad15079	I1 corrected roster cells (last-touched/status from each project SESSION_LOG newest entry); v0 cells relocated verbatim to CHANGELOG § 2026-12-09; this quote item is a cross-cell parse artifact
+5563a8767fa1	I1 corrected (staged rule wording): Claude Code also hosts the persona via SessionStart hook / /wake (source: hook script + central SESSION_LOG 2026-10-20)
+3cf3b945be94	I1 corrected (staged rule wording): seeded-domain echo was missing `sensors` (seeded 2026-09-28, CHANGELOG)
+ab416792fadb	I6 corrected (staged rule wording): 00's read-order summary listed CODING_PRINCIPLES as always-read; 04 § M5 (the single source of truth) reads it only for code work
+4b0849d7f7f0	I6 extended (staged rule wording): the 'files unexpectedly large' health check now names the size budgets (00 § Maintenance item 7)
+de84b12ea2d1	I6 extended (staged rule wording): M5 health-check sentence gains the size-budget check (plan target 4, regrowth guard)
+cec0f256d09e	Close nav: reference re-pointed to the moved section (WS § Retention and Evaluation → CATALOG_CONVENTIONS.md; Notes column → *_EVIDENCE.md)
+adbe08db14f8	Close nav: reference re-pointed to the moved section (WS § Retention and Evaluation → CATALOG_CONVENTIONS.md; Notes column → *_EVIDENCE.md)
+5fb3df035513	Close nav: reference re-pointed to the moved section (WS § Retention and Evaluation → CATALOG_CONVENTIONS.md; Notes column → *_EVIDENCE.md)
+32eb7180ab33	Close: status update of the backlog item itself (cycle executed; DN-MP-1 revisit recorded in the roster header); old wording superseded
+b8cc4432607b	Close: status update of the backlog item itself (cycle executed; DN-MP-1 revisit recorded in the roster header); old wording superseded
+103f5aeee97e	Close: status update of the backlog item itself (cycle executed; DN-MP-1 revisit recorded in the roster header); old wording superseded
+3eb6ba0b5ce1	Close: status update of the backlog item itself (cycle executed; DN-MP-1 revisit recorded in the roster header); old wording superseded
+246e7454d02d	Close: status update of the backlog item itself (cycle executed; DN-MP-1 revisit recorded in the roster header); old wording superseded
+6e76121114f7	Close: status update of the backlog item itself (cycle executed; DN-MP-1 revisit recorded in the roster header); old wording superseded
+3eda87843c4d	Close: status update of the backlog item itself (cycle executed; DN-MP-1 revisit recorded in the roster header); old wording superseded
+ae2fe1efca74	Close: status update of the backlog item itself (cycle executed; DN-MP-1 revisit recorded in the roster header); old wording superseded
+dbaa77d33ff8	Close: status update of the backlog item itself (cycle executed; DN-MP-1 revisit recorded in the roster header); old wording superseded
+91cfa5456ae4	Close: status update of the backlog item itself (cycle executed; DN-MP-1 revisit recorded in the roster header); old wording superseded
+ba62e2462ca1	Close: status update of the backlog item itself (cycle executed; DN-MP-1 revisit recorded in the roster header); old wording superseded
+269cafe01314	Close nav: reference re-pointed to the moved section (WS § Retention and Evaluation → CATALOG_CONVENTIONS.md; Notes column → *_EVIDENCE.md)
+5929e4252863	Close (staged rule wording): reinforcement routing names the card fields and the *_EVIDENCE.md entry (catalogs split into cards + evidence)
+ca376c1fca23	Review round 2026-12-09 (P5, Alex "clean please"): [task] card retired; row verbatim + full text + notes in WORKING_STYLE_EVIDENCE.md § Retired; count 2 kept there; ledger/status_changes.tsv
+c32639a8b100	Review round 2026-12-09 (P8): (experimental) prefix dropped on promotion to established; rest of the card unchanged; ledger/status_changes.tsv
+f1a9122b11ab	Review round 2026-12-09: pointer WORKING_STYLE.md § Retention re-pointed to CATALOG_CONVENTIONS.md § Retention and Evaluation (from WORKING_STYLE.md), where this cycle moved the section
+859ad4c98f7c	Review round 2026-12-09: same section re-point as f1a9122b11ab
+4240e74f7413	Review round 2026-12-09: same section re-point as f1a9122b11ab
+6a208cad2a02	Review round 2026-12-09: same section re-point as f1a9122b11ab (the sentence carries that pointer)
+71518166dbbd	Review round 2026-12-09 (P5): removed the pointer to Exp16 ai-notes/plan/reflection-cadence.md, which no longer exists
+041bfec448a8	Review round 2026-12-09 (reference repair): memory/WORKING_STYLE.md -> memory/universal/WORKING_STYLE.md (file moved at the 2026-06-14 warm reset)
+b26d16fee5be	Fold-in v10 (staged S10): experimental prefix dropped, status established, count +1 (Alex "agree" 2026-12-09); ledger/status_changes.tsv
+a66d27e6d7fb	Fold-in v10 (staged S9): (experimental) prefix dropped, status established (Alex 2026-12-09, stated and repeated rule); ledger/status_changes.tsv
+a260ed0700bd	Fold-in v10 (staged S12, P2): Notes status remark replaced by "Status `established`: Alex's written working preference (Alex agreed 2026-12-09)."
+eee2aadbf794	Fold-in v10 (staged S10): experimental prefix dropped, status established, count +1 (Alex "agree" 2026-12-09); ledger/status_changes.tsv
+047a3eab0088	Fold-in v10 (live patch H07): CP provenance chain gained a newer head entry (exp16 shared names); the old head now follows as "Prior: 2026-12-09 (exp16 strip deinit …)" in universal/CHANGELOG.md
+29507838587b	Fold-in v10 (staged S9): (experimental) prefix dropped, status established (Alex 2026-12-09, stated and repeated rule); ledger/status_changes.tsv
+e92b48f7d525	Fold-in v10 (staged S9): (experimental) prefix dropped, status established (Alex 2026-12-09, stated and repeated rule); ledger/status_changes.tsv
+230894aa4abd	Fold-in v10 (live patch, Alex 2026-12-09 evening): class renamed PlanetXRainbowRing -> RainbowRing; same line now carries the new name
+bc741247a367	Fold-in v10 (live patch, Alex 2026-12-09 evening): class renamed PlanetXRainbowRing -> RainbowRing; same line now carries the new name
+4c8e4af7d6f7	Fold-in v10 (live patch, Alex 2026-12-09 evening): class renamed PlanetXRainbowRing -> RainbowRing; same line now carries the new name
+67d7f2a4a70d	Fold-in v10 (live patch, Alex 2026-12-09 evening): class renamed PlanetXRainbowRing -> RainbowRing; same line now carries the new name
+1b6127d91169	Fold-in v10 (live patch, Alex 2026-12-09 evening): class renamed PlanetXRainbowRing -> RainbowRing; same line now carries the new name
+f25d42691bb8	Fold-in v10 (live patch, Alex 2026-12-09 evening): class renamed PlanetXRainbowRing -> RainbowRing; same line now carries the new name
+518aadc931f6	Fold-in v10 (live patch, Alex 2026-12-09 evening): class renamed PlanetXRainbowRing -> RainbowRing; same line now carries the new name
+b219c97ebff7	Fold-in v10 (live patch, Alex 2026-12-09 evening): class renamed PlanetXRainbowRing -> RainbowRing; same line now carries the new name
+fc2e29354103	Fold-in v10 (live patch, Alex 2026-12-09 evening): class renamed PlanetXRainbowRing -> RainbowRing; same line now carries the new name
+97752e6ed84d	Directive-index experiment v14 (Alex grant 2026-12-09): M5 step 1 read order intentionally changed — DIRECTIVES_INDEX.md + WS header lines instead of WORKING_STYLE.md whole; MONITORING/_INDEX/concepts/SESSION_LOG parts unchanged in the new line (record: CHANGELOG § 2026-12-10 — directive index)
+682696a7ca06	Directive-index experiment v14 (Alex grant 2026-12-09): M5 step 2 intentionally changed — CODING_PRINCIPLES.md cards via the index instead of the file whole, decided by the code-work probes (record: CHANGELOG § 2026-12-10 — directive index)

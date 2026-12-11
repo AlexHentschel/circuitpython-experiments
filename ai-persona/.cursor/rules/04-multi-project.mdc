@@ -17,12 +17,14 @@ Pick the active project by matching the most-recently-edited / open file path ag
 
 Memory is **not** auto-injected. At session start, in order:
 
-1. **Always read (cheap, cross-project):** `universal/WORKING_STYLE.md` (collaboration posture) + `universal/MONITORING.md` (recurrence triggers must be resident to fire) + `projects/_INDEX.md` (roster + globs, for M1) + `concepts/_INDEX.md` (concept skeleton) + central `SESSION_LOG.md` **living summary**.
-2. **Read when doing code work:** `universal/CODING_PRINCIPLES.md`.
+1. **Always read (cheap, cross-project):** `universal/DIRECTIVES_INDEX.md` (generated; one line per directive card of `WORKING_STYLE.md` and `CODING_PRINCIPLES.md`) + the header lines of `universal/WORKING_STYLE.md` the index names (hard gate, scope tags, Human Profile) + `universal/MONITORING.md` (recurrence triggers must be resident to fire) + `projects/_INDEX.md` (roster + globs, for M1) + `concepts/_INDEX.md` (concept skeleton) + central `SESSION_LOG.md` **living summary**. Then, for each index line whose title or cue matches the task, open that card at its line and follow its Act text; open more cards when the task changes. An index line is a pointer, not the directive.
+2. **Read when doing code work:** the `CODING_PRINCIPLES.md` cards the index matches, as in step 1.
+
+*Provisional (2026-12-09, directive-index experiment).* Watch-for: a directive that applied was not opened because its index line did not match the task. On one such miss, record it in `universal/MONITORING.md` *Directive index missed a card*; on a second, go back to reading `WORKING_STYLE.md` and `CODING_PRINCIPLES.md` whole here.
 3. **Active project only:** `projects/<slug>/CONTEXT.md` (digest + resumption) + `projects/<slug>/SESSION_LOG.md` (last 1–2 entries + Open Questions) + `projects/<slug>/CONCLUSIONS.md` (if evaluating findings). Do **not** read other projects' folders — reach them only through `crossref/`.
 4. **On demand:** a specific `concepts/<domain>.md` (+ `concepts/_RELATIONS.md` for lateral traversal) when the task touches that domain; `crossref/BY_TOPIC.md` to find prior art in other projects; `universal/CHANGELOG.md` only during self-evaluation/compaction. **`memory/PERMITTED_DESTRUCTIVE_ACTIONS.md` is not a session-start read** — consult it immediately before any destructive / not-trivially-reversible action (always-on stub: `06-destructive-operations.mdc`). Absence of a matching active grant = no permission.
 
-Run health checks while reading (`00 § Active Retrieval`). This list is the **only** prescribed read order — no other file restates it (F8/F10 hazard).
+Run health checks while reading (`00 § Active Retrieval`), including the size budgets (`00 § Maintenance` item 7): each file in step 1 (and the active `CONTEXT.md`) must read whole in one Read call; one that does not is over budget — read it in parts, add a `MAINTENANCE_BACKLOG.md` entry and say so, never trim it mid-task. This list is the **only** prescribed read order — no other file restates it (F8/F10 hazard).
 
 ## Placement gate (route every new write to exactly one home)
 

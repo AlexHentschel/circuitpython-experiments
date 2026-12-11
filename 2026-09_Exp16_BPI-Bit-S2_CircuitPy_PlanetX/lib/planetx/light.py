@@ -2,9 +2,9 @@
 
 Plug the sensor into J1 or J2 (the yellow analog ports):
 
-    from planetx import J1, PlanetXLightSensor
+    from planetx import Nezha2, PlanetXLightSensor
 
-    light = PlanetXLightSensor(port=J1)
+    light = PlanetXLightSensor(port=Nezha2.J1)
     print(light.lux())
 
 ``lux()`` measures how much light falls on the sensor. Like we say the weight of an object is 10 kg, where
@@ -70,9 +70,9 @@ class PlanetXLightSensor:
     bright it is. J1 and J2 are the yellow-marked ports, meaning they can read that voltage. J3 and J4 are red and only
     understand on or off (digital values). Passing J3 or J4 raises ``ValueError``.
 
-        from planetx import J1, PlanetXLightSensor
+        from planetx import Nezha2, PlanetXLightSensor
 
-        light = PlanetXLightSensor(port=J1)
+        light = PlanetXLightSensor(port=Nezha2.J1)
         print(light.lux())
     """
 

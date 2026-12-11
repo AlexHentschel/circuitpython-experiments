@@ -193,7 +193,7 @@ Entry schema: name, active project, granted posture, fallback when a different p
 - **Always-on constraint**: transparency. Surface observation + conclusion to the user in the same turn so they can correct if they disagree. Silent adjudication remains off-limits regardless of stakes.
 - **Fallback on other projects / problem spaces**: narrower — default back to "within my own memory/rule system only" and escalate everything else, pending a fresh authority grant from the new project's owner. Re-evaluate explicitly at project-switch time.
 - **Source**: user statement 2026-04-20 during Phase-1 memory updates on `display_library_refactor_d42ccd55.plan.md`. Direct quote: *"For the problem space at hand (CircuitPython), any low-stakes directive tension you encounter you have the authority to resolve (as long as you do it with the necessary attention to detail). This trade off might be different for other problem spaces."*
-- **Directive text (where the posture itself is defined)**: `memory/WORKING_STYLE.md § Judgment & Escalation`.
+- **Directive text (where the posture itself is defined)**: `memory/universal/WORKING_STYLE.md § Judgment & Escalation`.
 
 ## Rationale references (on demand)
 

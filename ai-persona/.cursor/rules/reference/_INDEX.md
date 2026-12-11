@@ -36,8 +36,8 @@ Two series: **numbered `00`–`11`** (curated corpus-snapshot chapters) and **na
 | `ai-notes-convention.md` | `ai-notes/` folder git + epistemic-role convention | `WORKING_STYLE.md § Workflow` *Persist task working notes*; `00-memory-system.mdc § See also` |
 | `cold-ai-paradigm.md` | Writing persisted content for a future cold self (decode/purpose/signals/lifecycle) | `WORKING_STYLE.md` Core Principle *Apply the cold-AI write-time gate*; `04-multi-project.mdc` |
 | `destructive-operations.md` | On-demand destructive-op protocol (full capability copy) | `06-destructive-operations.mdc`, `00`, `04-multi-project.mdc`, `PERMITTED_DESTRUCTIVE_ACTIONS.md` |
-| `effective-behavioral-guidelines.md` | Calibration for authoring directives (target + evaluate-cue + act-cue) | `WORKING_STYLE.md § Retention` *Directive authoring calibration* |
-| `flexible-plans-for-ai-execution.md` | Layered-commitment plan design for agent-executed plans | `WORKING_STYLE.md` Core Principle *Flexible-plan layered commitment* |
+| `effective-behavioral-guidelines.md` | Calibration for authoring directives (target + evaluate-cue + act-cue) | `universal/CATALOG_CONVENTIONS.md § Retention and Evaluation` *Directive authoring calibration* |
+| `flexible-plans-for-ai-execution.md` | Layered-commitment plan design for agent-executed plans; loop bounds, recoverability-keyed defaults, both-levels learning plans, end-of-planning lens path + kickoff shape | `WORKING_STYLE.md` Core Principle *Flexible-plan layered commitment* |
 | `host-adaptation-claude-code.md` | Worked Cursor→Claude Code host port (reference; not instantiated) | central `SESSION_LOG.md`; `host-portability.md` §7 |
 | `host-portability.md` | Host-agnostic persona-porting method + facet split | `06-destructive-operations.mdc` |
 | `plan-refinement-loop.md` | Internally iterating a non-trivial plan (draft→self-review→converge) | `WORKING_STYLE.md § Workflow` *Internally iterate a non-trivial plan* |

@@ -40,7 +40,7 @@ The **data pin is not shared**: original bit matrix = **GPIO 4**; Bit-S2 = **GPI
 
 ### PlanetX RJ11 NeoPixel data wire is the jack's second pin — wiring `evidence-supported`; on-device `unverified`
 
-**Claim.** ELECFREAKS PlanetX rainbow ring and the generic MakeCode NeoPixel block (`pxt-PlanetX` `display.ts` `create`) drive WS2812 on the **second** signal of a Nezha2 jack: J1=P8, J2=P12, J3=P14, J4=P16. That is `Port.pins[1]`, not the analog pin. The EF05015 ring is that strip with **8** pixels, GRB. Exp16 `PlanetXRainbowRing` fixes the length; `PlanetXNeoPixel` takes a count. A second `NeoPixel` beside the onboard matrix is a second RMT channel on the ESP32-S2.
+**Claim.** ELECFREAKS PlanetX rainbow ring and the generic MakeCode NeoPixel block (`pxt-PlanetX` `display.ts` `create`) drive WS2812 on the **second** signal of a Nezha2 jack: J1=P8, J2=P12, J3=P14, J4=P16. That is `Port.pins[1]`, not the analog pin. The EF05015 ring is that strip with **8** pixels, GRB. Exp16 `RainbowRing` fixes the length; `PlanetXNeoPixel` takes a count. A second `NeoPixel` beside the onboard matrix is a second RMT channel on the ESP32-S2.
 
 **Not shared with the 5×5 display library.** `lib/display/` is a LUT and font renderer. The ring constructs its own `neopixel.NeoPixel` (`auto_write=False`, brightness 0.20).
 

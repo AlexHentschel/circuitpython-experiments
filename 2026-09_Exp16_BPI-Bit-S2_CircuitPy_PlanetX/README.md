@@ -19,8 +19,8 @@ Display architecture: [`lib/display/README.md`](lib/display/README.md).
 | LEDs | Onboard 5×5 WS2812 (25 NeoPixels), `board.NEOPIXEL` (GPIO18), brightness cap 0.20 |
 | Wiring | Column-major, right-to-left. Logical (0,0) = top-left. Strip index `row + 20 - column * 5` |
 | Buttons A/B | Onboard, `board.BUTTON_A` / `board.BUTTON_B` (active-low) |
-| Buttons C/D | [ElecFreaks PlanetX Push Button Module](https://wiki.elecfreaks.com/en/microbit/sensor/planet-x-sensors/Plant_X_EF05017/) on Nezha2 **J3** (P13/P14) = `board.IO13` / `board.IO14`. Port map: `planetx.J1`–`J4`. |
-| Nezha2 I2C | All IIC interface ports share one bus: silk **P19 = SCL**, **P20 = SDA** (`board.SCL` / `board.SDA`). `planetx.I2C`. |
+| Buttons C/D | [ElecFreaks PlanetX Push Button Module](https://wiki.elecfreaks.com/en/microbit/sensor/planet-x-sensors/Plant_X_EF05017/) on Nezha2 **J3** (P13/P14) = `board.IO13` / `board.IO14`. Port map: `Nezha2.J1`–`Nezha2.J4`. |
+| Nezha2 I2C | All IIC interface ports share one bus: silk **P19 = SCL**, **P20 = SDA** (`board.SCL` / `board.SDA`). `Nezha2.I2C`. |
 
 ### Port mapping from Nezha2 interfaces → `board.IOn` (the BPI-Bit-S2's CircuitPython name for goldfinger pin)
 
@@ -30,7 +30,7 @@ Display architecture: [`lib/display/README.md`](lib/display/README.md).
 
 The figure above shows the edge-connector pins by their silk **P-number** (the BBC micro:bit edge-connector
 standard this board's connector, "goldfinger", implements). Nezha2 wires its RJ11 ports to those same
-P-numbers; `lib/planetx/ports.py` carries that same wiring as code (`J1`–`J4`, `I2C`) and binds each P-number
+P-numbers; `lib/planetx/ports.py` carries that same wiring as code (class `Nezha2`: `J1`–`J4`, `M1`–`M4`, `I2C`; the ports belong to the board) and binds each P-number
 to its `board.IOn` object:
 
 | Nezha2 port | Edge-connector pins (P-number) | CircuitPython pin |
@@ -85,7 +85,7 @@ On UID `0740D10F1BE9`, CircuitPython 10.3.0:
 - **2026-11-22.** Stages 0 and 1 of the current display API, and Stage 2 parts A–C. On a blue fill, brightness 0.02 is still a very dim blue and 0.01 is off.
 - **2026-09-13.** Stages 0–2 (steps 1–10) and Stage 3, on the API of that day.
 
-`OnboardButtons().button_a.on_pressed(...)` and `PlanetXButtonSensor(port=J3).button_c.on_pressed(...)` are the current button calls. `on_pressed(None)` clears a handler. `code_stage3.py` uses press handlers for A/B and release handlers for C/D; that script matched on the board 2026-11-27. Stage 2 parts A–C matched on the board, including the `"STAGE2"` and `"42"` marquees. `"!!"` is not in that script. `.vscode/cpfiles.txt` chooses which stage script is copied to `/code.py`. The active line is `code_stage4.py`.
+`OnboardButtons().button_a.on_pressed(...)` and `PlanetXButtonSensor(port=Nezha2.J3).button_c.on_pressed(...)` are the current button calls. `on_pressed(None)` clears a handler. `code_stage3.py` uses press handlers for A/B and release handlers for C/D; that script matched on the board 2026-11-27. Stage 2 parts A–C matched on the board, including the `"STAGE2"` and `"42"` marquees. `"!!"` is not in that script. `.vscode/cpfiles.txt` chooses which stage script is copied to `/code.py`. The active line is `code_stage4.py`.
 
 Student-API stability target (5×5 → later 8×8): [`Notes/student-api-portability.md`](Notes/student-api-portability.md).
 
@@ -94,7 +94,7 @@ Student-API stability target (5×5 → later 8×8): [`Notes/student-api-portabil
 ```
 lib/display/       5×5 display package (fork of Exp14; work here, not in Exp14)
 lib/buttons.py      Async onboard buttons (`Button`, `OnboardButtons`): one handler per press and per release
-lib/planetx/        PlanetX modules (`J1`–`J4` GPIO interface ports; shared `I2C` bus; `PlanetXButtonSensor` C/D)
+lib/planetx/        PlanetX modules (`Nezha2.J1`–`Nezha2.J4` GPIO interface ports; shared `Nezha2.I2C` bus; `PlanetXButtonSensor` C/D)
 code_stage0-5.py    Stage scripts (which one runs: `.vscode/cpfiles.txt`). Stages 0–3 confirmed on the current or recorded API. Stage 4 (PlanetX light, ring, motor) is the active manifest line and stopped on the first motor read. Stage 5 (polished font stepper) is commented.
 scripts/            Human-run deploy + font-build scripts (see § Deploy)
 .vscode/            Per-experiment CircuitPythonSync config + tasks.json + cpfiles.txt

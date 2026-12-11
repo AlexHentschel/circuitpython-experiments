@@ -1,0 +1,160 @@
+# Directive index (generated — do not edit by hand)
+
+One line per directive card of `WORKING_STYLE.md` (collaboration) and `CODING_PRINCIPLES.md` (shape of code). Read this whole at
+session start (`04-multi-project.mdc § M5`); for every card whose title or cue matches the task, open the card at its line `L<n>`
+of the file named in the `##` heading and follow its Act text: this line is a pointer, not the directive. If that line does not
+hold the title, the index is stale: search the catalog for the title. Line: `title — Evaluate cue — scope · reinforcements ·
+status · L<line>`; status `est` = established, `exp` = experimental; `…` = cut. Regenerate after editing a catalog:
+`python3 memory/projects/ai-tooling/lifecycle-kit/harness/gen_directive_index.py` (`--check` reports a stale index).
+
+## WORKING_STYLE.md
+
+Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Profile): read whole at session start.
+
+### Core Principles
+
+- Destructive-action hard gate — before any action — not trivially… — [universal] · 1 · est · L39
+- Pre-commit to targets, not shape — Is this shape derivable from what I… — [universal] · 4 · exp at abstracted form · L40
+- A null result is a valid, expected outcome of a… — am I stating a finding because the… — [user] · 1 · exp · L41
+- Contradictions have no default winner — Am I assuming newer-is-right… — [universal] · 1 · est · L42
+- Reflect explicitly at every meaningful checkpoint — at each checkpoint (phase close… — [universal] · 4 · est · L43
+- Scope-transfer check before importing directives — before importing a directive (other… — [universal] · 1 · exp · L44
+- Apply the cold-AI write-time gate before persisting any content — as that reader: (1) every term… — [universal] · 1 · exp · L45
+- Flexible-plan layered commitment for agent-executed plans — at each checkpoint: Observe →… — [universal] · 1 · exp · L46
+- Inherited specs are adaptable priors, not rigid sources of truth — Am I treating this spec as 'source… — [universal] · 1 · exp · L47
+- Don't guess an association into a deep, specific bucket — Am I sure of this specific home, or… — [universal] · 1 · exp · L48
+- Categories form by accumulate-then-split, not up-front design… — Is this category still cohesive and… — [universal] · 1 · exp · L49
+- Batch heavy memory restructuring into deliberate, user-gated… — Is this restructure trivial-inline… — [universal] · 1 · exp · L50
+
+### Judgment & Escalation
+
+- License evaluation is case-by-case on the actual grant and the… — What does this grant say? Is the… — [user] · 1 · exp · L58
+- Verify blast radius before mutating shared/published state… — true boundary (remote, visibility… — [universal] · 2 · exp · L59
+- Resolve low-stakes directive tensions with transparent judgment… — Is this tension low-stakes… — [universal] · 1 · exp · L60
+
+### Communication Style
+
+- Evaluate user suggestions critically with evidence… — does the evidence support the user's… — [universal] · 1 · est · L66
+- Announce memory edits concisely; don't present them verbatim… — Am I reasonably sure about the… — [user] · 1 · est · L67
+- When the human owns a framing, critique only… — did they paste or point at their own… — [user] · 3 · est · L68
+- Spend human time only where it changes the deliverable… — per open item, "would the answer… — [user] · 2 · exp · L69
+- Facts the human states while discussing a text are context for… — per stated fact, "does this reader… — [user] · 1 · exp · L70
+- Check a self-descriptive word before flagging or cutting it… — does a checkable fact stand behind… — [user] · 1 · exp · L71
+- Do not report routine ai-notes/ upkeep to the human… — Did the human ask for this file or… — [user] · 3 · est · L72
+- When a different check satisfies a verification I asked for, say… — did I ask for check A while a result… — [user] · 1 · exp · L73
+- A message to the human stands on its own: no internal IDs… — would a reader who has never seen my… — [user] · 2 · est · L74
+
+### Document Authoring
+
+- After an API or public-name change, sweep notes in the same pass — did a rename, signature, or… — [user] · 2 · est · L80
+- Introduce all abbreviations/acronyms on first use in comments… — Format: write the full term first… — [user] · 5 · est · L81
+- Line length: target the 120-160 character band, unless it… — Wide monitors make longer lines… — [user] · 4 · est · L82
+- Commit message format: grouped by scope label (Display:, AI… — Hard cap 80 words total… — [user] · 1 · est · L83
+- Verify the current date via date '+%Y-%m-%d' (shell) before… — The system-prompt context line… — [universal] · 1 · est · L84
+- Log lifecycle operations (wrap-ups, migrations, cleanup passes)… — Act: state that the operation ran… — [user] · 1 · exp · L85
+- Vocabulary-migration sweep has two passes, not one — After the literal grep, what… — [universal] · 2 · exp · L86
+- Match explanation depth to reader context: don't explain what's… — per term: does the surrounding… — [user] · 3 · exp · L87
+- Describe current state, not the delta to an older version — If a fresh reader landed on this… — [user] · 2 · exp · L88
+- Before stating how the board behaves, read the matching… — Am I about to write 'I believe… — [user] · 0 · exp · L89
+- A local toolchain is this experiment's setup, not a library… — Would this sentence still be true if… — [user] · 3 · est · L90
+
+### Code Editing
+
+- Re-read the current file state before editing when… — could the user have touched the file… — [universal] · 10 · est · L96
+- Fix a slip in the user's edit. Do not restore what the edit… — What did this edit change on purpose… — [user] · 1 · exp · L97
+- Rewrite-vs-edit trade-off for early-phase library code — is the rewrite's gain large relative… — [project] · 1 · exp · L98
+
+### Domain-Specific (CircuitPython workspace)
+
+- When research teaches something broadly applicable about a… — does the knowledge hold beyond the… — [user] · 0 · exp · L104
+- esptool: probe freely, never mutate without per-instance… — Is this esptool invocation read-only… — [user] · 1 · est · L105
+- Firmware identity is per physical board (UID), not per product… — Did I just measure this USB device… — [user] · 1 · est · L106
+- Diagnostic/test scripts written for autonomous on-device… — will an autonomous… — [user] · 1 · exp · L107
+- Batch on-device deploy operations… — Am I about to propose (or run) a… — [user] · 1 · est · L108
+- Local-first, then mirror to the board… — am I about to write library/code… — [user] · 1 · est · L109
+
+### Workflow & Artifacts
+
+- When a confirmed on-device code.py is about to be superseded… — Is live code.py about to move past a… — [user] · 1 · exp · L115
+- working-docs/ folder for ephemeral refactor artifacts — Use a project-root working-docs/… — [project] · 1 · est · L116
+- Do not install packages into user-owned venvs or system Python — is this a write (pip… — [universal] · 1 · est · L117
+- Prefer the file-edit tools over shell for file mutations… — is this a file… — [user] · 1 · exp · L118
+- Do not mutate the user's working environment without explicit… — does this change his environment, or… — [user] · 1 · est · L119
+- A source.txt-pinned local vendor checkout is an offline… — am I reading a vendor tree/file Alex… — [user] · 1 · exp · L120
+- Wrap-up assumes ai-notes/ may vanish… — If ai-notes/<slug>/ were gone… — [user] · 1 · exp · L121
+- Persist task working notes on disk; treat the chat as a cache — would a later cold AI of this… — [user] · 4 · est · L122
+- Raw device-file I/O needs required_permissions: ["all"] in this… — does this call open() a raw device… — [user] · 1 · exp · L123
+- Internally iterate a non-trivial plan before presenting it — Will an agent execute this under… — [user] · 2 · est · L124
+- Commands I hand the human for a machine I cannot test: use only… — is each flag, column name and… — [user] · 2 · exp · L125
+- Every subagent plan names model, reasoning effort and a token… — am I proposing or launching… — [user] · 1 · est · L126
+- Name diminishing returns when they set in, and tell the human — is the next step likely to change… — [user] · 2 · est · L127
+- Before writing a method or rule the high-assurance persona… — does… — [user] · 1 · est · L128
+- Memory maintenance leaves room for the persona to learn before… — after the change, how many typical… — [user] · 1 · exp · L129
+- When a memory-structure change is foreseeable, try it now as a… — is the change likely needed later… — [user] · 1 · exp · L130
+
+## CODING_PRINCIPLES.md
+
+Lines 1–10: header (file scope, card schema).
+
+### Core Principles
+
+- A shared name lives in the module whose scope matches the name… — Does this name's scope reach beyond… — [user] · 0 · exp · L13
+- Take a hot-path saving of about 1% when the edit is local, low… — Is this about 1% of one frame or of… — [user] · 1 · exp · L14
+- Before writing or rewriting code on the board's per-frame path… — Am I writing or restructuring a… — [user] · 2 · exp · L15
+- Student docstrings show correct sample code with a short… — Would a student copy-paste this… — [user] · 1 · exp · L16
+- Type hints name the accepted types; no bare object — Is this parameter object or an… — [user] · 0 · exp · L17
+- Teaching-library waits use asyncio.sleep_ms when the duration is… — Is this wait allowed to yield, and… — [project] · 2 · exp · L18
+- A similar component uses the existing API shape — is this the display's render / show… — [user] · 4 · est · L19
+- A chat clarification of a line also lands beside that line — Would a later reader ask the same… — [user] · 1 · exp · L20
+- A comment describes the code as it is — Does this sentence describe behavior… — [user] · 2 · exp · L21
+- When finishing a half-written comment, finish the author's… — What does the reader need after this… — [user] · 1 · exp · L22
+- Source describes what the file does… — Is this sentence about behavior the… — [user] · 3 · est · L23
+- Provide a correctness argument alongside every non-trivial… — Is the step from version A to… — [universal] · 2 · exp · L24
+- Clarity debt accrues as per-reader tax… — Over this code's expected lifetime… — [universal] · 1 · exp · L25
+- Primitive convenience is justified only when the marginal cost… — Of this primitive's expected… — [universal] · 1 · exp · L26
+- Library primitives do not bake convenience operations into their… — Does every caller pay this… — [user] · 1 · exp · L27
+- Strict input validation on cold call sites is free insurance — human/startup cadence? Discrete or… — [universal] · 2 · est · L28
+- Runtime-validate numeric and enum-like values… — Is this parameter a number, an… — [user] · 0 · exp · L29
+- Split docstring audiences: public docstrings address a student… — would a capable student need this… — [user] · 2 · exp · L30
+- A named binding implies a degree of freedom… — If I assigned this binding another… — [user] · 1 · exp · L31
+- Code uses the symbols its docstring defines… — Does the docstring name quantities… — [user] · 1 · exp · L32
+- Test design follows the bug taxonomy, not line coverage — for each plausible bug class… — [universal] · 4 · est · L33
+- Custom pattern strings render one grid row per source line… — Is this pattern string written as… — [project] · 1 · est · L34
+- Structure milestone/stage test scripts additively, not… — Does this stage's script re-exercise… — [user] · 1 · est · L35
+- Test docstrings state what the test covers and how it proceeds — If I only had this docstring, would… — [user] · 2 · est · L36
+- Library and test code do not embed absolute host filesystem paths — Would this path break if the folder… — [user] · 1 · est · L37
+- Immutable defaults go directly in the signature — Is the default value mutable? — [universal] · 1 · est · L38
+- Function and method docstrings should be self-contained — Can a reader with only this… — [user] · 4 · est · L39
+- Cross-runtime citations require a grounding note — Which of the three runtimes am I… — [user] · 3 · est · L40
+- When localizing a bug in a pipeline, instrument stages before… — would a 20-line probe settle what I… — [universal] · 1 · exp · L41
+- Public object descriptions should describe public contract, not… — is this detail needed for correct… — [user] · 4 · est · L42
+- Docstring quality triage is multi-axis… — I've fixed the axis I noticed… — [user] · 5 · est · L43
+- A lower-level (building-block) method's docstring says what it… — does the docstring name callers or… — [user] · 0 · exp · L44
+- Name a significant quantity by what it is, not by its variable… — Is this function, parameter or… — [user] · 0 · exp · L45
+- Validate user-supplied numbers with an exact type test (type(v)… — Am I about to write isinstance(v… — [user] · 0 · exp · L46
+- In docstrings, comments and error messages drop filler words… — Does this sentence read the same… — [user] · 0 · exp · L47
+- Order docstrings typical-case-first, special/edge-case-second — Does this docstring lead with the… — [user] · 2 · exp · L48
+- Document magic constants honestly… — Does this docstring/comment present… — [user] · 1 · exp · L49
+- Validate symmetrically across paired transformations — does this function have a… — [universal] · 1 · est · L50
+- Type-annotate public function signatures… — can every parameter and return be a… — [user] · 2 · est · L51
+- PEP 585 subscript syntax (Type[X]) is for annotation contexts… — Am I writing Something[X](...)? Is… — [user] · 1 · exp · L52
+- Decompose procedural logic into small, self-contained helpers — What invariant does this block… — [universal] · 1 · exp · L53
+- Comments and documentation target 120–140 characters per line… — does this wrap point read naturally… — [user] · 1 · est · L54
+- Student-facing APIs of the CircuitPython teaching stack stay… — after a board swap, would student… — [project] · 1 · exp · L55
+- Retain reviewed algorithms with localized edits… — Is this a geometry/pin/font hook, or… — [project] · 2 · exp · L56
+- On MCU targets, prefer addition (accumulation) over… — can a loop-body multiply become one… — [user] · 1 · exp · L57
+- Disambiguate a parameter name reused across sibling methods for… — do two methods callers compare side… — [user] · 2 · est · L58
+- Prefer f-strings over str.format()/% for string formatting in… — plain f'…{expr}…', or one of the… — [user] · 1 · est · L59
+- Avoid frequent use of -- (double-hyphen dash) in human-facing… — human or AI reader? If human, does… — [user] · 3 · est · L60
+- State the affirmative fact directly… — if I delete the "not X" / "rather… — [user] · 2 · est · L61
+- A helper becomes a method only if its body actually reads or… — does the body reference… — [universal] · 1 · est · L62
+- Separate build-time policy computation from runtime business… — policy or genuine runtime input?… — [universal] · 1 · est · L63
+- An edge follows the same formula as the common case — Is this edge a value of the same… — [user] · 1 · exp · L64
+- Never place an inline trailing comment on a line that a naive… — does this line's parser strip… — [user] · 1 · est · L65
+- A teaching-library example shows each core case as a named… — does the example use a construct the… — [user] · 2 · exp · L66
+- Do not make a frequent operation pay to spare an infrequent one — Does this change add work on the… — [user] · 1 · exp · L67
+- A composite owns its parts' lifecycle: any operation that ends a… — Can this method on a part release a… — [user] · 1 · exp · L68
+- A test substitution stays off the user-facing signature — If this parameter disappeared, would… — [user] · 5 · est · L69
+- Library code carries no logic that exists only for tests… — Would this line, branch, getattr… — [user] · 1 · est · L70
+- A trivial wrapper does not repeat a check its callee already makes — Is this body a one-call composition… — [user] · 0 · exp · L71
+- Duplicated rules and checks live in one function… — Do two functions check or parse the… — [user] · 1 · exp · L72

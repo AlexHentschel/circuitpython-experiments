@@ -12,6 +12,7 @@ from the left. The first glyph (space) is shown at startup.
 import asyncio
 
 import display
+import leds
 from buttons import OnboardButtons
 from display.font_makecode_5.polished_spaced_glyphs import (
     _ASCII_END,
@@ -50,7 +51,7 @@ class _GlyphStepper:
             f"char={char!r} width={width} ascii={code} slot={self.slot} "
             f"font_byte={font_byte} record={record}"
         )
-        d.render_image(display.Image(_pattern(ink), display.WHITE), start_col=0)
+        d.render_image(display.Image(_pattern(ink), leds.WHITE), start_col=0)
 
     def previous(self) -> None:
         self.slot = (self.slot - 1) % _COUNT

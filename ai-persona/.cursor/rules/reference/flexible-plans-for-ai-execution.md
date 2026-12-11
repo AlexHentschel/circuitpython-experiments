@@ -1,4 +1,4 @@
-<!-- Corpus snapshot 2026-09-07 — capability recipe, not house SOT; shared caveats (recipe-not-SOT, do-not-port legacy artifacts) live in reference/_INDEX.md header. Live recipe (may move): /Users/alex/Git/rnd-ai-skills/generalized-agent-learnings/Flexible Plans for AI Execution.md. Fireable cue: WORKING_STYLE.md Core Principle *Flexible-plan layered commitment*. -->
+<!-- Corpus snapshot 2026-09-07 — capability recipe, not house SOT; shared caveats (recipe-not-SOT, do-not-port legacy artifacts) live in reference/_INDEX.md header. Live recipe (may move): /Users/alex/Git/rnd-ai-skills/generalized-agent-learnings/Flexible Plans for AI Execution.md. Fireable cue: WORKING_STYLE.md Core Principle *Flexible-plan layered commitment*. Sections *Loop bounds*, *Defaults keyed on recoverability*, *Learning plans: both levels* and *End-of-planning path* are adapted from the high-assurance persona's `14-plan-authoring.mdc` (read-only sibling, reached through the `persona-knowledge-bridge` skill), 2026-12-09. -->
 
 # Flexible Plans for AI Execution
 
@@ -64,6 +64,8 @@ Each loop iteration — phase, audit-revise cycle, spike — has four explicit m
 
 Termination by **diminishing returns**, not iteration count. Iteration count is a fallback guard against non-termination, not the primary criterion. Diminishing returns means the latest loop produced no revision and no new known-unknown was discharged — if this is uncertain, iterate once more before terminating.
 
+**Loop bounds — completeness check.** Before execution, list *every* loop the plan contains, including cross-cutting and aggregation loops (a sweep over all phases, a retry-until-green round, a probe wave), not only the per-phase inner loops. Each needs **both** a diminishing-returns signal **and** a numeric cap. An aggregation loop left with diminishing returns only is the easy miss.
+
 ## Authority handoffs
 
 Specify explicitly, at draft time, which kinds of decisions the agent takes autonomously during execution and which escalate:
@@ -71,6 +73,13 @@ Specify explicitly, at draft time, which kinds of decisions the agent takes auto
 - **Target-preserving adjustments** (different approach, artifact, or ordering that still serves the committed target under committed constraints) — autonomous.
 - **Criterion additions** surfaced by execution — escalate for adoption decision; provisionally continue only if they don't conflict with existing criteria.
 - **Scope changes, target revisions, load-bearing-assumption invalidations, contradictions with plan assumptions** — escalate; never silently absorb.
+
+**Defaults keyed on recoverability.** For an unattended run, turn each blocking escalation into a conservative default + a log line + continue, and choose the default by whether the failure can recover without a human:
+
+- *Waits out* (timeout, rate limit, service outage) → bounded backoff: retry once, then capped sleep-and-retry.
+- *Needs a human* (interactive sign-in, broken environment, a permission only the human grants) → take the fallback path at once; do not spend a backoff budget on a failure that waiting cannot fix.
+- **A blocked sub-task never idles the whole run**: park it with its default, continue with the rest, report it at the end.
+- Add a pre-flight check (tools, permissions, sign-ins) before the first long step, plus a pre-committed convergence criterion and caps.
 
 **Scope discipline under surprise**: when execution reveals that work is bigger than planned, surface the discovery and propose a plan revision *before* expanding. Silent scope expansion is the single most common way closed-loop autonomous execution produces drift.
 
@@ -95,6 +104,38 @@ Phase size should match the expected rate of new-learning surface. Too small →
 - Phases running long with no new learnings → likely mechanical; compress or merge.
 - Phases producing revisions every few minutes → likely too large; decompose at the learning-rate frequency.
 - Phases whose known-unknowns are mostly unresolved at end → phase was correctly sized but approach was wrong; revise approach, not phase size.
+
+## Learning plans: both levels
+
+When a plan's purpose is to **learn** (extraction pass, reflection, maintenance cycle), make "capture both levels of learning" an explicit target and give each level an output place:
+
+- **Level 1** — concrete better ways of working → directive or concept edits.
+- **Level 2** — an improvement-potential map: areas with room to improve but no formed fix yet, kept at honest status (`experimental` / `unverified`), not dropped for being weak.
+
+A plan with only a Level-1 output place silently discards Level-2 learnings.
+
+## End-of-planning path
+
+Finishing an interactively drafted plan is not one final read-through but a short sequence of review passes, each with its own lens, ending in a kickoff prompt for a fresh chat. Reload the plan-design guidance before each pass. Run the passes the plan warrants (usually 2–3):
+
+| Lens | Question | Typical yield |
+|---|---|---|
+| 1. General audit | "Check it end to end." | stale numbering, contradictory to-dos, target ↔ phase mismatches |
+| 2. Autonomy hardening | "Can it run unattended, start to finish?" | escalations turned into recoverability-keyed defaults; caps; pre-flight check |
+| 3. Self-monitoring | "Does the method watch and improve itself?" | revision gate per checkpoint; health ledger; leading indicators; assumptions register; the loop-bounds check |
+| 4. Cold-AI readability | "Is everything a fresh AI needs in the plan or memory, not only in this chat?" | chat-only insight persisted; version-history narrative moved to the audit trail; commitment tags only where autonomy is a live question |
+| 5. Scope and exit | "Where does it stop; what is done?" | exit criteria and anti-criteria fixed before execution; scope anchored to the human's verbatim words |
+
+**Execute in a fresh chat.** A finished plan is self-contained and the persona + memory are shared, so the executor needs none of the drafting transcript; a clean context keeps its attention on the plan and avoids acting on superseded drafting reasoning.
+
+**Kickoff prompt — six elements, kept short** (orientation, not a restatement of the plan):
+
+1. **Reference, don't repeat** — point at the plan, memory and notes by path.
+2. **Boot order** — name the session-start reads (`04-multi-project.mdc § M5`) and any plan-specific reads.
+3. **Autonomy envelope** — which decision classes are autonomous, which escalate, which are only logged.
+4. **Carry-forward state** — parked decisions, uncommitted git state, open questions that memory does not hold.
+5. **Persist state before handing over** — write the phase transition into the project's `SESSION_LOG.md` / `CONTEXT.md`; if the plan's own gate still says the next phase is blocked, flip it to granted in the same pass (the kickoff is the grant; the plan must agree).
+6. **Boundary directives** — first action; hard stops; do not re-run completed stages; human-gated terminal steps.
 
 ## Distillation
 

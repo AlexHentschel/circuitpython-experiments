@@ -67,6 +67,9 @@ Cancellation:
   it). ``Token.is_expired`` becomes true when a later display call takes the display, including
   after completion. After the ``await`` returns, when ``Token.is_expired`` is false, the
   display is still as that call left it.
+* Cancelling the asyncio task that runs a call (``task.cancel()``, or a timeout of ``asyncio.wait_for``) is different from taking over the
+  display. ``show_*`` calls wipe the display before the cancellation reaches your code, as they do when the hold ends, unless another call
+  has taken the display. ``scroll_*`` calls leave the frame that is on the display.
 
 Bitmap encoding (used throughout this module): images are stored one column
 at a time (not one row at a time). Monochrome icons/arrows (``Icon``), glyphs, and
@@ -118,9 +121,9 @@ from adafruit_ticks import ticks_add, ticks_diff, ticks_ms
 import neopixel
 from rainbowio import colorwheel  # noqa: F401 — re-export for user convenience
 
-from leds import Token
+from leds import OFF, WHITE, Token
 
-from ._constants import WIDTH, HEIGHT, NUM_PIXELS, WHITE, OFF
+from ._constants import WIDTH, HEIGHT, NUM_PIXELS
 from .geometry import build_lut
 from .text_layout import ScreenText, _reader_for
 from .icons import EMOJIS, ARROWS, EMOJI_NAMES, ARROW_NAMES
@@ -586,9 +589,8 @@ async def _sleep_pollable(token: Token, total_ms: int, poll_ms: int = 47) -> Non
     This function always awaits at least once, so other coroutines get a turn even when ``total_ms`` is very small, 0 or negative (a negative
     value behaves like 0).
     """
-    # Maintainer: only durations in about [0, 2**28] ms are waited out (0 included; about 75 h). Past that, ``ticks_diff``
-    # could mis-read the time still left. The clock overflows at 2**29 ms (about 149 h), so that duration is stored by
-    # ``ticks_add`` as 0. Not rejected in code.
+    # Maintainer: ``ticks_add`` raises ``OverflowError`` when ``total_ms`` is 2**28 ms (about 75 h) or more. Measured on the BPI-Bit-S2 with CircuitPython 10.3.0
+    # and ``adafruit_ticks`` 1.1.5: it raises on the first line below, before anything is slept. Not checked here, because a wait that long is not a use case.
     deadline = ticks_add(ticks_ms(), total_ms)
     remaining = total_ms
     while remaining > poll_ms and not token.is_expired:
@@ -1073,8 +1075,9 @@ class Display:
         leaves columns 0 and 1 off. A negative value moves it to the left, partly off the screen. Columns that would land left of 0, or at ``WIDTH`` and further
         right, are cut off, and LEDs the image does not cover are off. A float or a bool raises ``TypeError`` before the display changes.
         """
+        render_window = image._render_window  # before acquiring: a wrong ``image`` raises while a running animation is untouched
         self._ensure_integer_offset_and_acquire("render_image", start_col)
-        image._render_window(self, -start_col)
+        render_window(self, -start_col)
 
     def render_number(self, n: int | float, color: RGBcolor = WHITE, *, start_col: int = 0) -> None:
         """Draws number ``n`` as text (internally converted using python's ``str(n)``) and leaves it lit until some other call overwrites the display.
@@ -1183,12 +1186,16 @@ class Display:
         a caller may compose this wait into a larger operation. See ``lib/display/README.md`` § "Cooperative multitasking & ``Token``".
         The token is read only to see whether another display call has expired it. If so, the wait ends early and the display is not
         touched (the wipe that would follow a finished wait is skipped). The display is left to that other call.
+
+        If the asyncio task running the call is cancelled during the wait (``task.cancel()``, or a timeout of ``asyncio.wait_for``), the display
+        is wiped as well, unless another call has taken it.
         """
-        await _sleep_pollable(token, duration_ms)
-        if token.is_expired:
-            return token
-        self._pixels.fill(OFF)
-        self._pixels.show()
+        try:
+            await _sleep_pollable(token, duration_ms)
+        finally:  # also runs when the task is cancelled during the wait, so a cancelled show does not leave its picture lit
+            if not token.is_expired:
+                self._pixels.fill(OFF)
+                self._pixels.show()
         return token
 
     async def show_pattern(
@@ -1308,8 +1315,9 @@ class Display:
 
         Raises ``TypeError`` if ``duration_ms`` or ``start_col`` is not an integer, and ``ValueError`` if ``duration_ms < 0``, before the display changes.
         """
+        render_window = image._render_window  # before acquiring: a wrong ``image`` raises while a running animation is untouched
         token = self._ensure_duration_and_start_col_and_acquire("show_image", duration_ms, start_col)
-        image._render_window(self, -start_col)
+        render_window(self, -start_col)
         await self._hold_then_blank(token, duration_ms)
         token._complete_unless_expired()
         return token

@@ -25,15 +25,11 @@ The default is `+1` on both classes. One method, no per-class default. A call th
 
 ## API
 
-Constants live in `lib/planetx/neopixel.py`. They are not added to `planetx/__init__.py`.
-
-`from planetx import CLOCKWISE, COUNTERCLOCKWISE` is the motor (`motor.py`: `CLOCKWISE = 1`, `COUNTERCLOCKWISE = 2`). The scroll names are imported from `planetx.neopixel`. Passing the motor's `2` raises `ValueError`.
+`CLOCKWISE = 1` and `COUNTERCLOCKWISE = -1` live in `lib/planetx/direction.py` and are exported from `planetx`. The strip, the ring and the motor use that one pair. The motor translates it to wire bytes (1 and 2 for a relative move; 2 and 3 for an absolute path). `RIGHT` and `LEFT` are strip aliases in `planetx.neopixel`. A scroll `direction` of `2` raises `ValueError`.
 
 ```python
-RIGHT = 1
-CLOCKWISE = RIGHT
-LEFT = -1
-COUNTERCLOCKWISE = LEFT
+RIGHT = CLOCKWISE      # +1
+LEFT = COUNTERCLOCKWISE  # -1
 
 async def scroll_sequence(
     self,
@@ -58,7 +54,7 @@ await ring.scroll_sequence(pixels, direction=COUNTERCLOCKWISE)
 
 `render_sequence` and `show_sequence` do not take `direction`.
 
-`PlanetXRainbowRing` does not override `scroll_sequence`.
+`RainbowRing` does not override `scroll_sequence`.
 
 ## Core logic
 

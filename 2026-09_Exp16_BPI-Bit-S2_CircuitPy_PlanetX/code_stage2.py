@@ -101,6 +101,7 @@ import gc
 import time
 
 import display
+import leds
 from display import Arrows, Emojis, ScreenText, centered
 
 d = display.display
@@ -131,7 +132,7 @@ _BIG_PATTERN = """
 . # # # . # # # # #
 . . # . . # # # # #
 """
-_big_image = display.Image(_BIG_PATTERN, display.CYAN)
+_big_image = display.Image(_BIG_PATTERN, leds.CYAN)
 
 
 def _scroll_frames(columns: int, blank_edges: bool) -> int:
@@ -174,7 +175,7 @@ def _expected_scroll_duration(columns: int, interval_ms: int, blank_edges: bool)
 
 def _is_blank() -> bool:
     """True when every LED in the buffer is off."""
-    off = display.OFF
+    off = leds.OFF
     for x in range(display.WIDTH):
         for y in range(display.HEIGHT):
             if d.get_pixel(x, y) != off:
@@ -213,12 +214,12 @@ async def _trigger_rotation_after(delay_s: float, degrees: int) -> None:
 async def _trigger_arrow_after(delay_s: float) -> None:
     """Wait for ``delay_s`` [seconds], then draw an arrow. ``render_arrow`` expires the running token."""
     await asyncio.sleep(delay_s)
-    d.render_arrow(Arrows.NORTH, display.ORANGE)
+    d.render_arrow(Arrows.NORTH, leds.ORANGE)
 
 
 async def _blink_heart() -> None:
     """One blink. ``show_icon`` holds the heart for 250 ms, then wipes, unless the hold was taken over."""
-    await d.show_icon(Emojis.HEART, display.RED, duration_ms=250)
+    await d.show_icon(Emojis.HEART, leds.RED, duration_ms=250)
 
 
 async def _show_then_blank(label: str, call, expected_s: float) -> None:
@@ -292,29 +293,29 @@ async def _part_a() -> None:
             """
     await _show_then_blank(
         "2/26: show_pattern checkerboard, then blank",
-        d.show_pattern(_checker, display.GREEN, duration_ms=1500),
+        d.show_pattern(_checker, leds.GREEN, duration_ms=1500),
         1.5,
     )
     await _show_then_blank(
         "3/26: show_icon(DUCK), then blank",
-        d.show_icon(Emojis.DUCK, display.YELLOW, duration_ms=1500),
+        d.show_icon(Emojis.DUCK, leds.YELLOW, duration_ms=1500),
         1.5,
     )
     await _show_then_blank(
         "4/26: show_arrow(SOUTH), then blank",
-        d.show_arrow(Arrows.SOUTH, display.CYAN, duration_ms=1500),
+        d.show_arrow(Arrows.SOUTH, leds.CYAN, duration_ms=1500),
         1.5,
     )
     await _show_then_blank(
         "5/26: show_string('K') left-aligned, then blank",
-        d.show_string("K", display.MAGENTA, duration_ms=1500),
+        d.show_string("K", leds.MAGENTA, duration_ms=1500),
         1.5,
     )
 
     _stage2_columns = ScreenText("STAGE2").width
     await _scroll_elapsed(
         "6/26: scroll_string('STAGE2') marquee, then blank",
-        d.scroll_string("STAGE2", display.WHITE, interval_ms=150),
+        d.scroll_string("STAGE2", leds.WHITE, interval_ms=150),
         _stage2_columns,
         150,
         True,
@@ -322,18 +323,18 @@ async def _part_a() -> None:
     _forty_two_columns = ScreenText("42").width
     await _scroll_elapsed(
         "7/26: scroll_number(42) marquee, then blank",
-        d.scroll_number(42, display.GOLD, interval_ms=150),
+        d.scroll_number(42, leds.GOLD, interval_ms=150),
         _forty_two_columns,
         150,
         True,
     )
     await _show_then_blank(
         "8/26: show_number(7), then blank",
-        d.show_number(7, display.GOLD, duration_ms=1500),
+        d.show_number(7, leds.GOLD, duration_ms=1500),
         1.5,
     )
 
-    _big_image.recolor(display.CYAN)
+    _big_image.recolor(leds.CYAN)
     for _start_col in (0, -3, -5, 2, -8):
         await _show_then_blank(
             f"9/26: show_image(start_col={_start_col}), then blank",
@@ -341,7 +342,7 @@ async def _part_a() -> None:
             0.9,
         )
 
-    _big_image.recolor(display.PURPLE)
+    _big_image.recolor(leds.PURPLE)
     await _scroll_elapsed(
         "10/26: scroll_image marquee (blank, in, out, blank)",
         d.scroll_image(_big_image, interval_ms=250),
@@ -350,7 +351,7 @@ async def _part_a() -> None:
         True,
     )
 
-    _big_image.recolor(display.CYAN)
+    _big_image.recolor(leds.CYAN)
     _t0 = time.monotonic()
     await d.scroll_image(_big_image, interval_ms=150, blank_edges=False)
     _elapsed = time.monotonic() - _t0
@@ -359,7 +360,7 @@ async def _part_a() -> None:
     _lit = "MISMATCH" if _is_blank() else "OK"
     print(f"11/26: scroll_image pan, last window stays lit [{_lit}] elapsed={_elapsed:.2f}s window=[{_low:.2f}, {_high:.2f}]s [{_time}]")
 
-    _big_image.recolor(display.WHITE)
+    _big_image.recolor(leds.WHITE)
     # We have a second display operation (fill) cancelling the first (scroll) after waiting `_duration_until_display_takeover`. The scroll notices only when its
     # current frame wait ends, so it returns between the moment of cancellation and one `_frame_interval_ms` later. We additionally allow for _TOLERANCE time jitters.
     _duration_until_display_takeover = 1.0  # seconds
@@ -368,14 +369,14 @@ async def _part_a() -> None:
     try:
         _held = await asyncio.gather(
             d.scroll_image(_big_image, interval_ms=_frame_interval_ms),
-            _trigger_filled_after(_duration_until_display_takeover, display.RED),
+            _trigger_filled_after(_duration_until_display_takeover, leds.RED),
         )
         _elapsed = time.monotonic() - _t0
         _token = _held[0]
         _earliest = _duration_until_display_takeover - _TOLERANCE
         _latest = _duration_until_display_takeover + _frame_interval_ms / 1000 + _TOLERANCE
         _on_time = _earliest <= _elapsed <= _latest
-        _fill = d.get_pixel(0, 0) == display.RED
+        _fill = d.get_pixel(0, 0) == leds.RED
         _status = "OK" if _on_time and _token.is_expired and _fill else "MISMATCH"
         print(
             f"12/26: scroll_image cut by render_filled, elapsed={_elapsed:.2f}s window=[{_earliest:.2f}, {_latest:.2f}]s is_expired={_token.is_expired} fill_stays={_fill} [{_status}]"
@@ -389,7 +390,7 @@ async def _part_a() -> None:
     _t0 = time.monotonic()
     try:
         await asyncio.gather(
-            d.scroll_string("ROTATE", display.GREEN, interval_ms=200),
+            d.scroll_string("ROTATE", leds.GREEN, interval_ms=200),
             _trigger_rotation_after(2.5, 270),
         )
         _elapsed = time.monotonic() - _t0
@@ -399,7 +400,7 @@ async def _part_a() -> None:
         print(f"13/26: SKIPPED, {exc!r} (bundled asyncio API gap)")
     d.set_rotation(0)
 
-    _big_image.recolor(display.BLUE)
+    _big_image.recolor(leds.BLUE)
     _low, _high = _expected_scroll_duration(_big_image.width, 200, True)
     d.set_rotation(0)
     _t0 = time.monotonic()
@@ -421,15 +422,15 @@ async def _part_a() -> None:
     _poll_ms = 47  # milliseconds, the default chunk in _sleep_pollable
     _t0 = time.monotonic()
     _held = await asyncio.gather(
-        d.show_string("K", display.MAGENTA, duration_ms=2000),
-        _trigger_filled_after(_duration_until_display_takeover, display.ORANGE),
+        d.show_string("K", leds.MAGENTA, duration_ms=2000),
+        _trigger_filled_after(_duration_until_display_takeover, leds.ORANGE),
     )
     _elapsed = time.monotonic() - _t0
     _token = _held[0]
     _earliest = _duration_until_display_takeover - _TOLERANCE
     _latest = _duration_until_display_takeover + _poll_ms / 1000 + _TOLERANCE
     _on_time = _earliest <= _elapsed <= _latest
-    _fill = d.get_pixel(0, 0) == display.ORANGE
+    _fill = d.get_pixel(0, 0) == leds.ORANGE
     _status = "OK" if _on_time and _token.is_expired and _fill else "MISMATCH"
     print(
         f"15/26: show_string('K') cut by render_filled, elapsed={_elapsed:.2f}s window=[{_earliest:.2f}, {_latest:.2f}]s is_expired={_token.is_expired} fill_stays={_fill} [{_status}]"
@@ -441,15 +442,15 @@ async def _part_a() -> None:
     _frame_interval_ms = 200  # milliseconds
     _t0 = time.monotonic()
     _held = await asyncio.gather(
-        d.scroll_string("HI", display.GREEN, interval_ms=_frame_interval_ms, loop=True),
-        _trigger_filled_after(_duration_until_display_takeover, display.BLUE),
+        d.scroll_string("HI", leds.GREEN, interval_ms=_frame_interval_ms, loop=True),
+        _trigger_filled_after(_duration_until_display_takeover, leds.BLUE),
     )
     _elapsed = time.monotonic() - _t0
     _token = _held[0]
     _earliest = _duration_until_display_takeover - _TOLERANCE
     _latest = _duration_until_display_takeover + _frame_interval_ms / 1000 + _TOLERANCE
     _on_time = _earliest <= _elapsed <= _latest
-    _fill = d.get_pixel(0, 0) == display.BLUE
+    _fill = d.get_pixel(0, 0) == leds.BLUE
     _status = "OK" if _on_time and _token.is_expired and _fill else "MISMATCH"
     print(
         f"16/26: scroll_string('HI', loop=True) cut by render_filled, elapsed={_elapsed:.2f}s window=[{_earliest:.2f}, {_latest:.2f}]s is_expired={_token.is_expired} fill_stays={_fill} [{_status}]"
@@ -474,7 +475,7 @@ async def _part_a() -> None:
 async def _part_b() -> None:
     print("\n--- B: placement and student-built animations (18-22), timing check (23) ---")
     _width = _big_image.width
-    _big_image.recolor(display.PURPLE)
+    _big_image.recolor(leds.PURPLE)
     _frames = 0
     for _start_col in range(display.WIDTH, -_width - 1, -1):
         d.render_image(_big_image, start_col=_start_col)
@@ -492,24 +493,24 @@ async def _part_b() -> None:
     print(f"19/26: hand-built two-column pan, start_col={_shown} -- watch the jump (no scroll parameter; the range strides by 2)")
 
     for _start_col in range(display.WIDTH, -1, -1):
-        d.render_icon(Emojis.HEART, display.RED, start_col=_start_col)
+        d.render_icon(Emojis.HEART, leds.RED, start_col=_start_col)
         await d.hold(100)
     print("20/26: render_icon(HEART) slide-in, start_col from WIDTH down to 0 -- watch the smoothness")
     await asyncio.sleep_ms(1000)
 
     _hello = ScreenText("HELLO")
     for _start_col in range(display.WIDTH, -_hello.width - 1, -1):
-        d.render_string(_hello, display.WHITE, start_col=_start_col)
+        d.render_string(_hello, leds.WHITE, start_col=_start_col)
         await d.hold(80)
-    d.render_string(centered("1"), display.YELLOW)
+    d.render_string(centered("1"), leds.YELLOW)
     await d.hold(1000)
-    d.render_string("1", display.YELLOW)
+    d.render_string("1", leds.YELLOW)
     await d.hold(1000)
     print("21/26: HELLO sweeps, then a centered '1', then a left-aligned '1' -- watch the crop and the centering")
 
     await _show_then_blank(
         "22/26: show_filled(RED), then blank",
-        d.show_filled(display.RED, duration_ms=500),
+        d.show_filled(leds.RED, duration_ms=500),
         0.5,
     )
 
@@ -537,7 +538,7 @@ async def _part_b() -> None:
 async def _part_c() -> None:
     print("\n--- C: takeover and argument errors (24-26) ---")
     _held = await asyncio.gather(
-        d.scroll_string("IDLE", display.WHITE, loop=True),
+        d.scroll_string("IDLE", leds.WHITE, loop=True),
         _trigger_arrow_after(2.5),
     )
     _token = _held[0]
@@ -547,7 +548,7 @@ async def _part_c() -> None:
 
     # Unlike step 24, the arrow stops only the scroll of "IDLE" currently running. ``repeat_until_cancelled`` then commences the next scroll,
     # and the next scroll_string draws over the arrow that cancelled the first scroll. That's why we only see the arrow flashing very briefly, and then the scroll resumes.
-    _repeat = asyncio.create_task(d.repeat_until_cancelled(lambda: d.scroll_string("IDLE", display.GREEN)))
+    _repeat = asyncio.create_task(d.repeat_until_cancelled(lambda: d.scroll_string("IDLE", leds.GREEN)))
     await _trigger_arrow_after(1.8)  # cancels *single* ongoing scroll of "IDLE"
     await asyncio.sleep(1.5)  # ``repeat_until_cancelled`` then commences the next scroll of "IDLE", expiring the arrow that cancelled the first scroll.
     _still = "OK" if not _repeat.done() else "MISMATCH"
@@ -563,7 +564,7 @@ async def _part_c() -> None:
     )
 
     # A blue scroll of a word, not a heart. These calls raise before they take the display, so the scroll should keep moving.
-    _scroll = asyncio.create_task(d.scroll_string("BLUE.", display.BLUE, blank_edges=False, loop=True))
+    _scroll = asyncio.create_task(d.scroll_string("BLUE.", leds.BLUE, blank_edges=False, loop=True))
     await asyncio.sleep(0.5)
     await _check_error(
         "show_icon(HEART) missing duration_ms",
@@ -580,7 +581,7 @@ async def _part_c() -> None:
     await _check_error(
         "show_icon positional time",
         TypeError,
-        lambda: d.show_icon(Emojis.HEART, display.RED, 0, 1000),
+        lambda: d.show_icon(Emojis.HEART, leds.RED, 0, 1000),
         _scroll,
     )
     await _check_error(

@@ -10,6 +10,7 @@ import asyncio
 import colorsys
 import pathlib
 import re
+import textwrap
 import types
 
 import pytest
@@ -18,19 +19,15 @@ from planetx import (
     CLOCKWISE,
     COUNTERCLOCKWISE,
     DEGREES,
-    J1,
-    J2,
-    J3,
-    M1,
-    M4,
     SHORTEST,
+    Nezha2,
     PlanetXCrashSensor,
     PlanetXLightSensor,
     PlanetXNeoPixel,
-    PlanetXRainbowRing,
+    RainbowRing,
     PlanetXSmartMotor,
 )
-from planetx.motor import _fill, _encode_path_to_byte, _firmware_degrees_from, laps_per_sec
+from planetx.motor import _fill, _encode_direction_to_byte, _encode_path_to_byte, _firmware_degrees_from, laps_per_sec
 from planetx.neopixel import (
     CLOCKWISE as SCROLL_CLOCKWISE,
     COUNTERCLOCKWISE as SCROLL_COUNTERCLOCKWISE,
@@ -38,10 +35,12 @@ from planetx.neopixel import (
     RAINBOW_RING_PIXELS,
     RIGHT,
     PixelSequence,
+    _sleep,
     hsl,
 )
 from buttons import Button
-from planetx.ports import M2, M3, MotorPort
+from leds import Token
+from planetx.ports import MotorPort
 
 
 class FakeEvent:
@@ -328,10 +327,10 @@ def test_light_sensor_rejects_digital_jack():
     """J3 has no analog wire.
 
     - Covers: constructing a light sensor on J3/J4.
-    - How: ``PlanetXLightSensor(port=J3)`` raises ``ValueError``.
+    - How: ``PlanetXLightSensor(port=Nezha2.J3)`` raises ``ValueError``.
     """
     with pytest.raises(ValueError, match="J1 or J2"):
-        PlanetXLightSensor(port=J3)
+        PlanetXLightSensor(port=Nezha2.J3)
 
 
 def test_ring_uses_second_wire_and_eight_pixels(monkeypatch):
@@ -349,13 +348,13 @@ def test_ring_uses_second_wire_and_eight_pixels(monkeypatch):
             made.append(self)
 
     monkeypatch.setattr("planetx.neopixel.neopixel", types.SimpleNamespace(NeoPixel=NeoPixel))
-    ring = PlanetXRainbowRing(port=StubPort())
+    ring = RainbowRing(port=StubPort())
     pixels = made[0]
     assert ring._pin == "digital"
     assert ring.pixel_count == 8
     assert RAINBOW_RING_PIXELS == 8
-    assert J2.p_numbers[1] == 12
-    assert J1.p_numbers[1] == 8
+    assert Nezha2.J2.p_numbers[1] == 12
+    assert Nezha2.J1.p_numbers[1] == 8
     ring.fill((255, 150, 0))
     assert pixels.filled == (255, 150, 0)
     assert pixels.shows == 1
@@ -404,7 +403,7 @@ def test_ring_builds_the_firmware_neopixel_on_the_second_wire(monkeypatch):
             seen.append((pin, count, brightness, auto_write))
 
     monkeypatch.setattr("planetx.neopixel.neopixel", types.SimpleNamespace(NeoPixel=NeoPixel))
-    PlanetXRainbowRing(port=StubPort())
+    RainbowRing(port=StubPort())
     assert seen == [("digital", RAINBOW_RING_PIXELS, 0.20, False)]
 
 
@@ -422,8 +421,8 @@ def test_motor_opens_the_shared_i2c_bus_once(monkeypatch):
             opened.append((scl, sda, frequency, self))
 
     monkeypatch.setattr("planetx.motor.busio", types.SimpleNamespace(I2C=I2C))
-    monkeypatch.setattr("planetx.motor.I2C", types.SimpleNamespace(scl="scl", sda="sda"))
-    motor = PlanetXSmartMotor(port=M4)
+    monkeypatch.setattr(Nezha2, "I2C", types.SimpleNamespace(scl="scl", sda="sda"))
+    motor = PlanetXSmartMotor(port=Nezha2.M4)
     motor.start(10, CLOCKWISE)
     motor.start(20, CLOCKWISE)
     assert [(scl, sda, frequency) for scl, sda, frequency, _bus in opened] == [("scl", "sda", 100000)]
@@ -439,9 +438,9 @@ def test_unreplaced_hardware_modules_fail_with_a_clear_message():
     with pytest.raises(AssertionError, match="light.analogio"):
         PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
     with pytest.raises(AssertionError, match="planetx.neopixel.neopixel"):
-        PlanetXRainbowRing(port=StubPort())
+        RainbowRing(port=StubPort())
     with pytest.raises(AssertionError, match="motor.busio"):
-        PlanetXSmartMotor(port=M4).start(10, CLOCKWISE)
+        PlanetXSmartMotor(port=Nezha2.M4).start(10, CLOCKWISE)
 
 
 def test_hsl_primary_colors():
@@ -532,9 +531,68 @@ def test_motor_ports_are_indexes():
     - Covers: storing a GPIO pin on a motor port.
     - How: ``index`` and ``isinstance(..., MotorPort)``.
     """
-    assert (M1.index, M2.index, M3.index, M4.index) == (1, 2, 3, 4)
-    assert isinstance(M4, MotorPort)
-    assert not hasattr(M4, "pins")
+    assert (Nezha2.M1.index, Nezha2.M2.index, Nezha2.M3.index, Nezha2.M4.index) == (1, 2, 3, 4)
+    assert isinstance(Nezha2.M4, MotorPort)
+    assert not hasattr(Nezha2.M4, "pins")
+
+
+def test_directions_are_shared_and_the_motor_translates_them_to_wire_bytes():
+    """``CLOCKWISE`` and ``COUNTERCLOCKWISE`` are one pair for motor and strip. Only the motor turns them into wire bytes.
+
+    - Covers: the strip and the motor disagreeing on the constants; a wire byte leaking out as the student constant.
+    - How: the package, motor and strip modules expose the same objects (+1 / -1). ``_encode_direction_to_byte`` gives 1 and 2.
+      ``SHORTEST``, 0, 2 and -2 raise ``ValueError``. A relative ``start`` writes the wire byte at ``[3]``.
+    """
+    import planetx.direction
+    import planetx.motor
+    import planetx.neopixel
+
+    assert (CLOCKWISE, COUNTERCLOCKWISE) == (1, -1)
+    assert planetx.motor.CLOCKWISE is planetx.neopixel.CLOCKWISE is planetx.direction.CLOCKWISE
+    assert planetx.motor.COUNTERCLOCKWISE is planetx.neopixel.COUNTERCLOCKWISE is planetx.direction.COUNTERCLOCKWISE
+    assert _encode_direction_to_byte(CLOCKWISE) == 1
+    assert _encode_direction_to_byte(COUNTERCLOCKWISE) == 2
+    for bad in (SHORTEST, 0, 2, -2):
+        with pytest.raises(ValueError, match="direction"):
+            _encode_direction_to_byte(bad)
+    bus = FakeBus()
+    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0)
+    motor.start(10, COUNTERCLOCKWISE)
+    assert bus.writes[-1][3] == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "direction, first_read, second_read",
+    [
+        pytest.param(CLOCKWISE, 100, 190, id="clockwise-count-rises-90"),
+        pytest.param(COUNTERCLOCKWISE, 100, 10, id="counterclockwise-count-falls-90"),
+    ],
+)
+async def test_turn_counts_only_travel_in_the_asked_direction(direction, first_read, second_read):
+    """A turn of 100° in one direction is not finished after 90° in that direction.
+
+    - Covers: ``turn`` waiting with the wrong direction's arithmetic, which reads 90° one way as 270° the other way.
+    - How: the encoder moves 90° the asked way, then the first wait sleep calls ``stop``. ``was_completed`` stays false.
+    """
+    bus = FakeBus(reads=[_tenths(first_read), _tenths(second_read)])
+    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
+
+    async def sleep_ms(ms):
+        motor.stop()
+        await asyncio.sleep(0)
+
+    previous = getattr(asyncio, "sleep_ms", None)
+    asyncio.sleep_ms = sleep_ms
+    try:
+        token = await motor.turn(100, direction, speed=20)
+    finally:
+        if previous is None:
+            del asyncio.sleep_ms
+        else:
+            asyncio.sleep_ms = previous
+    assert token.was_completed is False
+    assert token.is_expired is True
 
 
 def test_absolute_path_cw_is_not_relative_cw():
@@ -578,7 +636,7 @@ def test_set_zero_shifts_bookmark_without_encoder_opcode():
     - How: the only write is opcode ``0x5F``.
     """
     bus = FakeBus(reads=[_tenths(55)])
-    motor = PlanetXSmartMotor._for_test(M4, bus, settle_s=0, poll_s=0)
+    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
     motor.set_zero(45)
     assert bus.writes[-1][4] == 0x5F
     assert all(frame[4] != 0x1D for frame in bus.writes)
@@ -592,7 +650,7 @@ async def test_go_to_adds_bookmark_to_firmware_angle():
     - How: the 0x5D frame's split 16-bit value is 55; the wait read reports 55°.
     """
     bus = FakeBus(reads=[_tenths(55)])
-    motor = PlanetXSmartMotor._for_test(M4, bus, settle_s=0, poll_s=0)
+    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
     motor.set_zero(45)
     token = await motor.go_to(10)
     frame = next(item for item in reversed(bus.writes) if item[4] == 0x5D)
@@ -613,7 +671,7 @@ def test_stop_expires_start_token_with_one_stop_frame():
     - How: one 0x60 frame, then one 0x5F frame; the start token is expired.
     """
     bus = FakeBus()
-    motor = PlanetXSmartMotor._for_test(M1, bus, settle_s=0)
+    motor = PlanetXSmartMotor._for_test(Nezha2.M1, bus, settle_s=0)
     token = motor.start(10, CLOCKWISE)
     assert token.is_expired is False
     assert token.was_completed is False
@@ -637,7 +695,7 @@ async def test_bad_argument_does_not_take_the_motor():
       The start token stays current. The only frame is still the ``0x60``.
     """
     bus = FakeBus()
-    motor = PlanetXSmartMotor._for_test(M4, bus, settle_s=0, poll_s=0)
+    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
     held = motor.start(10, CLOCKWISE)
     with pytest.raises(ValueError, match="speed"):
         motor.start(-1, CLOCKWISE)
@@ -668,7 +726,7 @@ async def test_stop_during_turn_leaves_was_completed_false():
     - How: the first wait sleep calls ``stop``. The shaft read stays at 0°.
     """
     bus = FakeBus(reads=[_tenths(0), _tenths(0)])
-    motor = PlanetXSmartMotor._for_test(M4, bus, settle_s=0, poll_s=0)
+    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
 
     async def sleep_ms(ms):
         motor.stop()
@@ -699,7 +757,7 @@ async def test_a_clock_jump_does_not_finish_a_position_turn(monkeypatch):
     monkeypatch.setattr("planetx.motor.time.monotonic", lambda: now["t"])
 
     bus = FakeBus()
-    motor = PlanetXSmartMotor._for_test(M4, bus, settle_s=0, poll_s=0)
+    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
 
     async def sleep_ms(ms):
         now["t"] += 10
@@ -726,7 +784,7 @@ def test_speed_reads_two_bytes_and_angle_reads_four():
     - How: raw 360 is 1.0 laps/s. The following angle read is 12°.
     """
     bus = FakeBus(reads=[(360).to_bytes(2, "little"), (360).to_bytes(2, "little"), _tenths(12)])
-    motor = PlanetXSmartMotor._for_test(M4, bus, settle_s=0)
+    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0)
     assert motor.angular_velocity() == 360
     assert motor.speed() == pytest.approx(1.0)
     assert motor.angle() == 12
@@ -740,7 +798,7 @@ def test_angular_velocity_keeps_degrees_per_second():
     - How: raw 100 is 100 degrees per second and 0.27 rotations per second.
     """
     bus = FakeBus(reads=[(100).to_bytes(2, "little"), (100).to_bytes(2, "little")])
-    motor = PlanetXSmartMotor._for_test(M4, bus, settle_s=0)
+    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0)
     assert motor.angular_velocity() == 100
     assert motor.speed() == pytest.approx(0.27)
 
@@ -820,7 +878,7 @@ def test_crash_sensor_source_uses_second_wire():
         if arg.value.attr == "pins" and isinstance(arg.value.value, ast.Name) and arg.value.value.id == "port":
             found = True
     assert found
-    assert J3.p_numbers[1] == 14
+    assert Nezha2.J3.p_numbers[1] == 14
 
 
 def _install_neopixel(monkeypatch):
@@ -889,7 +947,7 @@ def test_ring_clips_a_negative_start(monkeypatch):
     - How: one ``#``. Every lamp is off.
     """
     made = _install_neopixel(monkeypatch)
-    ring = PlanetXRainbowRing(port=StubPort())
+    ring = RainbowRing(port=StubPort())
     ring.render_sequence(PixelSequence("#"), start=-1)
     assert _lamps(made[0]) == [_OFF] * 8
     assert made[0].shows == 1
@@ -903,7 +961,7 @@ def test_ring_clips_past_the_last_lamp(monkeypatch):
       ``start=8`` and one ``#`` lights nothing.
     """
     made = _install_neopixel(monkeypatch)
-    ring = PlanetXRainbowRing(port=StubPort())
+    ring = RainbowRing(port=StubPort())
     ring.render_sequence(PixelSequence("#.#"), start=7)
     lamps = _lamps(made[0])
     assert lamps[7] == _WHITE
@@ -949,6 +1007,360 @@ def test_strip_render_places_cells_as_documented(monkeypatch, pattern, start, ex
     assert _lamps(made[0]) == expected
     assert sorted(made[0].stores) == [0, 1, 2, 3]
     assert made[0].shows == shows + 1
+
+
+_PATTERN_SAMPLES = [
+    "",
+    "#",
+    ".#.",
+    "#.#.#",
+    "##..",
+    "R.GB",
+    "RGBWRG",
+    "RGBWRGBWRG",
+    " R . G\tB \r W ",
+    "\n  #.# \r\n",
+]
+
+
+@pytest.mark.parametrize("colors", [_RED, _CELL_COLORS], ids=["single-color", "color-dict"])
+def test_render_pattern_leaves_the_frame_render_sequence_leaves(monkeypatch, colors):
+    """A pattern string drawn directly gives the same frame as the parsed ``PixelSequence``.
+
+    - Covers: an off-by-one in the direct scan at either end, a margin pixel left with old colors, a pattern longer than the strip
+      read past the last LED, or a color form handled differently from ``PixelSequence``.
+    - How: four lamps, all green before each call. Every sample pattern (empty, shorter than, as long as, and longer than the strip;
+      with spaces, tabs, carriage returns and blank lines) at every ``start`` from ``-n - 2`` to ``n + 2``. The lamps match
+      ``render_sequence(PixelSequence(pattern, colors), start=start)``. Each call stores every pixel once and shows once.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    n = strip.pixel_count
+    for pattern in _PATTERN_SAMPLES:
+        for start in range(-n - 2, n + 3):
+            strip.fill(_GREEN)
+            strip.render_sequence(PixelSequence(pattern, colors), start=start)
+            expected = _lamps(made[0])
+            strip.fill(_GREEN)
+            made[0].stores.clear()
+            shows = made[0].shows
+            strip.render_pattern(pattern, colors, start=start)
+            assert _lamps(made[0]) == expected, (pattern, start)
+            assert sorted(made[0].stores) == [0, 1, 2, 3], (pattern, start)
+            assert made[0].shows == shows + 1, (pattern, start)
+
+
+def test_render_pattern_default_color_is_white_and_other_marks_are_off(monkeypatch):
+    """Without ``color``, every ``#`` is ``leds.WHITE`` and every other character is off.
+
+    - Covers: a different default color, or a mark other than ``#`` lit.
+    - How: ``"#.x#"`` on four lamps.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    strip.render_pattern("#.x#")
+    assert _lamps(made[0]) == [_WHITE, _OFF, _OFF, _WHITE]
+
+
+def test_render_pattern_ring_clips_like_the_strip(monkeypatch):
+    """``RainbowRing`` inherits ``render_pattern`` and clips at pixel 8 and before pixel 0.
+
+    - Covers: wrapping a long pattern around the ring.
+    - How: ten ``#`` on the ring: pixels 0..7 lit. ``start=7`` lights only pixel 7. ``start=-9`` lights only pixel 0 (cell 9). ``start=-10`` lights nothing.
+    """
+    made = _install_neopixel(monkeypatch)
+    ring = RainbowRing(port=StubPort())
+    ring.render_pattern("##########")
+    assert _lamps(made[0]) == [_WHITE] * 8
+    ring.render_pattern("##########", start=7)
+    assert _lamps(made[0]) == [_OFF] * 7 + [_WHITE]
+    ring.render_pattern("##########", start=-9)
+    assert _lamps(made[0]) == [_WHITE] + [_OFF] * 7
+    ring.render_pattern("##########", start=-10)
+    assert _lamps(made[0]) == [_OFF] * 8
+
+
+def test_render_pattern_blank_patterns_turn_every_pixel_off(monkeypatch):
+    """An empty pattern, or one of only blanks and newlines, has no cells, so every pixel is off.
+
+    - Covers: old colors left on the strip.
+    - How: four red lamps, then ``""`` and ``" \\t\\r\\n\\n "``.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    for pattern in ("", " \t\r\n\n "):
+        strip.fill(_RED)
+        strip.render_pattern(pattern)
+        assert _lamps(made[0]) == [_OFF] * 4
+
+
+def test_render_pattern_accepts_blank_lines_and_windows_line_ends(monkeypatch):
+    """Blank lines around the row and ``\\r\\n`` line ends are not a second row.
+
+    - Covers: rejecting a pattern written inside a triple-quoted string.
+    - How: ``"\\r\\n#.#\\r\\n\\r\\n"`` lights pixels 0 and 2.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    strip.render_pattern("\r\n#.#\r\n\r\n")
+    assert _lamps(made[0]) == [_WHITE, _OFF, _WHITE, _OFF]
+
+
+def test_render_pattern_form_feed_is_a_cell_unlike_pixel_sequence(monkeypatch):
+    """Only space, tab and carriage return are skipped. A form feed is one cell, off unless the dict names it.
+
+    - Covers: skipping every whitespace character, as ``PixelSequence`` does.
+    - How: ``"#\\f#"`` puts the second ``#`` on pixel 2.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    strip.render_pattern("#\f#")
+    assert _lamps(made[0]) == [_WHITE, _OFF, _WHITE, _OFF]
+    strip.render_pattern("#\f#", {"#": _RED, "\f": _BLUE})
+    assert _lamps(made[0]) == [_RED, _BLUE, _RED, _OFF]
+
+
+@pytest.mark.parametrize(("pattern", "row"), [("\f#.#\v", "#.#"), ("#.#\n\f", "#.#"), (" \n # \n", "#"), ("\f", "")])
+def test_whitespace_of_any_kind_at_the_ends_is_ignored(monkeypatch, pattern, row):
+    """ASCII whitespace of any kind before the first and after the last cell is not a cell, for ``PixelSequence`` and ``render_pattern``.
+
+    - Covers: a form feed or vertical tab at an end counted as a cell, a whitespace-only line next to the row
+      counted as a second row, or ``PixelSequence`` and ``render_pattern`` using different end rules.
+    - How: each ``pattern`` gives the same cells and the same frame as its plain ``row``.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    assert PixelSequence(pattern)._cells == PixelSequence(row)._cells
+    strip.render_pattern(row)
+    expected = _lamps(made[0])
+    strip.fill(_RED)
+    strip.render_pattern(pattern)
+    assert _lamps(made[0]) == expected
+
+
+@pytest.mark.parametrize("pattern", ["#\n\f\n#", ".#\n \n#."])
+def test_a_whitespace_only_line_between_two_rows_is_still_two_rows(monkeypatch, pattern):
+    """Cells on two lines raise ``ValueError`` in both classes, even when the line between them holds only an odd whitespace character.
+
+    - Covers: ``PixelSequence`` and the strip methods disagreeing on what makes a second row.
+    - How: ``"#\\n\\f\\n#"`` and a space-only line, through ``PixelSequence`` and ``render_pattern``.
+    """
+    _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    with pytest.raises(ValueError, match=r"PixelSequence\(\): the pattern must be a single row"):
+        PixelSequence(pattern)
+    with pytest.raises(ValueError, match=r"render_pattern\(\): the pattern must be a single row"):
+        strip.render_pattern(pattern)
+
+
+@pytest.mark.parametrize("pattern", [".#\n#.", ".#\n\n#.", " #\r\n . ", "#\n \n.\n"])
+def test_render_pattern_second_row_raises_before_anything_changes(monkeypatch, pattern):
+    """A second row of cells raises ``ValueError`` naming the method. No pixel is stored and the display is not shown again.
+
+    - Covers: a half-written frame, or a failed call that still takes over the strip.
+    - How: four red lamps and a ``show_pattern`` hold running. After the rejected call, no store or ``show()`` happened,
+      the lamps are red, and the running hold's token is not expired.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    strip.fill(_RED)
+    made[0].stores.clear()
+    shows = made[0].shows
+    token = strip._token
+    with pytest.raises(ValueError, match=r"render_pattern\(\): the pattern must be a single row"):
+        strip.render_pattern(pattern)
+    assert made[0].stores == []
+    assert made[0].shows == shows
+    assert _lamps(made[0]) == [_RED] * 4
+    assert strip._token is token
+    assert token.is_expired is False
+
+
+def test_render_pattern_checks_start_before_taking_the_strip(monkeypatch):
+    """A float or a bool for ``start`` raises ``TypeError`` and leaves the pixels and the running token alone.
+
+    - Covers: acquiring the strip before validating.
+    - How: ``start=1.0`` and ``start=True``.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    token = strip._token
+    for bad in (1.0, True):
+        with pytest.raises(TypeError, match="render_pattern"):
+            strip.render_pattern("#", start=bad)
+    assert made[0].stores == []
+    assert made[0].shows == 0
+    assert token.is_expired is False
+
+
+def test_render_pattern_after_deinit_raises(monkeypatch):
+    """A drawing call on a shut-down strip raises, like every other drawing call.
+
+    - Covers: drawing into a freed buffer.
+    - How: ``deinit()``, then ``render_pattern("#")``.
+    """
+    _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    strip.deinit()
+    with pytest.raises(AttributeError):
+        strip.render_pattern("#")
+
+
+@pytest.mark.asyncio
+async def test_render_pattern_takes_over_a_running_scroll(monkeypatch, sleep_ms_shim):
+    """``render_pattern`` stops a running ``scroll_sequence`` and its token reports ``is_expired``.
+
+    - Covers: a pattern drawn while an animation keeps overwriting it.
+    - How: a looping scroll runs as a task. ``render_pattern`` draws ``"##"``. The scroll's token is expired and the lamps show the pattern.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    task = asyncio.ensure_future(strip.scroll_sequence(PixelSequence("#"), steps=3, interval_ms=5, loop=True))
+    await asyncio.sleep(0.02)
+    strip.render_pattern("##")
+    token = await task
+    assert token.is_expired is True
+    assert token.was_completed is False
+    assert _lamps(made[0]) == [_WHITE, _WHITE, _OFF, _OFF]
+
+
+@pytest.mark.asyncio
+async def test_show_pattern_draws_holds_then_turns_the_lamps_off(monkeypatch, sleep_ms_shim):
+    """``show_pattern`` draws, waits ``duration_ms``, then turns every lamp off and completes its token.
+
+    - Covers: leaving the picture lit, or turning off before the hold.
+    - How: ``"#.#"`` for 20 ms. The first shown frame has the picture, the last is off, the token was completed.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    token = await strip.show_pattern("#.#", _RED, start=1, duration_ms=20)
+    assert token.was_completed is True
+    assert token.is_expired is False
+    assert made[0].history[0] == {0: _OFF, 1: _RED, 2: _OFF, 3: _RED}
+    assert made[0].filled == _OFF
+    assert made[0].shows == 2
+    assert sleep_ms_shim == [20]
+
+
+@pytest.mark.asyncio
+async def test_show_pattern_zero_draws_yields_once_then_turns_off(monkeypatch, sleep_ms_shim):
+    """``duration_ms=0`` draws, yields once, then turns the lamps off. The default color is white.
+
+    - Covers: skipping the yield, or leaving the picture lit.
+    - How: one ``#``. The recorded sleep is ``0``. The first frame has a white lamp 0.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    token = await strip.show_pattern("#", duration_ms=0)
+    assert token.was_completed is True
+    assert sleep_ms_shim == [0]
+    assert made[0].history[0][0] == _WHITE
+    assert made[0].filled == _OFF
+    assert made[0].shows == 2
+
+
+@pytest.mark.asyncio
+async def test_show_pattern_keeps_a_fill_that_takes_the_lamps(monkeypatch):
+    """A ``fill`` during the hold ends ``show_pattern``; the fill stays lit and the token is expired.
+
+    - Covers: wiping the lamps after a later call has taken them.
+    - How: the stand-in sleep fills red.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+
+    async def sleep_ms(ms):
+        strip.fill(_RED)
+        await asyncio.sleep(0)
+
+    previous = getattr(asyncio, "sleep_ms", None)
+    asyncio.sleep_ms = sleep_ms
+    try:
+        token = await strip.show_pattern("#", duration_ms=20)
+    finally:
+        if previous is None:
+            del asyncio.sleep_ms
+        else:
+            asyncio.sleep_ms = previous
+    assert token.was_completed is False
+    assert token.is_expired is True
+    assert made[0].filled == _RED
+
+
+@pytest.mark.asyncio
+async def test_show_pattern_errors_come_before_any_change(monkeypatch):
+    """Argument errors and a second row raise before any pixel changes and before the strip is taken.
+
+    - Covers: a rejected call changing pixels or expiring a running token, and the order of the checks.
+    - How: ``duration_ms`` as float, bool and negative; ``start`` as float; a two-row pattern. A missing ``duration_ms`` is a ``TypeError``.
+      A bad ``duration_ms`` is reported before a bad ``start`` and a bad ``start`` before a two-row pattern.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    token = strip._token
+    with pytest.raises(TypeError, match="'duration_ms'"):
+        await strip.show_pattern("#", duration_ms=1.5)
+    with pytest.raises(TypeError, match="'duration_ms'"):
+        await strip.show_pattern("#", duration_ms=True)
+    with pytest.raises(ValueError, match="'duration_ms' must be >= 0"):
+        await strip.show_pattern("#", duration_ms=-1)
+    with pytest.raises(TypeError, match="'start'"):
+        await strip.show_pattern("#", start=1.0, duration_ms=1)
+    with pytest.raises(ValueError, match=r"show_pattern\(\): the pattern must be a single row"):
+        await strip.show_pattern("#\n#", duration_ms=1)
+    with pytest.raises(TypeError, match="'duration_ms'"):
+        await strip.show_pattern("#\n#", start=1.0, duration_ms="1")
+    with pytest.raises(TypeError, match="'start'"):
+        await strip.show_pattern("#\n#", start=1.0, duration_ms=1)
+    with pytest.raises(TypeError):
+        await strip.show_pattern("#")
+    assert made[0].stores == []
+    assert made[0].shows == 0
+    assert token.is_expired is False
+
+
+@pytest.mark.asyncio
+async def test_rejected_show_pattern_leaves_a_running_hold_alone(monkeypatch, sleep_ms_shim):
+    """A rejected two-row call does not expire a running ``show_pattern``; that hold completes.
+
+    - Covers: validating after ``_acquire``.
+    - How: a 40 ms hold runs as a task. A two-row call raises. The hold's token is completed, not expired.
+    """
+    _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    task = asyncio.ensure_future(strip.show_pattern("#", duration_ms=40))
+    await asyncio.sleep(0.01)
+    with pytest.raises(ValueError, match="single row"):
+        strip.render_pattern("#\n#")
+    token = await task
+    assert token.was_completed is True
+    assert token.is_expired is False
+
+
+@pytest.mark.parametrize("method", ["render_sequence", "show_sequence", "scroll_sequence"])
+@pytest.mark.asyncio
+async def test_a_wrong_sequence_object_raises_before_it_takes_the_strip(monkeypatch, sleep_ms_shim, method):
+    """A ``pixels`` argument that is not a ``PixelSequence`` raises ``AttributeError`` and leaves a running hold alone.
+
+    - Covers: reading ``pixels._cells`` after ``_acquire``, which cancels the running animation before the call fails.
+    - How: a 40 ms ``show_sequence`` hold runs as a task. Each sequence method is then called with a plain string and raises. The
+      hold's token is completed, not expired, and the strip never turns off early.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    task = asyncio.ensure_future(strip.show_sequence(PixelSequence("#"), duration_ms=40))
+    await asyncio.sleep(0.01)
+    kwargs = {"steps": 1} if method == "scroll_sequence" else {}
+    if method != "render_sequence":
+        kwargs = {**kwargs, **({"duration_ms": 5} if method == "show_sequence" else {})}
+    with pytest.raises(AttributeError):
+        result = getattr(strip, method)("#", **kwargs)
+        if asyncio.iscoroutine(result):
+            await result
+    token = await task
+    assert token.was_completed is True
+    assert token.is_expired is False
+    assert _lamps(made[0]) == [_OFF] * 4  # the hold ended by itself and turned the lamps off
 
 
 @pytest.mark.asyncio
@@ -1005,7 +1417,7 @@ def test_set_brightness_updates_the_pixels_once_and_brightness_is_read_only(monk
     """
     made = _install_neopixel(monkeypatch)
     strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
-    ring = PlanetXRainbowRing(port=StubPort())
+    ring = RainbowRing(port=StubPort())
     shows = made[0].shows
     strip.set_brightness(0.05)
     assert made[0].brightness == 0.05
@@ -1098,15 +1510,15 @@ async def test_scroll_left_moves_toward_pixel_0(monkeypatch, sleep_ms_shim):
 def test_scroll_rejects_a_bad_direction(monkeypatch):
     """``direction`` is the integer ``1`` or ``-1``. The motor's ``2`` is not a scroll step.
 
-    - Covers: treating ``True`` as ``1``, or accepting the motor ``COUNTERCLOCKWISE``.
-    - How: ``True`` raises ``TypeError``. ``2`` raises ``ValueError``. No lamp changes.
+    - Covers: treating ``True`` as ``1``, or accepting a number other than ``1`` and ``-1``.
+    - How: ``True`` raises ``TypeError``. ``2`` (the motor's wire byte for counterclockwise) raises ``ValueError``. No lamp changes.
     """
     made = _install_neopixel(monkeypatch)
     strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
     with pytest.raises(TypeError, match="direction"):
         asyncio.run(strip.scroll_sequence(PixelSequence("#"), steps=1, direction=True))
     with pytest.raises(ValueError, match="direction"):
-        asyncio.run(strip.scroll_sequence(PixelSequence("#"), steps=1, direction=COUNTERCLOCKWISE))
+        asyncio.run(strip.scroll_sequence(PixelSequence("#"), steps=1, direction=2))
     assert made[0].shows == 0
     assert RIGHT == 1 and LEFT == -1
     assert SCROLL_CLOCKWISE is RIGHT
@@ -1121,7 +1533,7 @@ async def test_ring_clockwise_steps_off_the_last_lamp(monkeypatch, sleep_ms_shim
     - How: one ``#``, ``start=7``, ``steps=1``. The lit lamp is 7, then none.
     """
     made = _install_neopixel(monkeypatch)
-    ring = PlanetXRainbowRing(port=StubPort())
+    ring = RainbowRing(port=StubPort())
     await ring.scroll_sequence(
         PixelSequence("#"), start=7, steps=1, interval_ms=0, direction=SCROLL_CLOCKWISE
     )
@@ -1159,16 +1571,21 @@ def test_set_pixel_outside_the_strip_cancels_without_drawing(monkeypatch):
     """An index outside the strip draws nothing and still takes the pixels.
 
     - Covers: raising ``ValueError`` and leaving a running scroll untouched, or writing a pixel anyway.
-    - How: fill red, then ``set_pixel(-1)``. The red fill is still the recorded color. No new pixel write.
+    - How: fill red, then ``set_pixel(-1)``. The red fill is still the recorded color. No new pixel write. The token of the
+      fill is expired, and the strip holds a new live one.
     """
     made = _install_neopixel(monkeypatch)
     strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
     strip.fill(_RED)
     shows = made[0].shows
+    token_of_fill = strip._token
     strip.set_pixel(-1, _WHITE)
     assert made[0].shows == shows
     assert made[0].filled == _RED
     assert _lamps(made[0]) == [_RED] * 4
+    assert token_of_fill.is_expired is True
+    assert strip._token is not token_of_fill
+    assert strip._token.is_expired is False
 
 
 def test_show_rejects_a_bool_before_drawing(monkeypatch):
@@ -1286,7 +1703,7 @@ def test_strip_rejects_a_bad_pixel_count_before_taking_the_pin(monkeypatch, pixe
         pytest.param(
             lambda: PlanetXNeoPixel(port=StubPort(), pixel_count=4, brightness=0.5), ("digital", 4, 0.5, False), id="strip-dim"
         ),
-        pytest.param(lambda: PlanetXRainbowRing(port=StubPort(), brightness=1.0), ("digital", 8, 1.0, False), id="ring-full"),
+        pytest.param(lambda: RainbowRing(port=StubPort(), brightness=1.0), ("digital", 8, 1.0, False), id="ring-full"),
     ],
 )
 def test_strip_builds_the_firmware_neopixel_with_its_length_and_brightness(monkeypatch, build, expected):
@@ -1316,8 +1733,8 @@ def test_strip_builds_the_firmware_neopixel_with_its_length_and_brightness(monke
     [
         pytest.param(lambda: PlanetXNeoPixel(StubPort(), 4), id="strip-positional"),
         pytest.param(lambda: PlanetXNeoPixel(port=StubPort()), id="strip-without-pixel_count"),
-        pytest.param(lambda: PlanetXRainbowRing(StubPort()), id="ring-positional"),
-        pytest.param(lambda: PlanetXRainbowRing(port=StubPort(), pixel_count=8), id="ring-with-pixel_count"),
+        pytest.param(lambda: RainbowRing(StubPort()), id="ring-positional"),
+        pytest.param(lambda: RainbowRing(port=StubPort(), pixel_count=8), id="ring-with-pixel_count"),
     ],
 )
 def test_constructors_take_named_arguments_only(monkeypatch, build):
@@ -1495,6 +1912,34 @@ def test_rotate_wraps_any_whole_number_of_positions(monkeypatch, positions, expe
     assert made[0].shows == shows + 1
 
 
+@pytest.mark.parametrize("pixel_count", range(1, 101))
+def test_rotate_covers_every_cycle_for_every_shift(monkeypatch, pixel_count):
+    """``rotate`` matches a plain wrapped shift for every shift, including shifts that split the pixels into several cycles.
+
+    - Covers: an in-place rotation that walks only the cycle through pixel 0 (8 pixels: shifts 2, 4, 6; 16 pixels: shift 4 gives
+      four cycles), a wrap off by one, or a pixel written twice or never.
+    - How: every strip length from 1 to 100 (about the most pixels the supply can power), so every length / shift pair with
+      a common divisor occurs. A distinct color per pixel; positions from ``-2 * pixel_count`` to ``2 * pixel_count``. Expected colors come from
+      ``expected[(i + shift) % pixel_count] = before[i]``; every pixel is stored exactly once and ``show`` runs once.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=pixel_count)
+    before = [(i, 0, 0) for i in range(pixel_count)]
+    for positions in range(-2 * pixel_count, 2 * pixel_count + 1):
+        for i, color in enumerate(before):
+            made[0][i] = color
+        made[0].stores.clear()
+        shows = made[0].shows
+        strip.rotate(positions)
+        shift = positions % pixel_count
+        expected = [None] * pixel_count
+        for i, color in enumerate(before):
+            expected[(i + shift) % pixel_count] = color
+        assert [made[0][i] for i in range(pixel_count)] == expected, positions
+        assert sorted(made[0].stores) == list(range(pixel_count)), positions
+        assert made[0].shows == shows + 1
+
+
 def test_one_pixel_strip_rotates_and_scrolls(monkeypatch, sleep_ms_shim):
     """A strip of one pixel (the smallest allowed) rotates onto itself and scrolls a cell off its only pixel.
 
@@ -1523,6 +1968,8 @@ _OPERATIONS = [
     pytest.param(lambda strip: strip.rotate(0), _TAKES_OVER, id="rotate-0"),
     pytest.param(lambda strip: strip.clear(), _TAKES_OVER, id="clear"),
     pytest.param(lambda strip: strip.render_sequence(PixelSequence("##")), _TAKES_OVER, id="render_sequence"),
+    pytest.param(lambda strip: strip.render_pattern("##"), _TAKES_OVER, id="render_pattern"),
+    pytest.param(lambda strip: strip.show_pattern("##", duration_ms=0), _TAKES_OVER, id="show_pattern"),
     pytest.param(lambda strip: strip.show_sequence(PixelSequence("##"), duration_ms=0), _TAKES_OVER, id="show_sequence"),
     pytest.param(
         lambda strip: strip.scroll_sequence(PixelSequence("##"), steps=1, interval_ms=0), _TAKES_OVER, id="scroll_sequence"
@@ -1538,6 +1985,7 @@ _ENDS_ON_ITS_OWN = True
 
 _RUNNING_CALLS = [
     pytest.param(lambda strip: strip.show_sequence(PixelSequence("#"), duration_ms=20), _ENDS_ON_ITS_OWN, id="show"),
+    pytest.param(lambda strip: strip.show_pattern("#", duration_ms=20), _ENDS_ON_ITS_OWN, id="show_pattern"),
     pytest.param(
         lambda strip: strip.scroll_sequence(PixelSequence("#"), steps=2, interval_ms=10), _ENDS_ON_ITS_OWN, id="scroll"
     ),
@@ -1564,7 +2012,8 @@ async def test_every_drawing_call_ends_a_running_call_and_nothing_else_does(
     """Each call that changes the LEDs ends a running ``show_sequence`` / ``scroll_sequence``; brightness and reads do not.
 
     - Covers: a drawing call that forgets ``_acquire`` (the old call keeps drawing over it), ``set_pixel`` outside the strip
-      or ``rotate(0)`` not cancelling, a stopped call drawing once more after it wakes (or crashing after ``deinit``), and
+      or ``rotate(0)`` not cancelling, a stopped call drawing once more after it wakes (or crashing after ``deinit``), a
+      pattern call (``render_pattern``, ``show_pattern``) that does not take over or does not hold its own token, and
       ``set_brightness`` or a property read cancelling.
     - How: the running call is a task that has drawn its first frame and is waiting. The operation runs (awaited when it
       is a second ``show_sequence`` / ``scroll_sequence``). A take-over leaves the running token expired and not completed,
@@ -1597,7 +2046,7 @@ async def test_a_call_on_one_strip_does_not_end_a_call_on_another(monkeypatch, s
     """
     made = _install_neopixel(monkeypatch)
     strip_a = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
-    strip_b = PlanetXRainbowRing(port=StubPort())
+    strip_b = RainbowRing(port=StubPort())
     running = asyncio.create_task(strip_a.show_sequence(PixelSequence("#"), duration_ms=10))
     await asyncio.sleep(0)
     strip_b.fill(_RED)
@@ -1613,6 +2062,10 @@ def _show(**kwargs):
 
 def _scroll(**kwargs):
     return lambda strip: strip.scroll_sequence(PixelSequence("#"), **kwargs)
+
+
+def _show_pattern(**kwargs):
+    return lambda strip: strip.show_pattern("#", **kwargs)
 
 
 _BAD_CALLS = [
@@ -1647,6 +2100,20 @@ _BAD_CALLS = [
     pytest.param(_scroll(steps=1, direction=-2), ValueError, "'direction'", id="scroll-direction-minus-2"),
     pytest.param(lambda strip: strip.scroll_sequence(PixelSequence("#"), 0, 4), TypeError, None, id="scroll-positional"),
     pytest.param(lambda strip: strip.scroll_sequence(PixelSequence("#")), TypeError, None, id="scroll-without-steps"),
+    pytest.param(lambda strip: strip.render_pattern("#", start=1.0), TypeError, "'start'", id="render_pattern-start-float"),
+    pytest.param(lambda strip: strip.render_pattern("#", start=True), TypeError, "'start'", id="render_pattern-start-bool"),
+    pytest.param(lambda strip: strip.render_pattern("#", _RED, 2), TypeError, None, id="render_pattern-start-positional"),
+    pytest.param(lambda strip: strip.render_pattern("#\n#"), ValueError, "single row", id="render_pattern-two-rows"),
+    pytest.param(lambda strip: strip.render_pattern(5), AttributeError, None, id="render_pattern-not-a-string"),
+    pytest.param(_show_pattern(duration_ms=1.5), TypeError, "'duration_ms'", id="show_pattern-duration-float"),
+    pytest.param(_show_pattern(duration_ms=True), TypeError, "'duration_ms'", id="show_pattern-duration-bool"),
+    pytest.param(_show_pattern(duration_ms=-1), ValueError, "'duration_ms'", id="show_pattern-duration-minus-1"),
+    pytest.param(_show_pattern(duration_ms=10, start=1.0), TypeError, "'start'", id="show_pattern-start-float"),
+    pytest.param(_show_pattern(duration_ms=10, start=False), TypeError, "'start'", id="show_pattern-start-bool"),
+    pytest.param(lambda strip: strip.show_pattern("#", _RED, 10), TypeError, None, id="show_pattern-duration-positional"),
+    pytest.param(_show_pattern(), TypeError, None, id="show_pattern-without-duration"),
+    pytest.param(lambda strip: strip.show_pattern("#\n#", duration_ms=10), ValueError, "single row", id="show_pattern-two-rows"),
+    pytest.param(lambda strip: strip.show_pattern(5, duration_ms=10), AttributeError, None, id="show_pattern-not-a-string"),
 ]
 
 
@@ -1673,6 +2140,13 @@ async def test_a_bad_argument_raises_before_drawing_or_taking_over(monkeypatch, 
     assert made[0].shows == 2
 
 
+_HOLDS = [
+    pytest.param(lambda strip, **kwargs: strip.show_sequence(PixelSequence("#"), start=1, **kwargs), id="show_sequence"),
+    pytest.param(lambda strip, **kwargs: strip.show_pattern("#", start=1, **kwargs), id="show_pattern"),
+]
+
+
+@pytest.mark.parametrize("hold", _HOLDS)
 @pytest.mark.parametrize(
     ("duration_ms", "now", "overshoot_ms", "sleeps"),
     [
@@ -1689,9 +2163,9 @@ async def test_a_bad_argument_raises_before_drawing_or_taking_over(monkeypatch, 
     ],
 )
 async def test_show_hold_waits_in_pieces_of_at_most_47_ms_and_ends_at_the_deadline(
-    monkeypatch, duration_ms, now, overshoot_ms, sleeps
+    monkeypatch, hold, duration_ms, now, overshoot_ms, sleeps
 ):
-    """A hold is slept in pieces of at most 47 ms, measured against the clock, then the pixels turn off.
+    """A hold is slept in pieces of at most 47 ms, measured against the clock, then the pixels turn off. ``show_pattern`` holds the same way.
 
     - Covers: one long sleep that a take-over cannot interrupt, a piece off by one at the 47 ms boundary, adding up the
       pieces instead of reading the clock (a late wake-up would then stretch the hold), a negative last piece, and a
@@ -1704,7 +2178,7 @@ async def test_show_hold_waits_in_pieces_of_at_most_47_ms_and_ends_at_the_deadli
     _install_clock(monkeypatch, clock)
     made = _install_neopixel(monkeypatch)
     strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
-    token = await strip.show_sequence(PixelSequence("#"), start=1, duration_ms=duration_ms)
+    token = await hold(strip, duration_ms=duration_ms)
     assert clock.slept == sleeps
     assert made[0].history[0] == {0: _OFF, 1: _WHITE, 2: _OFF, 3: _OFF}
     assert _lamps(made[0]) == [_OFF] * 4
@@ -1712,10 +2186,12 @@ async def test_show_hold_waits_in_pieces_of_at_most_47_ms_and_ends_at_the_deadli
     assert (token.was_completed, token.is_expired) == (True, False)
 
 
-async def test_a_take_over_during_a_long_hold_is_noticed_within_one_piece(monkeypatch):
+@pytest.mark.parametrize("hold", _HOLDS)
+async def test_a_take_over_during_a_long_hold_is_noticed_within_one_piece(monkeypatch, hold):
     """A long hold notices a take-over at the end of the current 47 ms piece and returns at once.
 
-    - Covers: waiting out the whole hold after being cancelled, or a last piece that is not shortened to 0.
+    - Covers: waiting out the whole hold after being cancelled, a last piece that is not shortened to 0, or a hold that
+      waits on a token other than its own (``show_pattern`` and ``show_sequence`` both).
     - How: a 1000 ms hold; a ``fill`` inside the second piece. The pieces are 47, 47, then 0. The fill stays.
     """
     made = _install_neopixel(monkeypatch)
@@ -1727,10 +2203,160 @@ async def test_a_take_over_during_a_long_hold_is_noticed_within_one_piece(monkey
 
     clock = _Clock(during_sleep=take_over)
     _install_clock(monkeypatch, clock)
-    token = await strip.show_sequence(PixelSequence("#"), duration_ms=1000)
+    token = await hold(strip, duration_ms=1000)
     assert clock.slept == [47, 47, 0]
     assert (token.was_completed, token.is_expired) == (False, True)
     assert _lamps(made[0]) == [_RED] * 4
+
+
+@pytest.mark.parametrize("hold", _HOLDS)
+async def test_a_cancelled_hold_turns_the_lamps_off(monkeypatch, hold):
+    """Cancelling the task that runs a ``show_*`` call during its hold turns the lamps off and lets the cancellation through.
+
+    - Covers: a cancelled show that leaves its picture lit, or one that swallows the cancellation.
+    - How: a 1000 ms hold runs as a task; the fake clock cancels it inside the second piece. The task ends with
+      ``CancelledError``. The first frame was the picture, the last is off, and ``was_completed`` of the strip's token is false.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    clock = _Clock(during_sleep=lambda n: task.cancel() if n == 2 else None)
+    _install_clock(monkeypatch, clock)
+    task = asyncio.create_task(hold(strip, duration_ms=1000))
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert clock.slept == [47, 47]
+    assert made[0].history[0] == {0: _OFF, 1: _WHITE, 2: _OFF, 3: _OFF}
+    assert _lamps(made[0]) == [_OFF] * 4
+    assert made[0].shows == 2
+    assert strip._token.was_completed is False
+
+
+@pytest.mark.parametrize("hold", _HOLDS)
+async def test_a_hold_that_times_out_turns_the_lamps_off(monkeypatch, sleep_ms_shim, hold):
+    """``asyncio.wait_for`` timing out on a ``show_*`` call turns the lamps off, as a student would meet it.
+
+    - Covers: a timeout that leaves the picture lit.
+    - How: a 1000 ms hold with a timeout of 0.02 s raises ``TimeoutError``. The lamps are off.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    with pytest.raises(asyncio.TimeoutError):
+        await asyncio.wait_for(hold(strip, duration_ms=1000), timeout=0.02)
+    assert _lamps(made[0]) == [_OFF] * 4
+
+
+@pytest.mark.parametrize("hold", _HOLDS)
+async def test_a_cancel_after_a_take_over_leaves_the_other_picture(monkeypatch, hold):
+    """A hold that was already superseded and is then cancelled does not wipe the other call's picture.
+
+    - Covers: the cancel path turning the lamps off without looking at the token.
+    - How: inside the second piece a ``fill`` takes the strip and the task is cancelled. The lamps stay red.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+
+    def take_over_and_cancel(n):
+        if n == 2:
+            strip.fill(_RED)
+            task.cancel()
+
+    clock = _Clock(during_sleep=take_over_and_cancel)
+    _install_clock(monkeypatch, clock)
+    task = asyncio.create_task(hold(strip, duration_ms=1000))
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert _lamps(made[0]) == [_RED] * 4
+
+
+async def test_a_cancelled_scroll_leaves_the_frame_it_drew(monkeypatch):
+    """Cancelling the task that runs a looped ``scroll_sequence`` leaves the frame on the strip and lets the cancellation through.
+
+    - Covers: a scroll that wipes the strip on cancellation (the scroll's contract is that its last frame stays lit).
+    - How: a looped one-cell scroll is cancelled inside its third wait. The strip shows the third frame, pixel 2.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    clock = _Clock(during_sleep=lambda n: task.cancel() if n == 3 else None)
+    _install_clock(monkeypatch, clock)
+    task = asyncio.create_task(strip.scroll_sequence(PixelSequence("#"), steps=3, interval_ms=10, loop=True))
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert _lamps(made[0]) == [_OFF, _OFF, _WHITE, _OFF]
+
+
+@pytest.mark.parametrize(
+    ("total_ms", "poll_ms", "sleeps"),
+    [
+        pytest.param(0, 47, [0], id="0-still-yields-once"),
+        pytest.param(-1, 47, [0], id="minus-1-acts-like-0"),
+        pytest.param(-100000, 47, [0], id="far-below-0-acts-like-0"),
+        pytest.param(10, 47, [10], id="shorter-than-a-piece"),
+        pytest.param(10, 3, [3, 3, 3, 1], id="pieces-of-3"),
+        pytest.param(9, 3, [3, 3, 3], id="pieces-of-3-ending-exactly"),
+    ],
+)
+async def test_sleep_always_yields_and_waits_the_whole_time_in_pieces(monkeypatch, total_ms, poll_ms, sleeps):
+    """``_sleep`` waits ``total_ms`` in pieces of at most ``poll_ms``, and always yields at least once, also for 0 and negative times.
+
+    - Covers: a zero or negative time that never yields (a hot loop in a caller), a negative time passed on to ``sleep_ms``, or
+      a last piece that is missing or off by one.
+    - How: a fake clock that moves by each fake sleep. A fresh token stays unchanged: not completed, not expired. The public
+      methods reject a negative time, so the helper is called directly.
+    """
+    clock = _Clock()
+    _install_clock(monkeypatch, clock)
+    token = Token()
+    await _sleep(token, total_ms, poll_ms)
+    assert clock.slept == sleeps
+    assert (token.was_completed, token.is_expired) == (False, False)
+
+
+async def test_sleep_with_an_expired_token_on_entry_yields_once_without_waiting(monkeypatch):
+    """A token that is already expired shortens the wait to one yield of 0 ms and stays expired, not completed.
+
+    - Covers: waiting out the time for a call that was already superseded, or ``_sleep`` changing the token it only reads.
+    - How: an expired token and a 1000 ms wait. A public method never gets an expired token on entry (it acquires a fresh one
+      right before), so the helper is called directly. The only sleep is 0 ms.
+    """
+    clock = _Clock()
+    _install_clock(monkeypatch, clock)
+    token = Token()
+    token._expire()
+    await _sleep(token, 1000)
+    assert clock.slept == [0]
+    assert (token.was_completed, token.is_expired) == (False, True)
+
+
+async def test_sleep_stops_waiting_in_pieces_once_the_token_expires_and_never_completes_it(monkeypatch):
+    """The token expiring in a piece ends the wait with one last yield of 0 ms. The helper never marks the token completed.
+
+    - Covers: a wait that goes on in 47 ms pieces after the take-over, or ``_sleep`` completing the token it only reads.
+    - How: the token is expired inside the third fake sleep of a 1000 ms wait. The pieces are 47, 47, 47, then 0.
+    """
+    token = Token()
+    clock = _Clock(during_sleep=lambda n: token._expire() if n == 3 else None)
+    _install_clock(monkeypatch, clock)
+    await _sleep(token, 1000)
+    assert clock.slept == [47, 47, 47, 0]
+    assert (token.was_completed, token.is_expired) == (False, True)
+
+
+@pytest.mark.parametrize("direction", [RIGHT, LEFT], ids=["RIGHT", "LEFT"])
+async def test_scroll_of_an_empty_sequence_blanks_the_strip_in_every_frame(monkeypatch, sleep_ms_shim, direction):
+    """A sequence with no cells draws ``steps + 1`` blank frames, waits between them, and completes.
+
+    - Covers: an empty sequence that leaves old colors, indexes ``cells[0]``, or ends the trip early.
+    - How: four red lamps, then ``PixelSequence("")`` scrolled three steps from ``start=1`` in both directions. Every frame of
+      the scroll has all four pixels off, there are three waits, and the token is completed.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    strip.fill(_RED)
+    shows = made[0].shows
+    token = await strip.scroll_sequence(PixelSequence(""), start=1, steps=3, direction=direction, interval_ms=0)
+    assert made[0].history[shows:] == [{0: _OFF, 1: _OFF, 2: _OFF, 3: _OFF}] * 4
+    assert sleep_ms_shim == [0, 0, 0]
+    assert (token.was_completed, token.is_expired) == (True, False)
 
 
 async def test_was_completed_stays_true_after_a_later_call(monkeypatch, sleep_ms_shim):
@@ -1806,7 +2432,7 @@ async def test_ring_scroll_enters_and_leaves_at_both_ends_without_wrapping(monke
     - How: one ``#`` and one step: leaving past pixel 7 and before pixel 0, entering from ``-1`` and from ``8``.
     """
     made = _install_neopixel(monkeypatch)
-    ring = PlanetXRainbowRing(port=StubPort())
+    ring = RainbowRing(port=StubPort())
     await ring.scroll_sequence(PixelSequence("#"), start=start, steps=1, interval_ms=0, direction=direction)
     assert [[index for index in range(8) if frame.get(index) == _WHITE] for frame in made[0].history] == lit
 
@@ -1928,10 +2554,457 @@ async def test_looped_rotation_with_steps_3_never_repeats_a_frame(monkeypatch):
 
     monkeypatch.setattr(asyncio, "sleep_ms", sleep_ms, raising=False)
     sequence = PixelSequence("ABCDABCD", color=_ROTATION_COLORS)
-    await strip.scroll_sequence(sequence, start=0, steps=3, direction=LEFT, interval_ms=100, loop=True)
+    await strip.scroll_sequence(sequence, start=0, steps=3, direction=LEFT, interval_ms=40, loop=True)
     frames = [_letters(frame, 4, _ROTATION_NAMES) for frame in made[0].history[:-1]]
     assert frames == ["ABCD", "BCDA", "CDAB", "DABC"] * 2 + ["ABCD", "BCDA"]
     assert all(first != second for first, second in zip(frames, frames[1:]))
+
+
+_RING_COLORS = {
+    "a": (255, 0, 0),
+    "b": (0, 255, 0),
+    "c": (0, 0, 255),
+    "d": (255, 255, 0),
+    "e": (0, 255, 255),
+    "f": (255, 0, 255),
+    "g": (255, 128, 0),
+    "h": (128, 0, 255),
+}
+_RING_NAMES = {color: letter for letter, color in _RING_COLORS.items()}
+
+
+def _ring_frames(ring_pixels):
+    """The frames a fake ring buffer showed, one string of 8 letters per frame (``.`` is off)."""
+    return [_letters(frame, RAINBOW_RING_PIXELS, _RING_NAMES) for frame in ring_pixels.history]
+
+
+@pytest.mark.parametrize(
+    ("direction", "second_frame"),
+    [
+        pytest.param(CLOCKWISE, "habcdefg", id="CLOCKWISE"),
+        pytest.param(COUNTERCLOCKWISE, "bcdefgha", id="COUNTERCLOCKWISE"),
+    ],
+)
+async def test_scroll_rotate_shows_the_frames_of_rotate_and_of_a_scroll_of_the_doubled_picture(monkeypatch, sleep_ms_shim, direction, second_frame):
+    """``scroll_rotate`` by default turns the picture once around the ring: the same 9 frames as 8 calls of ``rotate``.
+
+    - Covers: a wrong start for one direction, a missing wrap-around, a turn of 7 or 9 steps, or a direction that is the wrong way round.
+    - How: three rings. ``scroll_rotate`` with ``interval_ms=0``; ``render_sequence`` then ``rotate(direction)`` 8 times; and ``scroll_sequence``
+      of the picture written twice in a row (``start=-8`` clockwise, ``0`` counter-clockwise). All three show the same frames, the second
+      frame is written out by hand, and the last frame equals the first.
+    """
+    made = _install_neopixel(monkeypatch)
+    picture = PixelSequence("abcdefgh", color=_RING_COLORS)
+    ring = RainbowRing(port=StubPort())
+    token = await ring.scroll_rotate(picture, direction=direction, interval_ms=0)
+    turned = RainbowRing(port=StubPort())
+    turned.render_sequence(picture)
+    for _ in range(RAINBOW_RING_PIXELS):
+        turned.rotate(direction)
+    scrolled = RainbowRing(port=StubPort())
+    doubled = PixelSequence("abcdefghabcdefgh", color=_RING_COLORS)
+    start = -RAINBOW_RING_PIXELS if direction == CLOCKWISE else 0
+    await scrolled.scroll_sequence(doubled, start=start, steps=RAINBOW_RING_PIXELS, direction=direction, interval_ms=0)
+    frames = _ring_frames(made[0])
+    assert len(frames) == 9
+    assert frames[0] == frames[-1] == "abcdefgh"
+    assert frames[1] == second_frame
+    assert frames == _ring_frames(made[1]) == _ring_frames(made[2])
+    assert (token.was_completed, token.is_expired) == (True, False)
+
+
+@pytest.mark.parametrize("direction", [pytest.param(CLOCKWISE, id="CLOCKWISE"), pytest.param(COUNTERCLOCKWISE, id="COUNTERCLOCKWISE")])
+async def test_scroll_rotate_pads_a_short_picture_with_off_cells(monkeypatch, sleep_ms_shim, direction):
+    """A picture of 2 cells turns like the same picture followed by six off cells.
+
+    - Covers: a short picture leaving old colors on the uncovered pixels, or the off cells not travelling with the picture.
+    - How: ``"ab"`` through ``scroll_rotate`` and through ``render_sequence`` plus 8 ``rotate`` calls give the same frames; the first frame
+      is ``ab......``.
+    """
+    made = _install_neopixel(monkeypatch)
+    picture = PixelSequence("ab", color=_RING_COLORS)
+    ring = RainbowRing(port=StubPort())
+    ring.fill((9, 9, 9))  # old colors that the picture must not leave behind
+    await ring.scroll_rotate(picture, direction=direction, interval_ms=0)
+    turned = RainbowRing(port=StubPort())
+    turned.render_sequence(picture)
+    for _ in range(RAINBOW_RING_PIXELS):
+        turned.rotate(direction)
+    assert _ring_frames(made[0])[1:] == _ring_frames(made[1])
+    assert _ring_frames(made[0])[1] == "ab......"
+
+
+@pytest.mark.parametrize("direction", [pytest.param(CLOCKWISE, id="CLOCKWISE"), pytest.param(COUNTERCLOCKWISE, id="COUNTERCLOCKWISE")])
+async def test_scroll_rotate_with_more_steps_than_one_turn_keeps_turning(monkeypatch, sleep_ms_shim, direction):
+    """``steps=19`` (two turns and three pixels) shows the frames of 19 calls of ``rotate``.
+
+    - Covers: a window that runs off the doubled picture after one turn (the ring going dark), or a frame index that is not counted modulo 8.
+    - How: ``scroll_rotate(steps=19)`` against ``render_sequence`` plus 19 ``rotate`` calls, frame by frame (20 frames).
+    """
+    made = _install_neopixel(monkeypatch)
+    picture = PixelSequence("abcdefgh", color=_RING_COLORS)
+    ring = RainbowRing(port=StubPort())
+    await ring.scroll_rotate(picture, steps=19, direction=direction, interval_ms=0)
+    turned = RainbowRing(port=StubPort())
+    turned.render_sequence(picture)
+    for _ in range(19):
+        turned.rotate(direction)
+    frames = _ring_frames(made[0])
+    assert len(frames) == 20
+    assert frames == _ring_frames(made[1])
+
+
+async def test_scroll_rotate_with_zero_steps_shows_the_picture_and_stays(monkeypatch, sleep_ms_shim):
+    """``steps=0`` draws the picture once and returns a completed token.
+
+    - Covers: a step happening although none was asked for.
+    - How: one frame, ``abcdefgh``; ``was_completed`` is ``True``.
+    """
+    made = _install_neopixel(monkeypatch)
+    ring = RainbowRing(port=StubPort())
+    token = await ring.scroll_rotate(PixelSequence("abcdefgh", color=_RING_COLORS), steps=0, interval_ms=0)
+    assert _ring_frames(made[0]) == ["abcdefgh"]
+    assert (token.was_completed, token.is_expired) == (True, False)
+
+
+@pytest.mark.parametrize("direction", [pytest.param(CLOCKWISE, id="CLOCKWISE"), pytest.param(COUNTERCLOCKWISE, id="COUNTERCLOCKWISE")])
+async def test_scroll_rotate_loop_goes_around_without_repeating_a_frame(monkeypatch, direction):
+    """``loop=True`` without ``steps`` turns endlessly, 8 different frames per turn, until another call takes over the ring.
+
+    - Covers: a turn of 8 steps repeating the first frame twice in a row at the wrap, a loop that does not restart, or a loop that
+      the ``fill`` does not end.
+    - How: ``abcdefgh`` with a ``fill`` during the 20th wait. The 20 frames drawn before it are the 8 rotations, repeated 2.5 times;
+      no two frames in a row are equal; the token is expired and not completed.
+    """
+    made = _install_neopixel(monkeypatch)
+    ring = RainbowRing(port=StubPort())
+    slept = []
+
+    async def sleep_ms(ms):
+        slept.append(ms)
+        if len(slept) == 20:
+            ring.fill(_RED)
+        await asyncio.sleep(0)
+
+    monkeypatch.setattr(asyncio, "sleep_ms", sleep_ms, raising=False)
+    token = await ring.scroll_rotate(PixelSequence("abcdefgh", color=_RING_COLORS), direction=direction, interval_ms=40, loop=True)
+    picture = "abcdefgh"
+    turn = [picture[-k:] + picture[:-k] if direction == CLOCKWISE else picture[k:] + picture[:k] for k in range(8)]
+    frames = _ring_frames(made[0])[:-1]
+    assert frames == (turn * 3)[:20]
+    assert all(first != second for first, second in zip(frames, frames[1:]))
+    assert (token.was_completed, token.is_expired) == (False, True)
+    assert slept == [40] * 20
+
+
+@pytest.mark.parametrize(
+    ("argument", "value", "error"),
+    [
+        pytest.param("start", 1.5, TypeError, id="start-float"),
+        pytest.param("start", True, TypeError, id="start-bool"),
+        pytest.param("steps", -1, ValueError, id="steps-negative"),
+        pytest.param("steps", 1.5, TypeError, id="steps-float"),
+        pytest.param("steps", True, TypeError, id="steps-bool"),
+        pytest.param("interval_ms", -1, ValueError, id="interval-negative"),
+        pytest.param("interval_ms", 0.5, TypeError, id="interval-float"),
+        pytest.param("loop", 1, TypeError, id="loop-not-bool"),
+        pytest.param("direction", 0, ValueError, id="direction-zero"),
+        pytest.param("direction", 2, ValueError, id="direction-two"),
+        pytest.param("direction", 1.0, TypeError, id="direction-float"),
+        pytest.param("direction", True, TypeError, id="direction-bool"),
+    ],
+)
+async def test_scroll_rotate_rejects_a_bad_argument_before_the_ring_changes(monkeypatch, argument, value, error):
+    """A bad argument raises with ``scroll_rotate()`` and the argument's name in the message, and leaves the lit picture alone.
+
+    - Covers: a check that is missing, a message that names ``scroll_sequence()``, or a rejected call that still takes over the ring.
+    - How: ``abcdefgh`` is lit; the call raises ``TypeError`` or ``ValueError``; the fake buffer saw no further store or ``show()``.
+    """
+    made = _install_neopixel(monkeypatch)
+    ring = RainbowRing(port=StubPort())
+    picture = PixelSequence("abcdefgh", color=_RING_COLORS)
+    ring.render_sequence(picture)
+    shows, stores = made[0].shows, len(made[0].stores)
+    with pytest.raises(error, match=rf"scroll_rotate\(\): '{argument}'"):
+        await ring.scroll_rotate(picture, **{argument: value})
+    assert (made[0].shows, len(made[0].stores)) == (shows, stores)
+
+
+@pytest.mark.parametrize("direction", [pytest.param(CLOCKWISE, id="CLOCKWISE"), pytest.param(COUNTERCLOCKWISE, id="COUNTERCLOCKWISE")])
+@pytest.mark.parametrize(
+    ("letters", "start", "first_frame"),
+    [
+        pytest.param("abcdefghij", 0, "abcdefgh", id="longer-picture-truncated"),
+        pytest.param("abc", 2, "..abc...", id="start-inside"),
+        pytest.param("abcdef", 5, ".....abc", id="start-runs-off-the-end"),
+        pytest.param("abcdef", -2, "cdef....", id="start-before-pixel-0"),
+        pytest.param("abc", 8, "........", id="start-beyond-the-ring"),
+        pytest.param("abc", -3, "........", id="picture-entirely-before-pixel-0"),
+    ],
+)
+async def test_scroll_rotate_clips_the_picture_at_start_and_turns_only_what_is_shown(monkeypatch, sleep_ms_shim, direction, letters, start, first_frame):
+    """The first frame is the picture clipped at ``start`` like ``render_sequence``; the turn moves exactly those colors.
+
+    - Covers: a longer picture raising or wrapping around, a cell that is clipped away coming back during the turn, a wrong ``start`` sign,
+      and a first frame that differs from ``render_sequence``.
+    - How: the first frame is written out by hand, equals ``render_sequence(picture, start=start)``, and the next frames equal 8 calls of ``rotate``.
+    """
+    made = _install_neopixel(monkeypatch)
+    picture = PixelSequence(letters, color=_RING_COLORS)
+    ring = RainbowRing(port=StubPort())
+    await ring.scroll_rotate(picture, start=start, direction=direction, interval_ms=0)
+    turned = RainbowRing(port=StubPort())
+    turned.render_sequence(picture, start=start)
+    shown = [_ring_frames(made[1])[-1]]
+    for _ in range(RAINBOW_RING_PIXELS):
+        turned.rotate(direction)
+        shown.append(_ring_frames(made[1])[-1])
+    frames = _ring_frames(made[0])
+    assert frames[0] == first_frame
+    assert frames == shown
+
+
+async def test_scroll_rotate_takes_its_options_by_name(monkeypatch):
+    """``start``, ``steps``, ``direction``, ``interval_ms`` and ``loop`` are keyword-only, as on ``scroll_sequence``.
+
+    - Covers: a call such as ``scroll_rotate(picture, 3)`` that would be read differently by two people.
+    - How: the positional call raises ``TypeError``.
+    """
+    _install_neopixel(monkeypatch)
+    ring = RainbowRing(port=StubPort())
+    with pytest.raises(TypeError):
+        await ring.scroll_rotate(PixelSequence("#"), 3)
+
+
+def _lit_pixels(frame, count):
+    """The indexes of the pixels of ``frame`` that show white, for a strip of ``count`` pixels."""
+    return [index for index in range(count) if frame.get(index) == _WHITE]
+
+
+def _expected_scroll_frames(start, steps, direction, frame_count):
+    """Lit pixels of the first ``frame_count`` frames of a (repeated) scroll of one ``#`` on a 4-pixel strip.
+
+    Frame ``j`` is trip frame ``j % (steps + 1)``. Its cell 0 lands on ``start + (j % (steps + 1)) * direction``; the pixel is
+    lit only when it is on the strip. This multiplies where the code adds ``direction`` frame by frame.
+    """
+    frames = []
+    for j in range(frame_count):
+        pixel = start + (j % (steps + 1)) * direction
+        frames.append([pixel] if 0 <= pixel < 4 else [])
+    return frames
+
+
+def _record_sleeps(monkeypatch, made, during_sleep=None):
+    """Install an ``asyncio.sleep_ms`` stand-in and return the list it fills with ``(ms, shows so far)`` per sleep.
+
+    ``shows so far`` is the ``show`` count of the newest fake pixel buffer, so it says how many frames were drawn when
+    the sleep began. ``during_sleep(n)`` runs inside the ``n``-th sleep (counting from 1).
+    """
+    seen = []
+
+    async def sleep_ms(ms):
+        seen.append((ms, made[-1].shows))
+        if during_sleep is not None:
+            during_sleep(len(seen))
+        await asyncio.sleep(0)
+
+    monkeypatch.setattr(asyncio, "sleep_ms", sleep_ms, raising=False)
+    return seen
+
+
+@pytest.mark.parametrize("interval_ms", [0, 7])
+@pytest.mark.parametrize("direction", [RIGHT, LEFT], ids=["RIGHT", "LEFT"])
+@pytest.mark.parametrize("steps", [0, 1, 2, 3, 10])
+async def test_scroll_draws_steps_plus_1_frames_and_waits_before_each_but_the_first(monkeypatch, steps, direction, interval_ms):
+    """One trip draws ``steps + 1`` frames, ``direction`` apart, and waits ``interval_ms`` before every frame except the first.
+
+    - Covers: a first frame that waits, a last frame that is missing or doubled, a wait after the last frame, a step of the wrong
+      size or sign, a frame order that depends on where ``start`` is (before, on, and past the strip), or the interval not
+      reaching the sleep (0 and 7 ms).
+    - How: one white cell on 4 pixels, nine values of ``start`` from -12 to 12, ``steps`` 0 to 10, both directions. Lit pixels
+      of every frame (interim values included) are compared with ``start + j * direction``. Each sleep records how many frames
+      were drawn when it began: before the ``k``-th wait there are exactly ``k``. The token is completed, not expired.
+    """
+    made = _install_neopixel(monkeypatch)
+    waits = _record_sleeps(monkeypatch, made)
+    for start in (-12, -3, -1, 0, 1, 3, 4, 6, 12):
+        waits.clear()
+        strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+        pixels = made[-1]
+        token = await strip.scroll_sequence(
+            PixelSequence("#"), start=start, steps=steps, direction=direction, interval_ms=interval_ms
+        )
+        where = f"start={start}"
+        assert [_lit_pixels(frame, 4) for frame in pixels.history] == _expected_scroll_frames(start, steps, direction, steps + 1), where
+        assert waits == [(interval_ms, shows) for shows in range(1, steps + 1)], where
+        assert pixels.shows == steps + 1, where
+        assert (token.was_completed, token.is_expired) == (True, False), where
+
+
+_TAKE_OVER_CASES = [
+    pytest.param(steps, direction, loop, id=f"steps{steps}-{name}-{'loop' if loop else 'one-trip'}")
+    for steps in (0, 1, 2, 3)
+    for direction, name in ((RIGHT, "RIGHT"), (LEFT, "LEFT"))
+    for loop in (False, True)
+    if steps > 0 or loop  # ``steps=0`` without ``loop`` never waits, so there is nothing to take over in
+]
+
+
+@pytest.mark.parametrize(("steps", "direction", "loop"), _TAKE_OVER_CASES)
+async def test_a_take_over_in_any_wait_ends_the_scroll_before_its_next_frame(monkeypatch, steps, direction, loop):
+    """A call that takes the strip during any wait ends the scroll at once: no later frame, a ``Token`` expired, not completed.
+
+    - Covers: a frame drawn after the take-over (a missing check after the sleep), a take-over in the very last wait of a trip
+      that still draws that frame, one that does not stop a looped scroll, a repeated trip that does not start again at
+      ``start`` or that skips its wait, or a looped trip of the wrong length.
+    - How: the stand-in sleep calls ``fill`` during wait ``n``, for every ``n`` from 1 to the last wait of the trip (``steps``),
+      or, with ``loop=True``, to one wait past three full trips. Three values of ``start``, both directions. The drawn lit pixels
+      must be the first ``n`` frames of the expected sequence (a trip restarts at ``start``), then the fill. The sleeps are
+      exactly ``n``, each ``interval_ms`` long, and wait ``k`` began after ``k`` frames.
+    """
+    made = _install_neopixel(monkeypatch)
+    current = {}
+    waits = _record_sleeps(monkeypatch, made, during_sleep=lambda n: current["strip"].fill(_RED) if n == current["n"] else None)
+    last_wait = 3 * (steps + 1) + 1 if loop else steps
+    for start in (-2, 0, 2):
+        for n in range(1, last_wait + 1):
+            waits.clear()
+            strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+            current.update(strip=strip, n=n)
+            pixels = made[-1]
+            token = await strip.scroll_sequence(
+                PixelSequence("#"), start=start, steps=steps, direction=direction, interval_ms=5, loop=loop
+            )
+            where = f"start={start}, take-over in wait {n}"
+            drawn = [_lit_pixels(frame, 4) for frame in pixels.history]
+            assert drawn == _expected_scroll_frames(start, steps, direction, n) + [[]], where
+            assert pixels.filled == _RED, where
+            assert waits == [(5, shows) for shows in range(1, n + 1)], where
+            assert (token.was_completed, token.is_expired) == (False, True), where
+
+
+async def test_a_take_over_by_another_task_ends_a_running_scroll(monkeypatch):
+    """A second task that takes the strip while a long looped scroll runs ends the scroll, and its picture stays.
+
+    - Covers: a scroll that ignores a take-over made between two of its awaits, or that draws once more afterwards.
+    - How: the stand-in sleep only yields. A second task yields five times, then calls ``set_pixel(0, red)``. The scroll
+      (50 steps, ``loop=True``) returns with an expired token after a few frames, and the red pixel is the newest frame.
+    """
+    made = _install_neopixel(monkeypatch)
+    _record_sleeps(monkeypatch, made)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+
+    async def take_over():
+        for _ in range(5):
+            await asyncio.sleep(0)
+        strip.set_pixel(0, _RED)
+
+    other = asyncio.create_task(take_over())
+    token = await strip.scroll_sequence(PixelSequence("#"), steps=50, interval_ms=1, loop=True)
+    await other
+    frames = made[0].history
+    assert 1 < len(frames) < 50
+    assert frames[-1][0] == _RED
+    assert (token.was_completed, token.is_expired) == (False, True)
+
+
+@pytest.mark.parametrize("steps", [0, 1])
+async def test_a_looped_scroll_that_misses_its_take_over_fails_instead_of_hanging(monkeypatch, steps):
+    """A looped scroll ends at a take-over; a scroll that does not end fails here after a few draws instead of hanging the run.
+
+    - Covers: a loop that ignores expiry (it keeps waiting after the take-over), or a repeated trip that skips its wait (at
+      ``steps=0`` it never awaits, so it never yields). Either one would hang the test run with no failure to read.
+    - How: the stand-in sleep fills the strip during wait 3, so the scroll must end after three frames and the fill (4 draws,
+      3 waits). Two caps turn a runaway into a failure: ``show`` raises ``AssertionError`` on the 10th draw, and the stand-in
+      sleep on the 10th wait.
+    - Maintainer: the caps are this test's only guard against a hang. Keep both, and keep ``steps=0`` among the cases.
+    """
+    made = _install_neopixel(monkeypatch)
+    real_show = FakePixels.show
+
+    def capped_show(self):
+        real_show(self)
+        assert self.shows < 10, "runaway scroll: it kept drawing after the take-over"
+
+    monkeypatch.setattr(FakePixels, "show", capped_show)
+
+    def take_over_in_wait_3(n):
+        assert n < 10, "runaway scroll: it kept waiting after the take-over"
+        if n == 3:
+            strip.fill(_RED)
+
+    _record_sleeps(monkeypatch, made, during_sleep=take_over_in_wait_3)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    token = await strip.scroll_sequence(PixelSequence("#"), start=0, steps=steps, direction=RIGHT, interval_ms=5, loop=True)
+    assert [_lit_pixels(frame, 4) for frame in made[0].history] == _expected_scroll_frames(0, steps, RIGHT, 3) + [[]]
+    assert (token.was_completed, token.is_expired) == (False, True)
+
+
+async def test_a_scroll_waits_in_pieces_of_at_most_47_ms_between_frames(monkeypatch):
+    """A long ``interval_ms`` is slept in pieces of at most 47 ms, with the clock deciding where each wait ends.
+
+    - Covers: a wait of the whole interval in one sleep, which a take-over cannot interrupt, or an interval that is added up
+      from the pieces instead of read from the clock.
+    - How: a fake clock; two steps with ``interval_ms=100``. Each wait is 47, 47 and 6 ms, and the token completes.
+    """
+    made = _install_neopixel(monkeypatch)
+    clock = _Clock()
+    _install_clock(monkeypatch, clock)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    token = await strip.scroll_sequence(PixelSequence("#"), steps=2, interval_ms=100)
+    assert clock.slept == [47, 47, 6] * 2
+    assert made[0].shows == 3
+    assert (token.was_completed, token.is_expired) == (True, False)
+
+
+@pytest.mark.parametrize("loop", [False, True], ids=["one-trip", "loop"])
+async def test_a_take_over_during_a_long_interval_ends_the_scroll_within_one_piece(monkeypatch, loop):
+    """A call that takes the strip during a long wait ends the scroll at the end of the current 47 ms piece, with no further frame.
+
+    - Covers: a scroll that sleeps the whole ``interval_ms`` before it notices the take-over (a late return), or one that draws
+      once more after it.
+    - How: ``interval_ms=10_000``; a ``fill`` inside the second piece of the first wait. The pieces are 47, 47, then 0. Only the
+      first frame was drawn, then the fill stays. The token is expired, not completed.
+    """
+    made = _install_neopixel(monkeypatch)
+    strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
+    clock = _Clock(during_sleep=lambda n: strip.fill(_RED) if n == 2 else None)
+    _install_clock(monkeypatch, clock)
+    token = await strip.scroll_sequence(PixelSequence("#"), steps=3, interval_ms=10_000, loop=loop)
+    assert clock.slept == [47, 47, 0]
+    assert [_lit_pixels(frame, 4) for frame in made[0].history] == [[0], []]
+    assert made[0].filled == _RED
+    assert (token.was_completed, token.is_expired) == (False, True)
+
+
+def _scroll_docstring_program():
+    """The code of the one example program in the ``scroll_sequence`` docstring, without its indentation."""
+    blocks = PlanetXNeoPixel.scroll_sequence.__doc__.split("```")[1::2]
+    programs = [textwrap.dedent(block) for block in blocks if "from planetx import" in block]
+    assert len(programs) == 1
+    return programs[0]
+
+
+async def test_the_scroll_docstring_example_rotates_the_four_colors_toward_pixel_0(monkeypatch):
+    """The program in the ``scroll_sequence`` docstring runs as written and turns ``ABCD`` toward pixel 0 until stopped.
+
+    - Covers: an example with a wrong import, name, direction or step count, or one that stops after one trip.
+    - How: the example's text is run inside an ``async def`` with ``J1`` replaced by a stub port. The seventh wait cancels
+      the task. The frames are ``ABCD BCDA CDAB DABC`` and around again (seven of them), each wait is the default 150 ms, slept
+      in pieces of 47, 47, 47 and 9 ms.
+    """
+    made = _install_neopixel(monkeypatch)
+    monkeypatch.setattr(Nezha2, "J1", StubPort())
+    namespace = {}
+    exec("async def main():\n" + textwrap.indent(_scroll_docstring_program(), "    "), namespace)
+    holder = {}
+    clock = _Clock(during_sleep=lambda n: holder["task"].cancel() if n == 25 else None)  # first piece of the seventh wait
+    _install_clock(monkeypatch, clock)
+    holder["task"] = asyncio.create_task(namespace["main"]())
+    with pytest.raises(asyncio.CancelledError):
+        await holder["task"]
+    assert [_letters(frame, 4, _ROTATION_NAMES) for frame in made[0].history] == ["ABCD", "BCDA", "CDAB", "DABC", "ABCD", "BCDA", "CDAB"]
+    assert clock.slept == [47, 47, 47, 9] * 6 + [47]
 
 
 def test_deinit_releases_the_firmware_strip_once_and_later_drawing_raises(monkeypatch):
@@ -1941,7 +3014,8 @@ def test_deinit_releases_the_firmware_strip_once_and_later_drawing_raises(monkey
       in particular ``set_pixel`` outside the strip, which never touches the pixel buffer.
     - How: the fake counts ``deinit`` calls. ``deinit`` leaves ``_pixels`` and ``_token`` as ``None`` (the documented
       convention). After it, ``fill``, ``set_pixel`` on, past and before the strip, ``rotate``, ``clear``, ``render_sequence``,
-      ``show_sequence``, ``scroll_sequence`` and ``set_brightness`` each raise.
+      ``show_sequence``, ``scroll_sequence``, ``render_pattern``, ``show_pattern`` and ``set_brightness`` each raise.
+      ``pixel_count`` is still readable.
     """
     made = _install_neopixel(monkeypatch)
     strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)
@@ -1959,7 +3033,10 @@ def test_deinit_releases_the_firmware_strip_once_and_later_drawing_raises(monkey
         lambda: strip.rotate(1),
         lambda: strip.clear(),
         lambda: strip.render_sequence(PixelSequence("#")),
+        lambda: strip.render_pattern("#"),
+        lambda: asyncio.run(strip.show_pattern("#", duration_ms=0)),
         lambda: strip.set_brightness(0.1),
     ):
         with pytest.raises((AttributeError, TypeError)):
             draw()
+    assert strip.pixel_count == 4

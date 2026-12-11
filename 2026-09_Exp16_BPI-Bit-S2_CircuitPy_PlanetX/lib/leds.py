@@ -29,6 +29,37 @@ except ImportError:
 
 
 # ---------------------------------------------------------------------------
+# Color constants -- Adafruit LED Animation standard + LED-tuned extras.
+# One home for every color: the matrix library (``display``) and the PlanetX strip both use ``leds.RED``, ``leds.ORANGE`` and so on.
+# ---------------------------------------------------------------------------
+RED = (255, 0, 0)
+YELLOW = (255, 150, 0)
+ORANGE = (255, 40, 0)
+GREEN = (0, 255, 0)
+TEAL = (0, 255, 120)
+CYAN = (0, 255, 255)
+BLUE = (0, 0, 255)
+PURPLE = (180, 0, 255)
+MAGENTA = (255, 0, 20)
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+GOLD = (255, 222, 30)
+PINK = (242, 90, 255)
+AQUA = (50, 255, 255)
+JADE = (0, 255, 40)
+AMBER = (255, 100, 0)
+OLD_LACE = (253, 245, 230)
+RAINBOW = (RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE)
+
+GRAY = (160, 160, 160)
+DARKSLATEBLUE = (80, 0, 180)
+YELLOWGREEN = (120, 230, 0)
+DEEPPINK = (255, 0, 160)
+
+OFF = BLACK
+
+
+# ---------------------------------------------------------------------------
 # Cancellation token. The two facts are bits in one small int (``_state``).
 # ---------------------------------------------------------------------------
 _EXPIRED_MASK = const(1)

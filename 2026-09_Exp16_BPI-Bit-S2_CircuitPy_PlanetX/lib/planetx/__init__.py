@@ -2,27 +2,27 @@
 ElecFreaks PlanetX sensors and the Nezha2 smart motor.
 
 Each PlanetX module has its own class. When you create the object, you tell it with ``port=`` where the
-module is plugged in: a GPIO interface port (``J1`` to ``J4``) or a motor port (``M1`` to ``M4``). After
+module is plugged in: a GPIO interface port (``Nezha2.J1`` to ``Nezha2.J4``) or a motor port (``Nezha2.M1`` to ``Nezha2.M4``). After
 that, you only call the object's methods; you do not name the port again:
 
-    from planetx import J2, PlanetXRainbowRing
+    from planetx import Nezha2, RainbowRing
 
-    ring = PlanetXRainbowRing(port=J2)
+    ring = RainbowRing(port=Nezha2.J2)
     ring.fill((255, 150, 0))   # yellow
     ring.clear()
 
 The other modules work the same way:
 
-    from planetx import J1, J3, J4, M4
+    from planetx import Nezha2
     from planetx import PlanetXButtonSensor, PlanetXCrashSensor, PlanetXLightSensor, PlanetXSmartMotor
 
-    light = PlanetXLightSensor(port=J1)      # analog sensor: J1 or J2 only
-    buttons = PlanetXButtonSensor(port=J3)
-    crash = PlanetXCrashSensor(port=J4)
-    motor = PlanetXSmartMotor(port=M4)
+    light = PlanetXLightSensor(port=Nezha2.J1)      # analog sensor: J1 or J2 only
+    buttons = PlanetXButtonSensor(port=Nezha2.J3)
+    crash = PlanetXCrashSensor(port=Nezha2.J4)
+    motor = PlanetXSmartMotor(port=Nezha2.M4)
 
-Shared Nezha2 map: ``J1``–``J4``, ``M1``–``M4``, and the shared ``I2C`` bus
-in ``ports``. Do not wrap Exp09 ``elecfreaks_planetx``.
+The ports belong to the board they are wired on: ``Nezha2.J1``–``Nezha2.J4``, ``Nezha2.M1``–``Nezha2.M4``, and the shared
+``Nezha2.I2C`` bus (class ``Nezha2`` in ``ports``). Do not wrap Exp09 ``elecfreaks_planetx``.
 """
 
 # Protocol sources (MicroPython / MakeCode — not drop-in CircuitPython):
@@ -35,9 +35,8 @@ in ``ports``. Do not wrap Exp09 ``elecfreaks_planetx``.
 from .button import PlanetXButtonSensor
 from .crash import PlanetXCrashSensor
 from .light import PlanetXLightSensor
+from .direction import CLOCKWISE, COUNTERCLOCKWISE
 from .motor import (
-    CLOCKWISE,
-    COUNTERCLOCKWISE,
     DEGREES,
     SECONDS,
     SHORTEST,
@@ -45,15 +44,15 @@ from .motor import (
     PlanetXSmartMotor,
     Token,
 )
-from .neopixel import PixelSequence, PlanetXNeoPixel, PlanetXRainbowRing, hsl
-from .ports import I2C, I2CBus, J1, J2, J3, J4, M1, M2, M3, M4, MotorPort, Port
+from .neopixel import PixelSequence, PlanetXNeoPixel, RainbowRing, hsl
+from .ports import I2CBus, MotorPort, Nezha2, Port
 
 __all__ = [
     "PlanetXButtonSensor",
     "PlanetXLightSensor",
     "PixelSequence",
     "PlanetXNeoPixel",
-    "PlanetXRainbowRing",
+    "RainbowRing",
     "PlanetXSmartMotor",
     "PlanetXCrashSensor",
     "Token",
@@ -64,16 +63,8 @@ __all__ = [
     "DEGREES",
     "TURNS",
     "SECONDS",
-    "J1",
-    "J2",
-    "J3",
-    "J4",
-    "M1",
-    "M2",
-    "M3",
-    "M4",
+    "Nezha2",
     "Port",
     "MotorPort",
-    "I2C",
     "I2CBus",
 ]

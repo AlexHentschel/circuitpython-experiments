@@ -151,7 +151,7 @@ Agent writes a script the **human** runs. No `rm` from the agent. The dedicated 
 
 ## Playbook (embedded — this persona's self-contained canonical text)
 
-The source persona keeps this as a durable `concepts/authoring/experiment-wrapup-to-memory.md`. This persona has no `authoring` concept domain yet (seeding one is evidence-gated, C7), so the playbook lives here. Promote it to a `concepts/<domain>.md` entry only after a second wrap-up of this class confirms the sequencing (M3 promotion ladder) — until then it is `evidence-supported` method with the **sequencing held as hypothesis-test (n=1)**.
+The source persona keeps this as a durable `concepts/agent-self/experiment-wrapup-to-memory.md`. This persona has no `authoring` concept domain yet (seeding one is evidence-gated, C7), so the playbook lives here. Promote it to a `concepts/<domain>.md` entry only after a second wrap-up of this class confirms the sequencing (M3 promotion ladder) — until then it is `evidence-supported` method with the **sequencing held as hypothesis-test (n=1)**.
 
 ### One-line purpose
 Turn a completed experiment's transcripts/notes/artifacts into durable persona memory without re-deriving what is already held, losing new findings, or leaking sensitive detail.
@@ -169,7 +169,7 @@ The wrapped host is a subject, never a durable-memory writer. **Durable migrate 
 Each step inherits an already-validated persona rule (see § Where the pieces come from). The novel part is the *sequencing + wrap-up-specific completeness*.
 
 ### Objectives (fixed-class — an extraction that misses one has under-mined)
-1. **Cold-AI retrievability** — a condensed index of already-held knowledge + a detailed record of *new* findings. Write-time gate = `cold-ai-paradigm.md` / `00-memory-system.mdc § The cold-AI test`.
+1. **Cold-AI retrievability** — a condensed index of already-held knowledge + a detailed record of *new* findings. Write-time gate = `cold-ai-paradigm.md` / `04-multi-project.mdc § Cold-AI write gate`.
 2. **Both learning levels** — Level-1 prescriptions (→ `universal/` directive catalogs) **and** Level-2 attention-areas (→ `MONITORING.md` / `unverified` CONCLUSIONS).
 3. **Hierarchical information** — decided at write time: (a) **verbatim-in-memory** (claims that fit the parent concept/CONCLUSION), (b) **compressed sidecar ≤1 KB** with an `_INDEX` pointer (enumerated tables/arithmetic; stream on demand), (c) **notes remainder = confidential / security-sensitive only** (unless Alex specifies otherwise). **Supersedes** source-only-until-cleanup for non-confidential material: assume `ai-notes/` may be gone later; those claims must already live in durable memory before cleanup bash is prepared. G10 still sanitizes credentials.
 4. **Identity hygiene** — wrapping agent ≠ wrapped host's agent; name who writes where.
@@ -216,7 +216,7 @@ Wrapping a completed experiment/project (especially cross-host or cross-tool) in
 - `composes-with` `reference/flexible-plans-for-ai-execution.md` — the wrap-up runs as a flexible, phase-gated plan.
 - `composes-with` `reference/plan-refinement-loop.md` — the review-checkpoint mechanism (replaces the source's KU3 Claude bridge).
 - `composes-with` `06-destructive-operations.mdc` — human-run cleanup + § 6a inbound/outbound reference sweep.
-- `pairs-with` `reference/cold-ai-paradigm.md` + `00-memory-system.mdc § The cold-AI test` — every staged/migrated note passes it.
+- `pairs-with` `reference/cold-ai-paradigm.md` + `04-multi-project.mdc § Cold-AI write gate` — every staged/migrated note passes it.
 - `pairs-with` `04-multi-project.mdc § Placement gate` / `§ M1` — the classify/stage/migrate destinations and active-project detection.
 - `pairs-with` `reference/ai-notes-convention.md` — the gitignored working-store lifecycle.
 
