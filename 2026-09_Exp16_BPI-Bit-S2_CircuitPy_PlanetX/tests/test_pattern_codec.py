@@ -166,3 +166,76 @@ def test_negative_width_raises_in_decoder():
     """
     with pytest.raises(ValueError, match="must be non-negative"):
         colmajor_to_pattern(bytes(WIDTH), width=-1, height=HEIGHT)
+
+
+def test_decoder_width_defaults_to_the_data_length():
+    """Without ``width``, ``colmajor_to_pattern`` decodes every byte as one column.
+
+    - Covers: a default width of ``WIDTH`` that cuts off or pads data of another length.
+    - How: 2 and ``WIDTH + 3`` bytes; the result equals the call with ``width=len(data)``.
+    """
+    for length in (2, WIDTH + 3):
+        data = bytes((i % 7) + 1 for i in range(length))
+        assert colmajor_to_pattern(data, height=HEIGHT) == colmajor_to_pattern(data, width=length, height=HEIGHT)
+        assert len(colmajor_to_pattern(data, height=HEIGHT).split("\n")[0].split(" ")) == length  # cells are separated by spaces
+
+
+def test_decoder_width_past_the_data_raises():
+    """``colmajor_to_pattern`` raises ``IndexError`` when ``width`` is longer than ``data``.
+
+    - Covers: a short buffer being padded with off columns, or the extra columns reading past the bytes silently.
+    - How: two bytes and ``width=3`` at ``height=1``.
+    """
+    with pytest.raises(IndexError):
+        colmajor_to_pattern(b"\x01\x02", width=3, height=1)
+
+
+def test_wide_row_raises():
+    """A row longer than ``width`` raises ``ValueError`` and names the cell count.
+
+    - Covers: a wide row being truncated to ``width`` the way ``Image`` truncates.
+    - How: eight cells at the default width of ``WIDTH``.
+    """
+    with pytest.raises(ValueError, match=rf"row 0: {WIDTH + 3} cells, expected {WIDTH}"):
+        pattern_to_colmajor("#" * (WIDTH + 3))
+
+
+_HEART_8 = """
+. # # . . # # .
+# # # # # # # #
+# # # # # # # #
+# # # # # # # #
+. # # # # # # .
+. . # # # # . .
+. . . # # . . .
+. . . . . . . .
+"""
+
+
+_HEART = """
+. # . # .
+# # # # #
+# # # # #
+. # # # .
+. . # . .
+"""
+
+
+def test_heart_example_matches_emojis_heart():
+    """The codec example is the 5×5 ``HEART`` from ``icons.py``. Default width and height encode it.
+
+    - Covers: the example hex drifting from the stored emoji, or the pattern needing an explicit size.
+    - How: the picture with no width or height; the hex is ``060f1e0f06`` and the bytes are ``EMOJIS[:5]``.
+    """
+    encoded = pattern_to_colmajor(_HEART)
+    assert encoded.hex() == "060f1e0f06"
+    assert encoded == EMOJIS[:5]
+
+
+def test_eight_by_eight_heart_needs_an_explicit_size():
+    """An 8×8 picture encodes to ``0e1f3f7e7e3f1f0e`` when width and height are passed.
+
+    - Covers: a wider picture silently truncated to ``WIDTH`` instead of requiring ``width`` and ``height``.
+    - How: the 8×8 text with ``width=8``, ``height=8``.
+    """
+    assert pattern_to_colmajor(_HEART_8, width=8, height=8).hex() == "0e1f3f7e7e3f1f0e"

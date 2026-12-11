@@ -1,6 +1,5 @@
 """
-Dimensions, encoding limits, and color constants shared across the
-``display`` package.
+Dimensions and encoding limits shared across the ``display`` package.
 
 Pure module: no hardware imports (``board``, ``neopixel``, ``rainbowio``).
 Hardware-coupled values (``PIXEL_PIN``, ``BRIGHTNESS``) live in ``core.py``
@@ -25,33 +24,3 @@ NUM_PIXELS = WIDTH * HEIGHT
 # format, NOT of the display geometry. Error messages must distinguish the
 # two: exceeding this is a storage-format redesign, not a simple resize.
 _MAX_HEIGHT_PER_COLUMN_BYTE = 8
-
-
-# ---------------------------------------------------------------------------
-# Color constants -- Adafruit LED Animation standard + LED-tuned extras
-# ---------------------------------------------------------------------------
-RED = (255, 0, 0)
-YELLOW = (255, 150, 0)
-ORANGE = (255, 40, 0)
-GREEN = (0, 255, 0)
-TEAL = (0, 255, 120)
-CYAN = (0, 255, 255)
-BLUE = (0, 0, 255)
-PURPLE = (180, 0, 255)
-MAGENTA = (255, 0, 20)
-WHITE = (255, 255, 255)
-BLACK = (0, 0, 0)
-GOLD = (255, 222, 30)
-PINK = (242, 90, 255)
-AQUA = (50, 255, 255)
-JADE = (0, 255, 40)
-AMBER = (255, 100, 0)
-OLD_LACE = (253, 245, 230)
-RAINBOW = (RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE)
-
-GRAY = (160, 160, 160)
-DARKSLATEBLUE = (80, 0, 180)
-YELLOWGREEN = (120, 230, 0)
-DEEPPINK = (255, 0, 160)
-
-OFF = BLACK

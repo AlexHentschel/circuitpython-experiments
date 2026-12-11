@@ -110,6 +110,7 @@ These are **recipe snapshots**, not extra always-on rules. The agent should load
 
 - Rules and the single unified memory live **only** at `/Users/alex/Development/VsCode/CircuitPython/ai-persona/.cursor/rules/`.
 - The persona loads when `ai-persona` is a folder in the open Cursor workspace (currently `/Users/alex/Development/Cursor Workspaces/circuitpython.code-workspace`). Opening a project folder **standalone** yields **zero** persona coverage — that is the accepted 2026-07-15 trade-off (Cursor does not dedupe `alwaysApply` rules across multi-root folders; the old per-project symlink-fanout was deleted).
+- In Claude Code the persona loads through the SessionStart hook (`~/Development/claude-code/hooks/ai-persona-session-start.sh`) for sessions whose cwd is under `ai-persona/`, or manually with `/wake`.
 - Memory is **shared** across projects that are co-opened with `ai-persona`; per-project content stays isolated under `projects/<slug>/`.
 
 ### First-session smoke test

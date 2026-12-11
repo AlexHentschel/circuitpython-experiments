@@ -24,6 +24,7 @@ readme.txt
 
 # Tier 1 sync, minimal (basic primitives + brightness floor)
 # code_stage0.py -> /code.py
+
 # Tier 1 sync, broader (patterns + arrows + rotations)
 # code_stage1.py -> /code.py
 
@@ -31,4 +32,26 @@ readme.txt
 # code_stage2.py -> /code.py
 
 # Tier 2 async display + buttons combined (Buttons.run() + Image.scroll_image; K3 concurrency/cancellation check)
-code_stage3.py -> /code.py
+# code_stage3.py -> /code.py
+
+# Light on J1, rainbow ring on J2, smart motor on M4
+# code_stage4.py -> /code.py
+
+# Ring on J2: pixel 0, last pixel, then the other public strip calls
+code_stage4b.py -> /code.py
+
+# Polished 5×5 font: button A shows the previous glyph, button B the next
+# code_stage5.py -> /code.py
+
+# stub program: It prints one line and ends, so nothing is looping, so the MCU should drop to REPL
+# This can be useful for testing and other cases, where we want to connect to the onboard python REPL via serial console
+# code_idle.py -> /code.py
+
+
+# ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+
+# Benchmarks:
+# ai-notes/2026-12-10_window_vs_rotate/bench_window_vs_rotate.py   -> /code.py
+# ai-notes/2026-12-10_window_vs_rotate/bench_offset_update.py   -> /code.py
+# ai-notes/2026-12-10_window_vs_rotate/bench_rotate_wrap.py   -> /code.py
+

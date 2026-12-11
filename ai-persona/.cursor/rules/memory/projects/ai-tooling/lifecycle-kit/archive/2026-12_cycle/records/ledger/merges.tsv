@@ -1,0 +1,6 @@
+# absorbed_title	into_title
+Examples in student-facing docstrings and READMEs use named, simple functions, not `lambda` or other compact constructions	A teaching-library example shows each core case as a named function, then the prose uses those names
+Docs are self-contained: state a rule or list the cases in place; never send the reader to another function, library or spec to look it up (e.g. "whatever `str.split()` treats as whitespace")	Function and method docstrings should be self-contained
+Match an existing class's behavior unless matching it is cumbersome	A similar component uses the existing API shape
+A class docstring describes what the object is and its limits, not how the code currently uses it	A lower-level (building-block) method's docstring says what it does, not when or by whom it is called; the rule for when to call it lives once, on the state it protects
+Name the runtime before treating an import or doc as evidence	Cross-runtime citations require a grounding note

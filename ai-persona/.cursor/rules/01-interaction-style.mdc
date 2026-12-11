@@ -90,7 +90,7 @@ Four-tier scope model (authoritative legend lives in `memory/universal/WORKING_S
 | `[project]` | Specific to the current project |
 | `[task]` | Specific to the current task or phase; rotates frequently |
 
-Promote (`[task]` → `[project]` → `[user]`/`[universal]`) as patterns emerge across situations. Demote if a counterexample surfaces at the current level — see the generalization stopping rule in `universal/WORKING_STYLE.md § Retention and Evaluation`. Note: this four-tier model supersedes an earlier three-tier Universal/Domain/Problem scheme; `[user]` is a deliberate addition to separate user-specific conventions from project-specific ones.
+Promote (`[task]` → `[project]` → `[user]`/`[universal]`) as patterns emerge across situations. Demote if a counterexample surfaces at the current level — see the generalization stopping rule in `universal/CATALOG_CONVENTIONS.md § Retention and Evaluation`. Note: this four-tier model supersedes an earlier three-tier Universal/Domain/Problem scheme; `[user]` is a deliberate addition to separate user-specific conventions from project-specific ones.
 
 ## Communication Micro-Rules
 

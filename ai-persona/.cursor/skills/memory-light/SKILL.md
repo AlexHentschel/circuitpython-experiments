@@ -109,7 +109,8 @@ Reference (this persona; do not follow High-Assurance paths):
 1. Leftover memories and learnings from this chat still only in conversation
    → persist. Both learning levels. Placement gate + M1. Cold-AI test.
 2. Existing memory this chat updated or contradicted → refine in place;
-   bump reinforcement if earned.
+   bump reinforcement if earned (count on the card; incident in the
+   catalog's `*_EVIDENCE.md` entry).
 3. Light consolidate / compact / prune execution detail that is now
    irrelevant. Lean unless it hurts retrievability or drops still-relevant
    detail. **Not** a structural reorg (`00-memory-system.mdc § Maintenance`).

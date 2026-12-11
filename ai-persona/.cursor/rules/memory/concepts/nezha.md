@@ -2,15 +2,19 @@
 
 `[domain:nezha]` `[cross-experiment]` — **seeded 2026-09-14** (first concrete concept). Smart-motor / breakout I2C protocol for Nezha V2 (哪吒2), used by exp16 LightTower mast (later) and coding-tutor's Nezha2 target. Retrieval: `_INDEX.md` → here → `#concept`; lateral edges in `_RELATIONS.md`. **Not** general I2C-bus properties (`i2c.md`) and **not** PlanetX GPIO buttons (`lib/planetx/`).
 
-**No CircuitPython driver exists yet.** Student API stays semantic (`mast` park/sweep/nudge), not `M4` / opcodes (`Notes/student-api-portability.md` G6).
+**No CircuitPython driver existed until 2026-09-28.** Exp16 `lib/planetx/motor.py` (`PlanetXSmartMotor`) sends this frame. Host tests cover opcodes and the bookmark. On-device behavior is still `unverified` (`code_stage4.py`, not deployed). The student API is one motor with a bookmarked zero (`angle` / `go_to` / `set_zero` / `go_zero`), not a lighthouse `mast` class. Car combo blocks are not in the driver.
 
 ## Concepts
+
+### Vendor names for the Nezha Pro connectors — `evidence-supported` (vendor wiki diagram, read 2026-10-20)
+
+The wiki page `https://wiki.elecfreaks.com/en/microbit/expansion-board/nezha-v2/` titles the board **Nezha Pro Breakout Board (EF05070)**. MakeCode calls it "Nezha Breakout board V2", with extension `nezha2`. Its interface diagram (`nezha-v2-interface-diagram.png`) labels the connectors **"GPIO Interface"** (J1–J4), **"IIC Interface"** (the four blue-labelled I2C connectors), and **"Motor Interface"** (M1–M4). The prose headings say "IO Ports" and "IIC Connections", and the spec table says "Sensors Connectors: 8 Units". All of them are RJ11. **Act:** in student-facing docs, name J1–J4 "GPIO interface ports" and the I2C ones "IIC/I2C interface ports". "Jack" is our word, not the vendor's. Alex's direction (exp16 `lib/planetx/button.py`); the labels were checked against the diagram image. `[domain:nezha]`
 
 ### Nezha V2 smart-motor I2C protocol (8-byte frame @ `0x10`) — decode `evidence-supported`; on-device `unverified`
 
 **Claim.** Nezha V2 intelligent motors (encoder servo-motor hybrids on ports M1–M4) are driven by **8-byte I2C writes** to 7-bit address **`0x10`**, header `0xFF 0xF9`. This is **not** Nezha V1 (`Nezha.py`: 4-byte DC-motor + 0–180° hobby-servo packets at the same address). Mixing V1/V2 frames is undefined.
 
-**Bus on BPI-Bit-S2:** goldfinger P19/P20 = `board.SCL` / `board.SDA` (GPIO16/15). Every Nezha **IIC** jack is the **same** bus, not four independent I2C buses (`lib/planetx/ports.py` `I2C`). First on-device check: `0x10 in board.I2C().scan()`.
+**Bus on BPI-Bit-S2:** goldfinger P19/P20 = `board.SCL` / `board.SDA` (GPIO16/15). Every Nezha **IIC** jack is the **same** bus, not four independent I2C buses (`lib/planetx/ports.py` `Nezha2.I2C`). First on-device check: `0x10 in board.I2C().scan()`.
 
 **Frame:**
 
@@ -53,7 +57,15 @@
 
 **How to check status:** on-device queue in the unpack digest §8 (`i2c.scan` → `0x88` → 0x60/0x5F smoke → 0x46 delta after 0x70 90° → 0x5D enum A/B). Until scan sees `0x10`, every on-device claim stays `unverified`.
 
-**Unpack (gitignored, may vanish):** exp16 `ai-notes/digests/nezha-v2-motor-protocol.md` — full source ranking, bak-vs-current names, combo math, verification steps. Durable facts are **this concept**; do not treat the notes folder as the only home.
+### The opcodes do not identify a catalog motor-driver IC — chip `unverified`; frame mismatch `evidence-supported` (2026-12-02)
+
+**Claim.** No published source names the IC at I2C `0x10`. The opcode set (absolute angle, encoder tenths, speed, firmware version `0x88`) is motion-controller firmware, not a TB6612 / DRV8833 / L298 / PCA9685 register map. Controllers that share only the address `0x10` or a `0xFF` header (Nezha V1, Rhino RMCS-220x, Mini-SSC, DFRobot SDB, M5Stack RoverC-Pro) use different frames. WRO's connector table labels M1–M4 UART and the blue jacks IIC. The H-bridge is then likely on the far side of that UART, in or behind the PlanetX Smart Brick Motor (EF05071). That split is not confirmed by a schematic.
+
+**SKU conflict, same day.** Elecfreaks wiki title says EF05070; that page's spec table says EF02055. WRO says EF05070. Do not pick one until the board label is read. EF05071 no-load speed is 125 rpm (750 deg/s). MakeCode's 100% code is 900. Those numbers are both published and are not the same.
+
+**Act.** Do not add a chip register map to `lib/planetx/motor.py`. Keep the MakeCode frame. Source table: exp16 `ai-notes/digests/nezha-v2-motor-controller-identity.md`.
+
+**Unpack (gitignored, may vanish):** exp16 `ai-notes/digests/nezha-v2-motor-protocol.md` — full source ranking, bak-vs-current names, combo math, verification steps. Durable facts are **this concept**; do not treat the notes folder as the only home. The 2026-12-02 identity search is exp16 `ai-notes/digests/nezha-v2-motor-controller-identity.md`.
 
 **Vendor sources (not CircuitPython imports):**
 - MakeCode: <https://github.com/elecfreaks/pxt-nezha2> (GitHub only — not in the local snapshot tree)

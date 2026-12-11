@@ -61,51 +61,58 @@ def test_display_student_ops_exist_on_display_class():
     - How: AST of ``core.py`` (no import); membership of the name list.
     """
     methods = _class_methods(_module_ast(CORE), "Display")
-    for name in ("show_string", "pause", "show_icon", "show_number", "show_arrow", "clear"):
+    for name in ("show_string", "hold", "show_icon", "show_number", "show_arrow", "clear"):
         assert name in methods, name
 
 
 def test_button_student_ops_exist():
-    """Board button classes have letter properties + ``run`` / ``clear``, no ``Buttons``, no ``update``.
+    """Board buttons expose letter properties, ``on_pressed``, ``on_released``, and ``run``.
 
-    - Covers: leftover 4-pin ``Buttons``, missing A/B, PlanetX class still in ``buttons.py``.
-    - How: AST of ``buttons.py``; class names + required methods; ``update`` absent.
+    - Covers: leftover ``PushButtonBase`` / ``_SwitchLane`` / ``clear``, or a missing ``run``.
+    - How: AST of ``buttons.py``; class names and methods.
     """
     tree = _module_ast(BUTTONS)
     names = _class_names(tree)
     assert "Buttons" not in names
     assert "PlanetXButtonSensor" not in names
-    assert {"PushButtonBase", "Button", "OnboardButtons"} <= names
-
-    push = _class_methods(tree, "PushButtonBase")
-    for name in ("on_pressed", "on_released", "clear", "clear_pressed", "clear_released"):
-        assert name in push, name
-    assert "run" not in push
-    assert "update" not in push
+    assert "PushButtonBase" not in names
+    assert "_SwitchLane" not in names
+    assert "_ButtonPair" not in names
+    assert {"Button", "OnboardButtons"} <= names
 
     button = _class_methods(tree, "Button")
-    assert "run" in button
-    assert "update" not in button
+    for name in ("deinit", "run"):
+        assert name in button, name
+    for name in ("clear", "clear_pressed", "clear_released", "update"):
+        assert name not in button, name
+
+    switch = _class_methods(tree, "_Switch")
+    for name in ("on_pressed", "on_released", "_run", "_deinit"):
+        assert name in switch, name
+    for name in ("deinit", "run"):
+        assert name not in switch, name
 
     ab = _class_methods(tree, "OnboardButtons")
-    for name in ("button_a", "button_b", "clear", "run"):
+    for name in ("button_a", "button_b", "run", "deinit"):
         assert name in ab, name
-    assert "update" not in ab
+    for name in ("clear", "clear_pressed", "clear_released", "update"):
+        assert name not in ab, name
 
 
 def test_planetx_button_student_ops_exist():
-    """``PlanetXButtonSensor`` lives in ``planetx`` with C/D button objects, no ``update``.
+    """``PlanetXButtonSensor`` lives in ``planetx`` with C/D button objects and ``run``.
 
-    - Covers: class left in ``buttons.py``, or missing ``button_c`` / ``button_d``.
-    - How: AST of ``planetx/button.py``; required properties; ``update`` absent.
+    - Covers: class left in ``buttons.py``, a missing letter, or a leftover ``clear``.
+    - How: AST of ``planetx/button.py``; required properties; ``clear`` and ``update`` absent.
     """
     tree = _module_ast(PLANETX_BUTTON)
     names = _class_names(tree)
     assert "PlanetXButtonSensor" in names
     px = _class_methods(tree, "PlanetXButtonSensor")
-    for name in ("button_c", "button_d"):
+    for name in ("button_c", "button_d", "run", "deinit"):
         assert name in px, name
-    assert "update" not in px
+    for name in ("clear", "clear_pressed", "clear_released", "update"):
+        assert name not in px, name
 
 
 def test_brightness_cap_in_core_source():
@@ -171,3 +178,104 @@ def test_fused_scan_is_wired_in_render_pattern():
         and n.func.value.id == "self"
     ]
     assert "_write_pattern_on_the_fly" in calls
+
+
+def test_default_text_path_has_no_column_buffer():
+    """``render_string`` does not build a ``bytearray``, and ``_center_window`` is gone.
+
+    - Covers: the centered window buffer coming back on the default text path.
+    - How: AST of ``core.py``. No module-level ``_center_window``. ``render_string`` has no ``bytearray`` name.
+    """
+    tree = _module_ast(CORE)
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name == "_center_window":
+            raise AssertionError("_center_window is still defined")
+    render = _display_method("render_string")
+    for inner in ast.walk(render):
+        if isinstance(inner, ast.Name) and inner.id == "bytearray":
+            raise AssertionError("render_string references bytearray")
+
+
+def _display_method(name):
+    tree = _module_ast(CORE)
+    for node in tree.body:
+        if isinstance(node, ast.ClassDef) and node.name == "Display":
+            for method in node.body:
+                if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)) and method.name == name:
+                    return method
+    raise AssertionError(f"Display.{name} not found")
+
+
+def test_render_string_and_render_number_are_sync_defs():
+    """``render_string`` and ``render_number`` are plain functions. The timed shows stay async.
+
+    - Covers: the static text calls being ``async def``, or ``show_string`` / ``show_number`` becoming sync.
+    - How: AST of ``Display`` in ``core.py``; ``FunctionDef`` versus ``AsyncFunctionDef``.
+    """
+    for name in ("render_string", "render_number", "render_image"):
+        assert type(_display_method(name)) is ast.FunctionDef, name
+    for name in ("show_string", "show_number", "scroll_string", "scroll_number", "scroll_image"):
+        assert type(_display_method(name)) is ast.AsyncFunctionDef, name
+
+
+def test_verb_grid_names_and_keyword_only_times():
+    """The M2 names exist, ``step`` and ``Image._scroll_image`` are gone, and times are by name.
+
+    - Covers: ``scroll_image`` still taking ``step``, or ``duration_ms`` / ``interval_ms`` becoming positional.
+    - How: AST of ``Display`` and ``Image`` in ``core.py``.
+    """
+    methods = _class_methods(_module_ast(CORE), "Display")
+    for name in ("render_image", "scroll_string", "scroll_number", "scroll_image", "show_string", "show_number"):
+        assert name in methods, name
+    image_methods = _class_methods(_module_ast(CORE), "Image")
+    assert "_scroll_image" not in image_methods
+    for name in ("scroll_string", "scroll_number", "scroll_image"):
+        method = _display_method(name)
+        assert [arg.arg for arg in method.args.kwonlyargs] == ["interval_ms", "loop", "blank_edges"], name
+        assert "step" not in [arg.arg for arg in method.args.args], name
+    for name in ("show_string", "show_number", "show_pattern", "show_icon", "show_arrow", "show_image", "show_filled"):
+        method = _display_method(name)
+        assert "duration_ms" in [arg.arg for arg in method.args.kwonlyargs], name
+
+
+def _leds_color_names():
+    import leds
+
+    return sorted(n for n in vars(leds) if n.isupper() and isinstance(getattr(leds, n), tuple))
+
+
+def test_display_package_does_not_re_export_colors():
+    """Colors have one home, ``leds``. ``display`` has no ``RED``, ``WHITE``, ``OFF`` and so on.
+
+    - Covers: a student seeing two names for one color (``display.RED`` and ``leds.RED``), or a color constant slipping back into ``display``.
+    - How: every upper-case tuple in ``leds`` (the colors and ``RAINBOW``) is absent from the ``display`` package namespace.
+    """
+    import display
+
+    names = _leds_color_names()
+    assert "RED" in names and "OFF" in names and "RAINBOW" in names
+    assert [n for n in names if hasattr(display, n)] == []
+
+
+def test_example_programs_get_colors_from_leds_only():
+    """The ``code*.py`` programs write ``leds.<COLOR>`` for a color, with ``import leds``, and never ``display.<COLOR>``.
+
+    - Covers: an example that still uses a removed ``display.RED``, a misspelled ``leds.`` name, or ``leds`` used without being imported.
+    - How: AST walk of each ``code*.py``. Every ``leds.X`` names an attribute that exists in ``leds``. No ``display.X`` is a color name.
+      A program that uses ``leds`` has an ``import leds`` statement.
+    """
+    import leds
+
+    colors = set(_leds_color_names())
+    for path in sorted(ROOT.glob("code*.py")):
+        tree = ast.parse(path.read_text())
+        imports_leds = any(isinstance(n, ast.Import) and any(a.name == "leds" for a in n.names) for n in ast.walk(tree))
+        uses_leds = False
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+                if node.value.id == "leds":
+                    uses_leds = True
+                    assert hasattr(leds, node.attr), f"{path.name}:{node.lineno}: leds.{node.attr} does not exist"
+                if node.value.id == "display":
+                    assert node.attr not in colors, f"{path.name}:{node.lineno}: display.{node.attr} is a color; use leds.{node.attr}"
+        assert imports_leds or not uses_leds, f"{path.name} uses leds without importing it"

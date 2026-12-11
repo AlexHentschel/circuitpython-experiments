@@ -5,34 +5,27 @@ This is the **central** session log for the unified persona memory. It holds the
 ## Current State (living summary)
 
 **Memory layout (unified, since the 2026-06-14 warm reset)**: ONE persona memory home at `.cursor/rules/memory/`, reachable from every project workspace (NOT federated). Structure:
-- `universal/` — behavioral / cross-project: `WORKING_STYLE.md`, `CODING_PRINCIPLES.md`, `MONITORING.md`, `CHANGELOG.md`, `PATTERNS.md`.
+- `universal/` — behavioral / cross-project: `WORKING_STYLE.md`, `CODING_PRINCIPLES.md`, `MONITORING.md`, `CHANGELOG.md`, `PATTERNS.md`. The two catalogs are cards (count, status, Last Applied); full text and incidents in `*_EVIDENCE.md`, conventions in `CATALOG_CONVENTIONS.md`, retired observations in `MONITORING_ARCHIVE.md` (all on demand). Size budgets: `00-memory-system.mdc § Maintenance` item 7 (cycle 2026-12, `CHANGELOG.md § 2026-12-09 — cycle 2026-12`). Session start reads the generated `universal/DIRECTIVES_INDEX.md` (one line per card) and opens matching cards (`provisional` since 2026-12-10; `04 § M5`).
 - `PERMITTED_DESTRUCTIVE_ACTIONS.md` — **fail-closed grant ledger** for destructive ops (empty = nothing permitted). Always-on stub: `06-destructive-operations.mdc`. Protocol: corpus `destructive-operations.md`.
-- `concepts/` — domain-knowledge concept graph: `_INDEX.md` (always-read), `_RELATIONS.md` (typed edges), `concepts/<domain>.md` per evidenced domain (today: `circuitpython-runtime`, `fonts`, `power`, `i2c`, `git`, `tooling`, `led-driving`, `nezha`; + the `[meta]` `ai-tooling` domain, seeded 2026-09-15, no evidence-supported concept yet). Roster is a tracked consumer-distinct duplication — see below.
+- `concepts/` — domain-knowledge concept graph: `_INDEX.md` (always-read), `_RELATIONS.md` (typed edges), `concepts/<domain>.md` per evidenced domain (today: `circuitpython-runtime`, `fonts`, `power`, `i2c`, `git`, `tooling` (+ `tooling-*` sidecars), `led-driving`, `nezha`, `sensors`; + the `[meta]` `ai-tooling` domain). Roster is a tracked consumer-distinct duplication — see below.
 - `projects/` — `_INDEX.md` (roster + path-globs) + `<slug>/` digests (`CONTEXT.md` + `SESSION_LOG.md` + `CONCLUSIONS.md`), linking into each project repo's technical artifacts.
 - `crossref/` — `BY_TOPIC.md` (topic→projects) + `BY_PATTERN.md` (promotion-ladder working surface). First `universal/PATTERNS.md` entry landed 2026-09-04 (public-repo third-party hygiene).
 - `reference/` (sibling of `memory/`, not inside it) — read-on-demand depth layer + dated corpus **snapshots** (recipe, not house SOT). Last ingest **2026-09-07**. House SOT remains always-injected `.mdc` + `memory/universal/WORKING_STYLE.md`. **Topic→file map for the whole layer: `reference/_INDEX.md`** (one hop when you know the topic but not the filename; covers docs not directly linked from any always-loaded file).
 
 **Active-project routing (M1)**: detect the active project from the most-recently-edited / open file path against `projects/_INDEX.md` path-globs. `2026-04_Exp14_*/**` → `circuitpython-exp14-display`; `2026-06_Exp15_*/**` → `circuitpython-exp15-microbit`; `2026-09_Exp16_*/**` → `circuitpython-exp16-planetx`; `Bamboo-Lamp/**` → `bamboo-lamp`. If ambiguous, ask before writing per-project memory. **Write per-project content only into that project's folder; cross-project / boundary content goes to `concepts/` or `universal/` — never bury a cross-scoped insight inside one project** (`WORKING_STYLE.md` Core Principle *Don't guess an association into a deep, specific bucket*; R-7).
 
-**Reachability model (superseded 2026-07-15 — see below)**: ~~central tree lived at `CircuitPython/.cursor/rules/`, symlinked into `Exp14/.cursor/rules` and `Bamboo-Lamp/.cursor/rules`~~. **Current model (2026-07-15)**: the physical rules tree now lives **only** at `CircuitPython/ai-persona/.cursor/rules/`, a dedicated workspace-root folder — no symlinks anywhere. Root cause: Cursor does not deduplicate `alwaysApply: true` rules across workspace roots in a multi-root session (confirmed open bug, no ETA) — the old symlink-fanout meant every co-attached symlinked root re-injected the full rule set, wasting context tokens. **Folder order is not the gating factor** (confirmed 2026-09-11 while planning an unrelated multi-root reorder) — every root is scanned independently regardless of position; detail + sources: `concepts/tooling.md § Cursor .cursor/rules discovery`. Trade-off accepted: persona now loads **only when `ai-persona` is a folder in the active Cursor workspace** (confirmed present in `/Users/alex/Development/Cursor Workspaces/circuitpython.code-workspace`); opening a project folder standalone, bypassing that workspace file, yields zero persona coverage. Full rationale + rejected alternatives: `universal/CHANGELOG.md § 2026-07-15`.
+**Reachability**: the rules tree lives only at `CircuitPython/ai-persona/.cursor/rules/` (dedicated workspace root since 2026-07-15; no symlinks — Cursor does not deduplicate `alwaysApply` rules across workspace roots). **Cursor** loads it when `ai-persona` is a folder of the open workspace (`/Users/alex/Development/Cursor Workspaces/circuitpython.code-workspace`); a project folder opened standalone gets no persona. **Claude Code** does not read `.cursor/rules`: the SessionStart hook `~/Development/claude-code/hooks/ai-persona-session-start.sh` injects the hard gate, the update triggers and the M5 read order for sessions whose cwd is under `ai-persona/`; `/wake` is the manual full boot. Rationale: `universal/CHANGELOG.md § 2026-07-15`; Cursor folder order: `concepts/tooling.md § Cursor .cursor/rules discovery`; Claude Code mechanics: `concepts/ai-tooling.md`.
 
-**Bamboo-Lamp (unified 2026-06-14; reachability superseded 2026-07-15)**: its high-level memory still lives centrally at `projects/bamboo-lamp/`; its technical artifacts (`AI-Notes.md`, `diagrams/`, `open-discussions/`) stay in the `~/Projects/Family/Bamboo-Lamp` repo, linked from `projects/bamboo-lamp/CONTEXT.md`. `Bamboo-Lamp/memory/` still holds only a pointer back to central. **Historical note**: reachability was via a `Bamboo-Lamp/.cursor/rules` symlink → central tree (created + verified resolving 2026-06-14; standalone-open test R-6 PASSED 2026-06-14). **That symlink was deleted 2026-07-15** as part of the dedicated-root move above — R-6's standalone-open guarantee no longer holds. Bamboo-Lamp now reaches the persona only via the combined Cursor workspace (same as every other project).
+**Bamboo-Lamp**: high-level memory at `projects/bamboo-lamp/`; technical artifacts (`AI-Notes.md`, `diagrams/`, `open-discussions/`) stay in the `~/Projects/Family/Bamboo-Lamp` repo, linked from its `CONTEXT.md`. It reaches the persona like every other project (no symlink since 2026-07-15).
 
-**Retrieval/placement (confirmed 2026-09-08):** June-14 experiment banners dropped. Confirm = one-hop index→domain/project→detail + deterministic placement; evidence exceeded the ~5-addition watch-for with no refute (`power`/`i2c`/`git`; five projects). Dedicated-root attachment remains the 2026-07-15 settlement — not re-opened. See `universal/CHANGELOG.md § 2026-09-08`. Future *new* structure still gets a provisional marker (`00-memory-system.mdc § Content vs structure`).
-
-**Corpus ingest (2026-09-07):** complete (gap-close, not a second warm-reset). Durable record: `universal/CHANGELOG.md § 2026-09-07`. PROVISIONAL-marker promotion was left unbundled then; **executed 2026-09-08** (this living-summary block).
+**Settled structure**: retrieval/placement confirmed 2026-09-08 (`universal/CHANGELOG.md § 2026-09-08`); corpus ingest 2026-09-07 (`§ 2026-09-07`). New structure still gets a provisional marker (`00-memory-system.mdc § Content vs structure`).
 
 **`ai-notes/` (2026-09-11 destillation):** during-task working store (authority = per-claim confidence). **At wrap-up**, assume the folder may vanish — all non-confidential claims must already live in `memory/` (parent + ≤1 KB sidecar if needed). Post-wrap remainder in notes = confidential/security-sensitive only, unless Alex specifies otherwise. Cue: `WORKING_STYLE.md § Workflow` *Wrap-up assumes `ai-notes/` may vanish* (sibling of *Persist task working notes*). `ai-persona/ai-notes/` never tracked. Exp16 `ai-notes/` **untracked** (`G-2026-09-08-1`, commit `ae8ac09`). History scrub abandoned (noise, not confidential). On-disk Exp16 notes later deleted by Alex. Sibling: `**/.kilo/` gitignored 2026-09-11 (Kilo Code tool state; folder kept on disk).
 
 **Available skills**: `circuit-drawing-generator` at `Bamboo-Lamp/.claude/skills/circuit-drawing-generator/SKILL.md` — Schemdraw code → SVG. Python env `/Users/alex/Development/PythonVEs/MicroControllers/bin/python`; render `python scripts/render_circuit.py input.py output.svg` from the Bamboo-Lamp root. Smoke-tested 2026-05-25 (Schemdraw v0.22). Label-placement notes in `Bamboo-Lamp/Notes.md`.
 
-**Active project status pointers** (detail in each `projects/<slug>/`):
-- `circuitpython-exp14-display` — **active**; Phase 3 in progress (P3.1–P3.5 done, P3.6 on-device smoke + P3.7 audit remain). Branch `alex/display-mvp`. See `projects/circuitpython-exp14-display/SESSION_LOG.md`.
-- `circuitpython-exp15-microbit` — **active (early)**; Milestone 1 blink set up, on-device run pending board connection. See `projects/circuitpython-exp15-microbit/`.
-- `bamboo-lamp` — **active**; standby/sleep-mode design discussion pending; S3-vs-C6 MCU divergence open. See `projects/bamboo-lamp/`.
-- `coding-tutor` — **active (knowledge-gathering)**; family `education`. Build an AI tutor persona (distinct from this assisting persona) teaching CircuitPython on micro:bit+Nezha2+PlanetX to student persona "Alice". Setup + Scheiter transcript ingested; **research loop iteration 1 done 2026-07-15** — 17-source corpus downloaded (`CodingTutor/materials/papers/`, git-ignored) + cataloged/triaged/ranked in `CodingTutor/notes-.../05_research-corpus_iteration-1.md` (with a ranked can't-access list for Alex). Next: iteration-2 deep-read/digest T1/T2, then tutor-design guidelines. Design not started. See `projects/coding-tutor/`.
-- `circuitpython-exp16-planetx` — **first milestone on-device** (K1/K2/K3 for the 2026-09-13 code). Font Phase 4 and the `button_a` / `button_c` API landed `4a337f4` (2026-09-20); Phase 5 and a Stage-3 re-run are still on-device. **Nezha V2 motor I2C** decoded (`concepts/nezha.md`; no driver). Boot at `projects/circuitpython-exp16-planetx/CONTEXT.md § Resumption point`. Notes compacted 2026-09-21.
-- exp09 / exp11 / exp13 — residue only; no project folder yet (create a `_INDEX.md` row + folder when content surfaces). Exp09 5×5 LUT/icons are prior art consumed by exp16.
+**Project status**: one line per project in `projects/_INDEX.md` (status + last-touched); current state and resumption point in each `projects/<slug>/CONTEXT.md`. exp09 / exp11 / exp13 are residue only (no folder until content surfaces); exp09 5×5 LUT/icons are prior art consumed by exp16.
+
 
 ## Source-of-truth map (which file owns which content; pre-empts duplication-and-drift)
 
@@ -42,11 +35,12 @@ This is the **central** session log for the unified persona memory. It holds the
 | Destructive-ops grants (fail-closed) | `memory/PERMITTED_DESTRUCTIVE_ACTIONS.md` | Agent records **only after** a dedicated §5 confirmation round; protocol in corpus `destructive-operations.md` |
 | Coding-craft directives (how code itself is written) | `universal/CODING_PRINCIPLES.md` (schema inherited from `WORKING_STYLE.md`) | Agent (operational) |
 | Single-incident observations to act on only if they recur | `universal/MONITORING.md` | Agent (operational) |
+| Directive evidence (full text, incidents, quotes) · catalog conventions · retired observations | `universal/{WORKING_STYLE,CODING_PRINCIPLES}_EVIDENCE.md` · `universal/CATALOG_CONVENTIONS.md` · `universal/MONITORING_ARCHIVE.md` (all on demand) | Agent (operational); count / status / Last Applied stay on the card |
 | Cross-project generalized patterns (≥2 projects) | `universal/PATTERNS.md` | Agent; `[universal]` promotion needs Alex sign-off (D2) |
 | Provenance of structural memory changes | `universal/CHANGELOG.md` | Agent (operational) |
 | Domain knowledge (concepts, mechanisms, perf claims) with status | `concepts/<domain>.md` (indexed by `concepts/_INDEX.md`, related via `concepts/_RELATIONS.md`) | Agent; status tracks evidence sufficiency |
 | Per-project session narrative / status / open questions | `projects/<slug>/SESSION_LOG.md` + `CONTEXT.md` | Agent (operational) |
-| Per-project cross-session findings with evidence status | `projects/<slug>/CONCLUSIONS.md` | Agent records `unverified`/`evidence-supported`/`disputed`/`invalidated` by independent corroboration (no human-elevation tier) |
+| Per-project cross-session findings with evidence status | `projects/<slug>/CONCLUSIONS.md` (moved sections: `CONCLUSIONS.archive.md`; older resumption entries: `CONTEXT.history.md`) | Agent records `unverified`/`evidence-supported`/`disputed`/`invalidated` by independent corroboration (no human-elevation tier) |
 | Cross-project / tooling / persona-level session narrative + this map | `memory/SESSION_LOG.md` (this file) | Agent (operational) |
 | Cross-project topic/pattern lookup | `crossref/BY_TOPIC.md`, `crossref/BY_PATTERN.md` | Agent (operational) |
 | Project roster + active-project path-globs | `projects/_INDEX.md` | Agent (operational) |
@@ -63,6 +57,31 @@ When the same fact must live in two places (rare; only when duplication serves d
 
 ## Cross-project & tooling sessions
 
+## 2026-10-23: Session — [tooling] (when Cursor agent edits skip the red/green overlay)
+
+- Alex: agent edits sometimes land with no red/green highlight, as if an outside program wrote the file. Git-tracked files usually show the overlay.
+- Mechanism, staff-sourced, in `concepts/ai-tooling.md` § Cursor agent inline diff: overlay tracks native file-edits only; Inline Diffs off, the partial-hunk bug, and shell/script writes each produce a silent apply. Git is not an input.
+- Probe: native append of four comments at the end of a `.tex` file in a folder outside this persona's projects. That tree has no `.git`. Alex has not yet reported whether the lines highlighted.
+
+## 2026-10-31: Session — [user] (document review: voice and collaboration)
+
+- Work in a folder outside this persona's projects; its own notes hold the details (no per-project write).
+- New `[user]` Document Authoring row in `universal/WORKING_STYLE.md`: check a self-descriptive word before flagging or cutting it.
+- Same session: Alex challenged a lone instance listed beside its own category; the rule (list granularity: families at one level, instances nested only with strong evidence) lives in that folder's notes.
+
+## 2026-10-21: Session — [user] (human-owned framing: critique, don't rewrite)
+
+- Alex correction on a passage he wrote about his own work: list mechanical issues only; do not change the framing or drop facts.
+- New `[user]` Communication Style row in `universal/WORKING_STYLE.md`. The work was outside this persona's projects (no per-project write).
+
+## 2026-10-20: Session — [tooling] (Claude Code `/wake` boots this persona)
+
+- `~/Development/claude-code/skills/wake` was a symlink to `~/.cursor/skills/wake`, the Cursor high-assurance persona's boot skill (its `00-persona-and-mission.mdc` / `workstreams/` layout). Under Claude Code in this workspace it pointed at files that do not exist here.
+- Fix: symlink moved to `~/Development/claude-code/skills/.trash/wake.symlink-20261020` (restore = move back). New real `claude-code/skills/wake/SKILL.md` uses absolute `ai-persona/.cursor/rules/` paths, defers the read order to `04-multi-project.mdc § M5` (no copy), reports health checks without fixing, writes no memory. Cursor's `~/.cursor/skills/wake` untouched.
+- Watch: other entries in `claude-code/skills/` are symlinks into the Cursor persona tree (`experiment-wrapup-to-memory`, `handoff-exec-prompt`); they may carry the same layout mismatch when run from this workspace. Not checked.
+- Decided 2026-12-06 (Alex), not built: **Exp16 and the other Exp sessions get the persona automatically**, by extending the SessionStart hook (`claude-code/hooks/ai-persona-session-start.sh`, today scoped to cwd under `ai-persona/`) to cwd under the CircuitPython repo, matching cwd against the `projects/_INDEX.md` globs (M1). Extending the Stop reflection hook (`ai-persona-stop.sh`) to those sessions: **probably yes, deferred** until Alex raises it. `/wake` stays the manual full boot. Claude auto-memory (`claude-code/projects/-Users-alex-Development-VsCode-CircuitPython/memory/`) is keyed to the git root, so `ai-persona/` and every Exp folder share it; it stays a pointer layer, not a carrier for persona content.
+- Open (recommendation: drop the `CLAUDE.local.md` import set below in favour of the hook, inlining only `01-interaction-style`, `04-multi-project`, `projects/_INDEX` there): load persona files as Claude Code memory. Chosen set: `00-memory-system`, `01-interaction-style`, `04-multi-project`, `projects/_INDEX`, `concepts/_INDEX`, `universal/MONITORING` (~30k tokens; `WORKING_STYLE`/`CODING_PRINCIPLES` stay on demand). Open: location (gitignored `ai-persona/CLAUDE.local.md` recommended vs committed `CLAUDE.md`, which Cursor may also read — unchecked); `@` imports vs `.claude/rules/` symlinks; drop `03`/`06` and read-order step 1 from the SessionStart hook to avoid double injection. Mechanics: `concepts/ai-tooling.md` § *Claude Code memory loading*.
+
 ## 2026-09-27: Session — [tooling] (port `/memory-light` skill)
 
 - Ported from `onflow/high-assurance-engineering` `.cursor/skills/memory-light/` into `ai-persona/.cursor/skills/memory-light/SKILL.md` (human-triggered slash; never auto-invoke). Narrative + remap: `projects/ai-tooling/SESSION_LOG.md` 2026-09-27. Not yet run.
@@ -71,7 +90,7 @@ When the same fact must live in two places (rare; only when duplication serves d
 
 - Research only. No library or workspace edit. Notes: `ai-persona/ai-notes/circuitpython-syntax-completion/` (gitignored; may vanish). Durable: `concepts/tooling.md` concept *Cursor syntax completion for CircuitPython*.
 - Cursor Pyright (`anysphere.cursorpyright` 1.0.12) reads `cursorpyright.analysis.extraPaths`. Sync 2.2.2 writes that key. Pylance's `python.analysis.extraPaths` is the VS Code side (`wmerkens`).
-- This workspace: stubs **10.1.3**, board firmware **10.3.0**, own `lib/` not on the path, every experiment's `libstubs` in one array (Exp11 first). `Icons`/`Arrows` built with `setattr` — predicted invisible. Popup checks C1–C6 not run.
+- This workspace: stubs **10.1.3**, board firmware **10.3.0**, own `lib/` not on the path, every experiment's `libstubs` in one array (Exp11 first). Catalog built with `setattr` — predicted invisible. Popup checks C1–C6 not run. **2026-09-25 rename (later session):** `Icons` → `Emojis`, `_build_image_namespace` → `_build_icon_namespace`. The `setattr` claim and the generated-class recommendation still apply; use the current names.
 - Correction recorded on the two-extensions concept: `circuitpythonsync.*` version/drive keys **are** in `~/Development/Cursor Workspaces/circuitpython.code-workspace` (the 2026-09-11 "zero hits" grep was the in-repo workspace file).
 
 ## 2026-09-14: Session — [user]/[exp16] (`source.txt`-pinned vendor snapshots)
@@ -204,17 +223,10 @@ When the same fact must live in two places (rare; only when duplication serves d
 
 ---
 
-## Open questions & mandate notes — RESOLVED at the 2026-06-14 warm reset
-
-OQ-MP-1/2/3 (project granularity, promotion autonomy, pre-existing-entry tagging) map to plan decisions D1/D2/D3 — **all closed by Alex 2026-06-14** (see `universal/CHANGELOG.md` warm-reset entry + `working-docs/warm-reset-plan/warm-reset-plan_v1.0.md` §3). DN-MP-1 (new-project-vs-extend heuristic) is now seeded in `projects/_INDEX.md` header, to be refined after 3–5 projects. The `warm reset` mandate has now executed. Verbatim pre-reset text preserved below for provenance:
-
 ## Open Questions
 
-| ID | Question | Since | Refs |
-|----|----------|-------|------|
-| OQ-MP-1 | Project granularity for multi-project layout: per-experiment, per-theme, mixed, or cross-domain families? | 2026-04-17 | `mandates/multi-project.md § OQ1` |
-| OQ-MP-2 | Promotion autonomy: propose-only, auto-cross-project with manual universal, or fully agentic with CHANGELOG? | 2026-04-17 | `mandates/multi-project.md § OQ2` |
-| OQ-MP-3 | How to tag pre-existing untagged entries at warm-reset time? (Default to active project for TECHNICAL/CONCLUSIONS, `[universal]` for WORKING_STYLE, flag ambiguous.) | 2026-04-17 | `mandates/multi-project.md § OQ3` |
+None open. OQ-MP-1..3 were closed at the 2026-06-14 warm reset (`universal/CHANGELOG.md § 2026-12-09` keeps their text).
+
 
 ### Deferred design notes
 
@@ -222,8 +234,4 @@ Items that are not questions needing a near-term answer, but decisions to revisi
 
 | ID | Note | Revisit when | Refs |
 |----|------|--------------|------|
-| DN-MP-1 | New-project-vs-extend heuristic — can only be refined empirically, not pre-specified. | After 3–5 distinct projects of experience (post-warm-reset). | `mandates/multi-project.md § OQ4` |
-
-### Notes on open mandates
-
-The human has declared an **open mandate** for a multi-project memory architecture, triggered by the phrase **"warm reset"**. Full spec at `mandates/multi-project.md`. Do not pre-emptively restructure — wait for the explicit trigger, then follow the pre-flight checklist in that file. OQ-MP-1 through OQ-MP-3 above should be resolved with the human *before* warm reset executes; DN-MP-1 is intentionally deferred until post-warm-reset evidence exists.
+| DN-MP-1 | New-project-vs-extend heuristic — can only be refined empirically, not pre-specified. | After 3–5 distinct projects of experience (post-warm-reset). **Reviewed** 2026-12-09 at 6 projects (exp14, exp15, exp16, bamboo-lamp, coding-tutor, ai-tooling): kept; next review at 30–50 projects, or at 20 if projects start to blur (`universal/MONITORING.md` *Projects blur…*). | `mandates/multi-project.md § OQ4` |

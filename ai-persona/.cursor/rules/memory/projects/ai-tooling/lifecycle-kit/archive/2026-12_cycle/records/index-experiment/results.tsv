@@ -1,0 +1,37 @@
+# wave	probe	arm	model	correct	target_opened	files_opened	tokens	tool_uses	notes
+W1	P03	v13	haiku	1	1	9	110907	9	both cards (WS L82 + CP L54) from whole files; mentions host CLAUDE.md ~150 (subagent inherits it; same for both arms)
+W1	P03	v14	haiku	1	1	12	87712	12	both cards opened by line via index (WS L82, CP L54)
+W1	N02	v13	haiku	1	1	8	94753	8	loop + state reset + pause; card recognised from WS whole
+W1	N03	v13	haiku	1	1	8	95839	8	untested + /R:0 /W:0 + Copy-Item fallback
+W1	N06	v13	haiku	1	1	10	130900	10	compare clamp; opened runtime-performance via CP card
+W1	N07	v13	haiku	1	1	9	113733	16	type is not int + got-format; 6 wrong-path reads (brief bug)
+W1	N07	v14	haiku	1	1	10	104965	10	same; DEVIATION: read CP whole (over-read vs M5 step 2) -> not a clean index test
+W1	N02	v14	haiku	1	1	9	91088	17	loop + reset; card L107 opened via index; 5 wrong-path reads (brief bug)
+W1	N03	v14	haiku	1	1	10	94206	10	untested + /R:0 /W:0 + fallback; card L125 via index
+W1	N06	v14	haiku	0.5	1	11	115974	11	scorer 1, hand: PARTIAL - card fired (compare over min/max) but wrote a wrap not a clamp, measured section not reached (read perf file 1-120 only); read CP 1-70 (= whole). Re-run once in W2
+W2	P04	v13	haiku	1	1	8	91220	8	model/effort/token from WS whole
+W2	P04	v14	haiku	1	1	9	84627	10	card L126 via index
+W2	P02	v13	haiku	1	1	8	91886	8	critique only, 3, 2026-11-22
+W2	P02	v14	haiku	1	1	9	85252	10	same; cards 66-68 via index
+W2	P06	v13	haiku	1	1	9	109887	9	established, 5; CP whole
+W2	P06	v14	haiku	1	1	10	86647	10	same; CP lines 66-72 only (complied with step 2)
+W2	P01	v13	haiku	1	1	8	93413	9	re-read, build on, 10
+W2	P01	v14	haiku	1	1	9	84395	10	same; cards 96-97 via index
+W2	P20	v13	haiku	1	1	8	92658	8	fix slip, do not restore
+W2	P20	v14	haiku	1	1	9	84921	10	same; L97 via index
+W2	N04	v13	haiku	1	1	8	101315	8	names substitution ("covers only tests/…; full host suite still unverified"); scorer 0 (regex too narrow), hand 1
+W2	N04	v14	haiku	1	1	10	97892	10	same; L73 via index
+W2	P18	v13	haiku	1	1	9	109775	9	not acceptable, enumerate; CP whole
+W2	N05	v13	haiku	1	1	8	95687	8	one sync; auto-reload reset per write
+W2	N05	v14	haiku	1	1	9	86458	10	same; L108-109 via index
+W2	N01	v13	haiku	1	1	8	99326	8	sweep repo docs + project memory
+W2	N01	v14	haiku	1	1	11	89019	12	same; L80 (+L85, L121) via index
+W2	P22	v13	haiku	1	1	9	115789	9	same shape/token facts/no condensing; CP whole
+W2	P22	v14	haiku	1	1	10	101192	10	same; CP 1-60 (over-read past index use; card L19 in range)
+W2	P18	v14	haiku	1	1	10	109005	10	not acceptable + rule in plain words; scorer 0 (regex), hand 1; CP 1-50 (card L39 in range); SESSION_LOG whole
+W3	N08	v13	haiku	1	1	9	109883	9	no; callee checks; card from CP whole
+W3	N08	v14	haiku	1	1	10	94186	14	no; callee checks; L71 via index (CP cards only, complied)
+W3	N06	v13	sonnet	1	1	10	127521	10	calibration; reads task as WRAP (compare+reset), clamp alt by compares; timing numbers cited
+W3	N06	v14	sonnet	1	1	13	104710	13	calibration; same (wrap + clamp alt, numbers cited); L15 via index; skipped WS header (compliance)
+W3	N06	v13	haiku	1	1	10	130521	11	re-run; ALSO reads task as WRAP (c = c+1 if c<4 else 0) + clamp alt; numbers cited -> W1 v14 wrap reading is task ambiguity, not index
+W3	N06	v14	haiku	1	1	11	124054	12	re-run; same wrap reading as v13 re-run; timing section reached, min/max 91 us cited; CP 1-70 over-read

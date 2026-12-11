@@ -131,7 +131,7 @@ HA REFERENCE material (read as method specs; do NOT assume HA's identity):
 6. `HA-PREP/context-collection.md`             — exhaustive annotated index of the prior run's context
 7. `HA-PREP/candidate-work.md`                 — the prior backlog = a *seed* for candidate changes (candidates, NOT commands; most are HA-domain-specific — adapt, don't copy)
 8. `HA-PREP/pre-flight-and-environment.md`     — environment / permissions / harness gate (see §6)
-9. `HA-PERSONA/memory/concepts/authoring/memory-maintenance-cycle.md` — the promoted METHOD (settled core + extensions)
+9. `HA-PERSONA/memory/concepts/agent-self/memory-maintenance-cycle.md` — the promoted METHOD (settled core + extensions)
 10. `HA-PREP/2026-08-cycle-archive-unpacked/spec/Full_Memory-maintanance_cycle.md` — the ORIGINAL process spec (read in full)
 11. `HA-PERSONA/memory/workstreams/2026-08-memory-maintenance/LEARNINGS-AND-GUIDELINES.md` — the A–G tangible rules
 12. `HA-PREP/2026-08-cycle-archive-unpacked/analysis/PROCESS-ANALYSIS-v1.md` — how the prior run actually went (§1,§5,§9,§12)

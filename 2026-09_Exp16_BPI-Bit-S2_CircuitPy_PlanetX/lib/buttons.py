@@ -1,265 +1,463 @@
-"""Asynchronous library for physical buttons. One Python object per physical
-button module, each registering press/release handlers directly (no polling).
+"""Buttons for this board and for PlanetX.
 
-Register handlers, then run the object's ``run()`` forever as a background task:
+A handler is called when the event happens: either a button is pressed or released.
+You provide the handler function and when the button is pressed, your handler is called.
+Presses and releases (events) of that same button are processed one at a time, in the order
+they happened. If the button events happen faster than your handler can process them, the
+events are queued up and processed in order.
+
+In the following example, ``log_button_press`` is a normal function. It runs to the
+end before anything else runs. So keep your handlers short; never call ``time.sleep``
+in a handler. If you want actions to be delayed or timed, then schedule them from within
+the handler with ``asyncio.create_task(...)`` and return quickly from the handler itself.
 
     import asyncio
+    import display
     from buttons import OnboardButtons
+
+    def log_button_press():
+        print("A pressed")
 
     async def main():
         buttons = OnboardButtons()
-        buttons.button_a.on_pressed(lambda: print("A pressed"))
+        buttons.button_a.on_pressed(log_button_press)
         await buttons.run()
 
     asyncio.run(main())
 
-To run other work (e.g. a display animation) at the same time, gather the
-tasks instead of awaiting ``run()`` alone:
-``await asyncio.gather(buttons.run(), display_loop())``.
+The following ``announce_and_wait`` is an ``async def``. The button library waits until
+it is done. While it is paused at ``await``, the display and the other button keep running.
+The next press or release of this button has to wait until the prior call of
+``announce_and_wait`` returns:
 
-A handler is a normal function, or an ``async def`` function (including one
-taken from an instance, such as ``counter.on_press``). A normal function runs
-and returns. An async function is awaited on this module's ``run()`` task
-before the next handler on that switch.
+    import asyncio
+    import display
+    from buttons import OnboardButtons
 
-GPIO pins are constructor arguments only, never referenced inside a handler —
-so swapping which physical pin a button uses is a one-line change at
-construction, not a hunt through handler code. There is no ``update()``
-method to call in a loop; all event delivery happens through ``run()``.
+    async def announce_and_wait():
+        await display.display.show_string("A", start_col=0, duration_ms=1000)
 
-``Button`` is one GPIO pin. ``OnboardButtons`` (A/B) is this board's native
-button pair. PlanetX sensor modules (C/D, etc.) live in the ``planetx``
-package.
+    async def main():
+        buttons = OnboardButtons()
+        buttons.button_a.on_pressed(announce_and_wait)
+        await buttons.run()
+
+    asyncio.run(main())
+
+Function ``scroll_hello`` below starts a scroll and returns, so the next press can be processed
+immediately without waiting for the scroll to finish. ``create_task`` only schedules that work.
+The scroll starts after your function has returned. Registering a different handler later does
+not stop a scroll you already started. An error inside that scroll just ends the task, but
+is not visible to the ``scroll_hello`` handler.
+
+    import asyncio
+    import display
+    from buttons import OnboardButtons
+
+    def scroll_hello():
+        asyncio.create_task(display.display.scroll_string("HELLO", loop=True))
+
+    async def main():
+        buttons = OnboardButtons()
+        buttons.button_a.on_pressed(scroll_hello)
+        await buttons.run()
+
+    asyncio.run(main())
+
+For a handler, implement a normal function or an ``async def``. A normal function ``f`` is run as ``f()``.
+A function ``a`` defined as ``async def`` is run as ``await a()``. Inside an ``async def``, ``await``
+the work you want to finish. Do not return a coroutine from either kind of handler.
+
+To make your own kind of button, write a class that extends ``Button``. For example,
+``PlanetXCrashSensor``.
+
+To watch this board's A/B buttons and a PlanetX module at the same time, make one object
+for each and run both. ``buttons_ab`` is an ``OnboardButtons`` object for reacting
+to the A and B buttons on this board. ``buttons_cd`` is a ``PlanetXButtonSensor``
+(buttons C and D on the external module).
+
+1. ``gather`` waits on each ``run()``. Those calls run forever, so any lines
+   after ``gather`` are never reached.
+
+        import asyncio
+        from buttons import OnboardButtons
+        from planetx import Nezha2, PlanetXButtonSensor
+
+        async def main():
+            buttons_ab = OnboardButtons()
+            buttons_cd = PlanetXButtonSensor(port=Nezha2.J3)
+            await asyncio.gather(buttons_ab.run(), buttons_cd.run())
+
+        asyncio.run(main())
+
+2. ``create_task`` starts ``run()`` in the background and returns right away, so your
+   function can continue. You can register a handler after ``run()`` has started.
+   ``log_button_press`` below runs on the next press of A after it was registered as
+   handler. When ``main`` returns, ``asyncio.run`` finishes and those background
+   tasks (``buttons_ab.run`` and ``buttons_cd.run``) stop.
+
+        import asyncio
+        from buttons import OnboardButtons
+        from planetx import Nezha2, PlanetXButtonSensor
+
+        def log_button_press():
+            print("A pressed")
+
+        async def main():
+            buttons_ab = OnboardButtons()
+            buttons_cd = PlanetXButtonSensor(port=Nezha2.J3)
+            asyncio.create_task(buttons_ab.run())
+            asyncio.create_task(buttons_cd.run())
+            buttons_ab.button_a.on_pressed(log_button_press) # you can register the handler on ``buttons_ab`` before or after ``run()`` has been called
+            await asyncio.sleep(60)
+
+        asyncio.run(main())
+
+``Button`` is one physical switch you construct yourself, specifying which GPIO pin it is
+connected to. ``OnboardButtons`` is this board's A and B. ``OnboardButtons.deinit()`` releases
+both pins. PlanetX modules (C/D, and the crash sensor) are in the ``planetx`` package. The
+crash sensor is a ``Button``. You choose their port with ``port=`` in the constructor.
+
+If you don't need a button anymore, you can deinitialize it by calling ``button.deinit()``.
+Deinitialization releases the GPIO pin(s) the button was connected to right away, so you can
+reuse the GPIO pin(s) for something right after ``button.deinit()`` returns. A ``run()`` task
+that is going stops by itself: the handler already running finishes, then ``run()`` raises
+``RuntimeError``.
 """
 
 from __future__ import annotations
 
+import asyncio
+import sys
+
+# ``board`` and ``keypad`` exist only on CircuitPython. In the test environment (CPython) both names
+# are ``None``, and tests replace them with fakes, for example ``monkeypatch.setattr(buttons, "keypad", fake)``.
+# This is the only place the code knows about tests.
+if sys.implementation.name == "circuitpython":
+    import board
+    import keypad
+else:
+    board = None
+    keypad = None
+
+try:  # CircuitPython / MicroPython have ``sys.print_exception``; CPython does not.
+    from sys import print_exception as _print_exception
+except ImportError:
+    from traceback import print_exception as _print_exception
+
+try:  # CircuitPython provides ``micropython.const``.
+    from micropython import const
+except ImportError:
+
+    def const(x: int) -> int:
+        return x
+
+
+# Type hints only. ``typing`` does not exist on CircuitPython, so nothing after it in this block runs there.
 try:
-    from typing import Callable
+    from typing import Callable, Self
+    from microcontroller import Pin
 except ImportError:
     pass
 
 
-# `run()`'s poll interval: see `_pump` for why this is not `0`. Half
-# of keypad.Keys' own default scan `interval` (0.02s / 20ms), so no event
-# can be missed for longer than one hardware scan cycle would already impose.
-_POLL_INTERVAL_S = 0.01
+# Milliseconds ``Button.run`` waits between scans when the queue is empty.
+# 10 ms is half of keypad.Keys' default scan interval (20 ms). After an event
+# is already queued, the average extra wait is ``_POLL_MS / 2`` (5 ms).
+# So on average, this library increases the latency by 5 ms.
+_POLL_MS = 10
+
+_OVERFLOW_WARNING = "button event queue overflowed; events were dropped"
+
+# Button._state. 2 is final: deinit() and the end of run() both release the pin and enter 2.
+_STATE_READY = const(0)  # constructed; run() has not started
+_STATE_RUNNING = const(1)  # run() is inside its loop
+_STATE_DEINIT = const(2)  # the pin is released; run() must raise and must not start
 
 
-def _bind_scanner(owner, pins) -> None:
+def _bind_scanner(owner: _Switch, pins: tuple[Pin, ...]) -> None:
     """Attach a ``keypad.Keys`` scanner for ``pins`` onto ``owner``.
 
     Device path: ``keypad.Keys`` (active-low, pull-up) → native EventQueue on
-    ``owner``. ``import keypad`` lives here so a host ``import buttons`` does
-    not load it (tests pass ``event_queue=`` and never call this). Each
-    device-path construct runs the statement; after the first it is a
-    ``sys.modules`` lookup. Bind is once per physical module at construct time,
-    not per event.
+    ``owner``. On the physical board, ``keypad`` is the real module. In the test environment it
+    is ``None`` unless a test replaces it, so this function raises ``AssertionError`` if
+    ``keypad`` is missing (a test bug). The check costs almost nothing, because each button
+    is bound only once, at construction time.
     """
-    import keypad  # CircuitPython-only; not Blinka-on-CPython
+    assert keypad is not None, "keypad is CircuitPython-only; tests must replace buttons.keypad"
 
-    owner._keys = keypad.Keys(pins, value_when_pressed=False, pull=True)  # unread on purpose: owns the scanner; EventQueue does not keep Keys alive
+    # ``_keys`` is the scanner that watches the pin. ``_queue`` is that scanner's event list.
+    # We retain a reference to ``_keys`` so we can ``deinit`` the button-to-pin-pairing later.
+    owner._keys = keypad.Keys(pins, value_when_pressed=False, pull=True)
     owner._queue = owner._keys.events
 
 
-async def _pump(queue, dispatch) -> None:
-    """Drain ``queue`` and call ``dispatch(event)`` until cancelled.
-
-    Host CPython ``asyncio`` here is the test stand-in; the CIRCUITPY bundle
-    ``asyncio`` is a different library.
-
-    Poll interval is ``_POLL_INTERVAL_S`` (10 ms), not ``0``. On the bundle
-    ``asyncio`` this loop runs on device, ``asyncio.sleep(0)`` re-queues this
-    task with a ready time of *now*, so whenever it is the only ready task
-    (whenever the display task is itself mid-sleep between frames) the
-    scheduler's `run_until_complete` loop never takes its blocking-poll
-    fallback (``dt == 0`` skips ``_io_queue.wait_io_event(dt)``): a genuine
-    100%-CPU busy-spin, not merely "polls a bit more than needed". A positive
-    interval lets the scheduler actually block until it elapses.
-
-    10 ms costs nothing in responsiveness: ``keypad.Keys``' own hardware
-    scan/debounce runs in the background at its own ``interval`` (default
-    20 ms, independent of when Python calls ``.get()``). New events cannot
-    physically appear faster than that regardless of how often this loop
-    polls, so polling faster than ~20 ms only spins the CPU checking an
-    EventQueue that cannot have changed yet.
-    """
-    import asyncio
-
-    while True:
-        event = queue.get()
-        # ``await dispatch`` runs each handler before the next event. An async
-        # handler runs to completion here. A sync handler returns None, so a
-        # burst of sync presses finishes inside this turn.
-        # Deliberately no await between dispatches: this drains the whole buffered
-        # burst before yielding once below. keypad.Keys' own scan caps new events at
-        # ~1 per 20 ms, so a same-tick burst worth yielding *inside* is not something
-        # real hardware produces; adding a yield here would spread a burst's events
-        # across multiple ticks instead (considered and rejected 2026-09-20).
-        while event is not None:
-            await dispatch(event)
-            event = queue.get()
-        await asyncio.sleep(_POLL_INTERVAL_S)
+def _report_handler_error(e: BaseException) -> None:
+    """Print exception ``e`` on the serial console and return. The button keeps running."""
+    _print_exception(e)
 
 
-class PushButtonBase:
-    """Press and release handlers for one switch.
+def _make_buttons(pin_1: Pin, pin_2: Pin) -> tuple[_Switch, _Switch]:
+    """Build two ``_Switch`` objects. If the second pin fails, deinit the first."""
+    first = _Switch(pin_1)
+    try:
+        second = _Switch(pin_2)
+    except Exception:
+        first._deinit()
+        raise
+    return first, second
 
-    Register with ``on_pressed`` / ``on_released``; ``clear`` (or the finer
-    ``clear_pressed`` / ``clear_released``) removes them again. This object
-    has no ``run()`` of its own — call ``run()`` on the owning button object
-    instead (e.g. ``Button``, ``OnboardButtons``).
-    """
 
-    def __init__(self) -> None:
-        """Start with no handlers registered."""
-        self._pressed = []
-        self._released = []
+class _Switch:
+    """One physical button switch, wired to one GPIO pin. This is a private base class that provides
+    service methods for deinitialization and event handling. ``Button`` adds public ``deinit`` and ``run``."""
 
-    def on_pressed(self, handler: Callable[[], object]) -> None:
-        """Call ``handler()`` (no arguments) every time this switch is pressed.
-
-        A normal function runs and returns. An ``async def`` function, including
-        one taken from an instance (``counter.on_press``), is awaited before the
-        next handler on this switch.
+    def __init__(self, pin: Pin) -> None:
+        """Bind the button functionality to a GPIO ``pin``.
+        ``pin`` is a board pin object, e.g. ``board.IO13``.
         """
-        self._pressed.append(handler)
+        self._init_state()
+        _bind_scanner(self, (pin,))
 
-    def on_released(self, handler: Callable[[], object]) -> None:
-        """Call ``handler()`` (no arguments) every time this switch is released.
+    @classmethod
+    def _from_queue(cls, event_queue: keypad.EventQueue) -> Self:
+        """For TESTING: a button fed from ``event_queue`` instead of a GPIO pin.
 
-        A normal function runs and returns. An ``async def`` function, including
-        one taken from an instance (``counter.on_press``), is awaited before the
-        next handler on this switch.
+        Tests push events into ``event_queue`` without pressing a physical switch. The button
+        has no ``keypad.Keys`` scanner (object that would watch a pin and queue its events) and
+        no pin; ``__init__`` (also a subclass's) is not called.
         """
-        self._released.append(handler)
+        obj = cls.__new__(cls)
+        obj._init_state()
+        obj._queue = event_queue
+        return obj
 
-    def clear_pressed(self) -> None:
-        """Drop all press handlers; leave release handlers."""
-        self._pressed = []
+    def _init_state(self) -> None:
+        """Set the fields every button starts with: no handlers, no scanner, not running."""
+        self._pressed = None
+        self._released = None
+        self._keys = None
+        self._queue = None
+        self._state = _STATE_READY
 
-    def clear_released(self) -> None:
-        """Drop all release handlers; leave press handlers."""
-        self._released = []
+    def on_pressed(self, handler: Callable[[], object] | None) -> None:
+        """Set the ``handler`` function called when this button is pressed.
 
-    def clear(self) -> None:
-        """Drop all registered handlers for this switch (press and release)."""
-        self._pressed = []
-        self._released = []
+        A normal function and an ``async def`` are both accepted as ``handler``.
+        A normal function ``f`` is run as ``f()``. An ``async`` function ``a`` is run
+        as ``await a()``. Providing ``None`` as a handler means the event is a no-op.
 
-    async def _handle(self, pressed: bool) -> None:
-        # Internal method: only called by sub-classes.
-        # We look at what the call returned: A bare ``async def``, a bound method
-        # such as ``counter.on_press``, and an instance whose ``__call__`` is
-        # async all return a coroutine. A normal function returns None.
-        handlers = self._pressed if pressed else self._released
-        for handler in handlers:
+        ``f()`` runs to the end before anything else runs. While ``await a()``
+        is paused, the other button keeps running. This button's next event (press or
+        release event) waits until the handler returns.
+        """
+        self._pressed = handler
+
+    def on_released(self, handler: Callable[[], object] | None) -> None:
+        """Set the ``handler`` function called when this button is released.
+
+        A normal function and an ``async def`` are both accepted as ``handler``.
+        A normal function ``f`` is run as ``f()``. An ``async`` function ``a`` is run
+        as ``await a()``. Providing ``None`` as a handler means the event is a no-op.
+
+        ``f()`` runs to the end before anything else runs. While ``await a()``
+        is paused, the other button keeps running. This button's next event (press or
+        release event) waits until the handler returns.
+        """
+        self._released = handler
+
+    async def _on_event(self, pressed: bool) -> None:
+        """Call the handler for this press (``True``) or release (``False``)."""
+
+        handler = self._pressed if pressed else self._released
+        if handler is None:
+            return
+        # A normal function runs here. An ``async def`` call returns a coroutine;
+        # awaiting it runs the body. A coroutine that body returns is not awaited.
+        try:
             result = handler()
             if hasattr(result, "__await__"):
                 await result
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            _report_handler_error(exc)
+        # After a handler executed we yield to other ready tasks, before this button's next
+        # queued event is potentially processed. ``sleep_ms(0)`` is a single yield. An unset
+        # handler returns above and does not yield, for efficiency.
+        await asyncio.sleep_ms(0)
+
+    def _deinit(self) -> None:
+        """Release this switch's GPIO pin. Private service method for deinitialization, so
+        individual buttons of multi-button sensors cannot be deinitialized individually,
+        which would leave the multi-button sensor in an inconsistent state.
+        Idempotent: calling ``_deinit()`` on an already deinitialized button is a no-op.
+        """
+        if self._state == _STATE_DEINIT:
+            return
+        self._state = _STATE_DEINIT
+        keys = self._keys
+        if keys is None:  # A button built with ``_from_queue`` has no scanner and no pin to release.
+            return
+        keys.deinit()
+        self._keys = None
+
+    async def _run(self) -> None:
+        """Deliver this switch's press and release events until it is deinitialized or the task is cancelled.
+
+        Private service method, for the same reason as ``_deinit``: its ``finally`` deinitializes this switch,
+        so running one switch of a multi-button sensor on its own could leave the sensor half deinitialized.
+        ``Button.run`` and the multi-button sensors' ``run`` call it to make it publicly available.
+        """
+        if self._state == _STATE_DEINIT:
+            raise RuntimeError("button is deinitialized")
+        if self._state == _STATE_RUNNING:
+            raise RuntimeError("run() is already running")
+        self._state = _STATE_RUNNING
+        # ``_queue.overflowed`` stays true until ``_queue.clear()``, and ``clear()`` also drops queued events. So the
+        # warning is printed as soon as the overflow is seen, but the flag is reset only after the queue is drained.
+        # ``warned`` keeps the warning to once per overflow while the flag stays set.
+        warned = False
+        sleep_ms = asyncio.sleep_ms
+        try:
+            while True:
+                if self._state == _STATE_DEINIT:
+                    raise RuntimeError("button is deinitialized")
+                event = self._queue.get()
+                while event is not None:
+                    # A full queue shows up here, right after the handler or task that kept this loop from draining.
+                    # The get() just before freed a slot, so the queue can take one new event while we print.
+                    if self._queue.overflowed and not warned:
+                        warned = True
+                        print(_OVERFLOW_WARNING)
+                    await self._on_event(event.pressed)  # does asyncio.sleep_ms(0) after executing not-None handler
+                    if self._state == _STATE_DEINIT:
+                        raise RuntimeError("button is deinitialized")
+                    event = self._queue.get()
+                if self._queue.overflowed:
+                    # The queue was just drained. A press that lands between the last get() and clear() is dropped. We can't do
+                    # anything about it, because the board scans the pin on a timer, outside the Python VM (on ESP32-S2: using the
+                    # ESP-IDF timer service). A scan can queue an event between any two statements here, even though this code does
+                    # not await. print() comes after clear(): it can wait on the serial port, and presses during that wait stay queued.
+                    self._queue.clear()
+                    if not warned:
+                        print(_OVERFLOW_WARNING)
+                    warned = False
+                await sleep_ms(_POLL_MS)
+        finally:
+            # However run() ends, for example by a cancelled task, the button is deinitialized: the pin is released and run() cannot start again.
+            self._deinit()
 
 
-class Button(PushButtonBase):
-    """One GPIO pin: press/release handlers (inherited from ``PushButtonBase``) plus ``run()``.
+class Button(_Switch):
+    """One physical button switch you construct yourself, specifying which GPIO pin it is
+    connected to.
 
-    ``run()`` must be running (e.g. via ``asyncio.gather``) for handlers
-    registered with ``on_pressed`` / ``on_released`` to ever fire.
+    ``on_pressed`` sets the press handler. ``on_released`` sets the release handler.
+    Calling those methods again with a new handler replaces the previous handler.
+    Setting the handler to ``None`` means the event is a no-op. ``run()`` must be running
+    (for example via ``asyncio.gather``) for a handler to fire. ``deinit()`` turns the
+    scanner off and releases the GPIO pin.
     """
 
-    def __init__(self, pin=None, *, event_queue=None) -> None:
-        """Bind to ``pin``, or skip GPIO entirely for a hardware-free test.
+    def deinit(self) -> None:
+        """Turn this button's scanner off and release its GPIO pin.
 
-        ``pin`` is a board pin object, e.g. ``board.IO13``. Pass ``event_queue=``
-        instead of ``pin`` to feed pre-built events without touching GPIO — used
-        by tests that run without hardware. Passing neither raises ``ValueError``.
+        The pin is released right away, so you can reuse it for something right after
+        ``button.deinit()`` returns. A ``run()`` task that is going stops by itself: the handler
+        already running finishes, then ``run()`` raises ``RuntimeError``.
         """
-        super().__init__()
-        self._keys = None
-        self._queue = None
-        if event_queue is not None:
-            self._queue = event_queue
-            return
-        if pin is None:
-            raise ValueError("pin is required when event_queue is omitted")
-        _bind_scanner(self, (pin,))
-
-    async def _dispatch(self, event) -> None:
-        # Standalone scanner is a 1-tuple; ignore key_number.
-        await self._handle(event.pressed)
+        self._deinit()
 
     async def run(self) -> None:
-        """Never-ending task that delivers this pin's press and release events.
+        """Never-ending task: deliver this button's presses and releases.
 
-        Typically ``await asyncio.gather(button.run(), display_loop())``.
+        Call it once. A second ``run()`` on the same button raises ``RuntimeError``.
+        When ``run()`` ends, for example because its task was cancelled, the button is done:
+        its GPIO pin is released. To use the pin again, construct a new button.
+        Typically use ``await asyncio.gather(button.run(), ...)`` (blocking).
+        If a handler raises an error, the error is printed and the button keeps running.
+
+        Internally, the logic checks if new events (button presses or releases) have
+        arrived and executes the respective handler. If no events have arrived, it
+        waits for 10 ms before checking again. If events have been queued up, it
+        processes them one at a time in the order they happened.
+
+        After an event has happened and been queued, it takes on average 5 ms
+        and 10 ms at worst for the event to be processed.
         """
-        await _pump(self._queue, self._dispatch)
+        await self._run()
 
 
 class OnboardButtons:
-    """This board's native buttons: ``button_a`` and ``button_b``.
+    """This board's native buttons A and B, which the code calls ``button_a`` and ``button_b``.
 
-    ``button_a`` / ``button_b`` are the two switches — register handlers with
-    ``.on_pressed(handler)`` / ``.on_released(handler)``; ``.clear()`` removes
-    them again.
+    Each of ``button_a`` and ``button_b`` has ``on_pressed`` and ``on_released`` to specify their
+    respective button event handlers. Specifying ``None`` as a handler means the respective event
+    is a no-op.
+    ``run()`` processes the events from both buttons. IMPORTANT: There is no order between A and B.
+    ``deinit()`` releases the GPIO pins for A and B.
     """
 
-    def __init__(self, a_pin=None, b_pin=None, *, event_queue=None) -> None:
+    def __init__(self, a_pin: Pin | None = None, b_pin: Pin | None = None) -> None:
         """Bind to this board's A and B buttons. Typically requires no arguments:
 
             buttons = OnboardButtons()
 
         ``a_pin`` / ``b_pin`` default to ``board.BUTTON_A`` / ``board.BUTTON_B``;
-        pass them only if you want to wire A/B to different pins instead.
+        pass them only if you want to act on buttons connected to different pins instead.
         """
-        # event_queue is a developer/test-only hook: it replaces a_pin/b_pin
-        # entirely, feeding pre-built events instead of a real keypad.Keys scanner,
-        # so tests can run without hardware (same pattern as Button/PlanetXButtonSensor).
-        # Not part of the student-facing construction API documented above.
-        self._a = PushButtonBase()
-        self._b = PushButtonBase()
-        self._keys = None
-        self._queue = None
-        if event_queue is not None:
-            self._queue = event_queue
-            return
         if a_pin is None or b_pin is None:
-            import board  # CircuitPython-only; not imported on the host test path
-
+            # ``board`` is ``None`` in the test environment unless a test replaces it (see the top of this file).
+            assert board is not None, "board is CircuitPython-only; tests must replace buttons.board"
             if a_pin is None:
                 a_pin = board.BUTTON_A
             if b_pin is None:
                 b_pin = board.BUTTON_B
-        _bind_scanner(self, (a_pin, b_pin))
+        self._a, self._b = _make_buttons(a_pin, b_pin)
+
+    @classmethod
+    def _from_buttons(cls, button_a: _Switch, button_b: _Switch) -> OnboardButtons:
+        """For TESTING: Pair two buttons that already exist.
+
+        ``__init__`` is not called, so nothing uses the ``board`` module (``None`` in the test
+        environment) or creates ``keypad.Keys`` scanners on physical GPIO pins. Tests typically
+        pass two buttons built with ``Button._from_queue(event_queue)`` and push events into
+        those queues instead of pressing a physical switch.
+        """
+        obj = cls.__new__(cls)
+        obj._a = button_a
+        obj._b = button_b
+        return obj
+
+    def deinit(self) -> None:
+        """Turn the scanners off and release the GPIO pins for buttons A and B.
+
+        Both pins are released right away, so you can reuse them for something right after
+        ``buttons.deinit()`` returns. A ``run()`` task that is going stops by itself: the handler
+        already running finishes, then ``run()`` raises ``RuntimeError``.
+        """
+        self._a._deinit()
+        self._b._deinit()
 
     @property
-    def button_a(self) -> PushButtonBase:
-        """Button A — ``on_pressed`` / ``on_released`` / ``clear``."""
+    def button_a(self) -> _Switch:
+        """Button A."""
         return self._a
 
     @property
-    def button_b(self) -> PushButtonBase:
-        """Button B — ``on_pressed`` / ``on_released`` / ``clear``."""
+    def button_b(self) -> _Switch:
+        """Button B."""
         return self._b
 
-    def clear(self) -> None:
-        """Drop all registered handlers for both buttons."""
-        self._a.clear()
-        self._b.clear()
-
-    async def _dispatch(self, event) -> None:
-        # ``event.key_number`` is a tuple position matching ``(a_pin, b_pin)``:
-        # scanner slot 0 is A, slot 1 is B. Bounds-checked explicitly (not a bare
-        # try/except IndexError) because a negative key_number would otherwise
-        # silently wrap onto a *valid* button instead of being rejected.
-        index = event.key_number
-        if index == 0:
-            await self._a._handle(event.pressed)
-        elif index == 1:
-            await self._b._handle(event.pressed)
-
     async def run(self) -> None:
-        """Never-ending task that delivers both buttons' press and release events.
+        """Never-ending task that delivers the press and release events of buttons A and B.
 
-        Typically ``await asyncio.gather(buttons.run(), display_loop())``.
+        Typically ``await buttons.run()``, or ``await asyncio.gather(buttons.run(), ...)`` to run it
+        together with other tasks. Handlers are only called while this task runs. Call it once; a
+        second ``run()`` raises ``RuntimeError``. A and B each have their own scanner, so a slow
+        handler on one button does not hold up the other. If a handler raises an error, the error
+        is printed and the buttons keep running. When this task ends, for example because it was
+        cancelled, both GPIO pins are released, and this object cannot run again.
         """
-        await _pump(self._queue, self._dispatch)
+        await asyncio.gather(self._a._run(), self._b._run())

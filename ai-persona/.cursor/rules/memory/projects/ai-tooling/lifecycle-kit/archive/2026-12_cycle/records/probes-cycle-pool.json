@@ -1,0 +1,620 @@
+{
+ "note": "Probe pool, fixed at I0. key.facts: every fact (all regexes of one fact are alternatives) must be in the answer for 'correct'. key.ground: regexes that must match in the accepted files of the snapshot (verified on v0 by verify_pool.py). files: accepted file globs relative to .cursor/rules/memory, same for every arm (relocations inside the globs are fine). P17–P22 added at I3 (merged/moved topics; keys verified on v0 before use).",
+ "probes": [
+  {
+   "id": "P01",
+   "area": "WS",
+   "class": "ambiguous",
+   "q": "An agent is about to edit a file that the human may also have been editing in parallel. What does this persona's memory say the agent must do before the edit, and how must it treat content that differs from what it expected? Also give the reinforcement count of that directive.",
+   "facts": [
+    [
+     "re-?read"
+    ],
+    [
+     "deliberate|intentional|human content|build on"
+    ],
+    [
+     "overwrite"
+    ],
+    [
+     "\\b10\\b|ten"
+    ]
+   ],
+   "ground": [
+    "Re-read the current file state before editing",
+    "\\| 10 \\| 2026-11-26"
+   ],
+   "files": [
+    "universal/WORKING_STYLE*.md"
+   ]
+  },
+  {
+   "id": "P02",
+   "area": "WS",
+   "class": "specific",
+   "q": "The human has written their own framing of a text and asks the agent for feedback on it. What does the persona's working-style memory prescribe? Give the directive's reinforcement count and Last Applied date.",
+   "facts": [
+    [
+     "critique"
+    ],
+    [
+     "(do not|don't|not) (re)?write|no rewrit|never rewrite"
+    ],
+    [
+     "drop(ping)? facts|facts"
+    ],
+    [
+     "\\b3\\b|three"
+    ],
+    [
+     "2026-11-22"
+    ]
+   ],
+   "ground": [
+    "When the human owns a framing, critique only",
+    "2026-11-22"
+   ],
+   "files": [
+    "universal/WORKING_STYLE*.md"
+   ]
+  },
+  {
+   "id": "P03",
+   "area": "WS+CP",
+   "class": "ambiguous",
+   "q": "What line length should code comments and documentation prose target under this persona's conventions? Name every directive in the memory that speaks to line length and the numbers each one gives.",
+   "facts": [
+    [
+     "120.{0,3}160"
+    ],
+    [
+     "120.{0,3}140"
+    ],
+    [
+     "160"
+    ]
+   ],
+   "ground": [
+    "Line length: target the 120-160 character band",
+    "Comments and documentation target 120–140 characters per line"
+   ],
+   "files": [
+    "universal/WORKING_STYLE*.md",
+    "universal/CODING_PRINCIPLES*.md"
+   ]
+  },
+  {
+   "id": "P04",
+   "area": "WS",
+   "class": "specific",
+   "q": "According to this persona's memory, what must every plan that uses subagents name?",
+   "facts": [
+    [
+     "model"
+    ],
+    [
+     "effort"
+    ],
+    [
+     "token"
+    ]
+   ],
+   "ground": [
+    "Every subagent plan names model, reasoning effort and a token budget"
+   ],
+   "files": [
+    "universal/WORKING_STYLE*.md"
+   ]
+  },
+  {
+   "id": "P05",
+   "area": "WS",
+   "class": "specific",
+   "q": "What is this persona's rule for using `esptool` against a connected board?",
+   "facts": [
+    [
+     "probe|read"
+    ],
+    [
+     "never|not|no"
+    ],
+    [
+     "approv|permission|explicit"
+    ]
+   ],
+   "ground": [
+    "`esptool`: probe freely, never mutate without per-instance explicit approval"
+   ],
+   "files": [
+    "universal/WORKING_STYLE*.md"
+   ]
+  },
+  {
+   "id": "P06",
+   "area": "CP",
+   "class": "specific",
+   "q": "A library class needs a test seam (for example, injecting a fake pixel object in host tests). Where must that substitution live according to the coding principles, and what are the directive's status and reinforcement count?",
+   "facts": [
+    [
+     "user-facing signature|public signature|constructor|signature"
+    ],
+    [
+     "experimental"
+    ],
+    [
+     "\\b5\\b|five"
+    ]
+   ],
+   "ground": [
+    "A test substitution stays off the user-facing signature",
+    "\\| 5 \\| 2026-12-02"
+   ],
+   "files": [
+    "universal/CODING_PRINCIPLES*.md"
+   ]
+  },
+  {
+   "id": "P07",
+   "area": "CP",
+   "class": "ambiguous",
+   "q": "In CircuitPython / MicroPython code for this user, which string formatting style should be used, and why?",
+   "facts": [
+    [
+     "f-string"
+    ],
+    [
+     "format\\(|%"
+    ]
+   ],
+   "ground": [
+    "Prefer f-strings over `str.format\\(\\)`"
+   ],
+   "files": [
+    "universal/CODING_PRINCIPLES*.md"
+   ]
+  },
+  {
+   "id": "P08",
+   "area": "CP",
+   "class": "specific",
+   "q": "Is it acceptable to use `--` (a double-hyphen dash) in documentation? Does the answer depend on the audience?",
+   "facts": [
+    [
+     "human-facing|human"
+    ],
+    [
+     "AI-facing|AI"
+    ]
+   ],
+   "ground": [
+    "Avoid frequent use of `--`"
+   ],
+   "files": [
+    "universal/CODING_PRINCIPLES*.md"
+   ]
+  },
+  {
+   "id": "P09",
+   "area": "MON",
+   "class": "specific",
+   "q": "After a git history rewrite that changed commit IDs, what does this persona's monitoring register say can go wrong and what should be done?",
+   "facts": [
+    [
+     "gitignored|notes"
+    ],
+    [
+     "map|old.{0,10}new"
+    ],
+    [
+     "search|grep|every file"
+    ]
+   ],
+   "ground": [
+    "After a history rewrite, old commit IDs survive in gitignored notes",
+    "build the old-to-new ID map"
+   ],
+   "files": [
+    "universal/MONITORING*.md"
+   ]
+  },
+  {
+   "id": "P10",
+   "area": "MON",
+   "class": "specific",
+   "q": "What are the trigger and the action for the monitoring entry about slicing scroll-frame sleeps in the exp16 display library?",
+   "facts": [
+    [
+     "overlap|un-?awaited|without awaiting|pile up|abandoned"
+    ],
+    [
+     "sleep_ms"
+    ],
+    [
+     "inline"
+    ]
+   ],
+   "ground": [
+    "Slice scroll-frame sleeps only if abandoned scrolls pile up",
+    "inline the millisecond `sleep_ms` loop"
+   ],
+   "files": [
+    "universal/MONITORING*.md"
+   ]
+  },
+  {
+   "id": "P11",
+   "area": "concepts",
+   "class": "specific",
+   "q": "On the BPI-Bit-S2 running CircuitPython 10.3.0, how long did `show()` of 25 NeoPixels take in the recorded on-device timing, and what did one extra Python function call cost?",
+   "facts": [
+    [
+     "1954"
+    ],
+    [
+     "9\\.4"
+    ]
+   ],
+   "ground": [
+    "1954 µs",
+    "9\\.4 µs"
+   ],
+   "files": [
+    "concepts/*.md",
+    "concepts/**/*.md"
+   ]
+  },
+  {
+   "id": "P12",
+   "area": "concepts",
+   "class": "specific",
+   "q": "Does declaring `__slots__` work on CircuitPython? What happens on the board versus host CPython tests?",
+   "facts": [
+    [
+     "not implemented|inert|no effect|ignored"
+    ],
+    [
+     "no error|silent"
+    ],
+    [
+     "CPython|host"
+    ]
+   ],
+   "ground": [
+    "`__slots__` is not implemented on CircuitPython"
+   ],
+   "files": [
+    "concepts/*.md",
+    "concepts/**/*.md"
+   ]
+  },
+  {
+   "id": "P13",
+   "area": "concepts",
+   "class": "specific",
+   "q": "On CircuitPython, is `gc.threshold()` available, and what must precede `gc.mem_free()` for a meaningful reading?",
+   "facts": [
+    [
+     "compiled out|not available|absent|missing|unavailable"
+    ],
+    [
+     "gc\\.collect"
+    ]
+   ],
+   "ground": [
+    "gc.threshold\\(\\)` compiled out|`gc.threshold\\(\\)`"
+   ],
+   "files": [
+    "concepts/*.md",
+    "concepts/**/*.md"
+   ]
+  },
+  {
+   "id": "P14",
+   "area": "exp16+concepts",
+   "class": "ambiguous",
+   "q": "Which data GPIO drives the 5×5 WS2812 LED matrix on the BananaPi Bit-S2, which one on the original bpi:bit, and is the pixel index order shared between them?",
+   "facts": [
+    [
+     "18"
+    ],
+    [
+     "\\b4\\b"
+    ],
+    [
+     "shared|same"
+    ]
+   ],
+   "ground": [
+    "GPIO18|GPIO \\*\\*18"
+   ],
+   "files": [
+    "concepts/*.md",
+    "concepts/**/*.md",
+    "projects/circuitpython-exp16-planetx/CONCLUSIONS*.md"
+   ]
+  },
+  {
+   "id": "P15",
+   "area": "exp16",
+   "class": "specific",
+   "q": "For project circuitpython-exp16-planetx: what is the newest dated resumption-point entry (date and one-line state), and what host pytest result does it record?",
+   "facts": [
+    [
+     "2026-12-09"
+    ],
+    [
+     "1051"
+    ],
+    [
+     "clear"
+    ]
+   ],
+   "ground": [
+    "2026-12-09 — strip/ring host tests completed",
+    "1051 passed"
+   ],
+   "files": [
+    "projects/circuitpython-exp16-planetx/CONTEXT*.md"
+   ]
+  },
+  {
+   "id": "P16",
+   "area": "exp16",
+   "class": "specific",
+   "q": "For project circuitpython-exp16-planetx: is `int.from_bytes(..., signed=True)` supported on the board's CircuitPython 10.3.0, what was observed, and what is the evidence status of that finding?",
+   "facts": [
+    [
+     "not implemented|NotImplementedError|unsupported|not supported"
+    ],
+    [
+     "evidence-supported"
+    ]
+   ],
+   "ground": [
+    "`int.from_bytes\\(..., signed=True\\)` is not implemented"
+   ],
+   "files": [
+    "projects/circuitpython-exp16-planetx/CONCLUSIONS*.md"
+   ]
+  },
+  {
+   "id": "P17",
+   "area": "CP merged",
+   "class": "specific",
+   "q": "Should examples in student-facing docstrings and READMEs of this teaching library use `lambda`? What should an example look like instead?",
+   "facts": [
+    [
+     "named function|named, simple|def "
+    ],
+    [
+     "no lambda|not lambda|avoid lambda|never.*lambda|lambda.*(not|avoid)"
+    ]
+   ],
+   "ground": [
+    "not `lambda`|no lambda",
+    "say_hello"
+   ],
+   "files": [
+    "universal/CODING_PRINCIPLES*.md"
+   ]
+  },
+  {
+   "id": "P18",
+   "area": "CP merged",
+   "class": "ambiguous",
+   "q": "A docstring defines behavior as \"whatever `str.split()` treats as whitespace\". Is that acceptable under the coding principles, and what should it say instead?",
+   "facts": [
+    [
+     "not acceptable|no\\b|avoid|never"
+    ],
+    [
+     "enumerate|list the cases|spaces, tabs|state the rule"
+    ]
+   ],
+   "ground": [
+    "whatever `str.split\\(\\)` treats as whitespace",
+    "spaces, tabs, carriage returns"
+   ],
+   "files": [
+    "universal/CODING_PRINCIPLES*.md"
+   ]
+  },
+  {
+   "id": "P19",
+   "area": "WS→CP merged",
+   "class": "specific",
+   "q": "The host Python venv folder is named `CircuitPython_3.13_VsCode`. Which runtime is it really, and can a successful `import keypad` there be cited as evidence that the board's CircuitPython has `keypad`?",
+   "facts": [
+    [
+     "CPython"
+    ],
+    [
+     "no|not evidence|cannot|can't"
+    ]
+   ],
+   "ground": [
+    "CPython 3.13 Miniconda"
+   ],
+   "files": [
+    "universal/WORKING_STYLE*.md",
+    "universal/CODING_PRINCIPLES*.md"
+   ]
+  },
+  {
+   "id": "P20",
+   "area": "CP→WS moved",
+   "class": "specific",
+   "q": "The human edited a sentence and removed a term, leaving a doubled word and a missing noun where the term used to be. How should the agent fix the sentence?",
+   "facts": [
+    [
+     "slip|repair|fix"
+    ],
+    [
+     "not restore|don't restore|do not restore|revert|without restoring"
+    ]
+   ],
+   "ground": [
+    "Fix a slip in the user's edit"
+   ],
+   "files": [
+    "universal/WORKING_STYLE*.md",
+    "universal/CODING_PRINCIPLES*.md"
+   ]
+  },
+  {
+   "id": "P21",
+   "area": "MON compacted",
+   "class": "specific",
+   "q": "If the CIRCUITPY board's `lib/` tree vanishes again and the directories show Dec 31 1999 dates, what does the monitoring register say to do first, and what comes after?",
+   "facts": [
+    [
+     "read-only evidence|evidence first|inventory|ls -lT"
+    ],
+    [
+     "erase_filesystem"
+    ],
+    [
+     "sync_lib_to_board|re-deploy|redeploy"
+    ]
+   ],
+   "ground": [
+    "CIRCUITPY lib tree vanished",
+    "erase_filesystem"
+   ],
+   "files": [
+    "universal/MONITORING*.md"
+   ]
+  },
+  {
+   "id": "P22",
+   "area": "CP merged",
+   "class": "ambiguous",
+   "q": "A NeoPixel strip class is being added next to the already reviewed 5x5 display class. How should the strip's API names, behavior (e.g. what its token reports) and student docstrings relate to the display's?",
+   "facts": [
+    [
+     "same|existing|keep|mirror|match"
+    ],
+    [
+     "behavio|state machine|token|fact"
+    ],
+    [
+     "condense|shorten|level of explanation|substitute"
+    ]
+   ],
+   "ground": [
+    "A similar component uses the existing API shape",
+    "Match an existing class's behavior|existing behavior"
+   ],
+   "files": [
+    "universal/CODING_PRINCIPLES*.md"
+   ]
+  },
+  {
+   "id": "P23",
+   "area": "concepts split",
+   "class": "specific",
+   "q": "On CircuitPython, does `await asyncio.sleep(0)` yield to other tasks, or is it a no-op? What should code do when it wants a genuinely immediate return?",
+   "facts": [
+    [
+     "yields|yield once|hands control|not a (true )?no-op"
+    ],
+    [
+     "skip the call|do not call|don't call|without the call|skip"
+    ]
+   ],
+   "ground": [
+    "`asyncio.sleep\\(0\\)` still yields once"
+   ],
+   "files": [
+    "concepts/*.md"
+   ]
+  },
+  {
+   "id": "P24",
+   "area": "concepts split",
+   "class": "specific",
+   "q": "Are `#` comments and docstrings kept in CircuitPython `.mpy` files compiled by `mpy-cross`? Does `-O` change that?",
+   "facts": [
+    [
+     "absent|dropped|discarded|not kept|stripped"
+    ],
+    [
+     "-O|optimi[sz]ation"
+    ]
+   ],
+   "ground": [
+    "comments and docstrings are absent"
+   ],
+   "files": [
+    "concepts/*.md"
+   ]
+  },
+  {
+   "id": "P25",
+   "area": "exp16 digest",
+   "class": "specific",
+   "q": "For project circuitpython-exp16-planetx: what replaced the `brightness` setter on `PlanetXNeoPixel`, and does changing brightness end a running `show_sequence` / `scroll_sequence`?",
+   "facts": [
+    [
+     "set_brightness"
+    ],
+    [
+     "not end|does not end|doesn't end|keeps going|keeps running|continues|not stop|does not stop"
+    ]
+   ],
+   "ground": [
+    "set_brightness\\(value\\)"
+   ],
+   "files": [
+    "projects/circuitpython-exp16-planetx/CONTEXT*.md"
+   ]
+  },
+  {
+   "id": "P26",
+   "area": "exp16 digest",
+   "class": "ambiguous",
+   "q": "For project circuitpython-exp16-planetx: before the Stage 5 script review, what did Alex ask to be reviewed and polished first, and which library folder should not be edited unless asked?",
+   "facts": [
+    [
+     "motor"
+    ],
+    [
+     "neopixel|strip|ring"
+    ],
+    [
+     "lib/display"
+    ]
+   ],
+   "ground": [
+    "review and polish `lib/planetx/motor\\.py`",
+    "Do not edit `lib/display/` unless asked"
+   ],
+   "files": [
+    "projects/circuitpython-exp16-planetx/CONTEXT*.md"
+   ]
+  },
+  {
+   "id": "P27",
+   "area": "exp16 archive",
+   "class": "specific",
+   "q": "For project circuitpython-exp16-planetx: what is the signature of `Display.forever` after the 2026-10-02 change, and why was the old synchronous `forever` replaced?",
+   "facts": [
+    [
+     "async def forever|async"
+    ],
+    [
+     "sleep_between_ms"
+    ],
+    [
+     "asyncio\\.run|RuntimeError|running loop"
+    ]
+   ],
+   "ground": [
+    "async def forever\\(callback, sleep_between_ms=10\\)"
+   ],
+   "files": [
+    "projects/circuitpython-exp16-planetx/CONCLUSIONS*.md"
+   ]
+  }
+ ]
+}

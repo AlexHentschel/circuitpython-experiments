@@ -1,75 +1,65 @@
 """Round-1 LED-matrix + buttons on-device test, Stage 3 (Tier 2 + two button modules).
 
-``OnboardButtons.run()`` and ``PlanetXButtonSensor.run()`` deliver press
-events while a display loop scrolls an image, then a short status string.
-A press handler calls ``Display.render_arrow``, which cancels whichever
-Tier-2 animation is in flight.
+``OnboardButtons.run()`` and ``PlanetXButtonSensor.run()`` deliver button events while a display loop scrolls an image, then a short status string.
+A handler calls ``Display.render_arrow``, which takes over the display and expires the running token. A and B do this on press. C and D do it on release.
 
-Stage 2 walked the five async ``show_*`` wrappers, ``Display.show_image`` /
-``scroll_image``, and the timer-triggered cancellation check (steps 2-10).
-We assume that works, and use ``show_string`` / ``Display.scroll_image`` here
-as the background animation.
+Stage 2 walked the async display calls, including a timer-triggered takeover. This stage assumes that works.
 
-  (a) Each module owns its scanner. ``run()`` is the coroutine that keeps
-      reading that scanner and calling the handler for the button that was
-      pressed.
-      ``OnboardButtons()`` exposes ``button_a`` / ``button_b`` (defaults
-      ``board.BUTTON_A`` / ``board.BUTTON_B``). ``PlanetXButtonSensor(port=J3)``
-      exposes ``button_c`` / ``button_d`` (J3 is edge-connector P13/P14,
-      ``board.IO13`` / ``board.IO14``). Handlers register with ``.on_pressed``.
-      Release handlers are not registered.
+  (a) Each button owns its scanner. That button's ``run()`` keeps reading the scanner and calling the one handler registered for the press or the release.
+      ``OnboardButtons.run()`` runs A and B together. ``PlanetXButtonSensor.run()`` runs C and D together.
+      ``OnboardButtons()`` exposes ``button_a`` / ``button_b`` (defaults ``board.BUTTON_A`` / ``board.BUTTON_B``).
+      ``PlanetXButtonSensor(port=Nezha2.J3)`` exposes ``button_c`` / ``button_d`` (J3 is edge-connector P13/P14, ``board.IO13`` / ``board.IO14``).
+      A and B register with ``.on_pressed``. C and D register with ``.on_released`` but otherwise run that same count-and-arrow action.
+      A later ``on_pressed`` on the same button replaces that button's press handler (analogously for ``on_released``).
 
-  (b) ``ab.run()`` (onboard buttons A/B), ``px.run()`` (PlanetX buttons
-      C/D on J3), and the display loop are sibling coroutines under one
-      ``asyncio.gather``. A press handler runs inside that module's
-      ``run()`` and writes the same ``display`` object the animation coroutine
-      uses. CircuitPython asyncio is single-threaded and cooperative:
-      coroutines interleave only at ``await``, so ``Display._acquire`` / the
-      returned ``Token``'s ``is_expired`` (see ``core.py``) is not updated
-      from two places at once.
+  (b) ``ab.run()`` (onboard buttons A/B), ``px.run()`` (PlanetX buttons C/D on J3), and the display loop are sibling coroutines under one ``asyncio.gather``.
+      The handler runs inside that button's ``run()`` and writes the same ``display`` object the animation coroutine uses. CircuitPython asyncio
+      is single-threaded and cooperative: coroutines interleave only at ``await``, so the display token is not updated from two places at once.
 
-What runs:
+Maintainer checklist:
 
-  1. Construct both modules and register one press handler per letter.
-  2. Each cycle, ``asyncio.sleep(0.5)`` while both ``run()`` coroutines
-     are running. Serial prints elapsed time and ``[OK]`` when it is
-     within +/-10 ms.
-  3. ``Display.scroll_image`` — the long animation a press can cut short.
-     Restarted every cycle, after rotation 0 and brightness 0.10.
-     When a press cuts it short, the arrow stays up for ``_ARROW_HOLD_MS``
-     of quiet (``pause``). A later press starts that wait over.
-  4. ``show_string`` of the press counts (``A0B0C0D0``). No spaces, so the
-     scroll stays short. A press can cut this animation short too.
-  5. A press increments that letter's count, prints it, and renders that
-     letter's arrow. Presses are delivered whenever those coroutines are
-     running, including during steps 2-4.
+  1. Construct both button modules. Register a press handler for A and B, and a release handler for C and D. Happens once, before the cycle loop.
+  2. Each cycle, ``asyncio.sleep(0.5)`` while both ``run()`` coroutines are running. ``[OK]`` when elapsed time is within +/-10 ms.
+  3. Idle scroll. With ``_IDLE = "loop"`` (the default): ``token = await scroll_image(..., interval_ms=300, loop=True)``.
+     A press of A or B, or a release of C or D, ends it. Then ``while token.is_expired: token = await hold(800)``.
+     The arrow stays up. A later one of those events starts that 800 ms wait over.
+     With ``_IDLE = "repeat"``: ``repeat_until_cancelled`` of one ``scroll_image`` pass. Those events do not end it (the next pass draws over the arrow).
+     Step 4 does not run in this mode.
+  4. ``scroll_string`` of the counts (``A0B0C0D0``). The marquee ends on a blank screen. A press of A or B, or a release of C or D, can cut it short.
+     The arrow then stays until the next cycle clears the display.
+  5. A press of A or B, or a release of C or D, increments that letter's count, prints it, and renders that letter's arrow.
+     Those events are delivered whenever those coroutines are running, including during steps 2-4.
 
-The three tasks do not return, so both ``run()`` coroutines keep
-listening and the script does not fall through to the REPL.
+There is no ``step`` argument. ``hold`` keeps the current frame and does not wipe. ``scroll_image`` / ``scroll_string`` take ``interval_ms``.
+
+The three tasks do not return, so both ``run()`` coroutines keep listening and the script does not fall through to the REPL.
 """
 
 import asyncio
 import time
 
 import display
+import leds
 from display import Arrows
 
 from buttons import OnboardButtons
-from planetx import PlanetXButtonSensor, J3
+from planetx import Nezha2, PlanetXButtonSensor
+
+time.sleep(5)
 
 d = display.display
 
+# "loop": a press of A or B, or a release of C or D, ends the idle scroll, then step 4 runs.
+# "repeat": those events do not end the scroll. Step 4 does not run.
+_IDLE = "loop"
+# _IDLE = "repeat"
+
 print("Stage 3: import display + buttons + planetx OK")
 
-# Built once, not per cycle. Onboard A/B use pin defaults; PlanetX C/D use J3.
 ab = OnboardButtons()
-px = PlanetXButtonSensor(port=J3)
-print("Stage 3: OnboardButtons() + PlanetXButtonSensor(port=J3) constructed OK")
+px = PlanetXButtonSensor(port=Nezha2.J3)
+print("Stage 3: OnboardButtons() + PlanetXButtonSensor(port=Nezha2.J3) constructed OK")
 
-# Background animation, built once. 10 columns x 5 rows (2 * WIDTH x HEIGHT),
-# same shape family as Stage 2's so a human comparing the two stages
-# visually recognizes it as "the same kind of thing," just now
-# interruptible by a real button instead of a synthetic timer.
 _BIG_PATTERN = """
 # . . . . # . . . #
 . # # # . # # . . #
@@ -77,13 +67,8 @@ _BIG_PATTERN = """
 . # # # . # . . # #
 . . . . # # . . . #
 """
-_big_image = display.Image.create(_BIG_PATTERN, display.CYAN)
+_big_image = display.Image(_BIG_PATTERN, leds.CYAN)
 
-# Per-letter feedback: a distinct color + arrow direction so a human
-# watching can tell at a glance which button just fired, purely by what
-# appears on the matrix. A/B point outward (west/east) to loosely mirror
-# their left/right position on the board; C/D (PlanetX, no natural
-# direction) get north/south for visual distinctness from A/B and each other.
 _LETTER_ARROW = {
     "a": Arrows.WEST,
     "b": Arrows.EAST,
@@ -91,77 +76,60 @@ _LETTER_ARROW = {
     "d": Arrows.SOUTH,
 }
 _LETTER_COLOR = {
-    "a": display.CYAN,
-    "b": display.MAGENTA,
-    "c": display.GREEN,
-    "d": display.GOLD,
+    "a": leds.CYAN,
+    "b": leds.MAGENTA,
+    "c": leds.GREEN,
+    "d": leds.GOLD,
 }
 
-# Duration of time the arrow stays up after a button press cuts the scroll short (step 3 or 4).
-# A later button press starts this wait over.
+# How long the arrow stays up after a press of A or B, or a release of C or D, ends the idle scroll.
+# A later one of those events starts this wait over.
 _ARROW_HOLD_MS = 800
 
 
-class _PressCounter:
-    """Stateful, per-letter press handler.
+class ButtonCounter:
+    """Stateful, per-letter handler for one button event.
 
-    Each instance owns its own ``letter`` and running ``count`` as plain
-    instance attributes. A callable instance satisfies the
-    ``Callable[[], None]`` handler contract exactly like a function would:
     ``__call__`` takes no arguments beyond ``self``. Sync only: no ``await``
-    inside ``__call__``, matching every other handler in this file.
-
-    Safe without a lock even though four instances all end up calling
-    ``d.render_arrow(...)``: CircuitPython asyncio is single-threaded and
-    cooperative (see module docstring, part (b)). A handler only ever runs
-    to completion between two ``await`` points, never concurrently with the
-    display loop's own writes. Each instance's ``count`` is private to that
-    instance; the only thing shared between letters is ``d`` itself.
+    inside ``__call__``. ``event`` is the word printed for that event.
     """
 
-    def __init__(self, letter: str) -> None:
+    def __init__(self, letter: str, event: str = "pressed") -> None:
         self.letter = letter
+        self.event = event
         self.count = 0
 
     def __call__(self) -> None:
         self.count += 1
-        print(f"BUTTON {self.letter.upper()} pressed (count={self.count})")
-        # Tier-1 write from inside that module's ``run()``. Cancels whatever
-        # Tier-2 animation the display loop is in the middle of.
-        d.render_arrow(_LETTER_ARROW[self.letter], _LETTER_COLOR[self.letter])
+        print(f"BUTTON {self.letter.upper()} {self.event} (count={self.count})")
+        d.render_arrow(_LETTER_ARROW[self.letter], _LETTER_COLOR[self.letter], start_col=0)
 
 
-# One counter object per letter, registered explicitly by name: a typo here
-# is a NameError/AttributeError at read time, not a silent no-op at runtime.
-# Matches the MakeCode screenshot's idiom of one distinctly-named handler
-# wired individually per event, now on the module that owns that letter.
-press_a = _PressCounter("a")
-press_b = _PressCounter("b")
-press_c = _PressCounter("c")
-press_d = _PressCounter("d")
+press_a = ButtonCounter("a")
+press_b = ButtonCounter("b")
+press_c = ButtonCounter("c", "released")
+press_d = ButtonCounter("d", "released")
 ab.button_a.on_pressed(press_a)
 ab.button_b.on_pressed(press_b)
-px.button_c.on_pressed(press_c)
-px.button_d.on_pressed(press_d)
-print("Stage 3: button_a/b and button_c/d press handlers registered")
+px.button_c.on_released(press_c)
+px.button_d.on_released(press_d)
+print("Stage 3: A/B press handlers and C/D release handlers registered")
+
+
+async def _one_image_pass() -> None:
+    """One ``scroll_image`` pass, for the ``repeat_until_cancelled`` contrast."""
+    await d.scroll_image(_big_image, interval_ms=300)
 
 
 async def _display_loop() -> None:
     cycle = 0
     while True:
         cycle += 1
-        # Each cycle starts from the same empty screen with reset rotation and brightness, independent
-        # of what the previous cycle's animation or a press left on screen (matching Stage 0-2).
-        d.clear_screen()
+        d.clear()
         d.set_rotation(0)
-        d.set_brightness(0.10)  # dimmer than the library default 0.20
-        print(f"\n=== cycle {cycle} ===")
+        d.set_brightness(0.10)
+        print(f"\n=== cycle {cycle} idle={_IDLE!r} ===")
 
-        # 1) Construction + handler registration already happened above.
-
-        # 2) Sleep 0.5 s while both run() coroutines are already running.
-        #    [OK] means the elapsed time stayed within 10 ms, so those
-        #    coroutines did not starve this one.
         _sleep_target_s = 0.5
         _tolerance_s = 0.010
         _t0 = time.monotonic()
@@ -175,40 +143,26 @@ async def _display_loop() -> None:
             f"(concurrent with OnboardButtons.run() + PlanetXButtonSensor.run())"
         )
 
-        # 3) Continuous background animation: the long-running Tier-2 op that
-        #    step 5 (a physical button press, whenever it happens) interrupts.
-        #    Restarted fresh every cycle, matching the "reset at top of cycle"
-        #    convention used throughout this test series.
-        #    A press draws an arrow and expires the scroll token. pause leaves those
-        #    pixels up. A later press expires that pause, and the loop starts the hold
-        #    over, so the status line waits for a 800ms gap without any button presses.
-        d.clear_screen()
-        _big_image.recolor(display.CYAN)
-        token = await d.scroll_image(_big_image, step=1, interval_ms=300)
-        while token.is_expired:
-            token = await d.pause(_ARROW_HOLD_MS)
-        print("3/4: Display.scroll_image (a press during it keeps its arrow up for 800 ms)")
+        d.clear()
+        _big_image.recolor(leds.CYAN)
+        if _IDLE == "repeat":
+            print("3/4: repeat_until_cancelled(scroll_image). A press does not end this. Step 4 does not run.")
+            await d.repeat_until_cancelled(_one_image_pass)
+        else:
+            token = await d.scroll_image(_big_image, interval_ms=300, loop=True)
+            while token.is_expired:
+                token = await d.hold(_ARROW_HOLD_MS)
+            print("3/4: scroll_image(loop=True). A press keeps its arrow up for 800 ms, restarted by a later press.")
 
-        # 4) Status line: live per-letter press counts, confirming Tier 2
-        #    keeps rendering fresh frames every cycle regardless of whether
-        #    any button has fired yet. Compact, no spaces, to keep the scroll
-        #    short (show_string's scroll path was already proven by Stage 2;
-        #    this is not re-testing it, just using it).
-        _status_line = f"A{press_a.count}B{press_b.count}C{press_c.count}D{press_d.count}"
-        await d.show_string(_status_line, display.WHITE, interval_ms=150)
-        print(f"4/4: show_string('{_status_line}'), live press-count status")
+            _status_line = f"A{press_a.count}B{press_b.count}C{press_c.count}D{press_d.count}"
+            await d.scroll_string(_status_line, leds.WHITE, interval_ms=150)
+            print(f"4/4: scroll_string('{_status_line}'), live press-count status")
 
-        print("Cycle complete. Press A, B, C, or D any time; watch the arrow flash and the animation cut short.")
-        await asyncio.sleep(1)
+            print("Cycle complete. Press A, B, C, or D any time; watch the arrow and the scroll cut short.")
+            await asyncio.sleep(1)
 
 
 async def main() -> None:
-    # Three sibling coroutines, none of which ever return: each module's
-    # ``run()`` drains that module's hardware queue forever; ``_display_loop()``
-    # animates forever. ``asyncio.gather`` on never-ending coroutines is the
-    # "run concurrently, forever" shape this stage's claim needs. ``gather``
-    # itself was already confirmed on this device's bundled asyncio by Stage 2
-    # step 10.
     await asyncio.gather(ab.run(), px.run(), _display_loop())
 
 

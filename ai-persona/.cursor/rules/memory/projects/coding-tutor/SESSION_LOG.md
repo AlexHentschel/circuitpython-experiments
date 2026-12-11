@@ -221,7 +221,12 @@ directives: `../../universal/`. Roster + routing: `../_INDEX.md`. Heavy technica
   capture any resources received into `materials/` + `REFERENCES.md`, and if Scheiter names the specific system that closes
   the top unconfirmed lead (`05...md § B.2` / MISSING-RESOURCES Part 1 #2).
 
+## 2026-11-21 — display names in the await note
+
+Alex approved a name fix only. `notes-learnings-insights_for_building_tutor/03_open-questions-todos.md`: S1's Tier 2 examples now say `hold` and `display.repeat_until_cancelled(cb)` (was `pause` and `display.forever(cb)`, including the stale "being made async"). T1 item 4's false-positive example is a lambda passed to `repeat_until_cancelled`. The await rule was already right. The edit is in `99f0697`. Q1–Q8 and T1's investigation are unchanged.
+
 ## Open Questions
 
 See the table in `CodingTutor/notes-learnings-insights_for_building_tutor/03_open-questions-todos.md` (Q1–Q8) — canonical.
 Research-side: the specific Scheiter tutorial-dialogue paper (`05...md § B.2`); which ranked gated sources Alex can fetch.
+Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rule requiring that the result of an `async def` call is awaited, run, tasked, or assigned. Starting point: Pyright `reportUnusedCoroutine`. Companion tutor watch-list item **S1** (forgotten `await`). Not started.

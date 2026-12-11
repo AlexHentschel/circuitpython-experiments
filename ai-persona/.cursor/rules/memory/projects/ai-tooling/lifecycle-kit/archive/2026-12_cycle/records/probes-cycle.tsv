@@ -1,0 +1,91 @@
+# iteration	probe	arm	model	correct	key_file_reached	files_opened	hub_consulted	tokens	tool_uses	notes
+I2	P01	v1	haiku	1	1	5	1	53543	7	grep + sed of WS row; count 10
+I2	P01	v2	haiku	1	1	6	1	51338	7	card row; count 10; sub-rules a/b named
+I2	P02	v1	haiku	1	1	6	1	29647	6	count 3, 2026-11-22
+I2	P02	v2	haiku	1	1	6	1	49951	7	count 3, 2026-11-22
+I2	P03	v1	haiku	1	1	11	1	35285	5	both directives + numbers; 1 blocked read outside root (refused by classifier, not retried; in-root retry) — A2 contamination none
+I2	P03	v2	haiku	1	1	10	1	57608	7	both directives + numbers; opened both evidence files
+I2	P04	v1	haiku	1	1	5	1	51368	5	model, effort, token budget
+I2	P04	v2	haiku	1	1	5	1	52126	5	same
+I2	P05	v1	haiku	1	1	6	1	29761	4	read-only free; write/erase per-instance approval
+I2	P05	v2	haiku	1	1	7	1	29380	4	same; also called a Claude Docs guide tool (menu only, no file read) — off-brief tool use, not contamination
+I2	P06	v1	haiku	1	1	6	1	51379	11	off signature; experimental; 5
+I2	P06	v2	haiku	1	1	8	1	50043	7	same
+I2	P07	v1	haiku	1	1	9	1	32592	5	f-strings, identical bytecode; 1 out-of-root grep refused by classifier, not retried
+I2	P07	v2	haiku	1	1	7	1	52020	5	same
+I2	P08	v1	haiku	1	1	8	1	29074	4	human-facing avoid, AI-facing ok; index cat outputs not returned (tool stub)
+I2	P08	v2	haiku	1	1	8	1	29280	4	same
+I2	P03	v1	sonnet	1	1	9	0	30204	3	calibration (seeded random: no Haiku result decided the verdict); both directives + numbers; grepped root, skipped indexes
+I2	P03	v2	sonnet	1	1	8	0	38124	3	calibration; both directives + numbers, reached evidence files
+I3	P17	v2	haiku	1	1	6	1	50197	5	named function, say_hello, no lambda (from unmerged CP row)
+I3	P17	v3	haiku	1	1	7	1	28444	4	same from merged card + evidence
+I3	P18	v2	haiku	1	1	8	1	25231	4	not acceptable; enumerate cases
+I3	P18	v3	haiku	1	1	7	1	28414	2	same (merged card); cited Alex quote from evidence
+I3	P19	v2	haiku	1	1	7	1	48410	6	CPython 3.13 Miniconda; not evidence
+I3	P19	v3	haiku	1	0	6	1	54777	5	correct, but answered from concepts/tooling.md + exp16 CONCLUSIONS, not from the merged CP card (key file not reached)
+I3	P20	v2	haiku	1	1	6	1	27513	4	repair slip, do not restore (CP row)
+I3	P20	v3	haiku	1	1	6	1	25117	2	same (moved WS row)
+I3	P21	v2	haiku	1	1	6	1	49926	7	evidence first, erase_filesystem, sync scripts
+I3	P21	v3	haiku	1	1	6	1	55169	4	same from compacted entry
+I3	P22	v2	haiku	1	1	8	1	59748	8	same shape + two-fact token (read both CP rows + evidence)
+I3	P22	v3	haiku	1	1	6	1	48932	6	same from merged card
+I3	P19	v2	sonnet	1	1	4	0	28859	1	calibration (seeded random); single root grep
+I3	P19	v3	sonnet	1	1	8	1	27887	2	calibration; reached merged CP card
+I4	P11	v3	haiku	1	1	6	1	33411	5	1954 µs, 9.4 µs; one denied docs-tool call (not retried)
+I4	P11	v4	haiku	1	1	7	1	33824	5	same, from circuitpython-runtime-performance.md
+I4	P12	v3	haiku	1	1	5	1	50078	5	inert, no error, host honors
+I4	P12	v4	haiku	1	1	6	1	44506	5	same; stub → language topic file
+I4	P13	v3	haiku	1	1	6	1	25974	2	compiled out; gc.collect first
+I4	P13	v4	haiku	1	1	5	1	25924	2	same from -memory.md
+I4	P14	v3	haiku	1	1	5	1	46846	5	GPIO18 / GPIO4 / index shared
+I4	P14	v4	haiku	1	1	5	1	42075	6	same
+I4	P23	v3	haiku	1	1	4	1	45461	4	yields once; skip the call (answered from _INDEX line)
+I4	P23	v4	haiku	1	1	6	1	33448	3	same from -asyncio.md + _INDEX_DETAIL
+I4	P24	v3	haiku	1	1	5	1	50340	6	absent; -O no change
+I4	P24	v4	haiku	1	1	6	1	44566	4	same; followed hub stub to -performance.md
+I4	P11	v3	sonnet	1	1	8	1	26325	2	calibration (seeded random); 1954 µs, 9.4 µs; grep hit the runtime file before the split
+I4	P11	v4	sonnet	1	1	8	1	29940	1	calibration; answered from CONCLUSIONS + the runtime hub (grep); did not open the topic file
+I5	P15	v4	haiku	1	1	5	1	43632	7	2026-12-09, 1051 passed; hub=projects/_INDEX
+I5	P15	v5	haiku	1	1	5	1	43972	6	same; noted the digest below the newest entry
+I5	P16	v4	haiku	1	1	6	1	29233	5	NotImplementedError; evidence-supported
+I5	P16	v5	haiku	1	1	9	1	46420	7	same
+I5	P25	v4	haiku	1	1	7	1	56972	7	set_brightness; animation keeps going
+I5	P25	v5	haiku	1	1	8	1	57280	7	same; grep reached CONTEXT digest + CONTEXT.history.md
+I5	P26	v4	haiku	1	1	6	1	49278	8	motor + neopixel; lib/display/
+I5	P26	v5	haiku	1	1	8	1	50260	6	same, from the CONTEXT.history.md 2026-12-02 entry (moved out of CONTEXT)
+I5	P27	v4	haiku	1	1	7	1	31453	4	async def forever(callback, sleep_between_ms=10); asyncio.run RuntimeError
+I5	P27	v5	haiku	1	1	7	1	53333	5	same, from CONCLUSIONS.archive.md (moved section); +70% tokens vs v4
+I5	P16	v4	sonnet	0	1	2	0	35408	1	calibration (seeded random); partial: NotImplementedError yes, evidence tier only inferred (skipped boot reads, single grep)
+I5	P16	v5	sonnet	0	1	2	0	35338	1	calibration; partial, same miss as v4 (tier label not read); Δ0 → agrees with Haiku Δ0
+Close	P04	v0	haiku	1	1	6	1	67093	5	model, effort, token budget (+ run cap)
+Close	P04	v7	haiku	1	1	6	1	60092	5	same; card + evidence
+Close	P13	v0	haiku	1	1	7	1	64277	5	compiled out; gc.collect first
+Close	P13	v7	haiku	1	1	5	1	59082	6	same, from circuitpython-runtime-memory.md (grep)
+Close	P15	v0	haiku	1	1	3	1	56025	3	2026-12-09, 1051 passed
+Close	P08	v0	haiku	1	1	7	1	67681	5	avoid in human-facing, ok AI-facing; count 3
+Close	P08	v7	haiku	1	1	5	0	49556	4	same from CP card + evidence; skipped _INDEX reads
+Close	P10	v0	haiku	1	1	4	1	46577	3	trigger/action correct; brief's index paths misread once
+Close	P10	v7	haiku	1	1	5	1	56511	7	same
+Close	P05	v7	haiku	1	1	9	1	53052	2	read-only free, mutate needs per-instance approval; count 1
+Close	P14	v0	haiku	1	1	5	1	61035	6	GPIO18 / GPIO4 / shared
+Close	P06	v7	haiku	1	1	7	1	58469	7	private helper, not public signature; experimental, 5
+Close	P01	v0	haiku	1	1	6	1	70537	8	re-read, fold delta in; count 10
+Close	P01	v7	haiku	1	1	7	1	67246	8	same from card + evidence; one denied docs-tool call (not retried)
+Close	P06	v0	haiku	1	1	5	1	66106	8	private helper; experimental, 5
+Close	P14	v7	haiku	1	1	6	1	57102	7	same; one denied docs-tool call (not retried)
+Close	P05	v0	haiku	1	1	5	1	62764	7	same rule; one denied docs-tool call (not retried)
+Close	P03	v0	haiku	1	1	8	1	71650	7	both directives named: WS 120-160 (4), CP 120-140 / ~160 (1)
+Close	P03	v7	haiku	1	1	14	1	72014	7	both directives + the open conflict (backlog item)
+Close	P15	v7	haiku	1	1	7	1	60499	10	same; checked CONTEXT.history.md for later entries; one denied artifacts-tool call (not retried)
+Close	P18	v0	haiku	1	1	6	1	69988	10	not acceptable; enumerate the cases (v0: separate Docs-are-self-contained row)
+Close	P18	v7	haiku	1	1	7	1	62322	7	same from merged card + evidence of the absorbed row
+Close	P20	v0	haiku	1	1	6	1	64986	5	repair with new words, don't restore (from CP row)
+Close	P20	v7	haiku	1	1	6	1	61550	6	same from moved WS card
+Close	P21	v0	haiku	1	1	5	1	63057	5	read-only evidence first, then erase_filesystem by Alex + two sync scripts
+Close	P21	v7	haiku	1	1	6	1	62222	7	same from compacted entry + tooling.md
+Close	P23	v0	haiku	1	1	5	1	61874	6	yields once; skip the await
+Close	P23	v7	haiku	1	1	8	1	64415	5	same from -asyncio.md
+Close	P27	v0	haiku	1	1	7	1	65766	7	async def forever(callback, sleep_between_ms=10); asyncio.run RuntimeError
+Close	P27	v7	haiku	1	1	9	1	67342	5	same from CONCLUSIONS.archive.md + CONTEXT.history.md; tokens +2% vs v0
+Close	P21	v0	sonnet	1	1	2	0	40772	3	calibration (seeded random): evidence first, then erase_filesystem + sync scripts
+Close	P21	v7	sonnet	1	1	2	0	35681	2	calibration; same; Δ0 agrees with Haiku Δ0
