@@ -107,7 +107,7 @@ Lines 1–10: header (file scope, card schema).
 - A similar component uses the existing API shape — is this the display's render / show… — [user] · 4 · est · L19
 - A chat clarification of a line also lands beside that line — Would a later reader ask the same… — [user] · 1 · exp · L20
 - A comment describes the code as it is — Does this sentence describe behavior… — [user] · 2 · exp · L21
-- When finishing a half-written comment, finish the author's… — What does the reader need after this… — [user] · 1 · exp · L22
+- When finishing a half-written comment, finish the author's… — What does the reader need after this… — [user] · 2 · exp · L22
 - Source describes what the file does… — Is this sentence about behavior the… — [user] · 3 · est · L23
 - Provide a correctness argument alongside every non-trivial… — Is the step from version A to… — [universal] · 2 · exp · L24
 - Clarity debt accrues as per-reader tax… — Over this code's expected lifetime… — [universal] · 1 · exp · L25
@@ -127,7 +127,7 @@ Lines 1–10: header (file scope, card schema).
 - Function and method docstrings should be self-contained — Can a reader with only this… — [user] · 4 · est · L39
 - Cross-runtime citations require a grounding note — Which of the three runtimes am I… — [user] · 3 · est · L40
 - When localizing a bug in a pipeline, instrument stages before… — would a 20-line probe settle what I… — [universal] · 1 · exp · L41
-- Public object descriptions should describe public contract, not… — is this detail needed for correct… — [user] · 4 · est · L42
+- Public object descriptions should describe public contract, not… — is this detail needed for correct… — [user] · 5 · est · L42
 - Docstring quality triage is multi-axis… — I've fixed the axis I noticed… — [user] · 5 · est · L43
 - A lower-level (building-block) method's docstring says what it… — does the docstring name callers or… — [user] · 0 · exp · L44
 - Name a significant quantity by what it is, not by its variable… — Is this function, parameter or… — [user] · 0 · exp · L45

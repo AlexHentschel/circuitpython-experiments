@@ -91,7 +91,7 @@ One line per concept across all evidenced domains. This is the retrieval skeleto
 - **TinyUF2 4MB partition CSVs** (`tooling-4mb-partitions.md`) — dual-OTA vs no-OTA; `ffat` 960K both; `ota_0` 1408K→2816K. Stream on demand.
 - **CIRCUITPY deploy hygiene & the 2026-09-13 lib-wipe edge case** — never cancel a board copy mid-flight.
 - **`circup` does not pin per-library versions — only whole-bundle snapshots** — `requirements.txt`/`freeze -r` specifiers are cosmetic (stripped.
-- **Host pytest invocation (venv binary; collection ignores `.gitignore`)** — this Mac's agent PATH has no `python`.
+- **Host pytest invocation (venv binary; collection ignores `.gitignore`)** — this Mac's agent PATH has no `python`; `python -m pytest` fails in an experiment whose root `code.py` shadows the standard-library `code` that `pdb` imports (2026-12-10).
 - **Cursor syntax completion for CircuitPython** — member list is Cursor Pyright (`cursorpyright.analysis.extraPaths`), not Pylance and not Cursor Tab.
 
 ### `nezha.md` — `[domain:nezha]` `[cross-experiment]`, decode `evidence-supported` / on-device `unverified` (seeded 2026-09-14)

@@ -2,6 +2,12 @@
 
 Resumption-point entries moved out of `CONTEXT.md` on 2026-12-09 (cycle 2026-12) to keep the session-start digest within budget; verbatim, newest first. Older status-digest and entry-point text: § Moved from CONTEXT.md (2026-12-09). Current state: `CONTEXT.md` § Resumption point.
 
+## Moved from CONTEXT.md (2026-12-10, wrap-up)
+
+Moved verbatim when the wrap-up entry was added, to keep `CONTEXT.md` under its 20 KB budget.
+
+**2026-12-10 (board run) — Groups A and B done on the board; the library changed only in two comments and one docstring line.** Cancellation, `wait_for` timeout and take-over behave as designed on CP 10.3.0 (`CONCLUSIONS.md`, rows dated 2026-12-10). Two host assumptions were wrong and are fixed as documentation and test edits (Alex's call, 2026-12-10): a wait of 2**28 ms or more raises `OverflowError` on the board (maintainer comments in `_sleep` and `_sleep_pollable` say so; no `ValueError` check), and the board keeps U+00A0 / U+2003 in `strip()` and `split()` (host whitespace tests are ASCII only; the `PixelSequence` docstring says so). Costs (`CONCLUSIONS.md`, `concepts/circuitpython-runtime-performance.md` § Strip, ring and wait costs): the `try/finally` is 4 to 13 µs per call, no edit; a fast path in `_sleep` would save 12 to 28 µs per scroll frame (Alex decides); `render_pattern` wins for 1 to 2 draws; the 8-pixel ring `show()` is 1943 µs. The `_sleep` fast path is skipped (Alex agreed, 2026-12-10): about 0.1 % of a 20 ms scroll frame. The host `ticks_add` fakes (`tests/conftest.py`, `test_display_core_host.py`) now raise like the real one; the F6 xfail became an `OverflowError` test. Board state: the idle stub `code_idle.py` is `/code.py`, `bench_cost.mpy` stays on the volume; redeploy `code_stage4b.py` (or any `code.py`) when done. `code_idle.py` (repo root, commented line in `.vscode/cpfiles.txt`) is the stub that ends. Working folder: exp16 `ai-notes/2026-12-10_board-measurements/` (`NOTES.md`). Details: `SESSION_LOG.md` 2026-12-10 (board run, Group A).
+
 ## Moved from CONTEXT.md (2026-12-10, night)
 
 Moved verbatim when the ports / parked-`loop` entry was added, to keep `CONTEXT.md` under its 20 KB budget. Entries as they stood, newest first (the 2026-12-10 scroll chat, then the 2026-12-09 API names). Not in `CONTEXT.md` any more: `Notes/scroll-direction-plan.md` and `neopixel_unfinished_scrolling.py` named `_run_frames` / `_scroll_starts` (the first is marked superseded; `PlanetXNeoPixel` there is the old class name).

@@ -1,18 +1,19 @@
-"""PlanetX Smart Motor on a Nezha Pro motor connector (M1–M4).
+"""PlanetX Smart Motor on a Nezha Pro motor connector (M1-M4).
 
 The motor turns on its own after you send a command. ``turn`` and ``go_to``
 wait until that motion finishes, and other tasks keep running during the wait.
 ``stop`` holds the motor shaft immediately where it is.
-
+```
     from planetx import CLOCKWISE, Nezha2, PlanetXSmartMotor
 
     motor = PlanetXSmartMotor(port=Nezha2.M4)
-    motor.start(10, CLOCKWISE)
+    motor.start(10, CLOCKWISE)  # turn at 10% of the motor's top speed
     motor.stop()
 
-    token = await motor.turn(340, CLOCKWISE)
+    token = await motor.turn(340, CLOCKWISE)  # 340 is how far to turn: 340 degrees, at full speed
     if token.was_completed and not token.is_expired:
         # this move finished, and the shaft is still where that move left it
+```
 """
 
 from __future__ import annotations
@@ -37,8 +38,8 @@ try:
 except ImportError:
     pass
 
-# Student names. ``CLOCKWISE`` (+1) and ``COUNTERCLOCKWISE`` (-1) are shared with the LED strip (``planetx.direction``).
-# The wire does not use those numbers: a relative move uses 1 and 2, an absolute move a different numbering.
+# Student facing parameters: ``CLOCKWISE`` (+1) and ``COUNTERCLOCKWISE`` (-1) are shared with the LED strip (``planetx.direction``).
+# Caution: The motor firmware encodes the direction with 1 and 2, so with a different convention.
 # ``_encode_direction_to_byte`` and ``_encode_path_to_byte`` translate. ``SHORTEST`` (0) is only for ``go_to`` / ``go_zero``.
 SHORTEST = 0
 
@@ -59,23 +60,27 @@ class Token:
     ``was_completed`` stays true once an awaited command has ended on its own:
     the shaft arrived, or the seconds passed to ``turn`` have elapsed. A later command does not change it.
     ``start`` leaves it false, because the shaft is still turning.
+
     ``is_expired`` becomes true when a later ``stop``, ``start``, ``turn``,
     ``go_to``, ``go_zero``, or ``set_zero`` takes the motor. That can still
     happen after the command has finished. Check both right after ``await``.
-
+    ```
         token = await motor.turn(340, CLOCKWISE)
         if token.was_completed and not token.is_expired:
             # this move finished, and the shaft is still where that move left it
+    ```
     """
 
     _state: int
     """Trailing two bits of ``_state``: bit 0 EXPIRED, bit 1 COMPLETED.
     Binary: _state ≡ … 0 0 0 [COMPLETED] [EXPIRED].
+    Convention:
     - A waited command (``turn``, ``go_to``, ``go_zero``) sets COMPLETED on its own token
       by calling ``_complete_unless_expired``, and only while EXPIRED is still clear.
-      Arrival, or the seconds passed to ``turn``, count as completion. Waiting for the motor to arrive
-      at a specified position has no timeout deadline; it only ends when the motor arrives or another
-      operation takes over the motor.
+      The command counts as completed when the shaft arrives (``go_to``, ``go_zero``), has turned the requested amount
+      (``turn`` in ``DEGREES`` or ``TURNS``), or the requested seconds have elapsed (``turn`` in ``SECONDS``).
+      Waiting for the motor to arrive at a specified position has no timeout deadline; it only ends when the motor arrives
+      or another operation takes over the motor.
       ``start`` never reaches a completed state, because the shaft keeps turning until cancelled.
     - ``_acquire`` sets EXPIRED on the previous token, whether that command completed or not.
       ``stop`` returns None and only expires the token it replaced.
@@ -87,7 +92,7 @@ class Token:
     @property
     def was_completed(self) -> bool:
         """True once this waited command ended on its own. Stays true if a later command takes the motor.
-        Stays false when the command was cut off, and for ``start``, which is still turning."""
+        Stays false when the command was cut off, and for ``start``, which turns until cancelled."""
         return (self._state & _COMPLETED_MASK) != 0
 
     @property

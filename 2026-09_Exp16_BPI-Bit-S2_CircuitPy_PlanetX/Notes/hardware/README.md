@@ -1,0 +1,40 @@
+# PlanetX hardware notes (for maintainers and AI assistants)
+
+One file per PlanetX element that `lib/planetx/` supports. They hold the low-level facts the student-facing docstrings leave out: wiring, pins,
+electrical levels, protocol, vendor-versus-library differences, and how sure we are about each fact. Student documentation stays in the
+docstrings; these notes are the place to look up a hardware fact.
+
+| Element | SKU | Library class | Note |
+|---|---|---|---|
+| Push-button module (buttons C and D) | EF05017 | `PlanetXButtonSensor` in `lib/planetx/button.py` | [EF05017_push-button.md](EF05017_push-button.md) |
+| Light sensor | EF05001 | `PlanetXLightSensor` in `lib/planetx/light.py` | [EF05001_light-sensor.md](EF05001_light-sensor.md) |
+| Rainbow LED ring (8 pixels) | EF05015 | `RainbowRing` in `lib/planetx/neopixel.py` | [EF05015_rainbow-ring.md](EF05015_rainbow-ring.md) |
+| Smart Brick Motor | EF05071 | `PlanetXSmartMotor` in `lib/planetx/motor.py` | [EF05071_smart-brick-motor.md](EF05071_smart-brick-motor.md) |
+
+## Source tags
+
+Every fact carries the strength of its source:
+
+- **[wiki]** the ElecFreaks wiki page of the element, `https://wiki.elecfreaks.com/en/microbit/sensor/planet-x-sensors/Plant_X_<SKU>` (read 2026-12-11).
+  The wiki pages are short. Their pictures are not read here, so anything only visible in a picture is not tagged [wiki].
+- **[vendor driver]** ElecFreaks' MicroPython package, `https://github.com/elecfreaks/PlanetX_MicroPython` (branch `master`, files read 2026-12-11).
+- **[owner]** stated by the project owner, who has the hardware in hand.
+- **[library]** what `lib/planetx/` does. This is our choice, not a hardware fact.
+- **[board]** observed on the BPI-Bit-S2 board running CircuitPython.
+- **[unverified]** believed, but not yet confirmed on the board.
+
+## Wiring shared by all elements: the Nezha2 ports
+
+The elements plug into the Nezha2 expansion board with RJ11 cables. The board has four GPIO interface ports (J1 to J4), four IIC ports that share one bus,
+and four motor connectors (M1 to M4). The code names are `Nezha2.J1` to `Nezha2.J4`, `Nezha2.I2C` and `Nezha2.M1` to `Nezha2.M4` (`lib/planetx/ports.py`).
+
+| Port | First signal wire (P-number, `board` name) | Second signal wire | Analog-capable first wire |
+|---|---|---|---|
+| J1 | P1, `board.IO1` | P8, `board.IO8` | yes |
+| J2 | P2, `board.IO2` | P12, `board.IO12` | yes |
+| J3 | P13, `board.IO13` | P14, `board.IO14` | no |
+| J4 | P15, `board.IO15` | P16, `board.IO16` | no |
+| IIC (any of 4) | P19 SCL, `board.SCL` | P20 SDA, `board.SDA` | n/a |
+
+Sources for the J1 to J4 pairs: [vendor driver] (`button.py` maps J1 to pin1/pin8, J2 to pin2/pin12, J3 to pin13/pin14, J4 to pin15/pin16) and the
+`Nezha2` definitions in `lib/planetx/ports.py`. All GPIO levels are 3.3 V [wiki, every element page].

@@ -1,4 +1,4 @@
-"""ElecFreaks PlanetX push-button module: buttons C and D.
+"""ElecFreaks PlanetX push-button module: button C (blue) and button D (red).
 
 Plug the module into one of the Nezha2's GPIO interface ports (J1 to J4) and pass that port to the constructor
 with ``port=``. Then set a handler for each button event you care about, and run the buttons:
@@ -69,7 +69,7 @@ except ImportError:
 
 class PlanetXButtonSensor:
     """One PlanetX push-button module with two buttons labelled ``C`` and ``D`` on the module,
-    which the code calls ``button_c`` and ``button_d``.
+    which the code calls ``button_c`` and ``button_d``. Button C is blue and button D is red.
 
     Each of ``button_c`` and ``button_d`` has ``on_pressed`` and ``on_released`` to set its handlers.
     Setting a handler to ``None`` means that event does nothing. ``run()`` processes the events of
@@ -116,12 +116,12 @@ class PlanetXButtonSensor:
 
     @property
     def button_c(self) -> _Switch:
-        """Button C. Set its handlers with ``on_pressed`` and ``on_released``."""
+        """Button C, blue. Set its handlers with ``on_pressed`` and ``on_released``."""
         return self._c
 
     @property
     def button_d(self) -> _Switch:
-        """Button D. Set its handlers with ``on_pressed`` and ``on_released``."""
+        """Button D, red. Set its handlers with ``on_pressed`` and ``on_released``."""
         return self._d
 
     async def run(self) -> None:
