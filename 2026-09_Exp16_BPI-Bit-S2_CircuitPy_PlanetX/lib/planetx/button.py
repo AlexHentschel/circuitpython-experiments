@@ -4,7 +4,7 @@ Plug the module into one of the Nezha2's GPIO interface ports (J1 to J4) and pas
 with ``port=``. Then set a handler for each button event you care about, and run the buttons:
 
     import asyncio
-    from planetx import J3, PlanetXButtonSensor
+    from planetx import Nezha2, PlanetXButtonSensor
 
     def log_c_press():
         print("C pressed")
@@ -13,7 +13,7 @@ with ``port=``. Then set a handler for each button event you care about, and run
         print("D released")
 
     async def main():
-        buttons = PlanetXButtonSensor(port=J3)
+        buttons = PlanetXButtonSensor(port=Nezha2.J3)
         buttons.button_c.on_pressed(log_c_press)
         buttons.button_d.on_released(log_d_release)
         await buttons.run()
@@ -37,11 +37,11 @@ To watch the board's A and B buttons as well, make one object for each and run b
 
     import asyncio
     from buttons import OnboardButtons
-    from planetx import J3, PlanetXButtonSensor
+    from planetx import Nezha2, PlanetXButtonSensor
 
     async def main():
         buttons_ab = OnboardButtons()
-        buttons_cd = PlanetXButtonSensor(port=J3)
+        buttons_cd = PlanetXButtonSensor(port=Nezha2.J3)
         # set the handlers here, as in the example above
         await asyncio.gather(buttons_ab.run(), buttons_cd.run())
 
@@ -80,7 +80,7 @@ class PlanetXButtonSensor:
     def __init__(self, c_pin: Pin | None = None, d_pin: Pin | None = None, *, port: Port | None = None) -> None:
         """Create a PlanetXButtonSensor for a module plugged into the GPIO interface ``port`` (J1 to J4). Example:
 
-            buttons = PlanetXButtonSensor(port=J3)
+            buttons = PlanetXButtonSensor(port=Nezha2.J3)
 
         If the module is wired to other pins, pass ``c_pin`` and ``d_pin`` instead of ``port``.
         Pass board pin objects such as ``board.IO13``, not the integer 13;

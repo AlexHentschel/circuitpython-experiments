@@ -81,11 +81,11 @@ to the A and B buttons on this board. ``buttons_cd`` is a ``PlanetXButtonSensor`
 
         import asyncio
         from buttons import OnboardButtons
-        from planetx import J3, PlanetXButtonSensor
+        from planetx import Nezha2, PlanetXButtonSensor
 
         async def main():
             buttons_ab = OnboardButtons()
-            buttons_cd = PlanetXButtonSensor(port=J3)
+            buttons_cd = PlanetXButtonSensor(port=Nezha2.J3)
             await asyncio.gather(buttons_ab.run(), buttons_cd.run())
 
         asyncio.run(main())
@@ -98,14 +98,14 @@ to the A and B buttons on this board. ``buttons_cd`` is a ``PlanetXButtonSensor`
 
         import asyncio
         from buttons import OnboardButtons
-        from planetx import J3, PlanetXButtonSensor
+        from planetx import Nezha2, PlanetXButtonSensor
 
         def log_button_press():
             print("A pressed")
 
         async def main():
             buttons_ab = OnboardButtons()
-            buttons_cd = PlanetXButtonSensor(port=J3)
+            buttons_cd = PlanetXButtonSensor(port=Nezha2.J3)
             asyncio.create_task(buttons_ab.run())
             asyncio.create_task(buttons_cd.run())
             buttons_ab.button_a.on_pressed(log_button_press) # you can register the handler on ``buttons_ab`` before or after ``run()`` has been called

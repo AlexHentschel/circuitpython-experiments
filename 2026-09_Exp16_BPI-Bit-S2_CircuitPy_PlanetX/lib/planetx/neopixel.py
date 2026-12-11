@@ -21,14 +21,14 @@ Each GPIO interface port J1, J2, J3, or J4 has two data wires, plus power and gr
 only one of the two data wires. The microcontroller pin is routed out through the Nezha2 board to that wire:
 P8 → J1, P12 → J2, P14 → J3, and P16 → J4.
 ```
-    from planetx import J2, RainbowRing
+    from planetx import Nezha2, RainbowRing
 
-    ring = RainbowRing(port=J2)
+    ring = RainbowRing(port=Nezha2.J2)
     ring.fill((255, 150, 0))   # yellow
     ring.clear()
 ```
 With the ``PlanetXNeoPixel`` object, you can control a strip of any length; you just need to specify the number of
-LEDs in the strip, for example: ``PlanetXNeoPixel(port=J1, pixel_count=24)``.
+LEDs in the strip, for example: ``PlanetXNeoPixel(port=Nezha2.J1, pixel_count=24)``.
 ``PixelSequence`` holds a picture you can draw on an LED strip, written as a pattern string such as ``".#..##"``.
 Each entry in that picture is called a 'cell'. Cell 0 is the first entry. It lands on pixel 0 unless you choose
 another pixel with ``start``, for example ``render_sequence(picture, start=2)``.
@@ -368,10 +368,10 @@ class PixelSequence:
     whitespace is ignored. A string with no pixel characters is an empty sequence. A second line of pixel characters would be a grid.
     A strip is not a grid, so a ``pattern`` with more than one line raises ``ValueError``.
     ```
-        from planetx import J1, PixelSequence, PlanetXNeoPixel
+        from planetx import Nezha2, PixelSequence, PlanetXNeoPixel
 
         # The picture above: 9 cells on a strip with 6 pixels. Cell 0 goes to pixel -5, so cell 5 lands on pixel 0.
-        strip = PlanetXNeoPixel(port=J1, pixel_count=6)
+        strip = PlanetXNeoPixel(port=Nezha2.J1, pixel_count=6)
         cells = PixelSequence(".....####")
         strip.render_sequence(cells, start=-5)
 
@@ -424,9 +424,9 @@ class PlanetXNeoPixel:
     last LED are not shown. A ``RainbowRing``, which is a ``PlanetXNeoPixel`` with 8 LEDs in a circle, works the same way. The
     documentation of each method has the details.
     ```
-        from planetx import J1, PixelSequence, PlanetXNeoPixel
+        from planetx import Nezha2, PixelSequence, PlanetXNeoPixel
 
-        strip = PlanetXNeoPixel(port=J1, pixel_count=8)
+        strip = PlanetXNeoPixel(port=Nezha2.J1, pixel_count=8)
         strip.fill((255, 0, 0))
         strip.render_sequence(PixelSequence(".#..##"))
         strip.render_pattern(".#..##", (255, 100, 10))  # the same picture, straight from the string, in orange
@@ -573,23 +573,19 @@ class PlanetXNeoPixel:
         #
         # Why not copy the colors into a list first: each `pixels[i]` read builds a new tuple, which is unavoidable. A list adds a growing
         # allocation per call and keeps all those tuples alive until the call returns. Here at most two tuples are alive at once.
-        # Wrapping uses a compare and a subtraction instead of `%` per pixel, which is slower on the board.
+        # The source index wraps with ``%``: on the board that is faster than a compare and a subtraction (``Notes/modulo-and-wrap-decisions.md``).
         back = pixel_count - shift
         written = 0
         start = 0
         while written < pixel_count:  # one pass per cycle
             saved = pixels[start]
             dst = start
-            src = start + back
-            if src >= pixel_count:
-                src -= pixel_count
+            src = (start + back) % pixel_count
             while src != start:
                 pixels[dst] = pixels[src]
                 written += 1
                 dst = src
-                src += back
-                if src >= pixel_count:
-                    src -= pixel_count
+                src = (src + back) % pixel_count
             pixels[dst] = saved  # close the cycle
             written += 1
             start += 1
@@ -745,9 +741,9 @@ class PlanetXNeoPixel:
 
         Example of a simple program that looks like a counterclockwise rotation:
         ```
-            from planetx import COUNTERCLOCKWISE, J1, PixelSequence, PlanetXNeoPixel
+            from planetx import COUNTERCLOCKWISE, Nezha2, PixelSequence, PlanetXNeoPixel
 
-            strip = PlanetXNeoPixel(port=J1, pixel_count=4)
+            strip = PlanetXNeoPixel(port=Nezha2.J1, pixel_count=4)
             colors = {"A": (255, 0, 0), "B": (0, 255, 0), "C": (0, 0, 255), "D": (255, 255, 0)}
             ps = PixelSequence("A B C D   A B C D", color=colors)
 
@@ -861,24 +857,79 @@ class PlanetXNeoPixel:
         pixels.deinit()
 
 
+def _write_wrapped(pixels, pixel_count: int, cells: tuple[RGBcolor, ...], first: int, last: int, offset: int) -> None:
+    """Copy the sub-sequence ``cells[first:last]`` onto the LEDs ``offset``, ``offset + 1``, ... of ``pixels`` and switch every other LED off.
+    Does not call ``show()``.
+
+    ``pixels`` is a ring of ``pixel_count`` LEDs: after the last LED comes LED 0. So if the sub-sequence does not fit between ``offset`` and the
+    last LED, its remaining cells wrap around to LED 0, 1, ... Requirements: ``0 ≤ offset < pixel_count`` and
+    ``0 ≤ last - first ≤ pixel_count`` (``first == last`` is the empty sub-sequence: all LEDs off).
+
+    This is a plain function: it sees only the pixels, so it cannot touch a token.
+    """
+    # Implementation: the frame is is written is four stretches of consecutive LEDs. Thereby we can cover all possible configurations of
+    # overlaps between `pixels` and `cells[first:last]`. For a PlanetX RainbowRing with 8 LEDs (☐ = off), the following example:
+    # the numbers under the LEDs are the stretches:
+    #
+    #   Example I: cells[first:last] = B C D E, offset = 6
+    #
+    #    0 1  2 3 4  5 6 7
+    #   [D E ☐ ☐ ☐ ☐ B C]
+    #    └1┘ └──2───┘  └3┘      (4 is empty)
+    #
+    #   Example II: cells[first:last] = A B C, offset = 2
+    #
+    #    0 1  2 3 4  5 6 7
+    #   [☐ ☐ A B C ☐ ☐ ☐]
+    #    └2┘ └─3─┘ └──4──┘      (1 is empty)
+    #
+    # ``wrap`` is the number of cells that overflow past the last LED (0 if none) and ``stop`` is one past the last LED that gets a cell
+    # without wrapping (Example I: ``wrap`` = 2, ``stop`` = 8; Example II: ``wrap`` = 0, ``stop`` = 5). The stretches are:
+    #   1. LEDs 0 up to ``wrap``:             the overflow cells, LED ``p ∈ [0 ,…, wrap-1]`` shows ``cells[last - wrap + p]``
+    #   2. LEDs ``wrap`` up to ``offset``:    off
+    #   3. LEDs ``offset`` up to ``stop``:    the cells that fit, LED ``p`` shows ``cells[first + p - offset]``
+    #   4. LEDs ``stop`` up to the last LED:  off
+    # Any stretch can be empty, and stretches 1 and 4 are never both filled (``wrap > 0`` forces ``stop = pixel_count``). Every LED is stored
+    # exactly once and none needs a branch or a modulo: the only decision is the single compare ``stop > pixel_count``.
+    stop = offset + last - first  # one past the last LED the cells reach if the ring did not wrap
+    wrap = 0
+    if stop > pixel_count:  # the last ``wrap`` cells come back at LED 0; ``wrap <= offset``, so the runs do not overlap
+        wrap = stop - pixel_count
+        stop = pixel_count
+    tail = last - wrap  # the first wrapped cell
+    for p in range(wrap):
+        pixels[p] = cells[tail + p]
+    for p in range(wrap, offset):
+        pixels[p] = _OFF
+    shift = first - offset  # computed once, so the following loop reads ``cells[shift + p]`` instead of ``cells[first + p - offset]``
+    for p in range(offset, stop):
+        pixels[p] = cells[shift + p]
+    for p in range(stop, pixel_count):
+        pixels[p] = _OFF
+
+
+# ▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂ Planet X RainbowRing ▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂ #
+#                                                     Rainbow LED Ring (EF05015)                                                     #
+
+
 class RainbowRing(PlanetXNeoPixel):
     """PlanetX RainbowRing, plugged into J1, J2, J3, or J4.
     The ``RainbowRing`` arranges 8 LEDs in a circle like this:
     ```
-                ╭────────────────────────╮
-                │             [2]        │
-                │ ┏━━┓    [1]     [3]    │
-         ═cable════  ┃  [0]         [4]  │
-                │ ┗━━┛    [7]     [5]    │
-                │             [6]        │
-                ╰────────────────────────╯
+            ╭────────────────────────╮
+            │             [2]        │
+            │ ┏━━┓    [1]     [3]    │
+     ═cable════  ┃  [0]         [4]  │
+            │ ┗━━┛    [7]     [5]    │
+            │             [6]        │
+            ╰────────────────────────╯
     ```
     Pixel 0 sits next to the cable connector. The pixel indices continue clockwise as shown in the diagram above.
     ```
         import leds
-        from planetx import CLOCKWISE, J2, PixelSequence, RainbowRing
+        from planetx import CLOCKWISE, Nezha2, PixelSequence, RainbowRing
 
-        ring = RainbowRing(port=J2)
+        ring = RainbowRing(port=Nezha2.J2)
         # We draw a pattern with 8 cells, one per LED. Every `#` is orange, and character `.` represents off:
         arc = PixelSequence("##..#...", color=leds.ORANGE)
         ring.render_sequence(arc)  # pixels 0, 1 and 4 are orange
@@ -887,8 +938,8 @@ class RainbowRing(PlanetXNeoPixel):
     ```
     ``port`` is the port you plugged the ring into. The ring has the same methods as a ``PlanetXNeoPixel`` strip. ``fill(…)``, ``set_pixel(…)``,
     ``rotate(…)``, ``clear()``, ``render_sequence(…)``, ``render_pattern(…)``, and ``set_brightness(…)`` change the LEDs once and then
-    return right away, so you do not write ``await`` before them. Methods ``show_sequence(…)``, ``show_pattern(…)`` and ``scroll_sequence(…)``
-    take time, so you write ``await`` before them.
+    return right away, so you do not write ``await`` before them. Methods ``show_sequence(…)``, ``show_pattern(…)``, ``scroll_sequence(…)``
+    and ``scroll_rotate(…)`` take time, so you write ``await`` before them.
     For a RainbowRing, a ``PixelSequence`` or a pattern string is clipped the same way as on an LED strip: cells before pixel 0, and cells at
     pixel 8 and further on, are not shown. ``rotate(…)`` turns the colors already showing. ``CLOCKWISE`` (``+1``, same value as ``RIGHT``) moves
     each color to the next higher pixel. ``COUNTERCLOCKWISE`` (``-1``, same value as ``LEFT``) moves each color to the next lower pixel.
@@ -896,9 +947,129 @@ class RainbowRing(PlanetXNeoPixel):
     To send a picture around the ring, draw a sequence of 8 cells (one per LED) with ``render_sequence`` and move it with ``rotate``; a color
     that moves past pixel 7 comes back at pixel 0, and one that moves past pixel 0 comes back at pixel 7. Scrolling a sequence of 16 cells across
     the 8 LEDs with ``scroll_sequence(…)`` can look the same, if the second 8 cells repeat the first.
+
+    ``scroll_rotate(…)`` does that for you: it turns a picture around the ring, one pixel every ``interval_ms`` milliseconds.
     """
 
     def __init__(self, *, port: Port, brightness: float = _DEFAULT_BRIGHTNESS) -> None:
         # Skips ``PlanetXNeoPixel.__init__`` on purpose: its checks are for a caller-supplied ``pixel_count``, and the ring's is fixed.
         # Checks on the ring's own arguments go here, with ``RainbowRing()`` in their messages.
         self._init_strip(port, RAINBOW_RING_PIXELS, brightness)
+
+    async def scroll_rotate(
+        self,
+        pixels: PixelSequence,
+        *,
+        start: int = 0,
+        steps: int | None = None,
+        direction: int = CLOCKWISE,
+        interval_ms: int = 150,
+        loop: bool = False,
+    ) -> Token:
+        """Turn a picture around the ring, one pixel every ``interval_ms`` milliseconds. A color that leaves one end comes back at the other.
+
+        ``pixels`` is the picture, a ``PixelSequence`` that is turned around the ring. First, think of ``pixels`` laid over the ring's LEDs,
+        with ``pixels[0]`` on the LED with index ``start`` (default 0). Cells that do not fit on the ring are cut off, that is, not shown and never
+        turned. LEDs that no cell covers are off, so ``PixelSequence("#.#", color=leds.RED)`` is one red LED, one off, one red, and five off.
+        Then the colors of all the LEDs of the ring (the off values included) turn around the ring.
+        ```
+                ╭────────────────────────╮
+                │             [2]        │
+                │ ┏━━┓    [1]     [3]    │
+         ═cable════  ┃  [0]         [4]  │
+                │ ┗━━┛    [7]     [5]    │
+                │             [6]        │
+                ╰────────────────────────╯
+        ```
+        ``start`` must be an integer. ``steps`` and ``interval_ms`` must be integers of 0 or more, ``direction`` must be ``CLOCKWISE`` or ``COUNTERCLOCKWISE``,
+        and ``loop`` must be ``True`` or ``False``. Otherwise the call raises ``TypeError`` or ``ValueError`` before it touches the ring, so a picture that is
+        already showing stays as it is.
+
+        ``direction`` is ``CLOCKWISE`` (the default) or ``COUNTERCLOCKWISE``. Each step moves every color one pixel that way, just like
+        ``rotate(CLOCKWISE)`` or ``rotate(COUNTERCLOCKWISE)`` would. Always pass ``start``, ``steps``, ``direction``, ``interval_ms`` and ``loop`` by name.
+
+        ``steps`` is how many times the colors move in one trip. Therefore, a trip shows ``steps + 1`` frames: the picture itself, before any move,
+        and then one more frame resulting from each of the moves. By default, a trip is one turn around the ring: 8 steps, so the last frame looks
+        like the first one. With ``loop=True`` the trip repeats, each time starting again from the picture, until another call takes over the ring,
+        and only then does ``scroll_rotate`` return. If you leave out ``steps`` with ``loop=True``, the picture goes around smoothly until cancelled
+        (implementation detail: a trip is then 7 steps, and the restart from the picture is the 8th move showing the initial frame).
+
+        ``interval_ms=0`` is allowed: it draws the frames as fast as possible, but still lets other ready tasks run once between frames.
+
+        The call returns a ``Token``: ``token.was_completed`` is ``True`` if the rotation ran to its full end, and ``token.is_expired`` is ``True``
+        if another call took over the ring. It is common that the rotation ran to its full end, so ``was_completed`` is ``True`` and thereafter some
+        other operation took over the ring, so ``is_expired`` is ``True``. When ``scroll_rotate(…)`` ends on its own, the last frame stays lit.
+
+        Generally, other operations to display content on the ring stop the rotation, with the exception of changing the brightness. Brightness just affects
+        how bright future frames are drawn, without interfering with other LED operations.
+
+        Example:
+        ```
+            import leds
+            from planetx import COUNTERCLOCKWISE, Nezha2, PixelSequence, RainbowRing
+
+            ring = RainbowRing(port=Nezha2.J2)
+            comet = PixelSequence("###.....", color=leds.GOLD)
+
+            # Inside an async function:
+            await ring.scroll_rotate(comet, interval_ms=100)  # one turn clockwise
+            await ring.scroll_rotate(comet, direction=COUNTERCLOCKWISE, loop=True)  # endless, until another call takes over the ring
+        ```
+        """
+        # Same checks as ``scroll_sequence``, repeated here so that the messages name ``scroll_rotate()``. All of them run before ``_acquire``.
+        if type(start) is not int:
+            raise TypeError(f"scroll_rotate(): 'start' must be an integer, got '{start}'")
+        if type(interval_ms) is not int:
+            raise TypeError(f"scroll_rotate(): 'interval_ms' must be an integer, got '{interval_ms}'")
+        if interval_ms < 0:
+            raise ValueError(f"scroll_rotate(): 'interval_ms' must be >= 0, got '{interval_ms}'")
+        if type(loop) is not bool:
+            raise TypeError(f"scroll_rotate(): 'loop' must be True or False, got '{loop}'")
+        if type(direction) is not int:
+            raise TypeError(f"scroll_rotate(): 'direction' must be an integer, got '{direction}'")
+        if direction not in (LEFT, RIGHT):
+            raise ValueError(f"scroll_rotate(): 'direction' must be CLOCKWISE (1) or COUNTERCLOCKWISE (-1), got '{direction}'")
+        pixel_count = self._pixel_count
+        if steps is not None:
+            if type(steps) is not int:
+                raise TypeError(f"scroll_rotate(): 'steps' must be an integer, got '{steps}'")
+            if steps < 0:
+                raise ValueError(f"scroll_rotate(): 'steps' must be >= 0, got '{steps}'")
+        else:
+            steps = pixel_count - 1 if loop else pixel_count
+        cells = pixels._cells  # before ``_acquire``, as in ``scroll_sequence``
+        # ``scroll_rotate`` keeps only the cells that lie on the ring when the picture is laid on it with ``cells[0]`` on LED ``start``: the
+        # sub-sequence ``cells[first:last]``. Cell ``first`` sits on LED ``lo``, the next cells follow. Turning the ring moves that whole run
+        # along the ring, so each frame copies the same sub-sequence to the LED ``offset``, which grows (clockwise) or shrinks
+        # (counterclockwise) by one per step and wraps modulo ``pixel_count`` (Python's ``%`` is never negative).
+        # This implementation avoids allocating interim frames, and instead writes directly to the ring's pixels.
+        #
+        # First we truncate the picture to the cells that lie on the ring, forming the initial frame:
+        lo = start if start > 0 else 0  # first LED that shows a cell: ``start``, but not before LED 0
+        hi = start + len(cells)  # one past the last LED the picture reaches
+        if hi > pixel_count:
+            hi = pixel_count  # cells beyond the last LED are cut off
+        if hi > lo:  # at least one cell lies on the ring
+            # We compute the indices of the cells that lie on the ring.
+            first = lo - start  # cells that fall before LED 0 are cut off, for a negative ``start``, ``first`` is just ``-start``, and otherwise zero
+            last = hi - start  # cell ``i`` sits on LED ``start + i``, so LED ``hi - 1`` shows cell ``hi - 1 - start``; slice ends are exclusive
+        else:  # no cell on the ring
+            first = last = lo = 0
+        #
+        # The truncation is done: now we show the initial frame and then rotate ``cells[first:last]`` on the ring.
+        token = self._acquire()
+        ring_leds = self._pixels
+        _write_wrapped(ring_leds, pixel_count, cells, first, last, lo)
+        ring_leds.show()
+        frame = 0
+        # Only a ``_sleep`` can let another call take over the ring, so one token check after it is enough (as in ``scroll_sequence``).
+        while loop or frame != steps:
+            await _sleep(token, interval_ms)
+            if token.is_expired:
+                break
+            # A frame at ``steps`` ends a trip. When looping, the next frame starts the next trip from the picture.
+            frame = 0 if frame == steps else frame + 1
+            _write_wrapped(ring_leds, pixel_count, cells, first, last, (lo + direction * frame) % pixel_count)
+            ring_leds.show()
+        token._complete_unless_expired()
+        return token

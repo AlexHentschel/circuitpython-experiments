@@ -19,12 +19,8 @@ from planetx import (
     CLOCKWISE,
     COUNTERCLOCKWISE,
     DEGREES,
-    J1,
-    J2,
-    J3,
-    M1,
-    M4,
     SHORTEST,
+    Nezha2,
     PlanetXCrashSensor,
     PlanetXLightSensor,
     PlanetXNeoPixel,
@@ -44,7 +40,7 @@ from planetx.neopixel import (
 )
 from buttons import Button
 from leds import Token
-from planetx.ports import M2, M3, MotorPort
+from planetx.ports import MotorPort
 
 
 class FakeEvent:
@@ -331,10 +327,10 @@ def test_light_sensor_rejects_digital_jack():
     """J3 has no analog wire.
 
     - Covers: constructing a light sensor on J3/J4.
-    - How: ``PlanetXLightSensor(port=J3)`` raises ``ValueError``.
+    - How: ``PlanetXLightSensor(port=Nezha2.J3)`` raises ``ValueError``.
     """
     with pytest.raises(ValueError, match="J1 or J2"):
-        PlanetXLightSensor(port=J3)
+        PlanetXLightSensor(port=Nezha2.J3)
 
 
 def test_ring_uses_second_wire_and_eight_pixels(monkeypatch):
@@ -357,8 +353,8 @@ def test_ring_uses_second_wire_and_eight_pixels(monkeypatch):
     assert ring._pin == "digital"
     assert ring.pixel_count == 8
     assert RAINBOW_RING_PIXELS == 8
-    assert J2.p_numbers[1] == 12
-    assert J1.p_numbers[1] == 8
+    assert Nezha2.J2.p_numbers[1] == 12
+    assert Nezha2.J1.p_numbers[1] == 8
     ring.fill((255, 150, 0))
     assert pixels.filled == (255, 150, 0)
     assert pixels.shows == 1
@@ -425,8 +421,8 @@ def test_motor_opens_the_shared_i2c_bus_once(monkeypatch):
             opened.append((scl, sda, frequency, self))
 
     monkeypatch.setattr("planetx.motor.busio", types.SimpleNamespace(I2C=I2C))
-    monkeypatch.setattr("planetx.motor.I2C", types.SimpleNamespace(scl="scl", sda="sda"))
-    motor = PlanetXSmartMotor(port=M4)
+    monkeypatch.setattr(Nezha2, "I2C", types.SimpleNamespace(scl="scl", sda="sda"))
+    motor = PlanetXSmartMotor(port=Nezha2.M4)
     motor.start(10, CLOCKWISE)
     motor.start(20, CLOCKWISE)
     assert [(scl, sda, frequency) for scl, sda, frequency, _bus in opened] == [("scl", "sda", 100000)]
@@ -444,7 +440,7 @@ def test_unreplaced_hardware_modules_fail_with_a_clear_message():
     with pytest.raises(AssertionError, match="planetx.neopixel.neopixel"):
         RainbowRing(port=StubPort())
     with pytest.raises(AssertionError, match="motor.busio"):
-        PlanetXSmartMotor(port=M4).start(10, CLOCKWISE)
+        PlanetXSmartMotor(port=Nezha2.M4).start(10, CLOCKWISE)
 
 
 def test_hsl_primary_colors():
@@ -535,9 +531,9 @@ def test_motor_ports_are_indexes():
     - Covers: storing a GPIO pin on a motor port.
     - How: ``index`` and ``isinstance(..., MotorPort)``.
     """
-    assert (M1.index, M2.index, M3.index, M4.index) == (1, 2, 3, 4)
-    assert isinstance(M4, MotorPort)
-    assert not hasattr(M4, "pins")
+    assert (Nezha2.M1.index, Nezha2.M2.index, Nezha2.M3.index, Nezha2.M4.index) == (1, 2, 3, 4)
+    assert isinstance(Nezha2.M4, MotorPort)
+    assert not hasattr(Nezha2.M4, "pins")
 
 
 def test_directions_are_shared_and_the_motor_translates_them_to_wire_bytes():
@@ -560,7 +556,7 @@ def test_directions_are_shared_and_the_motor_translates_them_to_wire_bytes():
         with pytest.raises(ValueError, match="direction"):
             _encode_direction_to_byte(bad)
     bus = FakeBus()
-    motor = PlanetXSmartMotor._for_test(M4, bus, settle_s=0)
+    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0)
     motor.start(10, COUNTERCLOCKWISE)
     assert bus.writes[-1][3] == 2
 
@@ -580,7 +576,7 @@ async def test_turn_counts_only_travel_in_the_asked_direction(direction, first_r
     - How: the encoder moves 90° the asked way, then the first wait sleep calls ``stop``. ``was_completed`` stays false.
     """
     bus = FakeBus(reads=[_tenths(first_read), _tenths(second_read)])
-    motor = PlanetXSmartMotor._for_test(M4, bus, settle_s=0, poll_s=0)
+    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
 
     async def sleep_ms(ms):
         motor.stop()
@@ -640,7 +636,7 @@ def test_set_zero_shifts_bookmark_without_encoder_opcode():
     - How: the only write is opcode ``0x5F``.
     """
     bus = FakeBus(reads=[_tenths(55)])
-    motor = PlanetXSmartMotor._for_test(M4, bus, settle_s=0, poll_s=0)
+    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
     motor.set_zero(45)
     assert bus.writes[-1][4] == 0x5F
     assert all(frame[4] != 0x1D for frame in bus.writes)
@@ -654,7 +650,7 @@ async def test_go_to_adds_bookmark_to_firmware_angle():
     - How: the 0x5D frame's split 16-bit value is 55; the wait read reports 55°.
     """
     bus = FakeBus(reads=[_tenths(55)])
-    motor = PlanetXSmartMotor._for_test(M4, bus, settle_s=0, poll_s=0)
+    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
     motor.set_zero(45)
     token = await motor.go_to(10)
     frame = next(item for item in reversed(bus.writes) if item[4] == 0x5D)
@@ -675,7 +671,7 @@ def test_stop_expires_start_token_with_one_stop_frame():
     - How: one 0x60 frame, then one 0x5F frame; the start token is expired.
     """
     bus = FakeBus()
-    motor = PlanetXSmartMotor._for_test(M1, bus, settle_s=0)
+    motor = PlanetXSmartMotor._for_test(Nezha2.M1, bus, settle_s=0)
     token = motor.start(10, CLOCKWISE)
     assert token.is_expired is False
     assert token.was_completed is False
@@ -699,7 +695,7 @@ async def test_bad_argument_does_not_take_the_motor():
       The start token stays current. The only frame is still the ``0x60``.
     """
     bus = FakeBus()
-    motor = PlanetXSmartMotor._for_test(M4, bus, settle_s=0, poll_s=0)
+    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
     held = motor.start(10, CLOCKWISE)
     with pytest.raises(ValueError, match="speed"):
         motor.start(-1, CLOCKWISE)
@@ -730,7 +726,7 @@ async def test_stop_during_turn_leaves_was_completed_false():
     - How: the first wait sleep calls ``stop``. The shaft read stays at 0°.
     """
     bus = FakeBus(reads=[_tenths(0), _tenths(0)])
-    motor = PlanetXSmartMotor._for_test(M4, bus, settle_s=0, poll_s=0)
+    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
 
     async def sleep_ms(ms):
         motor.stop()
@@ -761,7 +757,7 @@ async def test_a_clock_jump_does_not_finish_a_position_turn(monkeypatch):
     monkeypatch.setattr("planetx.motor.time.monotonic", lambda: now["t"])
 
     bus = FakeBus()
-    motor = PlanetXSmartMotor._for_test(M4, bus, settle_s=0, poll_s=0)
+    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
 
     async def sleep_ms(ms):
         now["t"] += 10
@@ -788,7 +784,7 @@ def test_speed_reads_two_bytes_and_angle_reads_four():
     - How: raw 360 is 1.0 laps/s. The following angle read is 12°.
     """
     bus = FakeBus(reads=[(360).to_bytes(2, "little"), (360).to_bytes(2, "little"), _tenths(12)])
-    motor = PlanetXSmartMotor._for_test(M4, bus, settle_s=0)
+    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0)
     assert motor.angular_velocity() == 360
     assert motor.speed() == pytest.approx(1.0)
     assert motor.angle() == 12
@@ -802,7 +798,7 @@ def test_angular_velocity_keeps_degrees_per_second():
     - How: raw 100 is 100 degrees per second and 0.27 rotations per second.
     """
     bus = FakeBus(reads=[(100).to_bytes(2, "little"), (100).to_bytes(2, "little")])
-    motor = PlanetXSmartMotor._for_test(M4, bus, settle_s=0)
+    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0)
     assert motor.angular_velocity() == 100
     assert motor.speed() == pytest.approx(0.27)
 
@@ -882,7 +878,7 @@ def test_crash_sensor_source_uses_second_wire():
         if arg.value.attr == "pins" and isinstance(arg.value.value, ast.Name) and arg.value.value.id == "port":
             found = True
     assert found
-    assert J3.p_numbers[1] == 14
+    assert Nezha2.J3.p_numbers[1] == 14
 
 
 def _install_neopixel(monkeypatch):
@@ -2564,6 +2560,222 @@ async def test_looped_rotation_with_steps_3_never_repeats_a_frame(monkeypatch):
     assert all(first != second for first, second in zip(frames, frames[1:]))
 
 
+_RING_COLORS = {
+    "a": (255, 0, 0),
+    "b": (0, 255, 0),
+    "c": (0, 0, 255),
+    "d": (255, 255, 0),
+    "e": (0, 255, 255),
+    "f": (255, 0, 255),
+    "g": (255, 128, 0),
+    "h": (128, 0, 255),
+}
+_RING_NAMES = {color: letter for letter, color in _RING_COLORS.items()}
+
+
+def _ring_frames(ring_pixels):
+    """The frames a fake ring buffer showed, one string of 8 letters per frame (``.`` is off)."""
+    return [_letters(frame, RAINBOW_RING_PIXELS, _RING_NAMES) for frame in ring_pixels.history]
+
+
+@pytest.mark.parametrize(
+    ("direction", "second_frame"),
+    [
+        pytest.param(CLOCKWISE, "habcdefg", id="CLOCKWISE"),
+        pytest.param(COUNTERCLOCKWISE, "bcdefgha", id="COUNTERCLOCKWISE"),
+    ],
+)
+async def test_scroll_rotate_shows_the_frames_of_rotate_and_of_a_scroll_of_the_doubled_picture(monkeypatch, sleep_ms_shim, direction, second_frame):
+    """``scroll_rotate`` by default turns the picture once around the ring: the same 9 frames as 8 calls of ``rotate``.
+
+    - Covers: a wrong start for one direction, a missing wrap-around, a turn of 7 or 9 steps, or a direction that is the wrong way round.
+    - How: three rings. ``scroll_rotate`` with ``interval_ms=0``; ``render_sequence`` then ``rotate(direction)`` 8 times; and ``scroll_sequence``
+      of the picture written twice in a row (``start=-8`` clockwise, ``0`` counter-clockwise). All three show the same frames, the second
+      frame is written out by hand, and the last frame equals the first.
+    """
+    made = _install_neopixel(monkeypatch)
+    picture = PixelSequence("abcdefgh", color=_RING_COLORS)
+    ring = RainbowRing(port=StubPort())
+    token = await ring.scroll_rotate(picture, direction=direction, interval_ms=0)
+    turned = RainbowRing(port=StubPort())
+    turned.render_sequence(picture)
+    for _ in range(RAINBOW_RING_PIXELS):
+        turned.rotate(direction)
+    scrolled = RainbowRing(port=StubPort())
+    doubled = PixelSequence("abcdefghabcdefgh", color=_RING_COLORS)
+    start = -RAINBOW_RING_PIXELS if direction == CLOCKWISE else 0
+    await scrolled.scroll_sequence(doubled, start=start, steps=RAINBOW_RING_PIXELS, direction=direction, interval_ms=0)
+    frames = _ring_frames(made[0])
+    assert len(frames) == 9
+    assert frames[0] == frames[-1] == "abcdefgh"
+    assert frames[1] == second_frame
+    assert frames == _ring_frames(made[1]) == _ring_frames(made[2])
+    assert (token.was_completed, token.is_expired) == (True, False)
+
+
+@pytest.mark.parametrize("direction", [pytest.param(CLOCKWISE, id="CLOCKWISE"), pytest.param(COUNTERCLOCKWISE, id="COUNTERCLOCKWISE")])
+async def test_scroll_rotate_pads_a_short_picture_with_off_cells(monkeypatch, sleep_ms_shim, direction):
+    """A picture of 2 cells turns like the same picture followed by six off cells.
+
+    - Covers: a short picture leaving old colors on the uncovered pixels, or the off cells not travelling with the picture.
+    - How: ``"ab"`` through ``scroll_rotate`` and through ``render_sequence`` plus 8 ``rotate`` calls give the same frames; the first frame
+      is ``ab......``.
+    """
+    made = _install_neopixel(monkeypatch)
+    picture = PixelSequence("ab", color=_RING_COLORS)
+    ring = RainbowRing(port=StubPort())
+    ring.fill((9, 9, 9))  # old colors that the picture must not leave behind
+    await ring.scroll_rotate(picture, direction=direction, interval_ms=0)
+    turned = RainbowRing(port=StubPort())
+    turned.render_sequence(picture)
+    for _ in range(RAINBOW_RING_PIXELS):
+        turned.rotate(direction)
+    assert _ring_frames(made[0])[1:] == _ring_frames(made[1])
+    assert _ring_frames(made[0])[1] == "ab......"
+
+
+@pytest.mark.parametrize("direction", [pytest.param(CLOCKWISE, id="CLOCKWISE"), pytest.param(COUNTERCLOCKWISE, id="COUNTERCLOCKWISE")])
+async def test_scroll_rotate_with_more_steps_than_one_turn_keeps_turning(monkeypatch, sleep_ms_shim, direction):
+    """``steps=19`` (two turns and three pixels) shows the frames of 19 calls of ``rotate``.
+
+    - Covers: a window that runs off the doubled picture after one turn (the ring going dark), or a frame index that is not counted modulo 8.
+    - How: ``scroll_rotate(steps=19)`` against ``render_sequence`` plus 19 ``rotate`` calls, frame by frame (20 frames).
+    """
+    made = _install_neopixel(monkeypatch)
+    picture = PixelSequence("abcdefgh", color=_RING_COLORS)
+    ring = RainbowRing(port=StubPort())
+    await ring.scroll_rotate(picture, steps=19, direction=direction, interval_ms=0)
+    turned = RainbowRing(port=StubPort())
+    turned.render_sequence(picture)
+    for _ in range(19):
+        turned.rotate(direction)
+    frames = _ring_frames(made[0])
+    assert len(frames) == 20
+    assert frames == _ring_frames(made[1])
+
+
+async def test_scroll_rotate_with_zero_steps_shows_the_picture_and_stays(monkeypatch, sleep_ms_shim):
+    """``steps=0`` draws the picture once and returns a completed token.
+
+    - Covers: a step happening although none was asked for.
+    - How: one frame, ``abcdefgh``; ``was_completed`` is ``True``.
+    """
+    made = _install_neopixel(monkeypatch)
+    ring = RainbowRing(port=StubPort())
+    token = await ring.scroll_rotate(PixelSequence("abcdefgh", color=_RING_COLORS), steps=0, interval_ms=0)
+    assert _ring_frames(made[0]) == ["abcdefgh"]
+    assert (token.was_completed, token.is_expired) == (True, False)
+
+
+@pytest.mark.parametrize("direction", [pytest.param(CLOCKWISE, id="CLOCKWISE"), pytest.param(COUNTERCLOCKWISE, id="COUNTERCLOCKWISE")])
+async def test_scroll_rotate_loop_goes_around_without_repeating_a_frame(monkeypatch, direction):
+    """``loop=True`` without ``steps`` turns endlessly, 8 different frames per turn, until another call takes over the ring.
+
+    - Covers: a turn of 8 steps repeating the first frame twice in a row at the wrap, a loop that does not restart, or a loop that
+      the ``fill`` does not end.
+    - How: ``abcdefgh`` with a ``fill`` during the 20th wait. The 20 frames drawn before it are the 8 rotations, repeated 2.5 times;
+      no two frames in a row are equal; the token is expired and not completed.
+    """
+    made = _install_neopixel(monkeypatch)
+    ring = RainbowRing(port=StubPort())
+    slept = []
+
+    async def sleep_ms(ms):
+        slept.append(ms)
+        if len(slept) == 20:
+            ring.fill(_RED)
+        await asyncio.sleep(0)
+
+    monkeypatch.setattr(asyncio, "sleep_ms", sleep_ms, raising=False)
+    token = await ring.scroll_rotate(PixelSequence("abcdefgh", color=_RING_COLORS), direction=direction, interval_ms=40, loop=True)
+    picture = "abcdefgh"
+    turn = [picture[-k:] + picture[:-k] if direction == CLOCKWISE else picture[k:] + picture[:k] for k in range(8)]
+    frames = _ring_frames(made[0])[:-1]
+    assert frames == (turn * 3)[:20]
+    assert all(first != second for first, second in zip(frames, frames[1:]))
+    assert (token.was_completed, token.is_expired) == (False, True)
+    assert slept == [40] * 20
+
+
+@pytest.mark.parametrize(
+    ("argument", "value", "error"),
+    [
+        pytest.param("start", 1.5, TypeError, id="start-float"),
+        pytest.param("start", True, TypeError, id="start-bool"),
+        pytest.param("steps", -1, ValueError, id="steps-negative"),
+        pytest.param("steps", 1.5, TypeError, id="steps-float"),
+        pytest.param("steps", True, TypeError, id="steps-bool"),
+        pytest.param("interval_ms", -1, ValueError, id="interval-negative"),
+        pytest.param("interval_ms", 0.5, TypeError, id="interval-float"),
+        pytest.param("loop", 1, TypeError, id="loop-not-bool"),
+        pytest.param("direction", 0, ValueError, id="direction-zero"),
+        pytest.param("direction", 2, ValueError, id="direction-two"),
+        pytest.param("direction", 1.0, TypeError, id="direction-float"),
+        pytest.param("direction", True, TypeError, id="direction-bool"),
+    ],
+)
+async def test_scroll_rotate_rejects_a_bad_argument_before_the_ring_changes(monkeypatch, argument, value, error):
+    """A bad argument raises with ``scroll_rotate()`` and the argument's name in the message, and leaves the lit picture alone.
+
+    - Covers: a check that is missing, a message that names ``scroll_sequence()``, or a rejected call that still takes over the ring.
+    - How: ``abcdefgh`` is lit; the call raises ``TypeError`` or ``ValueError``; the fake buffer saw no further store or ``show()``.
+    """
+    made = _install_neopixel(monkeypatch)
+    ring = RainbowRing(port=StubPort())
+    picture = PixelSequence("abcdefgh", color=_RING_COLORS)
+    ring.render_sequence(picture)
+    shows, stores = made[0].shows, len(made[0].stores)
+    with pytest.raises(error, match=rf"scroll_rotate\(\): '{argument}'"):
+        await ring.scroll_rotate(picture, **{argument: value})
+    assert (made[0].shows, len(made[0].stores)) == (shows, stores)
+
+
+@pytest.mark.parametrize("direction", [pytest.param(CLOCKWISE, id="CLOCKWISE"), pytest.param(COUNTERCLOCKWISE, id="COUNTERCLOCKWISE")])
+@pytest.mark.parametrize(
+    ("letters", "start", "first_frame"),
+    [
+        pytest.param("abcdefghij", 0, "abcdefgh", id="longer-picture-truncated"),
+        pytest.param("abc", 2, "..abc...", id="start-inside"),
+        pytest.param("abcdef", 5, ".....abc", id="start-runs-off-the-end"),
+        pytest.param("abcdef", -2, "cdef....", id="start-before-pixel-0"),
+        pytest.param("abc", 8, "........", id="start-beyond-the-ring"),
+        pytest.param("abc", -3, "........", id="picture-entirely-before-pixel-0"),
+    ],
+)
+async def test_scroll_rotate_clips_the_picture_at_start_and_turns_only_what_is_shown(monkeypatch, sleep_ms_shim, direction, letters, start, first_frame):
+    """The first frame is the picture clipped at ``start`` like ``render_sequence``; the turn moves exactly those colors.
+
+    - Covers: a longer picture raising or wrapping around, a cell that is clipped away coming back during the turn, a wrong ``start`` sign,
+      and a first frame that differs from ``render_sequence``.
+    - How: the first frame is written out by hand, equals ``render_sequence(picture, start=start)``, and the next frames equal 8 calls of ``rotate``.
+    """
+    made = _install_neopixel(monkeypatch)
+    picture = PixelSequence(letters, color=_RING_COLORS)
+    ring = RainbowRing(port=StubPort())
+    await ring.scroll_rotate(picture, start=start, direction=direction, interval_ms=0)
+    turned = RainbowRing(port=StubPort())
+    turned.render_sequence(picture, start=start)
+    shown = [_ring_frames(made[1])[-1]]
+    for _ in range(RAINBOW_RING_PIXELS):
+        turned.rotate(direction)
+        shown.append(_ring_frames(made[1])[-1])
+    frames = _ring_frames(made[0])
+    assert frames[0] == first_frame
+    assert frames == shown
+
+
+async def test_scroll_rotate_takes_its_options_by_name(monkeypatch):
+    """``start``, ``steps``, ``direction``, ``interval_ms`` and ``loop`` are keyword-only, as on ``scroll_sequence``.
+
+    - Covers: a call such as ``scroll_rotate(picture, 3)`` that would be read differently by two people.
+    - How: the positional call raises ``TypeError``.
+    """
+    _install_neopixel(monkeypatch)
+    ring = RainbowRing(port=StubPort())
+    with pytest.raises(TypeError):
+        await ring.scroll_rotate(PixelSequence("#"), 3)
+
+
 def _lit_pixels(frame, count):
     """The indexes of the pixels of ``frame`` that show white, for a strip of ``count`` pixels."""
     return [index for index in range(count) if frame.get(index) == _WHITE]
@@ -2782,7 +2994,7 @@ async def test_the_scroll_docstring_example_rotates_the_four_colors_toward_pixel
       in pieces of 47, 47, 47 and 9 ms.
     """
     made = _install_neopixel(monkeypatch)
-    monkeypatch.setattr("planetx.J1", StubPort())
+    monkeypatch.setattr(Nezha2, "J1", StubPort())
     namespace = {}
     exec("async def main():\n" + textwrap.indent(_scroll_docstring_program(), "    "), namespace)
     holder = {}

@@ -8,7 +8,7 @@ Stage 2 walked the async display calls, including a timer-triggered takeover. Th
   (a) Each button owns its scanner. That button's ``run()`` keeps reading the scanner and calling the one handler registered for the press or the release.
       ``OnboardButtons.run()`` runs A and B together. ``PlanetXButtonSensor.run()`` runs C and D together.
       ``OnboardButtons()`` exposes ``button_a`` / ``button_b`` (defaults ``board.BUTTON_A`` / ``board.BUTTON_B``).
-      ``PlanetXButtonSensor(port=J3)`` exposes ``button_c`` / ``button_d`` (J3 is edge-connector P13/P14, ``board.IO13`` / ``board.IO14``).
+      ``PlanetXButtonSensor(port=Nezha2.J3)`` exposes ``button_c`` / ``button_d`` (J3 is edge-connector P13/P14, ``board.IO13`` / ``board.IO14``).
       A and B register with ``.on_pressed``. C and D register with ``.on_released`` but otherwise run that same count-and-arrow action.
       A later ``on_pressed`` on the same button replaces that button's press handler (analogously for ``on_released``).
 
@@ -43,7 +43,7 @@ import leds
 from display import Arrows
 
 from buttons import OnboardButtons
-from planetx import PlanetXButtonSensor, J3
+from planetx import Nezha2, PlanetXButtonSensor
 
 time.sleep(5)
 
@@ -57,8 +57,8 @@ _IDLE = "loop"
 print("Stage 3: import display + buttons + planetx OK")
 
 ab = OnboardButtons()
-px = PlanetXButtonSensor(port=J3)
-print("Stage 3: OnboardButtons() + PlanetXButtonSensor(port=J3) constructed OK")
+px = PlanetXButtonSensor(port=Nezha2.J3)
+print("Stage 3: OnboardButtons() + PlanetXButtonSensor(port=Nezha2.J3) constructed OK")
 
 _BIG_PATTERN = """
 # . . . . # . . . #

@@ -14,7 +14,7 @@ The wiki page `https://wiki.elecfreaks.com/en/microbit/expansion-board/nezha-v2/
 
 **Claim.** Nezha V2 intelligent motors (encoder servo-motor hybrids on ports M1–M4) are driven by **8-byte I2C writes** to 7-bit address **`0x10`**, header `0xFF 0xF9`. This is **not** Nezha V1 (`Nezha.py`: 4-byte DC-motor + 0–180° hobby-servo packets at the same address). Mixing V1/V2 frames is undefined.
 
-**Bus on BPI-Bit-S2:** goldfinger P19/P20 = `board.SCL` / `board.SDA` (GPIO16/15). Every Nezha **IIC** jack is the **same** bus, not four independent I2C buses (`lib/planetx/ports.py` `I2C`). First on-device check: `0x10 in board.I2C().scan()`.
+**Bus on BPI-Bit-S2:** goldfinger P19/P20 = `board.SCL` / `board.SDA` (GPIO16/15). Every Nezha **IIC** jack is the **same** bus, not four independent I2C buses (`lib/planetx/ports.py` `Nezha2.I2C`). First on-device check: `0x10 in board.I2C().scan()`.
 
 **Frame:**
 

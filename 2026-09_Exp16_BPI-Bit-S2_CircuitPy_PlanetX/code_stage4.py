@@ -15,7 +15,13 @@ returns one lux number. The script awaits that call and prints the same way.
 
 It then lights the ring yellow for a moment, and turns the motor 10° and back
 at a low speed.
+
+The whole sequence repeats every few seconds, so the motor can be connected after the
+program started. If the motor is missing or fails, the error is printed and the next
+cycle tries again. The loop has no exit; stop it with Ctrl-C or a reset.
 """
+
+import time
 
 import asyncio
 
@@ -24,9 +30,7 @@ import supervisor
 from planetx import (
     CLOCKWISE,
     COUNTERCLOCKWISE,
-    J1,
-    J2,
-    M4,
+    Nezha2,
     PlanetXLightSensor,
     RainbowRing,
     PlanetXSmartMotor,
@@ -34,6 +38,9 @@ from planetx import (
 
 _READINGS = 100
 _PAUSE_MS = 0
+_CYCLE_PAUSE_S = 5
+
+time.sleep(5)
 
 
 def time_lux(light_sensor: PlanetXLightSensor) -> None:
@@ -54,21 +61,39 @@ async def time_average_lux(light_sensor: PlanetXLightSensor) -> None:
     print("average_lux", reading, "readings", _READINGS, "pause_ms", _PAUSE_MS, "ms", elapsed)
 
 
-async def main() -> None:
-    light_sensor = PlanetXLightSensor(port=J1)
-    time_lux(light_sensor)
-    await time_average_lux(light_sensor)
-
-    ring = RainbowRing(port=J2)
-    ring.fill((255, 150, 0))
-    await asyncio.sleep(1)
-    ring.clear()
-
-    motor = PlanetXSmartMotor(port=M4)
+async def run_motor(motor: PlanetXSmartMotor) -> None:
+    """Turn the motor 10° clockwise and back at a low speed, then print its angle."""
     await motor.turn(10, CLOCKWISE, speed=20)
     await motor.turn(10, COUNTERCLOCKWISE, speed=20)
     motor.stop()
     print("motor angle", motor.angle())
+
+
+async def main() -> None:
+    light_sensor = PlanetXLightSensor(port=Nezha2.J1)
+    ring = RainbowRing(port=Nezha2.J2)
+    motor = None
+    cycle = 0
+    while True:
+        cycle += 1
+        print("cycle", cycle)
+        time_lux(light_sensor)
+        await time_average_lux(light_sensor)
+
+        ring.fill((255, 150, 0))
+        await asyncio.sleep(1)
+        ring.clear()
+
+        # The motor is created inside the loop, so it can be plugged in after the program started.
+        # A failure is printed and the next cycle tries again.
+        try:
+            if motor is None:
+                motor = PlanetXSmartMotor(port=Nezha2.M4)
+            await run_motor(motor)
+        except Exception as error:  # noqa: BLE001
+            print("motor failed:", type(error).__name__, error)
+
+        await asyncio.sleep(_CYCLE_PAUSE_S)
 
 
 asyncio.run(main())

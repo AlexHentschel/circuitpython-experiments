@@ -2,6 +2,14 @@
 
 Resumption-point entries moved out of `CONTEXT.md` on 2026-12-09 (cycle 2026-12) to keep the session-start digest within budget; verbatim, newest first. Older status-digest and entry-point text: § Moved from CONTEXT.md (2026-12-09). Current state: `CONTEXT.md` § Resumption point.
 
+## Moved from CONTEXT.md (2026-12-10, night)
+
+Moved verbatim when the ports / parked-`loop` entry was added, to keep `CONTEXT.md` under its 20 KB budget. Entries as they stood, newest first (the 2026-12-10 scroll chat, then the 2026-12-09 API names). Not in `CONTEXT.md` any more: `Notes/scroll-direction-plan.md` and `neopixel_unfinished_scrolling.py` named `_run_frames` / `_scroll_starts` (the first is marked superseded; `PlanetXNeoPixel` there is the old class name).
+
+**2026-12-10 (scroll chat) — `rotate` and `scroll_sequence` finished on the host, not on the board.** `rotate` is the cycle algorithm (test: 1–100 pixels × positions −2n..2n). `scroll_sequence` is one loop with a single expiry check after the sleep (argument in a maintainer comment); a test runs its docstring example (placed first in the docstring by Alex). A capped-draw/capped-wait test makes the two former hanging mutants fail cleanly. Savings (about one coroutine, one tuple, one call per scroll call) are not timed. `PixelSequence` and the strip pattern methods share one single-row check (`_single_row`). Host suite 1217 passed, 1 xfailed. Open: `scroll-direction-plan.md` and `neopixel_unfinished_scrolling.py` still name `_run_frames` / `_scroll_starts`. Details: `SESSION_LOG.md` 2026-12-10 (scroll chat).
+
+**2026-12-09 (evening) — API names.** `RainbowRing` (was `PlanetXRainbowRing`). `CLOCKWISE = 1` / `COUNTERCLOCKWISE = -1` are one pair in `lib/planetx/direction.py`, shared by motor and strip; the motor translates to wire bytes. Color constants live in `lib/leds.py` (`import leds`, `leds.ORANGE`; `display` re-exports). `code_stage4b.py` uses them and needs Sync Lib first. Host `pytest`: 1054 passed, 1 xfailed. Not on the board. Open: rename the other `PlanetX*` classes? (`PlanetXNeoPixel` cannot become `NeoPixel`: clashes with CircuitPython's.) `neopixel_unfinished_scrolling.py` still has the old class name.
+
 ## Moved from CONTEXT.md (2026-12-10, board run)
 
 Moved verbatim so that `CONTEXT.md` stays under its 20 KB budget.

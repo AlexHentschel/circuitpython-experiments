@@ -8,7 +8,7 @@ methods: token handling, ``show()``, argument validation and the documented pict
 
 import pytest
 
-from planetx.neopixel import _single_row, _write_cells, _write_pattern
+from planetx.neopixel import _single_row, _write_cells, _write_pattern, _write_wrapped
 
 _OFF = (0, 0, 0)
 _WHITE = (255, 255, 255)
@@ -222,3 +222,30 @@ def test_single_row_rejects_a_second_row_and_names_the_method(pattern):
     for method_name in ("PixelSequence", "show_pattern"):
         with pytest.raises(ValueError, match=rf"{method_name}\(\): the pattern must be a single row"):
             _single_row(pattern, method_name)
+
+
+def _expected_wrapped_frame(cells, first, last, offset, count):
+    """The documented frame: the sub-sequence ``cells[first:last]`` on LEDs ``offset``, ``offset + 1``, ... modulo ``count``; the rest is off."""
+    frame = [_OFF] * count
+    for index in range(first, last):
+        frame[(offset + index - first) % count] = cells[index]
+    return frame
+
+
+@pytest.mark.parametrize("pixel_count", range(1, 10))
+def test_write_wrapped_copies_the_sub_sequence_to_the_offset_around_the_ring(pixel_count):
+    """``cells[first:last]`` lands on LEDs ``offset``, ``offset + 1``, ... with wrap-around, every other LED is off, every LED is stored once.
+
+    - Covers: a wrong wrap bound, an off-by-one at either end of a run, a wrapped cell taken from the wrong end of the sub-sequence,
+      an empty sub-sequence, a sub-sequence as long as the ring starting on any LED, and an LED written twice or not at all.
+    - How: a sequence of ``pixel_count + 3`` cells; every ``first`` and every length from 0 to ``pixel_count`` (cells before ``first`` and
+      after ``last`` must stay out of the frame); every ``offset`` from 0 to ``pixel_count - 1``. Each LED holds an old color before the call.
+    """
+    cells = tuple((i + 1, 0, 0) for i in range(pixel_count + 3))
+    for first in range(len(cells)):
+        for length in range(min(pixel_count, len(cells) - first) + 1):
+            last = first + length
+            for offset in range(pixel_count):
+                log = _PixelLog(pixel_count)
+                _write_wrapped(log, pixel_count, cells, first, last, offset)
+                _check_frame(log, _expected_wrapped_frame(cells, first, last, offset, pixel_count), (pixel_count, first, last, offset))

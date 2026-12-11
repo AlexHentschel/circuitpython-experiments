@@ -46,3 +46,12 @@ code_stage4b.py -> /code.py
 # stub program: It prints one line and ends, so nothing is looping, so the MCU should drop to REPL
 # This can be useful for testing and other cases, where we want to connect to the onboard python REPL via serial console
 # code_idle.py -> /code.py
+
+
+# ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+
+# Benchmarks:
+# ai-notes/2026-12-10_window_vs_rotate/bench_window_vs_rotate.py   -> /code.py
+# ai-notes/2026-12-10_window_vs_rotate/bench_offset_update.py   -> /code.py
+# ai-notes/2026-12-10_window_vs_rotate/bench_rotate_wrap.py   -> /code.py
+
