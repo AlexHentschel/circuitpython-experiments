@@ -4,9 +4,9 @@ The motor turns on its own after you send a command. ``turn`` and ``go_to``
 wait until that motion finishes, and other tasks keep running during the wait.
 ``stop`` holds the motor shaft immediately where it is.
 
-    from planetx import M4, CLOCKWISE, PlanetXSmartMotor
+    from planetx import CLOCKWISE, Nezha2, PlanetXSmartMotor
 
-    motor = PlanetXSmartMotor(port=M4)
+    motor = PlanetXSmartMotor(port=Nezha2.M4)
     motor.start(10, CLOCKWISE)
     motor.stop()
 
@@ -21,7 +21,8 @@ import asyncio
 import sys
 import time
 
-from .ports import I2C, MotorPort
+from .direction import CLOCKWISE, COUNTERCLOCKWISE
+from .ports import MotorPort, Nezha2
 
 # ``busio`` exists only on CircuitPython. In the test environment it is ``None``, and tests that
 # need it replace it with a fake (see ``buttons.py``).
@@ -36,10 +37,9 @@ try:
 except ImportError:
     pass
 
-# Student names. On a relative move the wire uses 1 and 2. On an absolute
-# move the wire uses a different numbering; ``_encode_path_to_byte`` translates.
-CLOCKWISE = 1
-COUNTERCLOCKWISE = 2
+# Student names. ``CLOCKWISE`` (+1) and ``COUNTERCLOCKWISE`` (-1) are shared with the LED strip (``planetx.direction``).
+# The wire does not use those numbers: a relative move uses 1 and 2, an absolute move a different numbering.
+# ``_encode_direction_to_byte`` and ``_encode_path_to_byte`` translate. ``SHORTEST`` (0) is only for ``go_to`` / ``go_zero``.
 SHORTEST = 0
 
 DEGREES = 2
@@ -189,7 +189,7 @@ def _encode_path_to_byte(direction: SHORTEST | CLOCKWISE | COUNTERCLOCKWISE) -> 
     clockwise=1, counterclockwise=2, shortest=3. Its clockwise byte is MakeCode's shortest.
     The motor and the board are the same, so one mapping is likely a bug. Assume ``modePostion`` is the bug for now.
     TODO: on a marked shaft, confirm these numbers match the MakeCode meanings.
-    A relative move is opcode ``0x70``. Its direction bytes are ``CLOCKWISE`` (1) and ``COUNTERCLOCKWISE`` (2).
+    A relative move is opcode ``0x70``. Its direction bytes are 1 for ``CLOCKWISE`` and 2 for ``COUNTERCLOCKWISE``.
     """
     if direction == SHORTEST:
         return 1
@@ -201,9 +201,9 @@ def _encode_path_to_byte(direction: SHORTEST | CLOCKWISE | COUNTERCLOCKWISE) -> 
 
 
 def _encode_direction_to_byte(direction: CLOCKWISE | COUNTERCLOCKWISE) -> int:
-    """Byte ``[3]`` for opcodes ``0x70``, ``0x60``, and ``0x5E``. ``CLOCKWISE`` is 1, ``COUNTERCLOCKWISE`` is 2.
+    """Byte ``[3]`` for opcodes ``0x70``, ``0x60``, and ``0x5E``: 1 for ``CLOCKWISE``, 2 for ``COUNTERCLOCKWISE``.
 
-    ``SHORTEST`` is rejected. Each returned byte equals the student constant of that name.
+    ``SHORTEST`` and any other value are rejected. The returned byte is not the student constant: ``COUNTERCLOCKWISE`` is -1, the byte is 2.
     This file does not send ``0x5E``. The absolute-move path byte is a different field. ``_encode_path_to_byte`` builds it.
     """
     if direction == CLOCKWISE:
@@ -285,7 +285,7 @@ class PlanetXSmartMotor:
     ``go_to`` specifies the destination as an angle that is relative to this zero position. ``turn`` is a step from wherever the
     shaft is now.
 
-        motor = PlanetXSmartMotor(port=M4)
+        motor = PlanetXSmartMotor(port=Nezha2.M4)
         motor.start(10, CLOCKWISE)
         motor.stop()
 
@@ -340,7 +340,7 @@ class PlanetXSmartMotor:
     def _ensure_bus(self) -> Any:
         if self._bus is None:
             assert busio is not None, "busio is CircuitPython-only; tests must replace motor.busio"
-            self._bus = busio.I2C(I2C.scl, I2C.sda, frequency=100000)
+            self._bus = busio.I2C(Nezha2.I2C.scl, Nezha2.I2C.sda, frequency=100000)
         return self._bus
 
     def _send(self) -> None:
@@ -529,10 +529,10 @@ class PlanetXSmartMotor:
         move. ``was_completed`` stays false, because the shaft is still turning.
         ``is_expired`` becomes true when ``stop`` or another move takes the motor.
         """
-        direction = _encode_direction_to_byte(direction)
+        wire_direction = _encode_direction_to_byte(direction)
         _check_speed(speed)
         token = self._acquire()
-        _fill(self._buf, self._index, direction, 0x60, speed, 0xF5, 0)
+        _fill(self._buf, self._index, wire_direction, 0x60, speed, 0xF5, 0)
         self._send()
         return token
 
@@ -547,12 +547,12 @@ class PlanetXSmartMotor:
         _check_amount(amount)
         if unit not in (DEGREES, TURNS, SECONDS):
             raise ValueError("unit must be DEGREES, TURNS, or SECONDS")
-        direction = _encode_direction_to_byte(direction)
+        wire_direction = _encode_direction_to_byte(direction)
         _check_speed(speed)
         token = self._acquire()
         self._send_limit(speed)
         if unit == SECONDS:
-            _fill(self._buf, self._index, direction, 0x70, (amount >> 8) & 0xFF, SECONDS, amount & 0xFF)
+            _fill(self._buf, self._index, wire_direction, 0x70, (amount >> 8) & 0xFF, SECONDS, amount & 0xFF)
             self._send()
             await self._wait_seconds(token, amount)
             token._complete_unless_expired()
@@ -569,7 +569,7 @@ class PlanetXSmartMotor:
         _fill(
             self._buf,
             self._index,
-            direction,
+            wire_direction,
             0x70,
             (wire_amount >> 8) & 0xFF,
             mode,
