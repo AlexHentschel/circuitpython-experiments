@@ -45,3 +45,20 @@ Every bytecode jump also runs `RUN_BACKGROUND_TASKS` (`MICROPY_VM_HOOK_LOOP` in 
 **Applied:** exp16 `lib/buttons.py` `Button.run` overflow path (2026-10-20). On-device timing of the leftover one-event window: `unverified`.
 
 **Status:** mechanism `evidence-supported` (10.3.0 sources named above). Not run on UID `0740D10F1BE9`.
+
+### `strip()`, `split()` and `isspace()` treat only ASCII whitespace — CP 10.3.0, BPI-Bit-S2
+
+On UID `0740D10F1BE9` (2026-12-10) these str methods differ from CPython 3.13 for non-ASCII whitespace. Run: the same 16 expressions on the board (raw REPL) and under CPython, results compared as code-point lists.
+
+| Expression | Board | CPython |
+|---|---|---|
+| `(U+00A0 + "#").strip()`, `("#" + U+00A0).strip()` | keeps the U+00A0 | strips it |
+| `(U+2003 + "#").strip()`, `("#" + U+2003).strip()` | keeps the U+2003 | strips it |
+| `("#" + U+00A0 + "#").split()`, same with U+2003 | 3 pieces (`#`, the space, `#`) | 2 pieces (`#`, `#`) |
+| `"\x1c#".strip()` (U+001C, a CPython whitespace) | keeps it | strips it |
+| `U+00A0.isspace()`, `U+2003.isspace()` | `False` | `True` |
+| ASCII space, `\x0b`, `\x0c` (the cases run: `strip()` of space and of `\x0b\x0c`, `split()` on spaces and on `\x0b`, `isspace()` of space and `\x0b`) | same as CPython | |
+
+**Consequence:** text pasted from a document (no-break or em spaces at the ends of a pattern, or between cells) is one extra off cell or one extra character on the board but is ignored on the host. Host tests that assert the CPython behaviour for Unicode spaces (exp16 `test_whitespace_of_any_kind_at_the_ends_is_ignored`) do not describe the board. Keep this in mind for any host test of a string-cleaning function: restrict it to ASCII whitespace, or state that the non-ASCII cases are CPython only.
+
+**Status:** `evidence-supported` (one board run against CPython, nine of sixteen cases differ). The cause in the CircuitPython source was not read. `[domain:circuitpython-runtime]` `[project:circuitpython-exp16-planetx]`. Raw lines: exp16 `ai-notes/2026-12-10_board-measurements/capture_A.log` (A1; local, may vanish).

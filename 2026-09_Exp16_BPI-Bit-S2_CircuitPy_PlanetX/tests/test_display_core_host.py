@@ -69,6 +69,13 @@ class FakePixels:
         self.alive = False
 
 
+def _ticks_add(base, delta):
+    """Same rule as the real ``adafruit_ticks.ticks_add``: a delta of 2**28 ms or more raises, as it does on the board."""
+    if not -_TICKS_HALF < delta < _TICKS_HALF:
+        raise OverflowError("ticks interval overflow")
+    return (base + delta) & _TICKS_MAX
+
+
 def _ticks_diff(end, start):
     diff = (end - start) & _TICKS_MAX
     return ((diff + _TICKS_HALF) & _TICKS_MAX) - _TICKS_HALF
@@ -214,7 +221,7 @@ def host():
     clock = {"now": 0}
     ticks = types.ModuleType("adafruit_ticks")
     ticks.ticks_ms = lambda: clock["now"] & _TICKS_MAX
-    ticks.ticks_add = lambda base, delta: (base + delta) & _TICKS_MAX
+    ticks.ticks_add = _ticks_add
     ticks.ticks_diff = _ticks_diff
     sys.modules["adafruit_ticks"] = ticks
 
@@ -3337,23 +3344,20 @@ def test_deinit_during_scroll_does_not_draw_again(host):
     assert disp._pixels.shows == shows
 
 
-@pytest.mark.xfail(strict=True, reason="F6: a duration past the tick horizon ends after one poll and must wait the full time")
-def test_sleep_pollable_past_the_tick_horizon_waits_the_full_duration(host):
-    """``_sleep_pollable`` waits the whole duration when the leftover after one poll is at least half the tick period.
+@pytest.mark.parametrize("total_ms", (_TICKS_HALF, _TICKS_HALF + 1, _TICKS_HALF + _TICKS_HALF // 2))
+def test_sleep_pollable_raises_overflow_error_at_the_tick_horizon(host, total_ms):
+    """``_sleep_pollable`` raises ``OverflowError`` for a duration of ``2**28`` ms or more, before it sleeps.
 
-    The poll here is ``2**27`` ms, so a correct split is a few sleeps. The default poll of 47 fails the same way once
-    ``duration_ms >= 2**28 + 47``, which is what ``hold`` and ``show_*`` use.
+    ``adafruit_ticks.ticks_add`` rejects a delta outside ``-2**28 < delta < 2**28``; the first line of ``_sleep_pollable`` builds the
+    deadline with it. Measured on the board (CircuitPython 10.3.0, ``adafruit_ticks`` 1.1.5), not just assumed.
 
-    - Covers: ``ticks_diff`` of an interval at least ``2**28`` ms ending the wait, and the caller then treating that as done.
-    - How: total ``2**28 + 2**27``, poll ``2**27``; the sleeps sum to the total and the fake clock advances by the total.
+    - Covers: a fake ``ticks_add`` that wraps instead of raising, which hid this and made a long wait look like a silent early return.
+    - How: the fake ``ticks_add`` follows the real rule; a ``total_ms`` of exactly ``2**28``, one more, and ``2**28 + 2**27`` all raise
+      ``OverflowError`` and no sleep is requested.
     """
-    half = _TICKS_HALF
-    poll = half // 2
-    total = half + poll
-    sleeps, elapsed = _run_sleep_pollable(host, host.core.Token(), total, poll_ms=poll)
-    assert sleeps
-    assert sum(sleeps) == total
-    assert elapsed == total
+    with pytest.raises(OverflowError, match="ticks interval overflow"):
+        _run_sleep_pollable(host, host.core.Token(), total_ms)
+    assert host.sleeps == []
 
 
 def test_sleep_pollable_just_inside_the_tick_horizon_waits_the_full_duration(host):

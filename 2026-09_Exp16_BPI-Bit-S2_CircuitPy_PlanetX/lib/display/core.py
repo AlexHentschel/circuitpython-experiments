@@ -589,9 +589,8 @@ async def _sleep_pollable(token: Token, total_ms: int, poll_ms: int = 47) -> Non
     This function always awaits at least once, so other coroutines get a turn even when ``total_ms`` is very small, 0 or negative (a negative
     value behaves like 0).
     """
-    # Maintainer: only durations in about [0, 2**28] ms are waited out (0 included; about 75 h). Past that, ``ticks_diff``
-    # could mis-read the time still left. The clock overflows at 2**29 ms (about 149 h), so that duration is stored by
-    # ``ticks_add`` as 0. Not rejected in code.
+    # Maintainer: ``ticks_add`` raises ``OverflowError`` when ``total_ms`` is 2**28 ms (about 75 h) or more. Measured on the BPI-Bit-S2 with CircuitPython 10.3.0
+    # and ``adafruit_ticks`` 1.1.5: it raises on the first line below, before anything is slept. Not checked here, because a wait that long is not a use case.
     deadline = ticks_add(ticks_ms(), total_ms)
     remaining = total_ms
     while remaining > poll_ms and not token.is_expired:

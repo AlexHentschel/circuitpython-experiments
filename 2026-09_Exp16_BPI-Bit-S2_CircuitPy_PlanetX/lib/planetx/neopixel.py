@@ -314,9 +314,8 @@ async def _sleep(token: Token, total_ms: int, poll_ms: int = 47) -> None:
     This method always awaits at least once, so other coroutines get a turn even when ``total_ms`` is very small, 0 or negative (a negative
     value behaves like 0).
     """
-    # Maintainer: only durations in about [0, 2**28] ms are waited out (0 included; about 75 h). Past that, ``ticks_diff``
-    # could mis-read the time still left. The clock overflows at 2**29 ms (about 149 h), so that duration is stored by
-    # ``ticks_add`` as 0. Not rejected in code.
+    # Maintainer: ``ticks_add`` raises ``OverflowError`` when ``total_ms`` is 2**28 ms (about 75 h) or more. Measured on the BPI-Bit-S2 with CircuitPython 10.3.0
+    # and ``adafruit_ticks`` 1.1.5: it raises on the first line below, before anything is slept. Not checked here, because a wait that long is not a use case.
     deadline = ticks_add(ticks_ms(), total_ms)
     remaining = total_ms
     while remaining > poll_ms and not token.is_expired:
@@ -338,11 +337,10 @@ class PixelSequence:
     ``show_sequence``, or ``scroll_sequence`` as often as you like. Each of those calls draws the already parsed colors. For a picture you
     draw only once, ``render_pattern`` takes the string directly and skips building a ``PixelSequence``.
 
-    If ``color`` is a single ``RGBcolor`` (e.g. orange (255, 100, 10)), every ``#`` is lit in that color and every other
-    character represents off, so ``#.#`` is on, off, on. Whitespace is for readability only and ignored, so ``. # . . ##`` is
-    the same as ``.#..##``. The default color is white.
-    If ``color`` is a dictionary ``{character: RGBcolor}``, you specify each character's color, for example ``color["R"] = (255, 0, 0)``.
-    A character that is not in the dictionary means off.
+    If ``color`` is a single ``RGBcolor`` (e.g. orange (255, 100, 10)), every ``#`` is lit in that color and every other character represents
+    off, so ``#.#`` is on, off, on. Whitespace is for readability only and ignored, so ``. # . . ##`` is the same as ``.#..##``. The default
+    color is white. If ``color`` is a dictionary ``{character: RGBcolor}``, you specify each character's color, for example
+    ``color["R"] = (255, 0, 0)``. A character that is not in the dictionary means off.
 
     A ``PixelSequence`` can describe fewer, as many, or more color dots than the LED strip can display. We call those color dots
     its *cells*: each character of the ``pattern``, whitespace excluded, is one cell, so ``".#..##"`` has 6 cells. A cell specifies an LED
@@ -383,6 +381,13 @@ class PixelSequence:
             color={"R": (255, 0, 0), "G": (0, 255, 0), "B": (0, 0, 255)},
         )
     ```
+
+    Caution with patterns copied from a website:
+    If you copy and paste a pattern from a web page, it may contain spaces that look like normal spaces but are not. Web pages use many more
+    kinds of white space than the standard character set that programs usually use (called ASCII), for example spaces of different widths.
+    Only the ASCII white space (space, tab, line break) is skipped. On the board, any other kind of space is not skipped: it counts as one cell
+    that is off, so it leaves a dark LED in the picture and moves everything after it by one LED. If your picture looks shifted, retype
+    the spaces in your editor.
     """
 
     def __init__(self, pattern: str, color: RGBcolor | ColorDict = (255, 255, 255)) -> None:

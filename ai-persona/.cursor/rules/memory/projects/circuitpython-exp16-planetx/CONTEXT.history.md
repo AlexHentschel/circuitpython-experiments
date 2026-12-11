@@ -2,6 +2,15 @@
 
 Resumption-point entries moved out of `CONTEXT.md` on 2026-12-09 (cycle 2026-12) to keep the session-start digest within budget; verbatim, newest first. Older status-digest and entry-point text: § Moved from CONTEXT.md (2026-12-09). Current state: `CONTEXT.md` § Resumption point.
 
+## Moved from CONTEXT.md (2026-12-10, board run)
+
+Moved verbatim so that `CONTEXT.md` stays under its 20 KB budget.
+
+**2026-12-09 — strip/ring host tests completed; `off` is gone, `clear` everywhere.** `tests/test_planetx_drivers.py` covers `lib/planetx/neopixel.py` at boundaries, interim values and every take-over path; `pixel_count` now has an exact type check. Host `pytest` from `tests/`: 1051 passed, 1 xfailed. `deinit` sets `_pixels` and `_token` to `None` (documented on the class attributes), so every drawing call raises afterwards. Details: `SESSION_LOG.md` 2026-12-09. Below is the 2026-12-07/08 state, still current otherwise.
+
+**2026-12-10 — strip `render_pattern` / `show_pattern` implemented, not on the board.** Plan: `Notes/strip-pattern-plan.md`. Host `pytest` executable (not `python -m pytest`): 1209 passed, 1 xfailed. Host-test traps: `SESSION_LOG.md` 2026-12-10 (later). Next: Sync Lib, then run `code_stage4b.py` on the board (the Lib sync carries the motor sign-extend fix and the new `leds.py`); recommended before more work on the pattern methods. Nothing is committed. Open for Alex to look at: `_one_row` (used by `PixelSequence`) and `_single_row` could share one single-row check (listed under "Left out on purpose" in the plan). Alex rewrote the `show_pattern` docstring's "Raises" sentence himself (2026-12-10), so that review candidate is closed.
+
+
 ## Moved from CONTEXT.md (2026-12-09)
 
 Moved verbatim when `CONTEXT.md` was decluttered (Alex, 2026-12-09: the session-start digest needed room to grow). The digest keeps a current, shorter version of each item. Status digest, as it stood:

@@ -185,6 +185,35 @@ Verification queue: time `import display` on UID `0740D10F1BE9` with `.py` vs `.
 
 **Status:** `evidence-supported` for this board and this firmware on 2026-11-16. `[domain:circuitpython-runtime]` `[project:circuitpython-exp16-planetx]`.
 
+Ring and strip numbers (8-pixel `show()`, `try/finally`, `_sleep`, `render_pattern` break-even, scroll throughput) are in the next section.
+
+### Strip, ring and wait costs (BPI-Bit-S2, CP 10.3.0, 2026-12-10)
+
+**Platform limit.** Same board and firmware as the section above (UID `0740D10F1BE9`, CircuitPython 10.3.0), plus a PlanetX RainbowRing of 8 pixels on J2. Method as above (7 rounds, median, `gc.collect()` before each sample, empty loop subtracted); each figure includes one outer call (a zero-argument lambda is 4.36 µs), so compare variants by their difference. Repeat recipe, raw CSV and verdicts: exp16 `ai-notes/2026-12-10_board-measurements/` (`EXPERIMENT.md`, `RESULTS.md`, `capture_B.log`; gitignored, may vanish). Variants of a pair were text copies of the library bodies compiled together with stub pixels that do nothing.
+
+**Anchors (µs).** `NeoPixel.show()`: 8-pixel ring **1943.0**, 25-pixel matrix **1950.5** (1954 on 2026-11-16): the pixel count does not move it. `NeoPixel.fill`: ring 54.1, matrix 65.3. One `NeoPixel` store 51 to 53. `adafruit_ticks.ticks_ms` 3.1 (C), `ticks_add` about 9.4 (Python function). One fake-clock read written as a Python function 7.4. 1 % of a `show()` is 19.4 µs.
+
+**Costs, as a fraction of one ring `show()` (1943 µs):**
+
+| What | Cost | Fraction |
+|---|---|---|
+| `try/finally` around the hold in `show_sequence`, token live | +12.9 µs per call | 0.66 % |
+| same, token expired (wipe skipped) | +5.3 µs per call | 0.27 % |
+| same in the `Display._hold_then_blank` shape, live or expired | +3.7 µs per call (near the run's spread) | 0.19 % |
+| `_sleep` in the scroll loop (V1) over a bare `sleep_ms` (V0), per frame | +237 to +248 µs | 12.2 to 12.8 % |
+| `_sleep` with a fast path for a wait of one piece or less (V2, a proposal, not in the library) vs V1, interval 0 / 10 / 40 ms / 10 ms with expired token | saves 12.3 / 28.5 / 18.2 / 20.8 µs per frame; nothing at 150 ms (tie) | 0.64 / 1.47 / 0.94 / 1.07 % |
+| `render_pattern` path vs drawing a built `PixelSequence`, no `show()`, 8 to 16 cells | pattern slower by 224 to 693 µs per draw; building costs 627 to 1293 µs | break-even 1.75 to 3.04 draws |
+| `scroll_sequence`, interval 0, per frame | 2172 µs (460 frames/s), +229 µs over one `show()` | 11.8 % |
+| `scroll_sequence`, interval 20 ms, per frame | 21.76 ms (46 frames/s) | |
+
+**Reading.** The `finally` is below 1 % of a `show()` and runs once per call: no edit. The V2 fast path sits at about 1 % and only matters for scroll intervals of 0 to 40 ms. A picture drawn once or twice is cheaper through `render_pattern`; from the third draw a built `PixelSequence` is cheaper. A scroll shows no per-frame heap growth (a constant 32 bytes per call, the same for 500 and for 100 frames).
+
+**`show()` pacing (one probe, 9 points, mechanism `unverified`, firmware source not read).** `busy(x)` then `show()` on the 8-pixel ring, µs per iteration: x = 0: 1947; 300: 1949; 600: 1976; 900: 2087; 1200: 2412; 1800: 2993; 3000: 4427. Up to about 300 µs of work before `show()` is free and beyond about 750 µs each extra µs adds one, so `show()` itself costs about 1190 µs and the rest of the 1947 is a wait for a minimum gap since the previous write. Consequence to check before relying on a draw saving: a back-to-back frame may not get shorter, while a frame spaced by `sleep` pays work plus about 1190 µs, so the 1 % yardstick is about 12 µs for spaced frames and 19 µs for back-to-back ones. The end-to-end rows agree: `render_pattern` with `show()` 1953 µs vs a built `render_sequence` 1949 µs, though the draws differ by 269 µs without `show()`.
+
+**Act.** Before editing `_sleep`, `show_*` or the scroll loop of the strip, read this section and the 2026-11-16 one. Leave the `try/finally`. Treat V2 as Alex's decision. Do not quote a draw saving of under about 750 µs as a shorter back-to-back frame without a measurement.
+
+**Status:** `evidence-supported` for this board and firmware on 2026-12-10 (one run; ties named above). The pacing mechanism is `unverified`. `[domain:circuitpython-runtime]` `[project:circuitpython-exp16-planetx]`.
+
 ### ulab whole-buffer fades vs a 25-LED blit (2026-11-28)
 
 Todbot, 2022-10-21 (https://todbot.com/blog/2022/10/21/speed-up-circuitpython-led-animations-10x/): a fire fade on 256 LEDs, RP2040, dropped from about 40 ms to about 4 ms by adding a fade in `ulab` and copying into the NeoPixel buffer at the end. The timer wraps the fade, not `show()`. The Python kernel allocates a new 3-list per LED and calls `min`/`max` per channel (`fire_no_ulab.py` in https://github.com/todbot/circuitpython_led_effects/tree/main/ulab_speedup).

@@ -1124,11 +1124,11 @@ def test_render_pattern_form_feed_is_a_cell_unlike_pixel_sequence(monkeypatch):
     assert _lamps(made[0]) == [_RED, _BLUE, _RED, _OFF]
 
 
-@pytest.mark.parametrize(("pattern", "row"), [("\f#.#\v", "#.#"), ("#.#\n\f", "#.#"), (" \n # \n", "#"), ("\f", "")])
+@pytest.mark.parametrize(("pattern", "row"), [("\f#.#\v", "#.#"), ("#.#\n\f", "#.#"), (" \n # \n", "#"), ("\f", "")])
 def test_whitespace_of_any_kind_at_the_ends_is_ignored(monkeypatch, pattern, row):
-    """Whitespace of any kind before the first and after the last cell is not a cell, for ``PixelSequence`` and ``render_pattern``.
+    """ASCII whitespace of any kind before the first and after the last cell is not a cell, for ``PixelSequence`` and ``render_pattern``.
 
-    - Covers: a form feed, vertical tab or Unicode space at an end counted as a cell, a whitespace-only line next to the row
+    - Covers: a form feed or vertical tab at an end counted as a cell, a whitespace-only line next to the row
       counted as a second row, or ``PixelSequence`` and ``render_pattern`` using different end rules.
     - How: each ``pattern`` gives the same cells and the same frame as its plain ``row``.
     """
@@ -1142,12 +1142,12 @@ def test_whitespace_of_any_kind_at_the_ends_is_ignored(monkeypatch, pattern, row
     assert _lamps(made[0]) == expected
 
 
-@pytest.mark.parametrize("pattern", ["#\n\f\n#", ".#\n \n#."])
+@pytest.mark.parametrize("pattern", ["#\n\f\n#", ".#\n \n#."])
 def test_a_whitespace_only_line_between_two_rows_is_still_two_rows(monkeypatch, pattern):
     """Cells on two lines raise ``ValueError`` in both classes, even when the line between them holds only an odd whitespace character.
 
     - Covers: ``PixelSequence`` and the strip methods disagreeing on what makes a second row.
-    - How: ``"#\\n\\f\\n#"`` and a Unicode space line, through ``PixelSequence`` and ``render_pattern``.
+    - How: ``"#\\n\\f\\n#"`` and a space-only line, through ``PixelSequence`` and ``render_pattern``.
     """
     _install_neopixel(monkeypatch)
     strip = PlanetXNeoPixel(port=StubPort(), pixel_count=4)

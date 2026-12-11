@@ -40,6 +40,12 @@ Bullet-per-entry. Keep each entry to 2–4 lines. Fields:
 
 ## Entries
 
+- **Console input ignored while a looping `code.py` ran; a reset plus early Ctrl-C reached the REPL**
+  - **Observation**: exp16, UID `0740D10F1BE9`, CP 10.3.0, 2026-12-10: `code.py` (ring test, `while True` inside `asyncio.run`, no interrupt handling, cycle 20 after about 20 minutes) ignored Ctrl-C and Ctrl-D, typed in miniterm and sent by pyserial (3 Ctrl-C bytes). Output kept flowing. Alex pressed the physical reset; a script that waited for the port to vanish and return, then sent Ctrl-C every 0.2 s, got `>>>` after 2 bytes (`KeyboardInterrupt` during the import of `planetx/neopixel.py`). Cause not established.
+  - **Trigger**: a board running a looping `code.py` again does not react to Ctrl-C, or an autonomous serial session needs the REPL while such a program runs.
+  - **Action on trigger**: do not retry Ctrl-C in a loop. Ask Alex to press reset (close any monitor first), and start a watcher before he does: wait for the serial port to vanish and reappear, then send Ctrl-C every 0.2 s for at most 20 s until `>>>`; report the byte count. Record whether input also fails right after boot. On a second incident, test whether the loop's output rate or the ring writes matter, and add the path to `concepts/tooling.md`; also weigh a looping diagnostic's cost against `WORKING_STYLE.md` *Diagnostic/test scripts … should loop* (a loop with no exit hook can lock out the REPL).
+  - **First observed**: 2026-12-10 (exp16 board measurements, Group A). **Scope**: `[project:circuitpython-exp16-planetx]`, candidate `[cross-experiment]`.
+
 - **Asking permission for a small in-scope edit that costs the human nothing**
   - **Observation**: twice in one review (moving `pixels._cells` ahead of `_acquire()` in the strip; the same fix in `display` for `render_image` / `show_image`) I proposed a small, tested, easily reversed change and ended with "do you want me to…?". Alex answered: "that's a quick change, which can be done by AI autonomously. So cheap in terms of human effort. Please apply." The question cost him a round trip; the change cost him nothing.
   - **Trigger**: I am about to ask whether to apply an edit that is small, inside files already under review, covered by a test I can add, and not outward-facing (no commit, no other experiment's copy).

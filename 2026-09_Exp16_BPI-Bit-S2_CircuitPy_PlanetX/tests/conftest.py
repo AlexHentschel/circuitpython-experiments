@@ -39,7 +39,12 @@ if "adafruit_ticks" not in sys.modules:
     _half = _period // 2
     _ticks = types.ModuleType("adafruit_ticks")
     _ticks.ticks_ms = lambda: 0
-    _ticks.ticks_add = lambda base, delta: (base + delta) % _period
+    def _ticks_add(base, delta):
+        # Same rule as the real ``adafruit_ticks.ticks_add``: a delta of 2**28 ms or more raises, as it does on the board.
+        if not -_half < delta < _half:
+            raise OverflowError("ticks interval overflow")
+        return (base + delta) % _period
+    _ticks.ticks_add = _ticks_add
     def _ticks_diff(later, earlier):
         diff = (later - earlier) & _max
         return ((diff + _half) & _max) - _half

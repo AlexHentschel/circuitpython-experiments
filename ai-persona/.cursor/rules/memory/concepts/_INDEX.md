@@ -39,6 +39,10 @@ One line per concept across all evidenced domains. This is the retrieval skeleto
 - **Support matrix and tricks catalog — when to open (2026-11-28)** — Open the board×module matrix when an import might be missing on this image (`ulab`, `wifi`, `keypad`, `asyncio` vs `_asyncio`, frozen `neopixel`).
 - **`__slots__` is not implemented on CircuitPython** — silently inert (no error, no `__dict__` savings, no attribute lockdown).
 - **`keypad.Keys` lifetime is separate from `EventQueue`** — queue has no back-pointer; hold `Keys` (deinit handle + documented owner).
+- **Strip, ring and wait costs (BPI-Bit-S2, CP 10.3.0, 2026-12-10)** — 8-pixel ring `show()` 1943 µs (= matrix); `try/finally` 4 to 13 µs; `_sleep` +240 µs per scroll frame, a fast path saves 12 to 28 µs; `render_pattern` beats a built `PixelSequence` for 1 to 2 draws; `show()` pacing probe. Open before editing the strip's wait or scroll code. `evidence-supported`.
+- **`strip()` / `split()` / `isspace()` keep non-ASCII whitespace on the board (2026-12-10)** — U+00A0, U+2003, U+001C stay in the string; CPython strips them. `evidence-supported`; host tests of string cleaning differ from the board.
+- **Cancellation and `wait_for` timeouts run `finally` on the board's asyncio (2026-12-10)** — 15/15 cases; `CancelledError`, `TimeoutError`; take-over latency 33 ms with 47 ms wait pieces. `evidence-supported`.
+- **`adafruit_ticks.ticks_add` raises `OverflowError` for a delta of 2**28 ms or more (2026-12-10)** — a wait that long raises on the board; a host clock fake that does not raise misreports it. `evidence-supported`.
 
 ### `fonts.md` — `[domain:fonts]` `[cross-experiment]`, `evidence-supported`
 - **Outline fonts unsuitable at small pixel sizes** — TTF/OTF auto-raster below ~10 px loses Latin stroke topology; use hand-designed bitmap fonts (candidates listed).
