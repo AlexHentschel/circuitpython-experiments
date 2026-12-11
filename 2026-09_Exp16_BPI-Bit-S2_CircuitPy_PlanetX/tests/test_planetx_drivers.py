@@ -64,21 +64,50 @@ class FakeEventQueue:
 
 
 class FakeBus:
-    """Records 8-byte frames. ``reads`` are consumed by encoder reads."""
+    """A stand-in for ``busio.I2C``: records the frames written and answers reads from ``reads``."""
 
     def __init__(self, reads=None):
         self.writes = []
         self.reads = list(reads or [])
         self.read_sizes = []
+        self.locked = False
 
-    def write(self, buf):
+    def try_lock(self):
+        self.locked = True
+        return True
+
+    def unlock(self):
+        self.locked = False
+
+    def writeto(self, address, buf):
+        assert self.locked, "write without the lock"
         self.writes.append(bytes(buf))
 
-    def readinto(self, buf):
+    def readfrom_into(self, address, buf):
+        assert self.locked, "read without the lock"
         self.read_sizes.append(len(buf))
         payload = self.reads.pop(0) if self.reads else b"\x00\x00\x00\x00"
         for i in range(len(buf)):
             buf[i] = payload[i] if i < len(payload) else 0
+
+
+@pytest.fixture
+def motor_on(monkeypatch):
+    """``motor_on(bus, port=Nezha2.M4, *, settle_s=0.004, poll_s=0.02)`` builds a real ``PlanetXSmartMotor`` whose I2C bus is ``bus``.
+
+    Tests pass ``settle_s=0`` and ``poll_s=0`` so the waits do not run. ``bus`` is what ``busio.I2C(...)`` returns, so the motor goes through
+    the same ``Nezha2.I2C`` bus and ``I2CDevice`` as on the board. ``tests/conftest.py`` frees the motor ports after each test.
+    """
+
+    def make(bus, port=Nezha2.M4, *, settle_s=0.004, poll_s=0.02):
+        monkeypatch.setattr("planetx.ports.busio", types.SimpleNamespace(I2C=lambda scl, sda, *, frequency: bus))
+        monkeypatch.setattr(Nezha2.I2C, "_bus", None)
+        motor = PlanetXSmartMotor(port=port)
+        motor._settle_s = settle_s
+        motor._poll_ms = int(poll_s * 1000)
+        return motor
+
+    return make
 
 
 class FakePixels:
@@ -513,7 +542,7 @@ def test_motor_ports_are_indexes():
     assert not hasattr(Nezha2.M4, "pins")
 
 
-def test_directions_are_shared_and_the_motor_translates_them_to_wire_bytes():
+def test_directions_are_shared_and_the_motor_translates_them_to_wire_bytes(motor_on):
     """``CLOCKWISE`` and ``COUNTERCLOCKWISE`` are one pair for motor and strip. Only the motor turns them into wire bytes.
 
     - Covers: the strip and the motor disagreeing on the constants; a wire byte leaking out as the student constant.
@@ -533,7 +562,7 @@ def test_directions_are_shared_and_the_motor_translates_them_to_wire_bytes():
         with pytest.raises(ValueError, match="direction"):
             _encode_direction_to_byte(bad)
     bus = FakeBus()
-    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0)
     motor.start(10, COUNTERCLOCKWISE)
     assert bus.writes[-1][3] == 2
 
@@ -546,14 +575,14 @@ def test_directions_are_shared_and_the_motor_translates_them_to_wire_bytes():
         pytest.param(COUNTERCLOCKWISE, 100, 10, id="counterclockwise-count-falls-90"),
     ],
 )
-async def test_turn_counts_only_travel_in_the_asked_direction(direction, first_read, second_read):
+async def test_turn_counts_only_travel_in_the_asked_direction(direction, first_read, second_read, motor_on):
     """A turn of 100° in one direction is not finished after 90° in that direction.
 
     - Covers: ``turn`` waiting with the wrong direction's arithmetic, which reads 90° one way as 270° the other way.
     - How: the encoder moves 90° the asked way, then the first wait sleep calls ``stop``. ``was_completed`` stays false.
     """
     bus = FakeBus(reads=[_tenths(first_read), _tenths(second_read)])
-    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
 
     async def sleep_ms(ms):
         motor.stop()
@@ -606,28 +635,28 @@ def test_no_relative_angle_method():
     assert not hasattr(PlanetXSmartMotor, "relative_angle")
 
 
-def test_set_zero_shifts_bookmark_without_encoder_opcode():
+def test_set_zero_shifts_bookmark_without_encoder_opcode(motor_on):
     """``set_zero(45)`` stops the motor and does not send opcode 0x1D.
 
     - Covers: sending the firmware zero command from ``set_zero``.
     - How: the only write is opcode ``0x5F``.
     """
     bus = FakeBus(reads=[_tenths(55)])
-    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
     motor.set_zero(45)
     assert bus.writes[-1][4] == 0x5F
     assert all(frame[4] != 0x1D for frame in bus.writes)
 
 
 @pytest.mark.asyncio
-async def test_go_to_adds_bookmark_to_firmware_angle():
+async def test_go_to_adds_bookmark_to_firmware_angle(motor_on):
     """``go_to(10)`` after ``set_zero(45)`` commands firmware angle 55.
 
     - Covers: sending the student angle straight to 0x5D.
     - How: the 0x5D frame's split 16-bit value is 55; the wait read reports 55°.
     """
     bus = FakeBus(reads=[_tenths(55)])
-    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
     motor.set_zero(45)
     token = await motor.go_to(10)
     frame = next(item for item in reversed(bus.writes) if item[4] == 0x5D)
@@ -641,14 +670,14 @@ async def test_go_to_adds_bookmark_to_firmware_angle():
     assert token.is_expired is True
 
 
-def test_stop_expires_start_token_with_one_stop_frame():
+def test_stop_expires_start_token_with_one_stop_frame(motor_on):
     """``stop`` expires the token from ``start`` and writes opcode 0x5F once.
 
     - Covers: ``stop`` returning a token, or a waiter sending a second stop.
     - How: one 0x60 frame, then one 0x5F frame; the start token is expired.
     """
     bus = FakeBus()
-    motor = PlanetXSmartMotor._for_test(Nezha2.M1, bus, settle_s=0)
+    motor = motor_on(bus, Nezha2.M1, settle_s=0)
     token = motor.start(10, CLOCKWISE)
     assert token.is_expired is False
     assert token.was_completed is False
@@ -664,7 +693,7 @@ def test_stop_expires_start_token_with_one_stop_frame():
 
 
 @pytest.mark.asyncio
-async def test_bad_argument_does_not_take_the_motor():
+async def test_bad_argument_does_not_take_the_motor(motor_on):
     """A rejected argument leaves the running command and sends nothing new.
 
     - Covers: claiming the motor, then raising, so a waiting move is told someone took over.
@@ -672,7 +701,7 @@ async def test_bad_argument_does_not_take_the_motor():
       The start token stays current. The only frame is still the ``0x60``.
     """
     bus = FakeBus()
-    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
     held = motor.start(10, CLOCKWISE)
     with pytest.raises(ValueError, match="speed"):
         motor.start(-1, CLOCKWISE)
@@ -696,14 +725,14 @@ async def test_bad_argument_does_not_take_the_motor():
 
 
 @pytest.mark.asyncio
-async def test_stop_during_turn_leaves_was_completed_false():
+async def test_stop_during_turn_leaves_was_completed_false(motor_on):
     """``stop`` during ``turn`` expires that token and does not mark it finished.
 
     - Covers: a cut-off move reporting ``was_completed``.
     - How: the first wait sleep calls ``stop``. The shaft read stays at 0°.
     """
     bus = FakeBus(reads=[_tenths(0), _tenths(0)])
-    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
 
     async def sleep_ms(ms):
         motor.stop()
@@ -724,7 +753,7 @@ async def test_stop_during_turn_leaves_was_completed_false():
 
 
 @pytest.mark.asyncio
-async def test_a_clock_jump_does_not_finish_a_position_turn(monkeypatch):
+async def test_a_clock_jump_does_not_finish_a_position_turn(monkeypatch, motor_on):
     """A position ``turn`` does not finish because the clock jumped. It ends when another command takes the motor.
 
     - Covers: a host deadline that marks the token completed without arrival.
@@ -734,7 +763,7 @@ async def test_a_clock_jump_does_not_finish_a_position_turn(monkeypatch):
     monkeypatch.setattr("planetx.motor.time.monotonic", lambda: now["t"])
 
     bus = FakeBus()
-    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
 
     async def sleep_ms(ms):
         now["t"] += 10
@@ -754,28 +783,28 @@ async def test_a_clock_jump_does_not_finish_a_position_turn(monkeypatch):
     assert token.is_expired is True
 
 
-def test_speed_reads_two_bytes_and_angle_reads_four():
+def test_speed_reads_two_bytes_and_angle_reads_four(motor_on):
     """``speed`` reads the 2-byte reply. ``angle`` reads the 4-byte reply.
 
     - Covers: both reads using a 4-byte buffer.
     - How: raw 360 is 1.0 laps/s. The following angle read is 12°.
     """
     bus = FakeBus(reads=[(360).to_bytes(2, "little"), (360).to_bytes(2, "little"), _tenths(12)])
-    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0)
     assert motor.angular_velocity() == 360
     assert motor.speed() == pytest.approx(1.0)
     assert motor.angle() == 12
     assert bus.read_sizes == [2, 2, 4]
 
 
-def test_angular_velocity_keeps_degrees_per_second():
+def test_angular_velocity_keeps_degrees_per_second(motor_on):
     """``angular_velocity`` is the raw degree count. ``speed`` steps by 0.01 rotation per second.
 
     - Covers: returning the coarse rotations value from ``angular_velocity``.
     - How: raw 100 is 100 degrees per second and 0.27 rotations per second.
     """
     bus = FakeBus(reads=[(100).to_bytes(2, "little"), (100).to_bytes(2, "little")])
-    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0)
     assert motor.angular_velocity() == 100
     assert motor.speed() == pytest.approx(0.27)
 

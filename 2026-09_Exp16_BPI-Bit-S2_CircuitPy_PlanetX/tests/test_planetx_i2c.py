@@ -136,7 +136,7 @@ def test_deinit_closes_the_bus_and_init_opens_a_new_one(fake_busio):
     device.write(b"\x00")
     Nezha2.I2C.deinit()
     assert Nezha2.I2C.bus is None and fake_busio[0].deinited
-    with pytest.raises(RuntimeError, match="not open.*init"):
+    with pytest.raises(RuntimeError, match="already deinitialized"):
         device.write(b"\x00")
     Nezha2.I2C.init()
     device.write(b"\x00")
@@ -172,6 +172,22 @@ def test_the_lock_is_released_when_a_write_fails(fake_busio):
     with pytest.raises(OSError):
         device.write(b"\x00")
     assert fake_busio[0].events[-1] == "unlock"
+
+
+def test_a_bus_locked_by_other_code_raises_instead_of_waiting(fake_busio):
+    """If other code holds the bus lock, a device, a motor and ``scan()`` raise ``RuntimeError`` at once and send nothing.
+
+    - Covers: a spin on the lock that blocks the event loop, so the holder can never release it.
+    - How: the fake refuses ``try_lock``; each call raises and the fake records no write and no unlock.
+    """
+    device = I2CDevice(0x3C, port=Nezha2.I2C)
+    motor = PlanetXSmartMotor(port=Nezha2.M4)
+    bus = fake_busio[0]
+    bus.try_lock = lambda: False
+    for call in (lambda: device.write(b"\x00"), lambda: device.readinto(bytearray(2)), lambda: motor.start(10, CLOCKWISE), Nezha2.I2C.scan):
+        with pytest.raises(RuntimeError, match="locked by other code"):
+            call()
+    assert bus.events == []
 
 
 def test_a_port_that_is_not_an_i2c_port_is_refused():

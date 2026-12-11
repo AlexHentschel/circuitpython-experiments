@@ -49,7 +49,6 @@ as digital ones; J3 and J4 are digital-only (red marking).
 from __future__ import annotations
 
 import sys
-import time
 
 if sys.implementation.name == "circuitpython":
     import board
@@ -111,13 +110,13 @@ class MotorPort:
         self.in_use = False  # True while a ``PlanetXSmartMotor`` holds this port; ``PlanetXSmartMotor.deinit`` frees it
 
 
-def _lock(bus) -> bool:
-    """Reserve ``bus`` for the caller and return ``True``. A stand-in bus without ``try_lock`` needs no reservation: return ``False``."""
-    if not hasattr(bus, "try_lock"):
-        return False
-    while not bus.try_lock():
-        time.sleep(0.001)
-    return True
+def _lock(bus) -> None:
+    """Reserve ``bus`` for the caller. The caller releases it with ``bus.unlock()``.
+    IMPORTANT CONVENTION: never keep the bus locked across an ``await``, so no other task can hold it while this task runs. A failed attempt means that
+    other code broke this convention: it locked the bus and has not released it. Waiting could not help (nothing else runs while we wait), so this raises.
+    """
+    if not bus.try_lock():
+        raise RuntimeError("the I2C bus is locked by other code; release it with unlock() before using the PlanetX modules")
 
 
 class I2CBus:
@@ -170,12 +169,11 @@ class I2CBus:
         bus = self._bus
         if bus is None:
             raise RuntimeError("the I2C bus is not open; call init() on it first")
-        locked = _lock(bus)
+        _lock(bus)
         try:
             return list(bus.scan())
         finally:
-            if locked:
-                bus.unlock()
+            bus.unlock()
 
     def deinit(self) -> None:
         """Close the bus and free the two pins. ``init()`` opens it again. Devices created earlier raise ``RuntimeError`` until then."""
