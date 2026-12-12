@@ -4,11 +4,14 @@ The motor turns on its own after you send a command. ``turn`` and ``go_to``
 wait until that motion finishes, and other tasks keep running during the wait.
 ``stop`` holds the motor shaft immediately where it is.
 ```
+    import asyncio
+
     from planetx import CLOCKWISE, Nezha2, PlanetXSmartMotor
 
     motor = PlanetXSmartMotor(port=Nezha2.M4)
-    motor.start(10, CLOCKWISE)  # turn at 10% of the motor's top speed
-    motor.stop()
+    motor.start(10, CLOCKWISE)  # set motor in motion at 10% of the motor's top speed; this call returns at once and the shaft keeps turning
+    await asyncio.sleep(2)      # let it run for 2 seconds
+    motor.stop()                # then stop it; without the wait the motor would stop right away and the shaft would barely move
 
     token = await motor.turn(340, CLOCKWISE)  # 340 is how far to turn: 340 degrees, at full speed
     if token.was_completed and not token.is_expired:
@@ -19,24 +22,11 @@ wait until that motion finishes, and other tasks keep running during the wait.
 from __future__ import annotations
 
 import asyncio
-import sys
 import time
 
 from .direction import CLOCKWISE, COUNTERCLOCKWISE
-from .ports import MotorPort, Nezha2
-
-# ``busio`` exists only on CircuitPython. In the test environment it is ``None``, and tests that
-# need it replace it with a fake (see ``buttons.py``).
-if sys.implementation.name == "circuitpython":
-    import busio
-else:
-    busio = None
-
-# Type hints only. ``typing`` does not exist on CircuitPython, so nothing after it in this block runs there.
-try:
-    from typing import Any
-except ImportError:
-    pass
+from .i2c import I2CDevice
+from .ports import MotorPort
 
 # Student facing parameters: ``CLOCKWISE`` (+1) and ``COUNTERCLOCKWISE`` (-1) are shared with the LED strip (``planetx.direction``).
 # Caution: The motor firmware encodes the direction with 1 and 2, so with a different convention.
@@ -47,8 +37,33 @@ DEGREES = 2
 TURNS = 1
 SECONDS = 3
 
-_ADDR = 0x10
-_ARRIVED = 3  # degrees; the motor's stated accuracy is about 3°
+# ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── #
+# Internally we work in UNITS of TENTHS of a DEGREE (0.1°).
+# We have to convert between two different reference frames:
+#  - The motor has its own zero point, which is the position the shaft had when the motor was powered on initially.
+#    This cannot be changed (at least we don't know how to) without disconnecting the motor from the power supply.
+#    TODO: ``encoder_zero()`` (opcode 0x1D) might change this zero point. The test bench (E8 in ``code_stage4c.py``) measures it.
+#    If it does, correct this sentence.
+#  - The student has their own zero point. This is a reference frame the student can explicitly reset.
+#
+#       motor zero point                                                   ╱
+#   ╭ --╱╮                                                                ╱
+#   │   -│- student zero point `zero_offset`                             ╱   ↖ positive angle direction
+#   ╰ -- ╯                                                              ╱──────────
+#                                                              therefore, we note that the `zero_offset` in the diagram
+#                                                              is about about `zero_offset = 215°`.
+# CONVERSION:
+# - `zero_offset` is the angle in the motor's reference frame that is the zero-point of the student reference.
+# - The conversion between a student-facing angle σ and the angle α in the motor frame is (all values are in tenths)
+#   α = (zero_offset + σ) % 3600        σ = (α - zero_offset) % 3600
+# CAUTION: Whole degrees exist only at the public edge: ``angle()`` returns round(σ / 10), ``go_to`` and ``set_zero`` take
+# degrees d (σ = 10 * d), and the ``go_to`` frame carries round(α / 10).
+# ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── #
+
+
+_FULL_TURN = 3600  # tenths of a degree in one full turn. All angles inside the class are counted in tenths of a degree.
+_HALF_TURN = 1800
+_ARRIVED = 30  # tenths of a degree (3°): the motor's stated accuracy is about 3°
 # Same two bits as ``leds.Token``. This class stays here; the motor is not an LED strip.
 _EXPIRED_MASK = 1
 _COMPLETED_MASK = 2
@@ -112,9 +127,10 @@ class Token:
 
 def _fill(buf: bytearray, motor: int, arg_a: int, opcode: int, high: int, mode: int, low: int) -> None:
     """Write one 8-byte Nezha V2 frame into ``buf``. Every command for the motor is represented by one of these frames,
-    sent to I2C address ``0x10``, which is the motor controller integrated into the Nezha V2.
-    This file only speaks that I2C link to the motor controller. The WRO page for the Nezha Pro breakout labels M1–M4 as
-    UART to the smart motor and the blue jacks as I2C (https://wro-learn.org/en_us/wiki/nezha-pro-breakout-board-ef05070).
+    sent to the I2C address of the motor controller: ``0x10`` on the Nezha V2, which the board definition supplies through the ``MotorPort``
+    (``motor_controller_address``). This function only builds frames for the I2C protocol of the Nezha V2 motor controller. The WRO page for
+    the Nezha Pro breakout labels M1-M4 as UART to the smart motor (the link between the controller and the motor; the BPI-Bit still reaches
+    the controller over I2C) and the blue jacks as I2C (https://wro-learn.org/en_us/wiki/nezha-pro-breakout-board-ef05070).
 
     Source of the bytes this file sends: MakeCode ``pxt-nezha2`` ``main.ts`` (https://github.com/elecfreaks/pxt-nezha2/blob/master/main.ts).
     The opcode list below is every opcode in current MakeCode ``main.ts``, plus ``0x5E`` from the older MakeCode file.
@@ -187,11 +203,10 @@ def _fill(buf: bytearray, motor: int, arg_a: int, opcode: int, high: int, mode: 
 
 
 def _encode_path_to_byte(direction: SHORTEST | CLOCKWISE | COUNTERCLOCKWISE) -> int:
-    """Path byte sent for absolute-move opcode ``0x5D``.
+    """Byte ``[6]`` (the path) for absolute-move opcode 0x5D: 1 for ``SHORTEST``, 2 for ``CLOCKWISE``, 3 for ``COUNTERCLOCKWISE``.
 
-    This function used the convention from MakeCode ``ServoMotionMode``: shortest=1, clockwise=2, counterclockwise=3.
-    Caution, MicroPython ``Nezha_V2.py`` ``modePostion`` assigns different bytes to that same opcode:
-    clockwise=1, counterclockwise=2, shortest=3. Its clockwise byte is MakeCode's shortest.
+    This function used the convention from MakeCode. Caution, MicroPython ``Nezha_V2.py`` ``modePostion`` assigns different
+    bytes to that same opcode: clockwise=1, counterclockwise=2, shortest=3. Its clockwise byte is MakeCode's shortest.
     The motor and the board are the same, so one mapping is likely a bug. Assume ``modePostion`` is the bug for now.
     TODO: on a marked shaft, confirm these numbers match the MakeCode meanings.
     A relative move is opcode ``0x70``. Its direction bytes are 1 for ``CLOCKWISE`` and 2 for ``COUNTERCLOCKWISE``.
@@ -206,11 +221,9 @@ def _encode_path_to_byte(direction: SHORTEST | CLOCKWISE | COUNTERCLOCKWISE) -> 
 
 
 def _encode_direction_to_byte(direction: CLOCKWISE | COUNTERCLOCKWISE) -> int:
-    """Byte ``[3]`` for opcodes ``0x70``, ``0x60``, and ``0x5E``: 1 for ``CLOCKWISE``, 2 for ``COUNTERCLOCKWISE``.
-
+    """Byte ``[3]`` for opcodes ``0x70`` and ``0x60``: 1 for ``CLOCKWISE``, 2 for ``COUNTERCLOCKWISE``.
     ``SHORTEST`` and any other value are rejected. The returned byte is not the student constant: ``COUNTERCLOCKWISE`` is -1, the byte is 2.
-    This file does not send ``0x5E``. The absolute-move path byte is a different field. ``_encode_path_to_byte`` builds it.
-    """
+    The path byte of the absolute move ``0x5D`` is a different field (``[6]``); ``_encode_path_to_byte`` builds it."""
     if direction == CLOCKWISE:
         return 1
     if direction == COUNTERCLOCKWISE:
@@ -220,16 +233,10 @@ def _encode_direction_to_byte(direction: CLOCKWISE | COUNTERCLOCKWISE) -> int:
 
 def _check_speed(speed: int) -> None:
     """Raise ``ValueError`` unless ``speed`` is an int in 0..100 (boundaries inclusive).
-
-    The number is a percent of top speed. It does not carry a direction.
-    0 is stopped, and 100 is the fastest speed this command can request.
-    A signed angular velocity would use the sign as the direction. This function does not.
-    Direction is a separate argument: ``CLOCKWISE`` or ``COUNTERCLOCKWISE``.
-
-    ``type(speed) is int`` is exact, also rejecting ``bool`` which is a subclass of ``int``.
-    The check should run before ``_acquire``, so a rejected value does not expire the previous command.
-    """
-    if type(speed) is not int:
+    The number is a percent of top speed: 0 is stopped, and 100 is the fastest speed this command can request. Unlike a signed
+    angular velocity, it carries no direction. Direction is a separate argument: ``CLOCKWISE`` or ``COUNTERCLOCKWISE``.
+    The check should run before ``_acquire``, so a rejected value does not expire the previous command."""
+    if type(speed) is not int:  # ``type(speed) is int`` is exact, also rejecting ``bool`` which is a subclass of ``int``.
         raise TypeError(f"Motor speed must be an integer, got '{speed}'")
     if speed < 0 or speed > 100:
         raise ValueError(
@@ -238,36 +245,40 @@ def _check_speed(speed: int) -> None:
 
 
 def _check_amount(amount: int) -> None:
-    """Raise ``ValueError`` unless ``amount`` is an int >= 0.
-
-    We utilize the type check ``type(amount) is int`, which is exact. For example, ``bool`` is rejected because is a subclass of ``int``
-    and needs no separate check. The check should run before ``_acquire``, so a rejected value does not expire the previous command.
-    """
+    """Raise ``ValueError`` unless ``amount`` is an int ≥ 0.
+    The type check is strictm, i.e. also ``bool`` is rejected despite being a subclass of ``int`` .
+    The check should run before ``_acquire``, so a rejected value does not expire the previous command."""
     if type(amount) is not int:
         raise TypeError(f"amount must be an integer, got '{amount}'")
     if amount < 0:
         raise ValueError(f"amount must be >= 0, got '{amount}'")
 
 
-def _firmware_degrees_from(buf: bytes | bytearray) -> int:
-    """Whole degrees 0..359 from a 4-byte little-endian encoder reading.
+def _firmware_tenths_from(buf: bytes | bytearray) -> int:
+    """The signed angle count in tenths of a degree from a 4-byte little-endian raw reading returned by the motor controller.
 
-    The motor reports tenths of a degree. Negative readings wrap into 0..359.9
-    before rounding to the nearest degree.
+    This is the motor's own number, not wrapped into one turn, so it keeps the full resolution and the number of whole turns away from the zero
+    pose (+3600 is one full turn). ``_normalized_degrees_from_tenths`` normalizes it into whole degrees 0..359.
     """
-    # Maintainer: CircuitPython 10.3.0 raises ``NotImplementedError: signed=True``.
-    # The sign bit belongs to this word (8 bits per byte), not to the CPU word size.
-    # A 4-byte reply therefore subtracts 2**32 when its top bit is set. A shorter buffer uses its own width.
-    word = buf[:4]
-    raw = int.from_bytes(word, "little")
-    if word:
-        sign = 1 << (8 * len(word) - 1)
-        if raw >= sign:
-            raw -= sign << 1
-    # TODO: ``%`` can be very expensive on a microcontroller. Check whether a lighter wrap of ``raw`` into 0..3599 is enough here.
-    tenths = raw % 3600
-    if tenths < 0:
-        tenths += 3600
+    # The reply is a signed 32-bit number (little-endian, two's complement), because the angle goes below zero when the shaft turns in the
+    # negative direction past the zero pose. CircuitPython 10.3.0 raises ``NotImplementedError`` for ``int.from_bytes(..., signed=True)``, so we
+    # read the bytes as an unsigned int and apply the sign flip if necessary:
+    # A 4-byte two's-complement number is negative when its top bit is set, that is the number is larger or equal to 1 << 31 = 2147483648.
+    # Then we subtract 1 << 32 = 4294967296. (In general the sign position is 1 << (8 * len(word) - 1) for a word of len(word) bytes.)
+    raw = int.from_bytes(buf[:4], "little")
+    if raw >= 2147483648:
+        raw -= 4294967296
+    return raw
+
+
+def _normalized_degrees_from_tenths(tenths: int) -> int:
+    """Normalize an angle count in tenths of a degree (the number ``_firmware_tenths_from`` returns) into whole degrees 0..359.
+
+    A negative count, and a count of more than one turn, wrap into 0..359.9 before rounding to the nearest degree.
+    """
+    # TODO: ``%`` can be very expensive on a microcontroller. Check whether a lighter wrap of the tenths into 0..3599 is enough here.
+    # Python's ``%`` has the sign of the divisor, so 0 <= tenths < 3600 also for a negative count: no extra branch needed
+    tenths = tenths % _FULL_TURN
     degrees = (tenths + 5) // 10
     if degrees >= 360:
         return 0
@@ -275,128 +286,127 @@ def _firmware_degrees_from(buf: bytes | bytearray) -> int:
 
 
 def laps_per_sec(raw: int) -> float:
-    """MakeCode speed block: ``floor(raw / 3.6) * 0.01`` laps per second."""
-    if raw < 0:
-        raw = 0
+    """Laps (full rotations) per second, in steps of 0.01, from the raw speed count ``raw`` of opcode ``0x47`` (degrees per second).
+
+    Source: the MakeCode ``pxt-nezha2`` block "speed (laps/sec)", function ``readSpeed`` in ``main.ts``
+    (https://github.com/elecfreaks/pxt-nezha2/blob/master/main.ts). It reads the 2-byte reply as ``retData`` and returns
+    ``Math.floor(retData / 3.6) * 0.01``. Here ``raw * 10 // 36`` is the same as ``floor(raw / 3.6)``, using whole numbers only.
+    A negative ``raw`` counts as 0. The motor never sends one, because the 2-byte reply is read as an unsigned number.
+    """
+    # Maintainer: the floor keeps the result at a whole number of hundredths (0.08, 0.27), as in MakeCode, so a student who prints it sees a short
+    # number. ``raw / 360`` is exact but prints long, for example 0.2777778 for ``raw`` 100. A hundredths value is no exact binary float either: on
+    # CPython (64-bit floats) some print with extra digits (0.35000000000000003). The board's 32-bit floats should hide that noise when printed with
+    # 7 digits (calculated, not yet checked on the board). ``angular_velocity()`` returns the raw degrees per second for callers who need finer steps.
+    if raw < 0:  # Not expected: the reply is unsigned. A speed in laps per second is never negative here, so a bad value reads as "standing still".
+        return 0.0
     return (raw * 10 // 36) * 0.01
 
 
 class PlanetXSmartMotor:
     """One PlanetX smart motor on NezhaV2 board's interface M1, M2, M3, or M4.
 
-    ``angle()`` is degrees from a zero you can move with ``set_zero``.
-    Until you call ``set_zero``, zero is the pose at power-on.
+    Create one object per motor. A second ``PlanetXSmartMotor`` on a port that already has one raises ``ValueError``.
+    ``deinit()`` stops the shaft and gives the port back (then you can create a new ``PlanetXSmartMotor`` on the same port).
+
+    ``angle()`` tells where the shaft is, in degrees from its zero mark, as a whole number in [0°, ..., 359°]. The zero mark is the position
+    the shaft has when the motor is powered on, and ``set_zero()`` moves it to wherever the shaft is now, without turning the shaft.
     TODO: after the marked-shaft test of ``encoder_zero`` (opcode ``0x1D``), update this sentence if that command changes which pose reads 0.
     ``go_to`` specifies the destination as an angle that is relative to this zero position. ``turn`` is a step from wherever the
     shaft is now.
-
+    ```
         motor = PlanetXSmartMotor(port=Nezha2.M4)
-        motor.start(10, CLOCKWISE)
-        motor.stop()
+        motor.start(10, CLOCKWISE)  # set motor in motion at 10% of the motor's top speed; this call returns at once and the shaft keeps turning
+        await asyncio.sleep(2)      # let it run for 2 seconds
+        motor.stop()                # then stop it; without the wait the motor would stop right away and the shaft would barely move
 
-        token = await motor.turn(340, CLOCKWISE)
+        token = await motor.turn(340, CLOCKWISE) # 340 is how far to turn: 340 degrees, at full speed
         if token.was_completed and not token.is_expired:
             # this move finished, and the shaft is still where that move left it
-
-    ``was_completed`` stays true once an awaited move has reached it's specified state: either the shaft arrived
-    or the specified movement time elapsed. Once ``was_completed`` is True, it never changes again.
-    ``was_completed`` can be false either because the shaft is still turning or because another operation took over the motor.
+    ```
+    ``was_completed`` stays true once an awaited move has reached it's specified state: either the shaft arrived or the specified movement
+    time elapsed. Once ``was_completed`` is True, it never changes again. ``was_completed`` can be false either because the shaft is still
+    turning or because another operation took over the motor.
     ``is_expired`` means another command took the motor, and that can also happen after the move has finished.
     When ``is_expired`` is still false after ``await``, this command was not cancelled and therefore ``was_completed`` is then
     true (either the shaft arrived or the specified movement time elapsed).
     """
 
     def __init__(self, *, port: MotorPort) -> None:
+        if not isinstance(port, MotorPort):
+            raise TypeError(f"PlanetXSmartMotor(): 'port' must be a motor port such as Nezha2.M4, got '{getattr(port, 'name', port)}'")
+        if port.in_use:
+            raise ValueError(f"PlanetXSmartMotor(): {port.name} is already in use by another PlanetXSmartMotor; call deinit() on that one first")
+        self._port = port
+        self._closed = False
         self._index = port.index
-        self._bookmark = 0
+        # The zero offset links the motor reference and the student reference; see the comment at the top of this file.
+        self._zero_offset = 0  # tenths of a degree, 0..3599: the motor angle that is 0 for the student; ``set_zero()`` changes it
         self._token = Token()
-        self._buf = bytearray(8)
+        self._buf = bytearray(8)  # Pre-allocated 8-byte frame for the motor controller; ``_fill`` writes into it
         self._read4 = bytearray(4)
         self._read2 = bytearray(2)
-        self._bus = None
-        self._settle_s = 0.004
-        self._poll_ms = 20  # Whole milliseconds. ``asyncio.sleep_ms`` clamps a negative to 0.
-        self._limit = 100
-
-    @classmethod
-    def _for_test(cls, port: MotorPort, bus: Any, *, settle_s: float = 0.004, poll_s: float = 0.02) -> PlanetXSmartMotor:
-        """Internal constructor for testing:
-        Motor on a stand-in bus. Tests pass ``settle_s=0`` and ``poll_s=0`` so the waits do not run.
-
-        ``bus`` may be a ``busio.I2C`` (``try_lock`` / ``writeto``) or a plain ``write`` / ``readinto`` object.
-        ``settle_s`` is the no-yield pause after a read opcode.
-        """
-        motor = cls(port=port)
-        motor._bus = bus
-        motor._settle_s = settle_s
-        motor._poll_ms = int(poll_s * 1000)
-        return motor
+        self._settle_s = 0.004  # The no-yield pause after a read opcode: 4ms
+        self._poll_ms = 20  # How often, in whole milliseconds, a waiting ``turn`` or ``go_to`` re-reads the angle. ``asyncio.sleep_ms`` clamps a negative to 0.
+        self._limit = 100  # The speed limit (percent) last sent with opcode 0x77; the power-on value is not known
+        self._device = I2CDevice(port.motor_controller_address, port=port.i2c)  # opens the bus; a failure raises and leaves the port free
+        # The following marks the ``MotorPort`` object (the only one for this port, e.g. ``Nezha2.M3``) as taken. A second motor on it raises ``ValueError``
+        # in the check at the top of ``__init__``, until ``deinit()`` frees the port:
+        port.in_use = True
 
     def _acquire(self) -> Token:
         """Expire the previous token and return a new one.
 
-        The caller then writes its own frame. A waiter that sees expiry must not
-        send stop: that would cancel this new command.
+        The caller then sends its own frame. A waiter (a ``turn`` or ``go_to`` that is still waiting for its move to end) that sees its token
+        expired must not send ``stop``: that would cancel the new command.
         """
+        # The previous token expires before the caller's frame is sent. If that send then fails, the old move may still be running on the motor
+        # although its token reads expired, and the new token belongs to a command that never arrived. Accepted: it needs a failing bus mid-run.
         self._token._expire()
         self._token = Token()
         return self._token
 
-    def _ensure_bus(self) -> Any:
-        if self._bus is None:
-            assert busio is not None, "busio is CircuitPython-only; tests must replace motor.busio"
-            self._bus = busio.I2C(Nezha2.I2C.scl, Nezha2.I2C.sda, frequency=100000)
-        return self._bus
-
     def _send(self) -> None:
-        bus = self._ensure_bus()
-        if hasattr(bus, "try_lock"):
-            while not bus.try_lock():
-                time.sleep(0.001)
-            try:
-                bus.writeto(_ADDR, self._buf)
-            finally:
-                bus.unlock()
-        else:
-            bus.write(self._buf)
+        """Write the control frame in the shared buffer to the motor controller. Raises ``RuntimeError`` after ``deinit``."""
+        if self._closed:
+            raise RuntimeError("PlanetXSmartMotor: this motor was deinitialized; create a new one")
+        self._device.write(self._buf)
 
-    def _read_encoder(self, opcode: int, nbytes: int) -> None:
-        # Hold the bus across the settle. Do not await here: the board
-        # mis-reads if another command lands in this window.
-        # ``nbytes`` is the reply length. Speed is 2 bytes. A 4-byte read there waits
-        # for bytes the motor does not send. Angle is 4 bytes.
-        dest = self._read2 if nbytes == 2 else self._read4
+    def _read_into(self, opcode: int, dest: bytearray) -> None:
+        """Send a request ``opcode`` to read values from the motor, wait, and then read the reply into ``dest``. Only two opcodes are
+        valid here (others are undefined behaviour), each requiring dest to be a byte array of the expected length (unchecked):
+         - ``0x46`` (angle) with the 4-byte ``_read4``. ``_firmware_tenths_from`` decodes it.
+         - ``0x47`` (speed) with the 2-byte ``_read2``. ``_read_speed_count`` decodes it.
+        Any other ``opcode`` is a command, not a read (for example ``0x5F`` stop or ``0x70`` move), and the motor sends no reply to it."""
+        # Hold the bus across the settle. Do not await here: the board mis-reads if another command lands in this window.
         _fill(self._buf, self._index, 0, opcode, 0, 0xF5, 0)
-        bus = self._ensure_bus()
+        # The request, the settle pause and the read happen in one call that does not yield, so no other command lands in between.
         # TODO: ``time.sleep`` quantizes to whole milliseconds. ``microcontroller.delay_us`` can wait less, and it busy-waits.
         # Benchmark before using it. These pauses are the lock retry (1 ms) and the I2C reply window (default 4 ms), not an overly long wait.
-        # ``_send`` uses the same 1 ms lock retry.
-        if hasattr(bus, "try_lock"):
-            while not bus.try_lock():
-                time.sleep(0.001)
-            try:
-                bus.writeto(_ADDR, self._buf)
-                time.sleep(self._settle_s)
-                bus.readfrom_into(_ADDR, dest)
-            finally:
-                bus.unlock()
-        else:
-            bus.write(self._buf)
-            if self._settle_s:
-                time.sleep(self._settle_s)
-            bus.readinto(dest)
+        if self._closed:
+            raise RuntimeError("PlanetXSmartMotor: this motor was deinitialized; create a new one")
+        self._device.write_then_read(self._buf, dest, settle_s=self._settle_s)
 
-    def _firmware_degrees(self) -> int:
-        self._read_encoder(0x46, 4)
-        return _firmware_degrees_from(self._read4)
+    def _motor_angle_tenths(self) -> int:
+        """Read the shaft angle in tenths of a degree, 0..3599, as the controller counts it (before ``_zero_offset`` is applied)."""
+        self._read_into(0x46, self._read4)
+        return _firmware_tenths_from(self._read4) % _FULL_TURN
 
-    def _student(self, firmware: int) -> int:
-        return (firmware - self._bookmark) % 360
+    def _to_student_reference(self, motor: int) -> int:
+        """Convert a motor angle into the student reference (tenths, 0..3599): ``(motor - zero_offset) % 3600``.
 
-    def _to_firmware(self, student: int) -> int:
-        return (self._bookmark + (student % 360)) % 360
+        The inverse of ``_to_motor_reference``.
+        """
+        return (motor - self._zero_offset) % _FULL_TURN
+
+    def _to_motor_reference(self, student: int) -> int:
+        """Convert a student angle into the motor reference (tenths, 0..3599): ``(zero_offset + student) % 3600``.
+
+        The inverse of ``_to_student_reference``.
+        """
+        return (self._zero_offset + student) % _FULL_TURN
 
     def _send_limit(self, speed: int) -> None:
+        """Send the speed limit (percent of top speed) with opcode 0x77 to port 0, the setting for the whole controller."""
         _check_speed(speed)
         self._limit = speed
         value = speed * 9
@@ -404,27 +414,33 @@ class PlanetXSmartMotor:
         self._send()
 
     def _close(self, student: int, target: int) -> bool:
-        gap = (student - target) % 360
-        if gap > 180:
-            gap = 360 - gap
+        """True if the angles ``student`` and ``target`` (tenths of a degree) are within ``_ARRIVED`` of each other, the short way around."""
+        gap = (student - target) % _FULL_TURN
+        if gap > _HALF_TURN:
+            gap = _FULL_TURN - gap
         return gap <= _ARRIVED
 
     async def _wait_student(self, token: Token, target: int) -> None:
+        """Poll the angle until it is close to ``target`` (a student angle in tenths of a degree) or ``token`` expires."""
         while not token.is_expired:
-            if self._close(self._student(self._firmware_degrees()), target):
+            if self._close(self._to_student_reference(self._motor_angle_tenths()), target):
                 return
             await asyncio.sleep_ms(self._poll_ms)
 
     async def _wait_delta(self, token: Token, start: int, amount: int, direction: int) -> None:
+        """Poll until the shaft has turned ``amount`` in ``direction`` from ``start`` (a motor angle), or ``token`` expires.
+
+        ``amount`` and ``start`` are in tenths of a degree.
+        """
         prev = start
         accum = 0
         while not token.is_expired:
-            now = self._firmware_degrees()
-            # Clockwise is assumed to increase the firmware count.
+            now = self._motor_angle_tenths()
+            # Clockwise is assumed to increase the motor angle.
             if direction == CLOCKWISE:
-                step = (now - prev) % 360
+                step = (now - prev) % _FULL_TURN
             else:
-                step = (prev - now) % 360
+                step = (prev - now) % _FULL_TURN
             accum += step
             prev = now
             if accum + _ARRIVED >= amount:
@@ -432,6 +448,7 @@ class PlanetXSmartMotor:
             await asyncio.sleep_ms(self._poll_ms)
 
     async def _wait_seconds(self, token: Token, seconds: float) -> None:
+        """Wait ``seconds``, or until ``token`` expires."""
         deadline = time.monotonic() + seconds
         while not token.is_expired:
             if time.monotonic() >= deadline:
@@ -439,14 +456,36 @@ class PlanetXSmartMotor:
             await asyncio.sleep_ms(self._poll_ms)
 
     def angle(self) -> int:
-        """Degrees from the bookmarked zero, 0–359.
+        """Degrees from the zero mark, 0–359.
 
         Does not stop or replace a move that is already running.
         """
-        return self._student(self._firmware_degrees())
+        return _normalized_degrees_from_tenths(self._to_student_reference(self._motor_angle_tenths()))
+
+    def encoder_tenths(self) -> int:
+        """The motor's own angle count: a whole number of tenths of a degree, with a sign, and not wrapped into one turn.
+
+        A tenth of a degree is the smallest step the motor reports, so 10 is one degree and 3600 is one full turn.
+        ``angle()`` rounds this count to whole degrees and wraps it into one turn (0 to 359). This method does neither. It keeps the
+        sign and the number of whole turns, so it tells how far the shaft is from the zero pose, in which direction, and how many turns away:
+
+            motor.encoder_tenths()  # 3600 + 555: one full turn and 55.5 degrees on from the zero pose
+            motor.encoder_tenths()  # -10: one degree back from the zero pose
+
+        The zero of this count is the pose the shaft had when the motor was powered on. ``encoder_zero()`` sets the count back to 0
+        (read its caution). ``set_zero()`` and ``go_zero()`` do not change this count, because they only move the zero mark of ``angle()``.
+        Does not stop or replace a move that is already running. Raises ``RuntimeError`` after ``deinit()``.
+
+        Caution, not yet checked on a real shaft: the library assumes that ``CLOCKWISE`` makes the count rise and ``COUNTERCLOCKWISE``
+        makes it fall, and that the count keeps growing past 3600 instead of starting again at 0 after one turn.
+        """
+        self._read_into(0x46, self._read4)
+        return _firmware_tenths_from(self._read4)
 
     def _read_speed_count(self) -> int:
-        self._read_encoder(0x47, 2)
+        """Read the raw speed reply: 2 bytes, little-endian, unsigned (degrees per second according to the vendor; E1 checks the unit)."""
+        # The speed reply is 2 bytes. A 4-byte read here waits for bytes the motor does not send.
+        self._read_into(0x47, self._read2)
         return self._read2[0] | (self._read2[1] << 8)
 
     def speed(self) -> float:
@@ -488,6 +527,20 @@ class PlanetXSmartMotor:
         _fill(self._buf, self._index, 0, 0x5F, 0, 0xF5, 0)
         self._send()
 
+    def deinit(self) -> None:
+        """Stop the shaft and give the motor port back, so a new ``PlanetXSmartMotor`` can be created on it.
+
+        A ``turn`` or ``go_to`` that was waiting ends and its token's ``is_expired`` becomes true. Afterwards this object raises
+        ``RuntimeError`` when you use it. Calling ``deinit`` again does nothing.
+        """
+        if self._closed:
+            return
+        try:
+            self.stop()
+        finally:
+            self._closed = True
+            self._port.in_use = False
+
     def set_zero(self, degrees: int | None = None) -> None:
         """Move the zero mark.
 
@@ -497,14 +550,16 @@ class PlanetXSmartMotor:
         the same way ``stop`` does.
         """
         if degrees is not None:
-            bookmark = (self._bookmark + (degrees % 360)) % 360
+            # The pose that reads ``degrees`` now has the motor angle ``zero_offset + 10 * degrees`` tenths (the ``_to_motor_reference`` rule).
+            # That motor angle is the new zero offset.
+            zero_offset = self._to_motor_reference(degrees * 10)
         self._acquire()
         _fill(self._buf, self._index, 0, 0x5F, 0, 0xF5, 0)
         self._send()
         if degrees is None:
-            self._bookmark = self._firmware_degrees()
+            self._zero_offset = self._motor_angle_tenths()  # the pose the shaft is in now is the new zero, kept to the tenth
         else:
-            self._bookmark = bookmark
+            self._zero_offset = zero_offset
 
     def encoder_zero(self) -> None:
         """Send the motor's own "set to zero" command.
@@ -520,12 +575,12 @@ class PlanetXSmartMotor:
 
         This command can change the number ``angle()`` returns.
         """
-        # Opcode 0x1D. Bookmark is cleared so a firmware reading of 0 is student 0.
+        # Opcode 0x1D. The zero offset is reset to 0, so a motor angle of 0 is student 0.
         # Do not describe the shaft motion here until the marked-shaft test is done. See the docstring TODO.
         self._acquire()
         _fill(self._buf, self._index, 0, 0x1D, 0, 0xF5, 0)
         self._send()
-        self._bookmark = 0
+        self._zero_offset = 0
 
     def start(self, speed: int, direction: int) -> Token:
         """Start turning and return immediately.
@@ -563,14 +618,14 @@ class PlanetXSmartMotor:
             token._complete_unless_expired()
             return token
         if unit == TURNS:
-            degrees = amount * 360
+            tenths = amount * _FULL_TURN
             mode = TURNS
             wire_amount = amount
         else:
-            degrees = amount
+            tenths = amount * 10
             mode = DEGREES
             wire_amount = amount
-        start = self._firmware_degrees()
+        start = self._motor_angle_tenths()
         _fill(
             self._buf,
             self._index,
@@ -581,12 +636,12 @@ class PlanetXSmartMotor:
             wire_amount & 0xFF,
         )
         self._send()
-        await self._wait_delta(token, start, degrees, direction)
+        await self._wait_delta(token, start, tenths, direction)
         token._complete_unless_expired()
         return token
 
     async def go_to(self, angle: int, direction: int = SHORTEST, *, speed: int | None = None) -> Token:
-        """Turn to ``angle`` degrees from the bookmarked zero, and wait.
+        """Turn to ``angle`` degrees from the zero mark, and wait.
 
         ``direction`` defaults to the shortest way. Pass ``CLOCKWISE`` or
         ``COUNTERCLOCKWISE`` to force a direction. ``speed`` (0–100, a percent of top speed) changes
@@ -596,19 +651,20 @@ class PlanetXSmartMotor:
         if speed is not None:
             _check_speed(speed)
         path = _encode_path_to_byte(direction)
-        target = angle % 360
-        firmware = self._to_firmware(angle)
+        target = (angle * 10) % _FULL_TURN
+        # The frame carries whole degrees, so this is the one place where the motor angle is rounded; the wait compares in tenths.
+        wire_degrees = _normalized_degrees_from_tenths(self._to_motor_reference(angle * 10))
         token = self._acquire()
         if speed is not None:
             self._send_limit(speed)
-        _fill(self._buf, self._index, 0, 0x5D, (firmware >> 8) & 0xFF, path, firmware & 0xFF)
+        _fill(self._buf, self._index, 0, 0x5D, (wire_degrees >> 8) & 0xFF, path, wire_degrees & 0xFF)
         self._send()
         await self._wait_student(token, target)
         token._complete_unless_expired()
         return token
 
     async def go_zero(self, direction: int = SHORTEST, *, speed: int | None = None) -> Token:
-        """Turn to the bookmarked zero, and wait.
+        """Turn to the zero mark, and wait.
 
         Same direction and speed choices as ``go_to``.
         """

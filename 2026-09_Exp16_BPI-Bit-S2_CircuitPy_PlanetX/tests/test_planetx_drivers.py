@@ -27,7 +27,7 @@ from planetx import (
     RainbowRing,
     PlanetXSmartMotor,
 )
-from planetx.motor import _fill, _encode_direction_to_byte, _encode_path_to_byte, _firmware_degrees_from, laps_per_sec
+from planetx.motor import _fill, _encode_direction_to_byte, _encode_path_to_byte, _firmware_tenths_from, _normalized_degrees_from_tenths, laps_per_sec
 from planetx.neopixel import (
     CLOCKWISE as SCROLL_CLOCKWISE,
     COUNTERCLOCKWISE as SCROLL_COUNTERCLOCKWISE,
@@ -627,7 +627,7 @@ def test_relative_move_frame_is_cw_then_degrees():
 
 
 def test_no_relative_angle_method():
-    """Students read the bookmarked coordinate with ``angle`` only.
+    """Students read the angle from the zero mark with ``angle`` only.
 
     - Covers: a second ``relative_angle`` that repeats ``angle``.
     - How: the name is absent on the class.
@@ -635,7 +635,7 @@ def test_no_relative_angle_method():
     assert not hasattr(PlanetXSmartMotor, "relative_angle")
 
 
-def test_set_zero_shifts_bookmark_without_encoder_opcode(motor_on):
+def test_set_zero_shifts_the_zero_offset_without_encoder_opcode(motor_on):
     """``set_zero(45)`` stops the motor and does not send opcode 0x1D.
 
     - Covers: sending the firmware zero command from ``set_zero``.
@@ -649,8 +649,8 @@ def test_set_zero_shifts_bookmark_without_encoder_opcode(motor_on):
 
 
 @pytest.mark.asyncio
-async def test_go_to_adds_bookmark_to_firmware_angle(motor_on):
-    """``go_to(10)`` after ``set_zero(45)`` commands firmware angle 55.
+async def test_go_to_adds_the_zero_offset_to_the_motor_angle(motor_on):
+    """``go_to(10)`` after ``set_zero(45)`` commands motor angle 55.
 
     - Covers: sending the student angle straight to 0x5D.
     - How: the 0x5D frame's split 16-bit value is 55; the wait read reports 55°.
@@ -668,6 +668,58 @@ async def test_go_to_adds_bookmark_to_firmware_angle(motor_on):
     motor.stop()
     assert token.was_completed is True
     assert token.is_expired is True
+
+
+def _raw_tenths(tenths):
+    return tenths.to_bytes(4, "little", signed=True)
+
+
+def test_angles_inside_the_motor_keep_tenths_and_round_only_in_angle(motor_on):
+    """``set_zero()`` keeps the exact motor angle, so ``angle()`` rounds once, from tenths, and never from a rounded zero.
+
+    - Covers: rounding the motor angle or the zero offset to whole degrees before they are subtracted.
+    - How: ``set_zero()`` reads 55.5°. Then reads of 56.0°, 105.5°, 55.8° and 55.4° give 1°, 50°, 0° and 0° (the last is -0.1°, which wraps
+      to 359.9° and rounds to 0).
+    """
+    reads = [555, 560, 1055, 558, 554]
+    bus = FakeBus(reads=[_raw_tenths(count) for count in reads])
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    motor.set_zero()
+    assert [motor.angle() for _ in range(4)] == [1, 50, 0, 0]
+
+
+@pytest.mark.asyncio
+async def test_go_to_rounds_only_in_the_frame_and_arrives_by_tenths(motor_on, sleep_ms_shim):
+    """``go_to`` sends whole degrees and judges arrival in tenths.
+
+    - Covers: sending a truncated or unrounded motor angle, or comparing the arrival in whole degrees.
+    - How: the zero offset is 55.5°. ``go_to(10)`` is motor angle 65.5°, so the frame carries 66. A first reading 4° short does not end the wait
+      (the accuracy is 3°); the reading 65.5° does. Two reads after the zero offset in total.
+    """
+    bus = FakeBus(reads=[_raw_tenths(555), _raw_tenths(615), _raw_tenths(655)])
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    motor.set_zero()
+    token = await motor.go_to(10)
+    frame = next(item for item in reversed(bus.writes) if item[4] == 0x5D)
+    assert ((frame[5] << 8) | frame[7]) == 66
+    assert token.was_completed is True
+    assert bus.reads == []
+
+
+@pytest.mark.asyncio
+async def test_turn_adds_up_steps_of_a_fraction_of_a_degree(motor_on, sleep_ms_shim):
+    """``turn`` counts the distance in tenths, so steps of 0.4° add up.
+
+    - Covers: rounding each reading to whole degrees before the steps are summed.
+    - How: ``turn(10, CLOCKWISE)`` reads the start (0) and then every 0.4°. It is done when the sum plus the 3° accuracy reaches 10°, which is
+      at 7.2° (the 18th step): 19 reads.
+    """
+    reads = [_raw_tenths(4 * k) for k in range(0, 40)]
+    bus = FakeBus(reads=reads)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    token = await motor.turn(10, CLOCKWISE)
+    assert token.was_completed is True
+    assert len(reads) - len(bus.reads) == 19
 
 
 def test_stop_expires_start_token_with_one_stop_frame(motor_on):
@@ -797,6 +849,27 @@ def test_speed_reads_two_bytes_and_angle_reads_four(motor_on):
     assert bus.read_sizes == [2, 2, 4]
 
 
+def test_encoder_tenths_is_the_signed_unwrapped_count_and_set_zero_does_not_change_it(motor_on):
+    """``encoder_tenths`` returns the motor's own count, with its sign and whole turns, at full resolution.
+
+    - Covers: wrapping or rounding the public count like ``angle()``; ``set_zero`` shifting it; reading with the wrong buffer size.
+    - How: replies for -10, 3 turns + 55.5° and -2 turns - 0.7° come back unchanged; after ``set_zero`` the same reply still reads the same,
+      while ``angle()`` shows the wrapped, rounded and shifted value. Every read is a 4-byte read of opcode ``0x46``.
+    """
+    counts = [-10, 3 * 3600 + 555, -2 * 3600 - 7]
+    bus = FakeBus(reads=[count.to_bytes(4, "little", signed=True) for count in counts])
+    motor = motor_on(bus, Nezha2.M4, settle_s=0)
+    assert [motor.encoder_tenths() for _ in counts] == counts
+    assert bus.read_sizes == [4, 4, 4]
+    assert [frame[4] for frame in bus.writes] == [0x46, 0x46, 0x46]
+
+    bus = FakeBus(reads=[_tenths(100), (3 * 3600 + 555).to_bytes(4, "little", signed=True), _tenths(100)])
+    motor = motor_on(bus, Nezha2.M3, settle_s=0)  # a second motor in this test needs its own port
+    motor.set_zero()  # reads 100 degrees and makes that the zero mark of ``angle()``
+    assert motor.encoder_tenths() == 3 * 3600 + 555
+    assert motor.angle() == 0
+
+
 def test_angular_velocity_keeps_degrees_per_second(motor_on):
     """``angular_velocity`` is the raw degree count. ``speed`` steps by 0.01 rotation per second.
 
@@ -813,11 +886,17 @@ def test_firmware_tenths_round_and_speed_formula():
     """Encoder tenths round to degrees. Speed uses the MakeCode laps/sec formula.
 
     - Covers: truncating tenths, treating a negative encoder word as a large unsigned value, or the MicroPython ``raw * 0.0926`` speed.
-    - How: 555 tenths → 56°; −10 tenths in a 4-byte word and in a 2-byte word → 359°; raw 360 → 1.0 laps/s.
+    - How: 555 tenths → 56°; −10 tenths → 359°; the raw count keeps its sign and whole turns (−10, 3 turns + 55.5°, −2 turns − 0.7°); raw 360 → 1.0 laps/s.
     """
-    assert _firmware_degrees_from((555).to_bytes(4, "little", signed=True)) == 56
-    assert _firmware_degrees_from((-10).to_bytes(4, "little", signed=True)) == 359
-    assert _firmware_degrees_from((-10).to_bytes(2, "little", signed=True)) == 359
+    assert _normalized_degrees_from_tenths(555) == 56
+    assert _normalized_degrees_from_tenths(-10) == 359
+    # Just below one full turn the rounding reaches 360, which must read as 0, never 360.
+    assert [_normalized_degrees_from_tenths(t) for t in (3594, 3595, 3599, -5, -6)] == [359, 0, 0, 0, 359]
+    # The raw count keeps its sign, its tenths and its whole turns; only ``_normalized_degrees_from_tenths`` wraps it into one turn.
+    assert _firmware_tenths_from((-10).to_bytes(4, "little", signed=True)) == -10
+    assert _firmware_tenths_from((3 * 3600 + 555).to_bytes(4, "little", signed=True)) == 3 * 3600 + 555
+    assert _firmware_tenths_from((-2 * 3600 - 7).to_bytes(4, "little", signed=True)) == -2 * 3600 - 7
+    assert _normalized_degrees_from_tenths(3 * 3600 + 555) == 56
     assert laps_per_sec(360) == pytest.approx(1.0)
 
 
