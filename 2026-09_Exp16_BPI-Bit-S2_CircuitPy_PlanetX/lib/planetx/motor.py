@@ -3,6 +3,26 @@
 The motor turns on its own after you send a command. ``turn`` and ``go_to``
 wait until that motion finishes, and other tasks keep running during the wait.
 ``stop`` holds the motor shaft immediately where it is.
+
+Convention of ``CLOCKWISE`` direction:
+Look at the PlanetX smart motor's red disk, with the white motor body behind the red disk and the shaft pointing towards you.
+The shaft has two ends. One end sits in the motor. The other end is where the motor's power goes to the driven equipment, for example a gear
+or a wheel. In engineering that end is called the "shaft end" or "drive end". You are at the shaft end, looking along the shaft towards the motor.
+```
+                                     ↺ COUNTERCLOCKWISE rotation
+                                                angle decreases
+   ╭───────╮                                                   ↖ //
+   │ ◜ ● ◝ │                                                    // ↘ ↻ CLOCKWISE rotation: angle increases
+   │ ● + ●⋯│⋯ student-defined zero point                      ⋯⨂⋯⋯⋯⋯⋯⋯⋯⋯
+   │ ◟ ● ◞ │  (can be changed with `set_zero()`)
+   │       │
+   │       │
+   ╰───────╯
+```
+``CLOCKWISE`` turns the disk the way the hands of a clock turn, and ``COUNTERCLOCKWISE`` turns it the other way.
+Right-hand rule: point your right thumb along your line of sight, from the shaft end into the motor. Your fingers curl ``CLOCKWISE``.
+This right-hand rule is the common way to say which direction of a rotation is "positive". With the thumb along our line of sight, positive is
+``CLOCKWISE``: ``angle()`` grows while the shaft turns ``CLOCKWISE``.
 ```
     import asyncio
 
@@ -44,18 +64,32 @@ SECONDS = 3
 #    This cannot be changed (at least we don't know how to) without disconnecting the motor from the power supply.
 #    TODO: ``encoder_zero()`` (opcode 0x1D) might change this zero point. The test bench (E8 in ``code_stage4c.py``) measures it.
 #    If it does, correct this sentence.
-#  - The student has their own zero point. This is a reference frame the student can explicitly reset.
+#  - The student has their own zero point. Its location in the motor's reference frame is `_zero_offset`. This is a reference frame
+#    the student can explicitly reset (with `set_zero()`).
 #
-#       motor zero point                                                   ╱
-#   ╭ --╱╮                                                                ╱
-#   │   -│- student zero point `zero_offset`                             ╱   ↖ positive angle direction
-#   ╰ -- ╯                                                              ╱──────────
-#                                                              therefore, we note that the `zero_offset` in the diagram
-#                                                              is about about `zero_offset = 215°`.
+# Both reference frames count the angle in the same direction. Seen from the shaft end (the motor sits behind the shaft, furthest away
+# from the viewer), the angle grows CLOCKWISE. This is the direction that the firmware, MakeCode and this library call CLOCKWISE (verified).
+#
+#           motor zero point             ↺ COUNTERCLOCKWISE rotation
+#             ╱                                  angle decreases
+#    ╭───────╱                                                   ↖ //
+#    │ ◜ ● ◝ │                                                    // ↘ ↻ CLOCKWISE rotation: angle increases
+#    │ ● + ●⋯│⋯ student zero point `_zero_offset`               ⋯⨂⋯⋯⋯⋯⋯⋯⋯⋯
+#    │ ◟ ● ◞ │
+#    │       │
+#    │       │
+#    ╰───────╯
+#
+# The student zero point is wherever ``set_zero()`` put it. In the diagram, ``_zero_offset`` is about 45°: the student angle 0° lies at the motor
+# angle 45°, and a shaft at the motor angle 135° reads 90° for the student. Seen from behind the motor, every direction in the diagram flips.
+# Maintainer: IEC 60034-8 (clause 5) names a motor's direction of rotation as seen facing the drive end, which is the shaft end, so
+# ``CLOCKWISE`` agrees with that convention. The standard does not say which direction is positive, and servo makers differ; our angle
+# follows the firmware and MakeCode: it grows in the ``CLOCKWISE`` direction. This is consistent with the right-hand rule when your thumb
+# points along the line of sight of an observer at the shaft end looking towards the motor.
 # CONVERSION:
-# - `zero_offset` is the angle in the motor's reference frame that is the zero-point of the student reference.
+# - `_zero_offset` is the angle in the motor's reference frame that is the zero-point of the student reference.
 # - The conversion between a student-facing angle σ and the angle α in the motor frame is (all values are in tenths)
-#   α = (zero_offset + σ) % 3600        σ = (α - zero_offset) % 3600
+#   α = (_zero_offset + σ) % 3600        σ = (α - _zero_offset) % 3600
 # CAUTION: Whole degrees exist only at the public edge: ``angle()`` returns round(σ / 10), ``go_to`` and ``set_zero`` take
 # degrees d (σ = 10 * d), and the ``go_to`` frame carries round(α / 10).
 # ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── #

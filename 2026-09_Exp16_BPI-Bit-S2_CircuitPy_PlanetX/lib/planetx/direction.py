@@ -5,7 +5,8 @@
 ``CLOCKWISE`` is ``+1`` and ``COUNTERCLOCKWISE`` is ``-1``, so a direction can be multiplied by a number of steps:
 ``3 * CLOCKWISE`` is 3 steps one way, and ``3 * COUNTERCLOCKWISE`` is 3 steps the other way.
 
-Neither number is what the motor sends on its wire. ``planetx.motor`` translates a direction into the bytes the firmware expects.
+For the motor, ``CLOCKWISE`` is the way a clock hand turns when you look from the end of the shaft towards the motor,
+that is, looking at the red disk with the white motor casing behind it (see ``planetx.motor``).
 """
 
 CLOCKWISE = 1

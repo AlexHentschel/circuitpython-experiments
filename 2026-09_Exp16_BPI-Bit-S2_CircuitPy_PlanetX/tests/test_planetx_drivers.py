@@ -27,7 +27,15 @@ from planetx import (
     RainbowRing,
     PlanetXSmartMotor,
 )
-from planetx.motor import _fill, _encode_direction_to_byte, _encode_path_to_byte, _firmware_tenths_from, _normalized_degrees_from_tenths, laps_per_sec
+from planetx.motor import (
+    _check_amount,
+    _encode_direction_to_byte,
+    _encode_path_to_byte,
+    _fill,
+    _firmware_tenths_from,
+    _normalized_degrees_from_tenths,
+    laps_per_sec,
+)
 from planetx.neopixel import (
     CLOCKWISE as SCROLL_CLOCKWISE,
     COUNTERCLOCKWISE as SCROLL_COUNTERCLOCKWISE,
@@ -648,6 +656,41 @@ def test_set_zero_shifts_the_zero_offset_without_encoder_opcode(motor_on):
     assert all(frame[4] != 0x1D for frame in bus.writes)
 
 
+def test_set_zero_stops_a_running_move_and_expires_its_token(motor_on):
+    """Both forms of ``set_zero`` stop a running move the way ``stop`` does, and expire the token of that move.
+
+    - Covers: ``set_zero`` leaving a move running while the zero moves under it (a waiting ``go_to`` would then never end).
+    - How: after ``start`` the token is current. ``set_zero(45)`` and then ``set_zero()`` (which reads 55°) each send ``0x5F`` and expire
+      the token that was current before them.
+    """
+    bus = FakeBus(reads=[_tenths(55)])
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    first = motor.start(10, CLOCKWISE)
+    motor.set_zero(45)
+    assert first.is_expired is True
+    assert first.was_completed is False
+    assert bus.writes[-1][4] == 0x5F
+    second = motor.start(10, CLOCKWISE)
+    motor.set_zero()
+    assert second.is_expired is True
+    assert 0x5F in [frame[4] for frame in bus.writes[2:]]
+
+
+def test_set_zero_raises_after_deinit(motor_on):
+    """``set_zero`` raises ``RuntimeError`` on a motor that was given back, in both forms.
+
+    - Covers: a closed motor changing its zero.
+    - How: ``deinit()``, then ``set_zero(45)`` and ``set_zero()`` raise.
+    """
+    bus = FakeBus()
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    motor.deinit()
+    with pytest.raises(RuntimeError):
+        motor.set_zero(45)
+    with pytest.raises(RuntimeError):
+        motor.set_zero()
+
+
 @pytest.mark.asyncio
 async def test_go_to_adds_the_zero_offset_to_the_motor_angle(motor_on):
     """``go_to(10)`` after ``set_zero(45)`` commands motor angle 55.
@@ -763,6 +806,8 @@ async def test_bad_argument_does_not_take_the_motor(motor_on):
         await motor.turn(10, CLOCKWISE, speed=101)
     with pytest.raises(TypeError):
         await motor.turn(1.5, CLOCKWISE)
+    with pytest.raises(ValueError, match="amount"):
+        await motor.turn(65536, CLOCKWISE)
     with pytest.raises(ValueError, match="direction"):
         await motor.go_to(10, direction=9, speed=40)
     with pytest.raises(TypeError):
@@ -774,6 +819,23 @@ async def test_bad_argument_does_not_take_the_motor(motor_on):
     assert held.is_expired is False
     assert held.was_completed is False
     assert [frame[4] for frame in bus.writes] == [0x60]
+
+
+def test_turn_amount_must_fit_the_two_bytes_of_the_frame():
+    """``amount`` runs from 0 to 65535: a bigger number cannot be sent, and a wrong type or a negative number is rejected too.
+
+    - Covers: ``turn`` sending a frame whose amount differs from the amount the wait expects (a 65536 degree turn would
+      be sent as 0 and then waited for until another command takes the motor).
+    - How: ``_check_amount`` accepts 0 and 65535, raises ``ValueError`` for -1 and 65536, and ``TypeError`` for ``True`` and 1.5.
+    """
+    _check_amount(0)
+    _check_amount(65535)
+    for bad in (-1, 65536):
+        with pytest.raises(ValueError, match="amount must be from 0 to 65535"):
+            _check_amount(bad)
+    for bad in (True, 1.5):
+        with pytest.raises(TypeError):
+            _check_amount(bad)
 
 
 @pytest.mark.asyncio

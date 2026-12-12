@@ -58,3 +58,6 @@ code_stage4c.py -> /code.py
 # ai-notes/2026-12-10_window_vs_rotate/bench_offset_update.py   -> /code.py
 # ai-notes/2026-12-10_window_vs_rotate/bench_rotate_wrap.py   -> /code.py
 
+# Independent reference: 273 degree turn and angle/speed reads over bare I2C, hard-coded frames, no PlanetX library (motors on M3 and M4):
+# ai-notes/2026-12-11_bare_i2c_reference/bare_i2c_motor.py   -> /code.py
+
