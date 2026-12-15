@@ -523,8 +523,8 @@ class PlanetXSmartMotor:
         (read its caution). ``set_zero()`` and ``go_zero()`` do not change this count, because they only move the zero mark of ``angle()``.
         Does not stop or replace a move that is already running. Raises ``RuntimeError`` after ``deinit()``.
 
-        Caution, not yet checked on a real shaft: the library assumes that ``CLOCKWISE`` makes the count rise and ``COUNTERCLOCKWISE``
-        makes it fall, and that the count keeps growing past 3600 instead of starting again at 0 after one turn.
+        Checked on two motors: ``CLOCKWISE`` makes the count rise, and the count keeps growing past 3600 (it reached 8188) instead of
+        starting again at 0 after one turn. Not yet checked: that ``COUNTERCLOCKWISE`` makes the count fall below 0 from the zero pose.
         """
         self._read_into(0x46, self._read4)
         return _firmware_tenths_from(self._read4)
@@ -589,13 +589,15 @@ class PlanetXSmartMotor:
             self._port.in_use = False
 
     def set_zero(self, degrees: int | None = None) -> None:
-        """Move the zero mark.
+        """Move the zero mark. The shaft is not driven to a new pose, but a move that is running stops, the same way ``stop`` does.
 
         With no argument, the pose the shaft is in right now becomes 0.
-        ``set_zero(45)`` makes the pose that currently reads 45° the new
-        zero. The shaft is not driven there. This also stops the motor,
-        the same way ``stop`` does.
+        ``set_zero(45)`` makes the pose that currently reads 45° the new zero.
+        Both forms stop the motor: a ``turn`` or ``go_to`` that was waiting ends, and its token's ``is_expired`` becomes true.
+        Afterwards ``angle()`` counts from the new zero, and the next ``go_to`` uses it. Raises ``RuntimeError`` after ``deinit()``.
         """
+        # Why the motor stops: a ``go_to`` waits for a student angle, and a new zero would move that target to another pose, so the wait could
+        # never end. The stop and the expired token end that wait.
         if degrees is not None:
             # The pose that reads ``degrees`` now has the motor angle ``zero_offset + 10 * degrees`` tenths (the ``_to_motor_reference`` rule).
             # That motor angle is the new zero offset.
@@ -646,7 +648,8 @@ class PlanetXSmartMotor:
     async def turn(self, amount: int, direction: int, *, speed: int = 100, unit: int = DEGREES) -> Token:
         """Turn ``amount`` from the current pose, and wait until it finishes.
 
-        ``unit`` is ``DEGREES``, ``TURNS``, or ``SECONDS``. ``speed`` is 0–100, a percent of top speed.
+        ``unit`` is ``DEGREES``, ``TURNS``, or ``SECONDS``. ``amount`` is a whole number from 0 to 65535 in that unit.
+        ``speed`` is 0–100, a percent of top speed.
         Returns a token. ``was_completed`` is true when the wait ended on its own.
         ``is_expired`` means another command took over. A later command can set
         ``is_expired`` and leaves ``was_completed`` as it was.

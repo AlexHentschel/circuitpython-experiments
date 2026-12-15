@@ -831,7 +831,7 @@ def test_turn_amount_must_fit_the_two_bytes_of_the_frame():
     _check_amount(0)
     _check_amount(65535)
     for bad in (-1, 65536):
-        with pytest.raises(ValueError, match="amount must be from 0 to 65535"):
+        with pytest.raises(ValueError, match="amount must be in the range 0 to 65535"):
             _check_amount(bad)
     for bad in (True, 1.5):
         with pytest.raises(TypeError):

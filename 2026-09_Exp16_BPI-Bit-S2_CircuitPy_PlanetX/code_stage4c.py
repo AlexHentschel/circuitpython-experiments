@@ -386,6 +386,7 @@ class Rig:
 
     def print_table(self):
         print("RESULTS " + " ".join(f"E{i}={self.results.get(i, '-')}" for i in range(len(EXPERIMENTS))))
+        print("")
 
     # ---- motors ----
 
@@ -418,12 +419,12 @@ class Rig:
             self.task.cancel()
 
     def on_next(self):
-        self._select(1)
+        self.switch_experiment(1)
 
     def on_previous(self):
-        self._select(-1)
+        self.switch_experiment(-1)
 
-    def _select(self, step):
+    def switch_experiment(self, step):
         if self.running:
             print("busy: press the stop button (D, red) first")
             return
@@ -545,7 +546,9 @@ async def exp0_rest_and_presence(rig):
         await asyncio.sleep_ms(250)
         after = motor.angle()
         moved_out, moved_back = _wrap(middle - before), _wrap(after - middle)
-        rig.say(f"{name}: angle {before} -> {middle} -> {after} deg (moved {_sn(moved_out)}, then {_sn(moved_back)}); out {out['t1'] - out['t0']} ms, back {back['t1'] - back['t0']} ms")
+        rig.say(
+            f"{name}: angle {before} -> {middle} -> {after} deg (moved {_sn(moved_out)}, then {_sn(moved_back)}); out {out['t1'] - out['t0']} ms, back {back['t1'] - back['t0']} ms"
+        )
         if not _ok(out):
             problems.append(f"{name} turn clockwise: {_problem(out)}")
         elif not _ok(back):
@@ -1024,7 +1027,7 @@ async def main():
     print("C (blue) go, D (red) stop, B next, A previous. The experiments:")
     for i, (title, _) in enumerate(EXPERIMENTS):
         print(f"  E{i}: {title}")
-    rig.show_selected()
+    rig.switch_experiment(0)  # keeps E0 selected, prints it and shows its number
     await asyncio.gather(buttons_ab.run(), buttons_cd.run())
 
 
