@@ -165,7 +165,7 @@ except ImportError:
 # 10 ms is half of keypad.Keys' default scan interval (20 ms). After an event
 # is already queued, the average extra wait is ``_POLL_MS / 2`` (5 ms).
 # So on average, this library increases the latency by 5 ms.
-_POLL_MS = 10
+_POLL_MS = const(10)
 
 _OVERFLOW_WARNING = "button event queue overflowed; events were dropped"
 

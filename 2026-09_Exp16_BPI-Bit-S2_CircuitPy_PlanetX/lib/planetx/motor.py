@@ -44,6 +44,14 @@ from __future__ import annotations
 import asyncio
 import time
 
+try:  # CircuitPython provides ``micropython.const``; mpy-cross replaces the ``_NAME = const(...)`` names below by their values.
+    from micropython import const
+except ImportError:  # host tests
+
+    def const(value):
+        return value
+
+
 from .direction import CLOCKWISE, COUNTERCLOCKWISE
 from .i2c import I2CDevice
 from .ports import MotorPort
@@ -51,11 +59,11 @@ from .ports import MotorPort
 # Student facing parameters: ``CLOCKWISE`` (+1) and ``COUNTERCLOCKWISE`` (-1) are shared with the LED strip (``planetx.direction``).
 # Caution: The motor firmware encodes the direction with 1 and 2, so with a different convention.
 # ``_encode_direction_to_byte`` and ``_encode_path_to_byte`` translate. ``SHORTEST`` (0) is only for ``go_to`` / ``go_zero``.
-SHORTEST = 0
+SHORTEST = const(0)
 
-DEGREES = 2
-TURNS = 1
-SECONDS = 3
+DEGREES = const(2)
+TURNS = const(1)
+SECONDS = const(3)
 
 # ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── #
 # Internally we work in UNITS of TENTHS of a DEGREE (0.1°).
@@ -95,12 +103,13 @@ SECONDS = 3
 # ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── #
 
 
-_FULL_TURN = 3600  # tenths of a degree in one full turn. All angles inside the class are counted in tenths of a degree.
-_HALF_TURN = 1800
-_ARRIVED = 30  # tenths of a degree (3°): the motor's stated accuracy is about 3°
+_FULL_TURN = const(3600)  # tenths of a degree in one full turn. All angles inside the class are counted in tenths of a degree.
+_HALF_TURN = const(1800)
+_MAX_AMOUNT = const(65535)  # the frame holds the amount of a relative move in two bytes (``[5]`` high, ``[7]`` low), so 0xFFFF is the largest
+_ARRIVED = const(30)  # tenths of a degree (3°): the motor's stated accuracy is about 3°
 # Same two bits as ``leds.Token``. This class stays here; the motor is not an LED strip.
-_EXPIRED_MASK = 1
-_COMPLETED_MASK = 2
+_EXPIRED_MASK = const(1)
+_COMPLETED_MASK = const(2)
 
 
 class Token:
@@ -180,7 +189,7 @@ def _fill(buf: bytearray, motor: int, arg_a: int, opcode: int, high: int, mode: 
       ``[6]`` is the unit: value ``1`` for full turns (``TURNS``), ``2`` for degrees (``DEGREES``), ``3`` for seconds (``SECONDS``).
     - ``0x77`` sets the speed a following command ``0x70`` or ``0x5D`` uses. ``turn`` always sends ``0x77`` first. ``go_to`` sends it first when
       ``speed`` is passed, before ``0x5D``. This opcode does not start a move. Set ``[2] = [3] = [6] = 0``.
-      ``[5]`` and ``[7]`` contain the speed, ``[5]`` holding the high byte and ``[7]`` the low byte. The value is apercent of top speed times 9, so 100 is encoded as 900
+      ``[5]`` and ``[7]`` contain the speed, ``[5]`` holding the high byte and ``[7]`` the low byte. The value is a percent of top speed times 9, so 100 is encoded as 900
       (caution: the frame specifies the speed as 0 … 900, which is a finer resolution than the 0 … 100 percent of top speed specified for opcode ``0x60``. This file still
       sends an integer percent of top speed times 9, so those calls have the same 101 steps as ``0x60``).
     - ``0x5D`` turns the shaft to an angle 0…359. ``[5]`` and ``[7]`` contain the angle, ``[5]`` holding the high byte and ``[7]`` the low byte.
@@ -239,7 +248,7 @@ def _fill(buf: bytearray, motor: int, arg_a: int, opcode: int, high: int, mode: 
 def _encode_path_to_byte(direction: SHORTEST | CLOCKWISE | COUNTERCLOCKWISE) -> int:
     """Byte ``[6]`` (the path) for absolute-move opcode 0x5D: 1 for ``SHORTEST``, 2 for ``CLOCKWISE``, 3 for ``COUNTERCLOCKWISE``.
 
-    This function used the convention from MakeCode. Caution, MicroPython ``Nezha_V2.py`` ``modePostion`` assigns different
+    This function uses the convention from MakeCode. Caution, MicroPython ``Nezha_V2.py`` ``modePostion`` assigns different
     bytes to that same opcode: clockwise=1, counterclockwise=2, shortest=3. Its clockwise byte is MakeCode's shortest.
     The motor and the board are the same, so one mapping is likely a bug. Assume ``modePostion`` is the bug for now.
     TODO: on a marked shaft, confirm these numbers match the MakeCode meanings.
@@ -279,13 +288,14 @@ def _check_speed(speed: int) -> None:
 
 
 def _check_amount(amount: int) -> None:
-    """Raise ``ValueError`` unless ``amount`` is an int ≥ 0.
-    The type check is strictm, i.e. also ``bool`` is rejected despite being a subclass of ``int`` .
+    """Raise ``ValueError`` unless ``amount`` is an int from 0 to ``_MAX_AMOUNT`` (65535), both inclusive.
+    A larger number does not fit into the two bytes of a motor control frame.
+    The type check is strict, i.e. also ``bool`` is rejected despite being a subclass of ``int``.
     The check should run before ``_acquire``, so a rejected value does not expire the previous command."""
     if type(amount) is not int:
         raise TypeError(f"amount must be an integer, got '{amount}'")
-    if amount < 0:
-        raise ValueError(f"amount must be >= 0, got '{amount}'")
+    if amount < 0 or amount > _MAX_AMOUNT:
+        raise ValueError(f"amount must be in the range 0 to {_MAX_AMOUNT}, got '{amount}'")
 
 
 def _firmware_tenths_from(buf: bytes | bytearray) -> int:
@@ -342,8 +352,12 @@ class PlanetXSmartMotor:
     Create one object per motor. A second ``PlanetXSmartMotor`` on a port that already has one raises ``ValueError``.
     ``deinit()`` stops the shaft and gives the port back (then you can create a new ``PlanetXSmartMotor`` on the same port).
 
-    ``angle()`` tells where the shaft is, in degrees from its zero mark, as a whole number in [0°, ..., 359°]. The zero mark is the position
-    the shaft has when the motor is powered on, and ``set_zero()`` moves it to wherever the shaft is now, without turning the shaft.
+    ``angle()`` tells where the shaft is, in degrees from its zero mark, as a whole number from 0° to 359°. The angle grows while the shaft turns
+    ``CLOCKWISE``. That is the direction in which the red disk moves when you look at the motor with the white motor body behind the red disk and
+    the shaft pointing towards you. You are then at the shaft end, where the gear or wheel sits (see ``planetx.motor`` for the picture).
+
+    The zero mark is initially the position the shaft has when the motor is powered on. Calling ``set_zero()`` changes the zero position to wherever
+    the shaft is now, without turning the shaft. It also stops a move that is running, like ``stop``.
     TODO: after the marked-shaft test of ``encoder_zero`` (opcode ``0x1D``), update this sentence if that command changes which pose reads 0.
     ``go_to`` specifies the destination as an angle that is relative to this zero position. ``turn`` is a step from wherever the
     shaft is now.
@@ -357,7 +371,7 @@ class PlanetXSmartMotor:
         if token.was_completed and not token.is_expired:
             # this move finished, and the shaft is still where that move left it
     ```
-    ``was_completed`` stays true once an awaited move has reached it's specified state: either the shaft arrived or the specified movement
+    ``was_completed`` stays true once an awaited move has reached its specified state: either the shaft arrived or the specified movement
     time elapsed. Once ``was_completed`` is True, it never changes again. ``was_completed`` can be false either because the shaft is still
     turning or because another operation took over the motor.
     ``is_expired`` means another command took the motor, and that can also happen after the move has finished.
@@ -389,10 +403,8 @@ class PlanetXSmartMotor:
 
     def _acquire(self) -> Token:
         """Expire the previous token and return a new one.
-
-        The caller then sends its own frame. A waiter (a ``turn`` or ``go_to`` that is still waiting for its move to end) that sees its token
-        expired must not send ``stop``: that would cancel the new command.
-        """
+        After acquiring a new token, the caller can send its own control frame to the motor. An ongoing operation (e.g. ``turn`` or ``go_to``
+        that is still waiting for its move to end) that sees its token expired must not send ``stop`` or otherwise interfere with new commands."""
         # The previous token expires before the caller's frame is sent. If that send then fails, the old move may still be running on the motor
         # although its token reads expired, and the new token belongs to a command that never arrived. Accepted: it needs a failing bus mid-run.
         self._token._expire()
@@ -406,18 +418,19 @@ class PlanetXSmartMotor:
         self._device.write(self._buf)
 
     def _read_into(self, opcode: int, dest: bytearray) -> None:
-        """Send a request ``opcode`` to read values from the motor, wait, and then read the reply into ``dest``. Only two opcodes are
-        valid here (others are undefined behaviour), each requiring dest to be a byte array of the expected length (unchecked):
+        """Send a read request ``opcode``, wait ``_settle_s`` (4 ms) for the motor to prepare its answer, then read the answer into ``dest``.
+        Raises ``RuntimeError`` after ``deinit()``. Only two opcodes are valid here (others are undefined behaviour), each requiring ``dest``
+        to be a ``bytearray`` of the expected length (unchecked):
          - ``0x46`` (angle) with the 4-byte ``_read4``. ``_firmware_tenths_from`` decodes it.
          - ``0x47`` (speed) with the 2-byte ``_read2``. ``_read_speed_count`` decodes it.
         Any other ``opcode`` is a command, not a read (for example ``0x5F`` stop or ``0x70`` move), and the motor sends no reply to it."""
-        # Hold the bus across the settle. Do not await here: the board mis-reads if another command lands in this window.
-        _fill(self._buf, self._index, 0, opcode, 0, 0xF5, 0)
-        # The request, the settle pause and the read happen in one call that does not yield, so no other command lands in between.
-        # TODO: ``time.sleep`` quantizes to whole milliseconds. ``microcontroller.delay_us`` can wait less, and it busy-waits.
-        # Benchmark before using it. These pauses are the lock retry (1 ms) and the I2C reply window (default 4 ms), not an overly long wait.
         if self._closed:
             raise RuntimeError("PlanetXSmartMotor: this motor was deinitialized; create a new one")
+        _fill(self._buf, self._index, 0, opcode, 0, 0xF5, 0)
+        # Request, settle pause and read run in one call that never yields (keep this a plain function), so no other command lands between
+        # request and read: the answer would otherwise belong to that command's request, not ours.
+        # TODO: ``time.sleep`` quantizes to whole milliseconds. ``microcontroller.delay_us`` can wait less, and it busy-waits. Benchmark first.
+        # The only pause is the settle wait (``_settle_s``, default 4 ms), not an overly long wait.
         self._device.write_then_read(self._buf, dest, settle_s=self._settle_s)
 
     def _motor_angle_tenths(self) -> int:
@@ -470,7 +483,7 @@ class PlanetXSmartMotor:
         accum = 0
         while not token.is_expired:
             now = self._motor_angle_tenths()
-            # Clockwise is assumed to increase the motor angle.
+            # Clockwise increases the motor angle (measured on two motors).
             if direction == CLOCKWISE:
                 step = (now - prev) % _FULL_TURN
             else:
@@ -490,7 +503,7 @@ class PlanetXSmartMotor:
             await asyncio.sleep_ms(self._poll_ms)
 
     def angle(self) -> int:
-        """Degrees from the zero mark, 0–359.
+        """Degrees from the zero mark, 0–359. The angle grows while the shaft turns ``CLOCKWISE``.
 
         Does not stop or replace a move that is already running.
         """
