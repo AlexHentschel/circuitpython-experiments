@@ -394,7 +394,8 @@ class PlanetXSmartMotor:
         self._read4 = bytearray(4)
         self._read2 = bytearray(2)
         self._settle_s = 0.004  # The no-yield pause after a read opcode: 4ms
-        self._poll_ms = 20  # How often, in whole milliseconds, a waiting ``turn`` or ``go_to`` re-reads the angle. ``asyncio.sleep_ms`` clamps a negative to 0.
+        self._poll_ms = 23  # How often, in whole milliseconds, a waiting ``turn`` or ``go_to`` re-reads the angle. ``asyncio.sleep_ms`` clamps a negative to 0.
+        # 23 is prime, so this poll does not stay in step with other periodic tasks (button poll 17 ms, strip and display waits 47 ms), which spreads the load.
         self._limit = 100  # The speed limit (percent) last sent with opcode 0x77; the power-on value is not known
         self._device = I2CDevice(port.motor_controller_address, port=port.i2c)  # opens the bus; a failure raises and leaves the port free
         # The following marks the ``MotorPort`` object (the only one for this port, e.g. ``Nezha2.M3``) as taken. A second motor on it raises ``ValueError``
@@ -421,8 +422,9 @@ class PlanetXSmartMotor:
         """Send a read request ``opcode``, wait ``_settle_s`` (4 ms) for the motor to prepare its answer, then read the answer into ``dest``.
         Raises ``RuntimeError`` after ``deinit()``. Only two opcodes are valid here (others are undefined behaviour), each requiring ``dest``
         to be a ``bytearray`` of the expected length (unchecked):
-         - ``0x46`` (angle) with the 4-byte ``_read4``. ``_firmware_tenths_from`` decodes it.
-         - ``0x47`` (speed) with the 2-byte ``_read2``. ``_read_speed_count`` decodes it.
+         - ``0x46`` (angle) replies with 4 bytes; the caller is recommended to provide ``self._read4``  as ``dest``to avoid repeated allocations.
+           Use ``_firmware_tenths_from`` to decode the 4-byte value in ``dest``.
+         - ``0x47`` (speed) replies with 2 bytes; recommended to provide ``self._read2`` as ``dest``. ``_read_speed_count`` decodes the result.
         Any other ``opcode`` is a command, not a read (for example ``0x5F`` stop or ``0x70`` move), and the motor sends no reply to it."""
         if self._closed:
             raise RuntimeError("PlanetXSmartMotor: this motor was deinitialized; create a new one")
@@ -469,6 +471,7 @@ class PlanetXSmartMotor:
 
     async def _wait_student(self, token: Token, target: int) -> None:
         """Poll the angle until it is close to ``target`` (a student angle in tenths of a degree) or ``token`` expires."""
+        # TODO: re-evaluate: is this consistent given the motor's intrinsic angular error / uncertainty?
         while not token.is_expired:
             if self._close(self._to_student_reference(self._motor_angle_tenths()), target):
                 return

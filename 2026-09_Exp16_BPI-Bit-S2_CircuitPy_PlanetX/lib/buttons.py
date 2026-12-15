@@ -162,10 +162,10 @@ except ImportError:
 
 
 # Milliseconds ``Button.run`` waits between scans when the queue is empty.
-# 10 ms is half of keypad.Keys' default scan interval (20 ms). After an event
-# is already queued, the average extra wait is ``_POLL_MS / 2`` (5 ms).
-# So on average, this library increases the latency by 5 ms.
-_POLL_MS = const(10)
+# 17 ms is slightly shorter than keypad.Keys' default scan interval (20 ms). After an event is already queued, the average extra wait
+# is ``_POLL_MS / 2`` (8.5 ms). So on average, this library increases the latency by 8.5 ms. 17 is prime so that this poll does not
+# stay in step with other periodic tasks (for example the 20 ms motor poll), which spreads the load.
+_POLL_MS = const(17)
 
 _OVERFLOW_WARNING = "button event queue overflowed; events were dropped"
 
@@ -378,13 +378,11 @@ class Button(_Switch):
         Typically use ``await asyncio.gather(button.run(), ...)`` (blocking).
         If a handler raises an error, the error is printed and the button keeps running.
 
-        Internally, the logic checks if new events (button presses or releases) have
-        arrived and executes the respective handler. If no events have arrived, it
-        waits for 10 ms before checking again. If events have been queued up, it
-        processes them one at a time in the order they happened.
+        Internally, the logic checks if new events (button presses or releases) have arrived and executes the
+        respective handler. If no events have arrived, it waits for 17 ms before checking again. If events have
+        been queued up, it processes them one at a time in the order they happened.
 
-        After an event has happened and been queued, it takes on average 5 ms
-        and 10 ms at worst for the event to be processed.
+        After an event has happened and been queued, it takes on average 8.5 ms and 17 ms at worst for the event to be processed.
         """
         await self._run()
 

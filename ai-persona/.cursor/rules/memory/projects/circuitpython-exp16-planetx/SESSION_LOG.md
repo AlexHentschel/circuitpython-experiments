@@ -16,6 +16,15 @@ Display and button work since the 2026-09-13 on-device confirm is still not re-r
 | Rotation during scroll | Stage 2 steps 12 and 13 (`show_string("ROTATE")` with `set_rotation(270)`, `scroll_image` with `set_rotation(180)`). | Not run on-device. |
 | LightTower extras | Drivers in `lib/planetx/`: light (`lux`), NeoPixel ring, `PlanetXSmartMotor` (bookmark zero, `stop` returns None), crash via `buttons.Button`. | Stage 4 deployed 2026-11-27: lux and the yellow ring confirmed; motor raised `signed=True` on the board copy. Source sign-extends without `signed=` and is not re-run. `stop` still does not report whether it cut off a live motion. |
 
+## 2026-12-15 — motor reads: analysis of an asynchronous read (plan only, no code changed, board not touched)
+
+- Alex's question: the 4 ms blocking settle in `I2CDevice.write_then_read` blocks the loop and any stop; would a read that returns value plus token fix it; can reads overlap across motors, with commands, with motion.
+- Result: `Notes/motor-async-read-plan.md` (exp16 repo, untracked, self-contained plan log with status block, options R0–R6, experiments M0–M6, gates G1–G4, decisions D1–D4). Reference commit `e504b06`; a parallel chat refactors `motor.py`.
+- Main findings (all `[calc]`/`unverified` until M0–M5): one read costs about 5.5 ms; the real cost is duty cycle (`turn` polls every 20 ms: 22 % blocked per motor, 86 % at four); stop-latency gain of async is only about 3–4 ms next to the 10 ms button poll; commands must not wait for reads (else `stop()` becomes async), so a read must detect a frame sent in its gap via a per-controller write counter, and readers need a lock among themselves; a read must not call `_acquire`; the token is redundant with `None`, so the plan recommends internal retry (R4).
+- Alex's correction (same day): the cost to weigh is lost capacity on a single-core, single-thread CPU, not stop latency. The plan now splits a read into recoverable settle wait (about 4 ms, 73 %) and unrecoverable wire and Python time, with capacity tables for 1, 2 and 4 polling tasks (section 2.3).
+- Cheaper alternatives to try first: shorter measured settle (R0) and adaptive polling in `turn`/`go_to` (R1: sleep until arrival is possible). Known board fact: a 20 ms settle also reads correctly, and reads during a move worked.
+- Open: D1–D4 for Alex; next is board experiments M0–M3 (settle sweep, reply buffer, command in the gap, unread reply).
+
 ## 2026-12-11 — motor test bench, shared Nezha2 I2C bus, hardware notes (all uncommitted; nothing run on the board)
 
 State at the end of the session. Repo: exp16, branch `alex/PlanetX-motor`. Host tests 1407 pass; a host simulator of the motor bus runs `code_stage4c.py` cleanly. Nothing was deployed.

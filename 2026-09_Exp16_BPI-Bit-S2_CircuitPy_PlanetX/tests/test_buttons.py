@@ -664,15 +664,15 @@ async def test_cancelled_run_releases_the_pin_and_cannot_start_again(monkeypatch
 
 
 @pytest.mark.asyncio
-async def test_pump_polls_with_sleep_ms_10(queue, sleep_ms_shim):
-    """The pump waits with ``sleep_ms(10)``.
+async def test_pump_polls_with_sleep_ms_17(queue, sleep_ms_shim):
+    """The pump waits with ``sleep_ms(17)``.
 
     - Covers: a float ``asyncio.sleep``, or a different interval.
-    - How: one ``run()`` tick; the shim recorded ``10``.
+    - How: one ``run()`` tick; the shim recorded ``17``.
     """
     button = Button._from_queue(queue)
     await _one_tick(button)
-    assert sleep_ms_shim == [10]
+    assert sleep_ms_shim == [17]
 
 
 @pytest.mark.asyncio
