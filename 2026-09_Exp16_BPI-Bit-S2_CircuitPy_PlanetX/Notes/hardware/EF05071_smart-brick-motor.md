@@ -27,6 +27,273 @@ go-to-zero block and a firmware-version read-back. Colour recognition has no lib
 - The motors are not separate I2C devices. All four are addressed through one controller at 7-bit address `0x10` on the shared Nezha2 bus
   (P19 SCL, P20 SDA, see [README.md](README.md)); the motor number goes in byte 2 of the 8-byte frame [library].
 
+## Board findings: the zero-read bug [board]
+
+Observed 2026-12-11, 2026-12-15 and 2026-12-16 on one BPI-Bit-S2 (CircuitPython 10.3.0) with two smart motors on M3 and M4. The first Nezha board
+(firmware V 1.0.2) showed the effect twice (2026-12-11); every counted result below is from a second Nezha (firmware V 1.0.3, `01 00 03`). Status:
+**evidence-supported** (many runs, but one Nezha, one MCU board, small counts per setting). Nothing here is `verified`. The project owner calls the
+effect the **zero-read bug**.
+
+### Digest: read this first
+
+- **The bug.** After certain pairs of I2C frames to the motor controller (address `0x10`), **every angle read and every speed read returns 0** while
+  the motors still obey commands. The state survives a restart of the MCU board and a slow run. Only **switching the Nezha off and on** clears it. The
+  firmware-version request still works and no I2C error is raised, so the bus looks healthy; only the values are dead.
+- **The trigger.** A **command frame for motor p** (move `0x70`, stop `0x5F` or start `0x60`) followed with **no pause** by a **read of the same motor
+  p** put the Nezha into the bug at the first pair in 3 of 3 runs. The same two frames for different motors (559 pairs) and a speed-limit frame
+  (`0x77`, port 0) followed by a read (400 pairs) never did; the different-motor pairs gave two one-off lost replies (transient zeros, see the
+  glossary).
+- **How long a pause protects.** The failure rate per round of the full library turn pattern falls by about a factor of 10 for every 120 microseconds
+  of pause after a command. 0 to 250 us failed (at the 1st, 2nd, 5th and 14th round); 500 us survived 25 rounds; 1 ms survived the early sweeps. A
+  pause of 1 ms or more is the working choice.
+- **A second, harmless effect.** A stop frame for the other motor that reached the controller more than about 1.5 ms after a read request, before the reply was fetched, turned that
+  one reply into 0 without any lasting damage (other command types and the same motor were tested only for early arrival, which does nothing). A second read request replaces the pending
+  reply (one reply buffer for all motors, the last request wins). Asynchronous reads have to guard against both.
+- **The library today** sends frames with no pause (`I2CDevice.write` and `write_then_read` in `lib/planetx/i2c.py`), and `turn` reads the angle right
+  after sending the move frame, so it triggers the bug. No fix is in the library yet; the proposed design is in "Consequences for the library".
+- **Reproduce** with `scripts/nezha_zero_read_probe/` (board script, host controller, README). Each run that kills the reads costs one Nezha power
+  cycle.
+- **Do not redo:** the gap bracket (0 to 1 ms), the same-motor first-pair control (three samples), or long identical forth-and-back move series (the
+  owner asked that tests vary the movement and stay below about 100 repeats).
+
+### Which part answers which question
+
+| Question | Read |
+|---|---|
+| What is the bug and how sure are we? | Digest, Conclusions |
+| What do the words "pair", "round", "life", "canary", "transient" mean? | Glossary |
+| How do I rebuild the experiment and what do I need? | Rig and procedure, `scripts/nezha_zero_read_probe/README.md` |
+| What exactly was run, on which Nezha state, with what outcome? | Run catalogue (tables S1, S2, S3) |
+| How reliable is a given pause, how many moves until a failure? | Statistics |
+| Why does it happen? | Hypotheses (all `unverified`) |
+| What changes in `lib/planetx/`? | Consequences for the library |
+| What is still unknown or worth doing next? | Uncertainty, Next steps |
+
+### Glossary
+
+- **Frame:** 8 bytes sent to `0x10`: `[0]=FF [1]=F9 [2]=port [3]=arg [4]=opcode [5]=high [6]=mode [7]=low`. **Command frame:** a frame with no reply
+  (move, stop, start, speed limit `0x77`). **Read:** a request frame (`0x46` angle, `0x47` speed, an I2C write), a wait of 4 ms, then the **fetch**
+  (an I2C read of 4 or 2 bytes). The angle is a signed 32-bit little-endian count of tenths of a degree, cumulative (11872 after 1187 degrees).
+- **Pause (gap):** time between the end of one I2C transaction and the start of the next. In the probe `gr` is the pause after a read, `gw` the pause
+  after a write. `0` means no deliberate pause (about 20 us of Python overhead remain; a back-to-back 8-byte write takes 1.09 ms in total, of which
+  about 0.85 ms is wire time at 100 kHz).
+- **Pair:** two frames with `gw` between them (for example a move for motor 3 and then an angle read of motor 3), followed by a rest of 0.05 to 0.35
+  s. **Round:** M3 and M4 each turn 20 degrees out and back (4 turns, 6 command frames), the test bench's monitor reading both motors every 100 ms.
+- **Zero-read bug, sticky zero:** reads stay 0 until the Nezha is power-cycled. **Transient zero:** one reply is 0 and the re-read 20 ms later is
+  fine. **Wiped reply:** a reply that became 0 because a command arrived after the reply was ready (the harmless second effect).
+- **Canary:** the probe's liveness check with 20 ms pauses (always safe): version, then M3 and M4 each 20 degrees out and back. `ok` means all four
+  moves arrived; `DEAD` means a move did not arrive within 4 s because every angle read was 0.
+- **Life:** the time between two Nezha power cycles. A run that kills the reads ends the life.
+
+### Conclusions
+
+Each line states what the evidence supports, with the run IDs of the catalogue.
+
+1. **C1. The trigger is a command for motor p followed directly by a read of the same motor p.** Move (`PAIR_RS`, S3-11), stop (`STOP_R`, S3-12) and
+   start (`START_R`, S3-19): sticky zero in the first pair, 3 of 3. An earlier `PAIR_RS` run of 40 pairs also ended dead (the pair number was not
+   logged, S3-4). Evidence-supported; the per-pair kill rate is at least about one in two (3 first-pair kills), not measured more finely.
+2. **C2. Other pairs did not trigger the sticky state.** Move for p then read of the other motor (`PAIR_RO`, 319 pairs: S3-2, S3-5, S3-7) and then
+   move for the other motor (`PAIR_MO`, 240 pairs: S3-3, S3-8): no sticky death (the first 40 pairs of each had no in-pair zero check). Speed-limit
+   frame then read (`LIM_R`, 300 pairs, S3-9) or then move (`LIM_M`, 100 pairs, S3-10): no zero reply. Move for p then stop for p (`PAIR_MS`, 12
+   pairs, S3-20): no kill. Writes only (`WW`, 300 frames, idle) and reads only (`RR`, 200 idle and 300 with M3 turning) at gap 0: no kill. Reads
+   alternating with a stop for the other motor (`RW`, 150 and 150): no kill.
+3. **C3. Three transient zeros:** two in the read of the other motor right after a move (pairs 79 and 108 of the 279 pairs with an in-pair check,
+   S3-5, S3-7) and one in the `WIN_M` window test (1 of 30, S3-17): single lost replies, the Nezha healthy afterwards.
+4. **C4. The pause needed after a command is of the order of a millisecond.** With a pause after command frames only (reads at gap 0), the full
+   library pattern failed at 0 us (round 1, S1-5 and S2-7), 100 us (round 1, S2-9), 158 us (round 2, S2-11), 199 us (round 5, S2-12) and 250 us (round
+   14 of 20, S2-13; an earlier 250 us run, S2-8, had passed 5 rounds), and passed 500 us in two runs (S2-8, 5 rounds; S2-10, 20 rounds). The direction
+   split shows the pause matters after command frames: gap 0 after reads with 20 ms after commands survived 3 rounds (S2-6), 20 ms after reads and 0
+   after commands failed in round 1 (S2-7). There is no sharp threshold (see Statistics).
+5. **C5. A pause after reads is not needed.** Reads followed directly by anything were harmless in every run.
+6. **C6. The failure does not depend on the library.** Bare I2C with the library's frames reproduces it (S1 and S2).
+7. **C7. The sticky state lives in the Nezha.** It survives MCU soft reloads, MCU restarts and a well-paced run; only a Nezha power cycle clears it
+   (S1 runs 3, 4a, 4b).
+8. **C8. A stop frame arriving late in a read's window wipes the reply** (`WIN_*`, S3-13, S3-15 to S3-18; mixed with a delay in S3-6): a stop for the
+   other motor 100, 250 or 500 us after the request left the reply intact (30 of 30 each); 1000, 2000, 3000, 5000 and 20000 us after it, the reply was
+   0 (30 of 30 each). With no frame in the window (`WIN_N`) a fetch 4 to 24 ms after the request was correct (30 of 30 each). Frames sent right after
+   the request (gap 0) left the reply intact: stop for the other motor 60 of 60, stop for the same motor 60 of 60. A second read request for the other
+   motor at gap 0 replaced the reply (60 of 60 returned the other motor's value). The wipe was not sticky. Reading: the reply is ready about 1.5 to 2
+   ms after the request (`unverified`).
+9. **C9. Unexplained:** `GS` (S2-2: move 2 degrees then stop for M4, 100 pairs, 200 frames, no gap, no rest) was followed by the Nezha leaving the bus
+   (`OSError 5`, then `No pull up found on SDA or SCL` although the blue power LEDs stayed on and the motors twitched). Twelve pairs of move-then-stop
+   with a rest after each (`PAIR_MS`, S3-20) did not reproduce it.
+
+### Rig and procedure (reproduction)
+
+**Hardware.** BPI-Bit-S2 in the Nezha2 expansion board; a smart motor on M3 and one on M4 (no load, nothing on the shafts); the Nezha powered by its
+own supply (blue power LEDs) and the BPI-Bit-S2 by USB. I2C bus: `busio.I2C(board.IO19, board.IO20, frequency=100000)`, controller `0x10`. The
+controller version is read with `FF F9 00 00 88 00 00 00` (3 bytes).
+
+**Files** (`scripts/nezha_zero_read_probe/`): `pacing_probe.py` (board script, deploy as `/code.py`), `pause_tools_bench.py` (board script, costs of
+timing tools, no bus traffic), `probe_ctl.py` (host: sends one command over USB serial and prints the answer), `probe_host_dry_run.py` (host: runs
+`pacing_probe.py` against a fake controller to check the script logic), `README.md`.
+
+**Procedure for every series.**
+1. Power the Nezha and connect the motors first, then give the BPI-Bit-S2 USB power. Copy `pacing_probe.py` to the board as `code.py` (`cp` and
+   `sync`; the board restarts by itself).
+2. `python scripts/nezha_zero_read_probe/probe_ctl.py "ping"` answers `pong`. `reset` scans the bus (`['0x10']`) and runs the canary; it must print
+   `ok`.
+3. Before pair tests turn both motors so the angle is nonzero and the shafts rest at a new position: `rot 3 1187 1` and `rot 4 1187 1` (3 full turns
+   plus 107 degrees; repeating the rotation does not return to the same position soon). The pair tests abort if a motor reads exactly 0.
+4. Run the experiments of the catalogue, one command at a time; every `pat` and `sweep` runs the canary before and after. A `RESULT` that says KILLED
+   or FAILED, or an `ERROR` with `No pull up found`, ends the life: switch the Nezha off and on (the BPI-Bit-S2 may stay on USB power), then send
+   `reset`. Put the non-killing tests first in a life, the killers last.
+5. Healthy output looks like `[canary reset] ok: V 1.0.3, M3out 179ms 200t, M3back 179ms 198t, M4out 179ms 197t, M4back 179ms 195t`; a dead one
+   `[canary after] DEAD: V 1.0.3, M3out 4143ms 0t`. The `t` values are tenths of a degree counted by the probe (about 195 to 204 for 20 degrees).
+6. Keep the shafts clear (they turn up to 1187 degrees in `rot`) and spread the wear: no hundreds of identical small forth-and-back moves (the pair
+   kinds already vary amount and direction).
+
+**Raw logs** are not stored in the repository; the catalogue below holds the digested outcome of each run and the exact command that reproduces it.
+
+### Run catalogue
+
+Series S1 (2026-12-15, first scripts, per-transaction `SETTLE` = wait between request and fetch, `GAP` = pause after every transaction; the same
+frames and library order as the test bench's E0):
+
+| # | Nezha state | SETTLE | GAP | Result |
+|---|---|---|---|---|
+| S1-1 | power-cycled | 20 ms | 20 ms | all four moves ok: M3 out 276 ms (200 tenths), back 275 (198), M4 out 276 (200), back 277 (200); `V 1.0.3` |
+| S1-2 | same Nezha, healthy | 4 ms | 0 | **failed**: the first read after the first move returned 0 (a false "arrived" after 6 ms); M3 back false-arrived; M4 never arrived; motors moved; version readable |
+| S1-3 | left by S1-2 | 20 ms | 20 ms | all dead, angle and speed 0 on both ports |
+| S1-4a | S1-3 state; two runs (soft reload; then a reported power cycle of only the BPI-Bit-S2, not confirmed by the log) | 4 ms | 20 ms | both all dead |
+| S1-4b | Nezha off and on, BPI-Bit-S2 kept running | 4 ms | 20 ms | all four ok (181, 179, 179, 179 ms) |
+| S1-5 | the S1-4b Nezha | 4 ms | 20, 10, 5, 2, 1 ms, then 0 ms; 3 rounds each | 20 to 1 ms ok; 0 ms failed in round 1 at M4 out |
+
+Library bench `code_stage4c.py` E0 on a power-cycled Nezha (library timing: 4 ms settle, no gap): M3 `turn(20)` out 111 ms and back 51 ms, then M4
+never arrived and every later step read 0 (E0 to E4 FAIL). The first Nezha (V 1.0.2) showed the same first-ok-then-dead pattern on 2026-12-11.
+
+Series S2 (2026-12-15 and 2026-12-16, `pacing_probe.py` `sweep` and the early kinds; reads gap `gr`, writes gap `gw`, in microseconds; a life is the
+time between Nezha power cycles). All sweeps: 100 kHz, 4 ms settle.
+
+| # | Life | Command | Result |
+|---|---|---|---|
+| S2-1 | L1 | `pat WW 0 0 300 0` | survived (1093 us per frame); canary ok |
+| S2-2 | L1 | `pat GS 0 0 200 0` | pattern ran, then `OSError 5`, then `No pull up found on SDA or SCL` (C9); the Nezha needed a power cycle |
+| S2-3 | L2 | `pat RR 0 0 200 0` | survived; 100 of 100 angle reads nonzero |
+| S2-4 | L2 | `pat RR 0 0 300 1` | survived (M3 turning; speed reads of M3 nonzero 75 of 75) |
+| S2-5 | L2 | `pat RW 0 0 150 0` and `pat RW 0 0 150 1` | both survived |
+| S2-6 | L2 | `sweep 0 20000 3` | survived (3 rounds) |
+| S2-7 | L2 | `sweep 20000 0 3` | **failed** round 1 at M3 direction 2 |
+| S2-8 | L3 | `sweep 0 500 5`, `sweep 0 250 5` | both survived |
+| S2-9 | L3 | `sweep 0 100 5` | **failed** round 1 at M4 direction 1 |
+| S2-10 | L4 | `sweep 0 500 20` | survived (80 turns) |
+| S2-11 | L4 | `sweep 0 158 10` | **failed** round 2 at M3 direction 1 |
+| S2-12 | L5 | `sweep 0 199 10` | **failed** round 5 at M3 direction 1 |
+| S2-13 | L6 | `rot 3 1170 1`, `rot 4 1170 1`, then `sweep 0 250 20` | **failed** round 14 at M4 direction 2 (13 clean rounds) |
+
+Series S3 (2026-12-15 and 2026-12-16, pair kinds of `pacing_probe.py`; every `pat` run has the canary before and after, a rest of 0.05 to 0.35 s after
+each pair, and `gr` = `gw` = 0 unless the command says otherwise). The pair engine changed between lives in two ways that matter for reading the rows:
+the first version used fixed 20 degree moves and ended the run at the first zero reply or none at all (S3-2 to S3-6); later versions re-read a zero
+after 20 ms (sticky or transient) and vary the move amount and direction (from S3-12 on).
+
+| # | Life | Command | Result |
+|---|---|---|---|
+| S3-1 | L7 | `rot 3 1187 1`, `rot 4 1187 1` | arrived (11872 tenths counted each) |
+| S3-2 | L7 | `pat PAIR_RO 0 0 40 0` | survived (no in-pair zero check; the canary after is ok) |
+| S3-3 | L7 | `pat PAIR_MO 0 0 40 0` | survived (same version) |
+| S3-4 | L7 | `pat PAIR_RS 0 0 40 0` | **canary DEAD** after the run (the pair number was not logged); L7 ends |
+| S3-5 | L8 | `pat PAIR_RO 0 0 200 0` (first zero ends the run) | stopped at pair 79 on a zero reply; the canary after was ok, so a transient zero |
+| S3-6 | L8 | `pat INWIN 0 20000 2 0` | both replies 0 (request, 20 ms, stop M4, 4 ms, fetch); Nezha alive afterwards. Delay and frame are mixed in this run; S3-15 and S3-16 separate them |
+| S3-7 | L8 | `pat PAIR_RO 0 0 200 0` (a zero is re-read after 20 ms) | survived; 1 transient zero at pair 108 |
+| S3-8 | L8 | `pat PAIR_MO 0 0 200 0` | survived; the check read after each pair never returned 0 |
+| S3-9 | L8 | `pat LIM_R 0 0 300 0` | survived; no zero |
+| S3-10 | L8 | `pat LIM_M 0 0 100 0` | survived; no zero |
+| S3-11 | L8 | `pat PAIR_RS 0 0 100 0` | **died at pair 1**; L8 ends |
+| S3-12 | L9 | `rot` both, `pat STOP_R 0 0 80 0` (varied amounts 15 to 60 degrees, mixed directions) | **died at pair 1**; L9 ends |
+| S3-13 | L10 | `rot` both, `pat WIN_S 0 0 60 0`, `pat WIN_R 0 0 60 0`, `pat WIN_SS 0 0 60 0` | all survived; the reply is p's value 60 of 60 for `WIN_S` and `WIN_SS`, the other motor's value 60 of 60 for `WIN_R` |
+| S3-14 | L10 | `pat WIN_M 0 0 40 0` | survived; its classification used stale reference angles (no information) |
+| S3-15 | L10 | `pat WIN_N 0 0 30 0`, `... 0 5000 30 0`, `... 0 10000 30 0`, `... 0 20000 30 0` (after loading `pacing_probe.py` with the delay-only mode and fresh references) | reply is p's value 30 of 30 each (fetch about 4, 9, 14 and 24 ms after the request) |
+| S3-16 | L10 | `pat WIN_S 0 20000 30 0`, `pat WIN_S 0 5000 30 0` | reply 0 in 30 of 30 each; Nezha healthy |
+| S3-17 | L10 | `pat WIN_M 0 0 30 0` (fresh references) | reply is p's value in 29 of 30, one zero |
+| S3-18 | L10 | `pat WIN_S 0 g 30 0` for g = 100, 250, 500, 1000, 2000, 3000 | g up to 500: p's value 30 of 30 each; g from 1000: reply 0, 30 of 30 each |
+| S3-19 | L10 | `pat START_R 0 0 25 0` (run last in L10) | **died at pair 1**; L10 ends |
+| S3-20 | L11 | `rot` both, `pat PAIR_MS 0 0 12 0`, then `reset` | survived; no zero; `reset` ok |
+
+### Statistics
+
+Rounds to the first failure of the full library pattern, as a function of the pause after command frames (reads at gap 0; one failure observation per
+run):
+
+| Pause after commands | Rounds survived before the failing round | Runs |
+|---|---|---|
+| 0 us | 0 (round 1) | S1-5, S2-7 (gap after reads 20 ms), the original bench |
+| 100 us | 0 (round 1) | S2-9 |
+| 158 us | 1 (failed in round 2) | S2-11 |
+| 199 us | 4 (failed in round 5) | S2-12 |
+| 250 us | 13 (failed in round 14); an earlier 250 us run: 5 clean rounds | S2-13, S2-8 |
+| 500 us | 25 clean rounds in two runs | S2-8, S2-10 |
+
+A log-linear fit of the failure rate per round (points at 100, 158, 199 us and the pooled 250 us rate of 1 failure in 18.5 rounds) gives a factor of e
+per about 51 us of pause (a factor of 10 per about 120 us). Extrapolated mean rounds to the first failure (a round has 4 turns and 6 command frames):
+250 us about 15 to 19, 300 us about 40 (about 250 command frames), 350 us about 110, 400 us about 290, 500 us about 2000 (about 12000 command frames),
+1 ms effectively none. Limits: five points, one failure per point, one Nezha, the exponential shape assumed (a fixed minimum time inside the
+controller would look different); the 95% interval of the 250 us point alone is about 3 to 700 rounds, so each figure can be off by a factor of 3 to
+5, more far from the data.
+
+Measured costs of the timing tools on the board (`pause_tools_bench.py`, 200 samples each): `supervisor.ticks_ms()` 4.5 us per call, no heap
+allocation, wraps at 2**29 ms (6.2 days), steps of 0.79 to 1.95 ms; `time.monotonic_ns()` 13.9 us, about 12 bytes of heap per call, 30.5 us
+resolution; `time.sleep(0.001)` 0.98 to 2.2 ms (mean 1.04), `time.sleep(0.0003)` about 0 to 150 us; `await asyncio.sleep_ms(0)` about 0.5 ms alone
+(1.5 to 3.4 ms with three other busy tasks, at least 6.1 ms next to a task that blocks 5 ms), `sleep_ms(1)` 0.67 to 2.0 ms.
+
+### Hypotheses (all `unverified`; ranked by how well they explain the observations)
+
+1. **The controller processes a command in its main loop for some time (tens to hundreds of microseconds, possibly longer) and keeps per-motor state
+   while it does.** A read request for the same motor that arrives in that window corrupts the state that serves that motor's encoder and speed
+   values, and the corruption is never repaired (only a reset clears it). It explains: the per-motor trigger, that any command type triggers it, that
+   the speed-limit frame (a global setting) does not, the exponential decay of the failure rate with the pause, the transient zeros for other motors
+   (a smaller overlap), and why the version request still works.
+2. **The reply is produced about 1.5 to 2 ms after a request, in a single latch;** a command that arrives after that clears the latch (C8). Same
+   family as hypothesis 1: command handling touches the reply state.
+3. **A protection feature** (blocking, temperature or voltage protection from the wiki specification) switches off the encoder service after an event.
+   It does not explain the dependence on the pause, so it ranks last.
+
+The vendor MakeCode and MicroPython drivers wait 4 ms after a read request (3 ms for the speed in the MicroPython one); the MakeCode source warns that
+no other task may run between request and read ("there is a BUG"); C8 is a candidate for what that warning is about. Whether the vendor stacks add
+time between transactions was not checked.
+
+### Consequences for the library (design, not applied)
+
+The work order for the implementing session, with rules, design sketch, test model, decisions and the link to the asynchronous-read plan, is `Notes/motor-zero-read-fix-plan.md`.
+
+`lib/planetx/motor.py` triggers the bug today: `turn` sends the move frame and `_wait_delta` reads the angle in the same synchronous block (a command
+then a read of the same motor); `set_zero(None)` sends the stop frame and then reads the angle; a student sequence `motor.start(...)` followed by
+`motor.angle()` does the same. Proposed design:
+
+1. **Per-motor cool-down.** After every command frame except the speed limit (`0x77`), remember `ticks_ms() + 2` for that motor. Before the next read
+   or command for the same motor, wait out the remainder (`+2` gives more than 0.79 ms and at most 1.95 ms with the measured tick steps; `+1` could
+   return almost at once). Compare with `remaining = (stamp - ticks_ms()) & 0x1FFFFFFF` and wait only when `0 < remaining <= 2`: the stamp is never
+   more than 2 ms ahead, so a wrap or a stale stamp costs at most one extra wait. Asynchronous paths yield (`await asyncio.sleep_ms(0)` in a loop that
+   re-checks the deadline, which never returns early); synchronous paths (`stop`, `set_zero`, `deinit`, any blocking read) sleep. With other tasks
+   running, one yield lasts 1.5 to 3.4 ms, so the wait costs nothing; alone it costs about 1 ms.
+2. **Read exclusivity (needed once reads are asynchronous).** Count the command frames and read requests sent on the bus. A read compares the counter
+   at the request and at the fetch; if it changed, discard the value and retry. Treat a zero angle as "interrupted" as a second line of defence. Do
+   not hold the bus lock across an `await` (the library's convention).
+3. A first limit-then-read reorder in `turn` is not needed (`LIM_R`, 300 pairs, no zero).
+4. After implementing it, run the whole bench `code_stage4c.py` (E0 to E9) on a power-cycled Nezha; the first bench run has not happened with a fix.
+
+### Uncertainty and what is not known
+
+- One Nezha (V 1.0.3) carries every count; the first Nezha (V 1.0.2) was not re-run. Whether the effect depends on the firmware version, or differs
+  between boards of the same version, is unknown.
+- The per-pair kill rate for the same motor is about "at least one in two" from 3 first-pair kills; the exact pause needed is a smooth curve, not a
+  threshold.
+- Not tested: a speed read (`0x47`) as the read after a command (all same-motor pairs used the angle read); the encoder-zero command (`0x1D`); a
+  command to one motor and the read of the same motor with a pause below 100 us; pauses after a command for pairs other than the full pattern; 400
+  kHz; supply voltage and motor load (no load throughout); long idle periods; the second life of the same Nezha after many power cycles.
+- The `GS` bus loss (C9) is not reproduced; its cause is unknown (a sustained command stream, a power dip or chance).
+- Whether the dead state stops other features (go-to, limits) was not examined; only turns and reads were tried.
+- Counts after a Nezha power cycle start at 0; a restart of only the MCU board keeps the Nezha's count.
+
+### Next steps for whoever continues
+
+1. Implement the design above, add host tests, then run `code_stage4c.py` E0 to E9 on a power-cycled Nezha; that also tests, for the first time,
+   motors at different speeds at the same time.
+2. Repeat the key results on a second Nezha (the first, V 1.0.2, and another V 1.0.3 if available): `PAIR_RS` once (expect a first-pair kill),
+   `PAIR_RO` 100 pairs, `sweep 0 1000 20`.
+3. Measure the pause after commands at 1 ms and 2 ms over 50 or more rounds before treating them as proven; a failure would end the life.
+4. If a run reads zeros: record the version reply, whether the motors moved, and whether the Nezha was power-cycled since the last run; then
+   power-cycle the Nezha before the next trial. A bare script with 20 ms pauses is the control for "library or Nezha".
+
 ## Open hardware questions
 
 [unverified] None of these has been confirmed on a board; `code_stage4c.py` is the planned test bench.
@@ -35,6 +302,8 @@ go-to-zero block and a firmware-version read-back. Colour recognition has no lib
   one global setting.
 - How the speed percent relates to degrees per second. The `0x77` frame carries percent times 9, so 100 percent is 900, while the no-load
   speed in the table is 750 degrees per second. Experiment 1 in `code_stage4c.py` measures it.
-- The meaning of the unit of the speed read-back (opcode `0x47`) and what `encoder_zero` does to the shaft.
+- What `encoder_zero` does to the shaft.
+- (Answered [board]) The speed read-back (opcode `0x47`) is in degrees per second: it plateaued near 300 at a speed limit of 30 percent
+  (about 10 degrees per second per percent), in the bare-I2C runs of 2026-12-11.
 - Whether two `PlanetXSmartMotor` objects work at the same time on the one shared bus. The library opens one `busio.I2C` for all of them (`Nezha2.I2C`); host tests
   pass, a board run has not happened.

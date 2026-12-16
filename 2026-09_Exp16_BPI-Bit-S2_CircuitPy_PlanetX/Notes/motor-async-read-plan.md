@@ -11,7 +11,7 @@ explains a decision. A reader with no chat history should be able to continue fr
 | Reference code | git `e504b06` (`lib/planetx/motor.py`, `lib/planetx/i2c.py`). Another session refactors `motor.py` in parallel; re-read the live file before using a line number from here |
 | Phase | analysis finished, **no board evidence yet**, no code changed |
 | Verdict | No conceptual blocker found. The case for async rests on **recovered CPU capacity**, not stop latency (section 2.3): the chip has one core, so the 4 ms sleep is time no other Python task can use. It is viable only if three unknowns on the Nezha controller turn out benign (section 4). R0 and R1 (section 3) are complementary: R1 cuts the number of reads inside `turn` and `go_to` but does not help a student's own poll loop; async helps both |
-| Next action | Alex decides D1 and D2 (section 7), then runs the board experiments M0 to M3 (section 5) |
+| Next action | Alex runs `code_stage4d.py` on the board (M0 to M3 first, then M4 to M6; section 5) and sends the serial log; Alex also decides D1 and D2 (section 7) |
 | Early-exit rule | Stop and re-evaluate if a gate in section 6 fails |
 
 ## How to continue (cold start)
@@ -21,6 +21,9 @@ explains a decision. A reader with no chat history should be able to continue fr
    (`write_then_read`, `_lock` in `ports.py`). The hardware facts are in `Notes/hardware/EF05071_smart-brick-motor.md`.
 3. Do not edit the library until the gates in section 6 are passed and Alex agrees; the experiments need no library change (bare `busio` scripts).
 4. Record every board result in section 4 (change `unverified` to `evidence-supported` with the log excerpt) and every decision in section 7.
+5. Read `Notes/motor-zero-read-fix-plan.md` together with this plan. A separate defect, the zero-read bug (every angle and speed read returns 0 until the Nezha is power-cycled), has board
+   evidence that binds this design (a pause after every command before a read of the controller, one reply buffer, a late command wipes a pending reply); its section 6 lists what changes here,
+   including U1 and U2 and which experiments of `code_stage4d.py` would kill the reads.
 
 ## 1. The question
 
@@ -174,6 +177,13 @@ may overlap (U1). Only the 4 ms settle can overlap; the wire time (1.3 ms) canno
 ms = 9 ms instead of 22 ms, and the loop is free during the 4 ms. Worst case (one buffer): 22 ms per round, serialized, loop free in the gaps.
 
 ## 5. Experiments (board, human-run; the AI writes the scripts and reads the logs)
+
+**Implemented in `code_stage4d.py`** (repo root, same rig as `code_stage4c.py`: motors on M3 and M4, button module on J3, rainbow ring on J2; C blue = go, D red = stop,
+A / B = previous / next experiment; matrix digit = experiment number, ring bar = progress, verdict icon at the end). One experiment per digit, M0 to M6.
+Deploy: add `code_stage4d.py -> /code.py` as the only active `-> /code.py` line in `.vscode/cpfiles.txt` (not done by the AI), Copy Files to Board, open the serial
+console, press C for each experiment in order, and send the whole log. Experiments M0 to M4 and M6 use hard-coded raw frames on the bus of `Nezha2.I2C`; M5 uses
+the library's `angle()`. Host smoke run against a fake controller (single reply latch) passed for all seven experiments; the board has not run it.
+Run time on the board, estimated: M0 about 2 min, M1 under 1 min, M2 about 3 min, M3 about 15 s, M4 about 40 s, M5 about 25 s, M6 a few seconds.
 
 Setup: Nezha V2 powered and reading correctly (power-cycle first if it reads zeros), two motors on M3 and M4, bare `busio.I2C(board.IO19, board.IO20)`,
 frames as in `_fill`, no library code, `time.monotonic_ns` for timing. Each experiment prints one `RESULT M<n> ...` line.
