@@ -1,0 +1,31 @@
+# Zero-read bug (Nezha V2 motor controller) — digest for a cold start
+
+Status: `evidence-supported` (one Nezha V 1.0.3, one BPI-Bit-S2; first Nezha V 1.0.2 seen twice, 2026-12-11). Nothing `verified`; only Alex elevates a technical finding. Read this file first; it says what to read next.
+
+**One paragraph.** After certain pairs of I2C frames to the motor controller (`0x10`), every angle and speed read returns 0 while the motors still obey; only switching the Nezha off and on clears it (a restart of the MCU board does not). Trigger: a command frame for motor p (move `0x70`, stop `0x5F`, start `0x60`) followed with no pause by a read of the same motor p (3 of 3 first-pair kills); the speed-limit frame and any pair that involves a second motor were harmless in 559 + 400 pairs (rare one-off lost replies). The pause that protects is of the order of a millisecond (failure rate down a factor 10 per 120 us; 0 to 250 us failed, 500 us passed 25 rounds). Separate harmless effect: a stop frame for the other motor that reaches the controller more than about 1.5 ms after a read request wipes that one reply to 0 (other commands untested late); a second request replaces the pending reply. `lib/planetx/motor.py` triggers the bug today (`turn` reads right after the move frame); the fix is designed, not applied. Alex's name for it: the zero-read bug.
+
+## What to read, by question
+
+| Question | Read | Size / note |
+|---|---|---|
+| Facts, conclusions C1 to C9, exact reproduction, every run with its command and outcome, statistics, hypotheses, library design | repo `Notes/hardware/EF05071_smart-brick-motor.md`, section "Board findings: the zero-read bug" | authoritative, self-contained, committed (after Alex stages it) |
+| The fix: rules, design sketch, work order, decisions D-ZR1 to D-ZR6, what changes in the async-read plan | repo `Notes/motor-zero-read-fix-plan.md` (companion of `Notes/motor-async-read-plan.md`) | written 2026-12-16 for the session that refactors the driver; nothing implemented |
+| Run the experiments again | repo `scripts/nezha_zero_read_probe/` (`README.md`, `pacing_probe.py`, `probe_ctl.py`, `probe_host_dry_run.py`, `pause_tools_bench.py`) | needs the board and a Nezha power cycle per kill |
+| Short domain statement | `concepts/nezha.md`, sections "Back-to-back I2C frames ..." and its 2026-12-16 refinement | a summary; the repo note has the counts |
+| Claims with scope and date | `CONCLUSIONS.md` rows dated 2026-12-15 and 2026-12-16 (pacing row, pair tests, waiting-tools measurements) | long rows; do not read them first |
+| What was done in which order, grants, board state | `SESSION_LOG.md` bullets "Board experiments run by the AI" and "Second series, 2026-12-15" | narrative; skip unless you need the order of events |
+| Async read plan that the fix must fit | repo `Notes/motor-async-read-plan.md` (and `code_stage4d.py`, experiments M0 to M6, not yet run on the board) | work in progress by another session |
+| Original local scripts | exp16 `ai-notes/2026-12-11_bare_i2c_reference/` (gitignored) | superseded by the committed copies; the first-series scripts are covered by the probe's `sweep` command |
+
+Not worth reading: the serial logs (not kept; the repo note holds the digested outcome of each run), CONTEXT.md (over budget, does not describe this work yet; backlog entry in `MAINTENANCE_BACKLOG.md`).
+
+## Working rules that applied (Alex, 2026-12-15 and 2026-12-16)
+
+- The agent writes to the board only inside an explicit grant. The second grant was 10 deployments; 8 are used (deployments: probe, `rot`, pair kinds, bench, pair engine, transient classification, varied moves, window controls). Ctrl-D over serial is not a write. The board runs the probe as `/code.py`; Alex's active `cpfiles.txt` line was not touched.
+- Alex power-cycles the Nezha (BPI-Bit-S2 kept on USB power) when a run kills the reads; check with `reset` before a run (the canary prints `DEAD` if not).
+- Test hygiene: rotate both motors `rot 3 1187 1` and `rot 4 1187 1` before pair tests; vary the amount and direction of moves; no hundreds of identical small forth-and-back moves; non-killing tests first in a life.
+- Diminishing returns reached for: the gap bracket (0 to 1 ms), same-motor first-pair repeats, the window-boundary delay sweep. Do not redo them.
+
+## State at 2026-12-16 and next
+
+Nezha alive (L11); repo changes uncommitted (hardware note, `scripts/nezha_zero_read_probe/` new). Next: Alex answers the decisions of `Notes/motor-zero-read-fix-plan.md` section 8; then the library change (per-motor cool-down stamped with `ticks_ms() + 2`, read exclusivity by a counter and retry); then host tests, then `code_stage4c.py` E0 to E9 on a power-cycled Nezha; repeat key results on a second Nezha.
