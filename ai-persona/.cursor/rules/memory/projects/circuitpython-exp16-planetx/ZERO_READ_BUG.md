@@ -15,6 +15,7 @@ Status: `evidence-supported` (one Nezha V 1.0.3, one BPI-Bit-S2; first Nezha V 1
 | Claims with scope and date | `CONCLUSIONS.md` rows dated 2026-12-15 and 2026-12-16 (pacing row, pair tests, waiting-tools measurements) | long rows; do not read them first |
 | What was done in which order, grants, board state | `SESSION_LOG.md` bullets "Board experiments run by the AI" and "Second series, 2026-12-15" | narrative; skip unless you need the order of events |
 | Async read plan that the fix must fit | repo `Notes/motor-async-read-plan.md` (and `code_stage4d.py`, experiments M0 to M6, not yet run on the board) | work in progress by another session |
+| Could a micro:bit with MakeCode reproduce it? why do vendor blocks not trigger it? | repo `scripts/nezha_zero_read_probe/MAKECODE.md` and hardware note C10 | vendor `readAngle`/`readSpeed` wait 4 ms BEFORE the request; the recipe sends raw I2C frames without it; not yet run on a micro:bit |
 | Original local scripts | exp16 `ai-notes/2026-12-11_bare_i2c_reference/` (gitignored) | superseded by the committed copies; the first-series scripts are covered by the probe's `sweep` command |
 
 Not worth reading: the serial logs (not kept; the repo note holds the digested outcome of each run), CONTEXT.md (over budget, does not describe this work yet; backlog entry in `MAINTENANCE_BACKLOG.md`).
