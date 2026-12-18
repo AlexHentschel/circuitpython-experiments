@@ -98,6 +98,9 @@ One line per concept across all evidenced domains. This is the retrieval skeleto
 ### `planetx-nezha.md` — `[domain:planetx-nezha]` `[cross-experiment]`, hub (seeded 2026-12-18; consolidation pending)
 - **Start here for ElecFreaks PlanetX modules and the Nezha V2 board, in any project** — smart motor (angle, speed, turning, zero reads), rainbow LED ring, buttons, crash and light sensors, RJ11 ports J1–J4 / M1–M4 / IIC bus, micro:bit-format host boards, porting MakeCode / MicroPython drivers. Maps each subject to its concept section or exp16 source.
 
+### `bpi-bit-s2.md` — `[domain:bpi-bit-s2]` `[family:circuitpython]`, `evidence-supported` (seeded 2026-12-18)
+- **BPI-Bit-S2 pin map (ESP32-S2)** — edge pin `Pn` = `board.IOn` ≠ GPIO n (P13 = `IO13` = GPIO36; GPIO13 is light sensor `LUM2`); onboard buttons, light/temperature sensors, buzzer, NeoPixel; full table.
+
 ### `microbit-compat.md` — `[domain:microbit-compat]`, `evidence-supported` (seeded 2026-12-18)
 - **Pin names `P0`–`P20` on micro:bit-format boards and accessories ("goldfinger")** — one standard edge connector; the MCU pin behind a `Pn` differs per board (BPI-Bit-S2: `P13` = `board.IO13` = ESP32 `GPIO36`).
 
@@ -124,4 +127,4 @@ One line per concept across all evidenced domains. This is the retrieval skeleto
 Per seed-on-evidence (C7): create a domain when its first concrete concept arrives. Remaining unseeded: `display`, `deep-sleep`. Rubric, seeding history and what stays in existing domains: `_INDEX_DETAIL.md § Candidate domains`.
 
 
-**Seeded since the warm reset:** `i2c`, `power` (2026-06-15), `git` (2026-07-15), `tooling` (2026-09-11), `led-driving` (2026-09-12), `nezha` (2026-09-14), `ai-tooling` (2026-09-15, anticipatory seed at Alex's direction), `sensors` (2026-09-28), `planetx-nezha` (hub) and `microbit-compat` (2026-12-18). `fuel-gauge` is folded into `power`; power-measurement devices → `power`, environmental sensors → `sensors`; a device spanning domains lives in its primary domain. Full text: `_INDEX_DETAIL.md § Candidate domains`.
+**Seeded since the warm reset:** `i2c`, `power` (2026-06-15), `git` (2026-07-15), `tooling` (2026-09-11), `led-driving` (2026-09-12), `nezha` (2026-09-14), `ai-tooling` (2026-09-15, anticipatory seed at Alex's direction), `sensors` (2026-09-28), `planetx-nezha` (hub), `microbit-compat` and `bpi-bit-s2` (2026-12-18). `fuel-gauge` is folded into `power`; power-measurement devices → `power`, environmental sensors → `sensors`; a device spanning domains lives in its primary domain. Full text: `_INDEX_DETAIL.md § Candidate domains`.

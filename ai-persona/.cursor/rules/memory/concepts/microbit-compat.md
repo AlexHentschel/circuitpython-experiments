@@ -16,7 +16,7 @@ the same standard contact; they are not two vendor labels that happen to match. 
 
 **What differs per board is the MCU pin behind each `Pn`**: the BPI-Bit-S2 puts an ESP32-S2 behind the connector, so `P13` is ESP32
 `GPIO36` there, not `P0.17`. Its CircuitPython firmware names that pin `board.IO13`, after the goldfinger number, not the GPIO
-(`board.IO14` = `P14` = `GPIO37`; exp16 `lib/planetx/ports.py` keeps the table). The pitfall to check is `Pn` / `board.IOn` versus
+(`board.IO14` = `P14` = `GPIO37`; full table in `bpi-bit-s2.md`). The pitfall to check is `Pn` / `board.IOn` versus
 ESP32 `GPIOn`, never one vendor's `Pn` versus another's.
 Accessories (Nezha2 RJ11 ports J1–J4 → P8/P12/P14/P16) document their wiring in the same `Pn` namespace, so their tables apply to any
 board that implements the connector.

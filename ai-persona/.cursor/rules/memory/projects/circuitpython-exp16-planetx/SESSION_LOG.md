@@ -4,6 +4,13 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: 314 entries dated 2026-09-20 to 2026-12-10 (all entries older than 2026-12-11) moved verbatim, in their original order, to `SESSION_LOG.archive.md` on 2026-12-16 (memory-maintenance cycle 2026-12-16), so this file reads in one call. Search there for older dates.
 
+## 2026-12-18 — BPI-Bit-S2 pin table checked; board knowledge moved to concepts (no code changed, board not touched)
+
+- The pin table in `lib/planetx/ports.py` (comment block "Pin names used in this file") checked against CircuitPython's
+  `bpi_bit_s2/pins.c` (main = tag 10.3.0) and `Notes/bpi_bit_v2_goldfinger.jpg`: all ten rows correct. The full board pin map now lives
+  in `../../concepts/bpi-bit-s2.md` (Alex: the three-way `Pn` / `board.IOn` / GPIO naming "has caught me a few times already too").
+  The `Pn` standard is `../../concepts/microbit-compat.md`; the PlanetX / Nezha V2 map is `../../concepts/planetx-nezha.md`.
+
 ## 2026-12-15 — motor reads: analysis of an asynchronous read (plan only, no code changed, board not touched)
 
 - Alex's question: the 4 ms blocking settle in `I2CDevice.write_then_read` blocks the loop and any stop; would a read that returns value plus token fix it; can reads overlap across motors, with commands, with motion.
