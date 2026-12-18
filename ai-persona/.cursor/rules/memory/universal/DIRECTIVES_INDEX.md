@@ -90,7 +90,7 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 - Name diminishing returns when they set in, and tell the human — is the next step likely to change… — [user] · 2 · est · L127
 - Before writing a method or rule the high-assurance persona… — does… — [user] · 1 · est · L128
 - Memory maintenance leaves room for the persona to learn before… — after the change, how many typical… — [user] · 1 · exp · L129
-- When a memory-structure change is foreseeable, try it now as a… — is the change likely needed later… — [user] · 1 · exp · L130
+- When a memory-structure change is foreseeable, try it now as a… — is the change likely needed later… — [user] · 2 · exp · L130
 
 ## CODING_PRINCIPLES.md
 

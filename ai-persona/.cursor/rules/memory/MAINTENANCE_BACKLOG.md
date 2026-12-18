@@ -6,11 +6,16 @@ Created 2026-06-15 (first entry).
 
 ## Open items
 
-- [ ] **Session logs and CHANGELOG past one read** (on-demand files, no budget): exp16 `SESSION_LOG.md` 254 KB, exp14 `SESSION_LOG.md`
-  107 KB, `universal/CHANGELOG.md` 111 KB. Move entries older than the last N months verbatim to a dated `*.archive.md` sibling with a
-  pointer, as done for exp16 `CONTEXT.history.md` (deferred from cycle 2026-12).
-- [ ] **Oversize concept files**: `concepts/tooling.md` 59.6 KB and `concepts/circuitpython-runtime-performance.md` 40 KB — split by topic
-  with stub headings in the parent, as for `circuitpython-runtime.md` (deferred from cycle 2026-12, I4).
+- [ ] **exp16 `CONCLUSIONS.md` past one read (87,918 B on 2026-12-16)**: the motor rows of 2026-12-11 … 2026-12-16 reach 6.5 KB per cell
+  and mix `evidence-supported` and `unverified` sub-claims inside § Unverified. Options for the exp16 chat with Alex: a topic file for the
+  motor findings (the way `ZERO_READ_BUG.md` digests them), or moving the mixed rows by their main status. Not done by cycle 2026-12-16:
+  the file was under active edit.
+  Proposal given to Alex (2026-12-16, awaiting his choice): (1) one claim per row, about 600 B, with run tables and timings of rows on
+  the zero-read bug and turning sense moved to the repo note `Notes/hardware/EF05071_smart-brick-motor.md` and a pointer left; (2) split
+  each mixed-status row, moving its `evidence-supported` part to § Evidence-Supported; (3) move the device facts that hold beyond exp16
+  (vendor cool-down in MakeCode, turning sense, IEC 60034-8 definition, measured speeds) to `concepts/nezha.md` with exp16 provenance —
+  placement is Alex's call; (4) check whether the row on early zero reads on the first Nezha is explained by the back-to-back-frame row.
+  Steps 1–3 bring the file to about 65 KB.
 - [ ] **Promotion-due directives that need Alex** (clear cases are promoted autonomously since 2026-12-09; these are not clear by the
   catalogs' own bar). WS *Reflect explicitly at every meaningful checkpoint* (3) and *Persist task working notes on disk* (3): one recorded
   clean application short; cycle 2026-12 is a candidate second one. WS *Do not report routine `ai-notes/` upkeep* (3), CP *A test
@@ -25,6 +30,21 @@ Created 2026-06-15 (first entry).
   2026-12-09 and are not broken (history, generic device files, template names, files outside the persona).
 
 ## Completed
+
+- [x] **`WORKING_STYLE.md` (4.5% headroom) and `CODING_PRINCIPLES.md` (6.7%) near their 50 KB budgets** (2026-12-16). Card trims would cut
+  rule context; decide together with the directive index's `provisional → confirmed` step whether the whole-file budgets stay, rise, or
+  go (`DIRECTIVES_INDEX.md` is the session-start read since 2026-12-10).
+  **Done 2026-12-16** (Alex: "we need to address this eventually. We keep raising the limit and then bump into it soon again."): the catalogs have no file budget and are never read whole; the directive index is confirmed as the read path; cards capped at about 1.4 KB (`00-memory-system.mdc § Maintenance` item 7).
+
+- [x] **Cycle 2026-12-16** (one autonomous run, staged copies; record `universal/CHANGELOG.md § 2026-12-16 — cycle 2026-12-16`). Closed
+  four open items; their text as it stood, checkboxes ticked:
+  - [x] **Session logs and CHANGELOG past one read** (on-demand files, no budget): exp16 `SESSION_LOG.md` 254 KB, exp14 `SESSION_LOG.md`
+    107 KB, `universal/CHANGELOG.md` 111 KB. Move entries older than the last N months verbatim to a dated `*.archive.md` sibling with a
+    pointer, as done for exp16 `CONTEXT.history.md` (deferred from cycle 2026-12).
+  - [x] **Oversize concept files**: `concepts/tooling.md` 59.6 KB and `concepts/circuitpython-runtime-performance.md` 40 KB — split by topic
+    with stub headings in the parent, as for `circuitpython-runtime.md` (deferred from cycle 2026-12, I4).
+  - [x] **`universal/MONITORING.md` is over its 30 KB budget (30,965 B on 2026-12-10)** and no longer reads whole in one Read call. Split per `00-memory-system.mdc § Maintenance` item 7 (move retired or low-recurrence entries to `MONITORING_ARCHIVE.md`, keep every Trigger and Action). Grew with the exp16 entries of 2026-12-10 (REPL lock-out, helper-parameter history, in-scope edits and its counter-incident).
+  - [x] **exp16 `CONTEXT.md` is over its 20 KB budget (21,019 B on 2026-12-16) and its Resumption point does not mention the motor work of 2026-12-15 and 2026-12-16** (zero-read bug, pacing probe). Trim, then add a one-line pointer to `projects/circuitpython-exp16-planetx/ZERO_READ_BUG.md`; until then `projects/_INDEX.md` carries the pointer.
 
 - [x] **Generated one-line-per-card index for the session-start read.** Done 2026-12-10, ahead of the WS budget, as an experiment Alex
   delegated: `universal/DIRECTIVES_INDEX.md` covers both catalogs (`provisional`; budget 30 KB). Record: `universal/CHANGELOG.md § 2026-12-10 —
@@ -46,6 +66,3 @@ Created 2026-06-15 (first entry).
 
 - [x] **Promote the concept-graph / retrieval-placement layout from PROVISIONAL → confirmed.** Executed **2026-09-08** (Alex grant: “please proceed with pass”). Edit set followed `ai-notes/provisional-marker-pass/analysis/marker-inventory.md`, not only the original three-file list. Durable record: `universal/CHANGELOG.md § 2026-09-08`. Did **not** re-open dedicated-root (2026-07-15). Did **not** rewrite `00-memory-system.mdc § Content vs structure` (future structure still gets a provisional marker).
 
-- [ ] **`universal/MONITORING.md` is over its 30 KB budget (30,965 B on 2026-12-10)** and no longer reads whole in one Read call. Split per `00-memory-system.mdc § Maintenance` item 7 (move retired or low-recurrence entries to `MONITORING_ARCHIVE.md`, keep every Trigger and Action). Grew with the exp16 entries of 2026-12-10 (REPL lock-out, helper-parameter history, in-scope edits and its counter-incident).
-
-- [ ] **exp16 `CONTEXT.md` is over its 20 KB budget (21,019 B on 2026-12-16) and its Resumption point does not mention the motor work of 2026-12-15 and 2026-12-16** (zero-read bug, pacing probe). Trim, then add a one-line pointer to `projects/circuitpython-exp16-planetx/ZERO_READ_BUG.md`; until then `projects/_INDEX.md` carries the pointer.

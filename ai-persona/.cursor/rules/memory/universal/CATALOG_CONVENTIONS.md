@@ -1,4 +1,4 @@
-# Catalog conventions — `WORKING_STYLE.md` and `CODING_PRINCIPLES.md`
+# Catalog conventions — `WORKING_STYLE.md`, `CODING_PRINCIPLES.md` and the `MONITORING.md` register
 
 > **Provisional structure (2026-12-09, cycle 2026-12).** Moved here verbatim from the two always-read catalogs to keep them within their size budget. Watch-for: a directive written, merged or retired without these rules being applied (a missing goal, a silent drop, a count reset) → move the rules back into the catalog header. Read before adding, merging, moving or retiring a directive.
 
@@ -55,3 +55,23 @@ Directives about *how code itself should be written* — API shape, code structu
 - `concepts/<domain>.md` (the concept graph, indexed by `concepts/_INDEX.md`) — what I *know about the domain* (CircuitPython internals, board pinouts, library APIs). A fact like "modulo is expensive on M0+" lives there. (This replaced the flat `TECHNICAL.md` at the 2026-06-14 warm reset.)
 
 This file sits between the two: directives that transcend a single domain but pertain to the shape of code artifacts rather than to collaboration behavior or domain facts.
+
+## `MONITORING.md` register (moved from `MONITORING.md`, 2026-12-16)
+
+Moved verbatim from the always-read `MONITORING.md` header (memory-maintenance cycle 2026-12-16) to keep it within its size budget; the register keeps its Purpose paragraph, Entry schema and Retention.
+
+*Prior dated header provenance (2026-04-21 … 2026-09-13) is relocated to `CHANGELOG.md § 2026-09-15 — MONITORING.md compaction (P8)` to keep this always-read register lean; each entry's own `First observed` field + any promoted directive's Notes column remain the authoritative per-entry lifecycle record.*
+
+**What goes here:**
+
+- Single-incident observations where escalating to a full directive is premature (insufficient evidence, scope uncertain), but the pattern is worth noticing on recurrence.
+- Scope-lift candidates: directives currently at `[project]` or `[task]` scope that would plausibly generalize to `[universal]` after one more cross-domain incident.
+- Promotion triggers for unverified-but-plausible claims: "if claim X comes up again, source-verify and promote to the relevant `concepts/<domain>.md`".
+- Meta-patterns noticed once (e.g. a failure mode in my own reasoning) that deserve attention rather than immediate codification.
+
+**What does not go here:**
+
+- Session-local open questions — those live in `SESSION_LOG.md § Open Questions`.
+- On-device verification items for CircuitPython claims — those live in the relevant `concepts/<domain>.md` Verification Queue (e.g. `concepts/circuitpython-runtime.md`).
+- Confirmed directives (any status, any reinforcement count) — those live in `WORKING_STYLE.md` or `CODING_PRINCIPLES.md` with their own retention rules.
+- Scratchpad / brainstorming — use an ephemeral note, not this file.

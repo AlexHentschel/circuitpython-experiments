@@ -3,6 +3,22 @@
 Per-project session memory for **ai-tooling** (`meta` family: AI tooling + self-improvement of *this* persona). Behavioral/process directives: `../../universal/`. Method-discipline references: `../../../reference/*` + `../../../00-memory-system.mdc`. Roster + routing: `../_INDEX.md`. External method/harness source (read-only, not this persona): `high-assurance-engineering` — see `CONTEXT.md § Entry points`.
 
 ## Sessions
+## 2026-12-16: Session — [project:ai-tooling] (memory-maintenance cycle 2026-12-16, one autonomous run)
+
+- Scheduled by Alex (`/schedule`, 5 am local) as a self-contained kickoff; ran without a human on staged copies `v0`–`v7` in the gitignored
+  `ai-persona/ai-notes/2026-12-16_memory-maintenance-cycle/` (plan, lens sweep, heartbeat, ledgers, probes). Outcome and numbers:
+  `../../universal/CHANGELOG.md § 2026-12-16 — cycle 2026-12-16`; instruments `lifecycle-kit/harness/cycle-2026-12-16/`.
+- Insight: probes on all 13 questions answered correctly on both arms (reach saturated a third time); with grep-first probes, verbatim
+  archives in the same folder cost little (tokens within ±35%), so the window rule trades almost no retrieval for one-read logs.
+- Insight: the coverage check of cycle 2026-12 searched the whole tree, including the read-only archive of that cycle, which quotes live
+  text; excluding it closed a path by which a lost fragment could pass.
+- Review round (Alex, same day; staged copy `v8`): the three staged `00` items accepted. The directive catalogs leave the file budgets
+  (modelled on the high-assurance persona, whose 265 KB style catalog is never read whole): the index is confirmed as their read path,
+  each card is capped at about 1.4 KB, and the index splits per catalog when it nears its budget. The zero-read investigation is not a
+  second incident for *instrument stages before speculating* (Alex: exploratory work); new MONITORING entry on reading vendor reference
+  code before a board sweep. Details: `../../universal/CHANGELOG.md § 2026-12-16`.
+- Open: Alex's switchover grant; the exp16 `CONCLUSIONS.md` size item (suggestions given to Alex, not applied).
+
 ## 2026-12-10: Session — [project:ai-tooling] (cycle 2026-12 archived for later learning)
 
 - Alex asked for "a well-organized experiment log that later persona memory can inspect for inspiration and learning" and for an archive

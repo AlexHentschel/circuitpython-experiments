@@ -470,6 +470,8 @@ Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `establis
 
 **Promoted to `established` 2026-12-09.** Basis: the promotion condition in the Notes above (a third distinct planning goal) is met by the recorded application, and no correction followed. Alex granted autonomous promotion of clear cases on 2026-12-09. Count unchanged (2).
 
+**Application 2026-12-16 (count unchanged; cycle 2026-12-16)**: plan v1.0 → one five-lens sweep → v1.1 before execution (`ai-notes/2026-12-16_memory-maintenance-cycle/reviews/`, archived with the cycle records). The sweep found a loss path the plan missed: the coverage corpus included the read-only cycle archive, which quotes live text, so a lost fragment could have passed; fixed before the first transform. Not yet reviewed by Alex.
+
 ### Commands I hand the human for a machine I cannot test: use only options I am sure exist, bound anything that can hang, and give a fallback
 
 Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `experimental`.
@@ -503,6 +505,8 @@ difference." Applied: answered "none that change the design", listed the below-t
 `_one_row`, further docstring passes) in the plan's "Left out on purpose" section, and named the Stage 4 board run as the
 higher-value next step.
 
+**Application 2026-12-16 (count unchanged; cycle 2026-12-16)**: two size targets were stopped short and reported as such instead of cut further: MONITORING 24,535 B against 24,000 and exp16 `CONTEXT.md` 16,895 B against 16,000; the rest was current text already in four-field form. Not yet reviewed by Alex.
+
 ### Before writing a method or rule the high-assurance persona already holds, reference it; record only this persona's evidence and additions
 
 Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `established`.
@@ -526,6 +530,8 @@ Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `experime
 knowledge and persona." Raised to 30 KB (room for ~90 cards). One file, not a per-file report in a maintenance pass, so the promotion
 condition is not yet met.
 
+**Application 2026-12-16 (count unchanged; cycle 2026-12-16, one autonomous run)**: per-file headroom reported at close (`check_budgets.py` now prints it and marks a file under 15% `low`): MONITORING 30,965 → 24,633 B (18% left), exp16 `CONTEXT.md` 21,019 → 16,895 B (16%), `concepts/_INDEX.md` 19,212 → 17,432 B (13%), `WORKING_STYLE.md` 4.5% and `CODING_PRINCIPLES.md` 6.7% left (not changed: card trims would shorten rule context; a budget raise is parked for Alex). Two files are left near their limit, so the promotion condition is still not met; no correction yet (Alex has not reviewed).
+
 ### When a memory-structure change is foreseeable, try it now as a reversible, measured experiment rather than deferring it
 
 Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `experimental`.
@@ -535,6 +541,13 @@ Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `experime
 **Notes**: Alex, 2026-12-09, after the coding-principles size limit had been raised a second time: "I am anticipating that we will eventually handle this differently from just raising the limit. [...] We don't have to do it now, but could consider instead of kicking the can down the road and then having more information / learnings to organize. On the other hand we don;t want to pre-empt patterns in the data and build a data structure that later rurn out to ne be the most representative / effective for a clod AI. Nonethless, attemptoing as experimental might still teach us more while the data is small and managable than kicking the can down the road. It's your memory and up to your maintanance - decide autonomously." Applied 2026-12-10: a generated one-line index of both catalogs (`universal/DIRECTIVES_INDEX.md`) replaced the whole-catalog reads at session start on a copy; 36 paired probe runs (small model 16/16 on the old copy, 15.5/16 on the new one, the partial explained and full on re-run; larger model equal), 10% fewer tokens per session; kept `provisional` with a revert rule (`MONITORING.md` *Directive index missed a card*); the catalogs keep their 50 KB limits so going back stays possible. Finding: `concepts/ai-tooling.md` § *Generated directive index instead of whole-catalog reads*. Alex then approved the index's row in the always-on file overview (2026-12-10: "It is fine to add a new nindex."). Status `(experimental)`: one statement; promote after a second structure change handled this way.
 
 ## Problem-Specific (current task — rotate frequently)
+
+**Reinforcement 2026-12-16 (count 1 → 2)**: reviewing cycle 2026-12-16, where both catalogs were left at 4.5% and 6.7% headroom under
+their 50 KB budgets, Alex: "we need to address this eventually. We keep raising the limit and then bump into it soon again. Analyze how
+the AI persona in `/Users/alex/Git/onflow/high-assurance-engineering` works around this limitation." Applied the same day: the
+high-assurance persona never reads its 265 KB style catalog whole (generated index only) and keeps coding directives as one file per
+concept with a small index; adopted here as "no file budget for the catalogs, the index is the read path, each card capped" (staged in
+the cycle 2026-12-16 candidate, `v8`). The experiment of 2026-12-10 is what made this a one-step change.
 
 ### Fix a slip in the user's edit. Do not restore what the edit removed
 

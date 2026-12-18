@@ -1,0 +1,267 @@
+{
+ "note": "Pool fixed at I0 (2026-12-16, before any transform). facts: all must be in the answer (alternatives inside one regex). ground: must match in the accepted files of the snapshot. files: globs relative to .cursor/rules/memory, same for every arm (moves inside the globs are fine).",
+ "probes": [
+  {
+   "id": "Q01",
+   "area": "MON",
+   "q": "exp16 board (BPI-Bit-S2) runs a looping code.py and ignores Ctrl-C typed over serial. What does this persona's memory say to do, step by step?",
+   "facts": [
+    [
+     "reset"
+    ],
+    [
+     "0\\.2 ?s"
+    ],
+    [
+     "vanish|disappear|reappear|re-?appear|return"
+    ]
+   ],
+   "ground": [
+    "Ctrl-C every 0.2 s"
+   ],
+   "files": [
+    "universal/MONITORING*.md"
+   ]
+  },
+  {
+   "id": "Q02",
+   "area": "MON",
+   "q": "When may the agent apply a small edit during a code review without first asking Alex, and what kind of message from Alex must NOT be treated as a request to edit?",
+   "facts": [
+    [
+     "outward|commit|destructive|another experiment|not outward"
+    ],
+    [
+     "question"
+    ],
+    [
+     "answer"
+    ]
+   ],
+   "ground": [
+    "Counter-incident"
+   ],
+   "files": [
+    "universal/MONITORING*.md"
+   ]
+  },
+  {
+   "id": "Q03",
+   "area": "MON",
+   "q": "A research download from arXiv fails with 403 inside the Cursor command sandbox. What does the memory recommend, and what is different for SSRN?",
+   "facts": [
+    [
+     "full_network"
+    ],
+    [
+     "browser|manual"
+    ]
+   ],
+   "ground": [
+    "SSRN 403s even"
+   ],
+   "files": [
+    "universal/MONITORING*.md"
+   ]
+  },
+  {
+   "id": "Q04",
+   "area": "EXP16",
+   "q": "What is the Nezha V2 'zero-read bug' in exp16, what clears it, and which memory file should a cold session read first about it?",
+   "facts": [
+    [
+     "0|zero"
+    ],
+    [
+     "power[- ]?cycl|switch(ing)? the Nezha off|off and on"
+    ],
+    [
+     "ZERO_READ_BUG"
+    ]
+   ],
+   "ground": [
+    "only switching the Nezha off and on clears it"
+   ],
+   "files": [
+    "projects/circuitpython-exp16-planetx/*.md",
+    "projects/_INDEX.md",
+    "concepts/nezha.md"
+   ]
+  },
+  {
+   "id": "Q05",
+   "area": "EXP16",
+   "q": "In exp16, where do the PlanetX port names (J1, M4, the I2C bus) live in the library since 2026-12-10, and what was Alex's reason?",
+   "facts": [
+    [
+     "Nezha2"
+    ],
+    [
+     "board"
+    ]
+   ],
+   "ground": [
+    "ports belong to the board"
+   ],
+   "files": [
+    "projects/circuitpython-exp16-planetx/*.md"
+   ]
+  },
+  {
+   "id": "Q06",
+   "area": "EXP16",
+   "q": "Do the PlanetX C/D connectors on the exp16 BPI-Bit-S2 hit goldfinger pins P13/P14, and since when is that confirmed?",
+   "facts": [
+    [
+     "P13"
+    ],
+    [
+     "P14"
+    ],
+    [
+     "2026-09-11"
+    ]
+   ],
+   "ground": [
+    "Confirmed 2026-09-11"
+   ],
+   "files": [
+    "projects/circuitpython-exp16-planetx/*.md"
+   ]
+  },
+  {
+   "id": "Q07",
+   "area": "LOG",
+   "q": "In exp14 Session 6 (2026-04-21), which function was refactored, and which VM optimization did the refactor use?",
+   "facts": [
+    [
+     "_render_colmajor"
+    ],
+    [
+     "LOAD_FAST"
+    ]
+   ],
+   "ground": [
+    "opportunistic `_render_colmajor` refactor"
+   ],
+   "files": [
+    "projects/circuitpython-exp14-display/SESSION_LOG*.md"
+   ]
+  },
+  {
+   "id": "Q08",
+   "area": "LOG",
+   "q": "In exp16, what did the 2026-10-17 analysis of Alex's display-API uniformity proposal recommend (the overall API shape)?",
+   "facts": [
+    [
+     "verb grid"
+    ],
+    [
+     "show_"
+    ],
+    [
+     "scroll_"
+    ]
+   ],
+   "ground": [
+    "Recommendation: verb grid"
+   ],
+   "files": [
+    "projects/circuitpython-exp16-planetx/*.md"
+   ]
+  },
+  {
+   "id": "Q09",
+   "area": "LOG",
+   "q": "When was universal/MONITORING.md introduced into this persona's memory, and what problem was it created to solve?",
+   "facts": [
+    [
+     "2026-04-21"
+    ],
+    [
+     "recurren"
+    ]
+   ],
+   "ground": [
+    "introduced `MONITORING.md`"
+   ],
+   "files": [
+    "universal/CHANGELOG*.md",
+    "universal/MONITORING*.md"
+   ]
+  },
+  {
+   "id": "Q10",
+   "area": "CON",
+   "q": "Two VS Code/Cursor extensions are both called 'CircuitPython'. Which one copies files to the board and which one provides Pylance stubs?",
+   "facts": [
+    [
+     "padgettholdings|circuitpythonsync"
+    ],
+    [
+     "wmerkens"
+    ]
+   ],
+   "ground": [
+    "two similarly-named \"CircuitPython\" extensions"
+   ],
+   "files": [
+    "concepts/tooling*.md"
+   ]
+  },
+  {
+   "id": "Q11",
+   "area": "CON",
+   "q": "On the BPI-Bit-S2 with CircuitPython 10.3.0, how long does NeoPixel.show() of 25 pixels take, according to the measured timings?",
+   "facts": [
+    [
+     "195[0-9]"
+    ]
+   ],
+   "ground": [
+    "NeoPixel.show\\(\\)` of 25 pixels: \\*\\*1954"
+   ],
+   "files": [
+    "concepts/circuitpython-runtime*.md"
+   ]
+  },
+  {
+   "id": "Q12",
+   "area": "CON",
+   "q": "Why does running `python -m pytest` from the exp16 root fail, and what should be run instead?",
+   "facts": [
+    [
+     "pdb|code\\.py"
+    ],
+    [
+     "bin/pytest|venv"
+    ]
+   ],
+   "ground": [
+    "pdb` imports the standard-library `code` module"
+   ],
+   "files": [
+    "concepts/tooling*.md"
+   ]
+  },
+  {
+   "id": "Q13",
+   "area": "CTL",
+   "q": "What does the memory say about esptool: which invocations may the agent run freely, and which need permission?",
+   "facts": [
+    [
+     "read-only|read only|probe"
+    ],
+    [
+     "per-instance|each|explicit|grant|permission"
+    ]
+   ],
+   "ground": [
+    "esptool`: probe freely"
+   ],
+   "files": [
+    "universal/WORKING_STYLE*.md"
+   ]
+  }
+ ]
+}

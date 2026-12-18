@@ -66,3 +66,13 @@ Status: `evidence-supported` (host probes on the uncommitted working tree throug
 - **`loop=True` vs `forever(lambda: show_string(...))`:** identical frame streams over 3 passes (42 frames, blank runs `[2, 2]`); `forever` adds one 10 ms rest per pass. So `loop` is not flicker-free relative to `forever`; its distinguishing property is that it ends on display takeover while `forever` ends only on task cancel.
 - **A marquee `scroll_image` needs no engine change:** sweeping `Image._render_window` offsets `−WIDTH … w` gives `1 + w + WIDTH` frames with blank first/last. Centering rule `trunc((w − WIDTH)/2)` reproduces `render_string` for `"I"`, `"AB"`, `"A B"`, `"HELLO"`.
 - **Tooling:** `python -m pytest` from the exp16 root fails at startup (`code.py` shadows stdlib `code`, imported by `pdb`); run from `tests/`.
+
+## Moved 2026-12-16 — § Unverified rows kept for history only
+
+Moved verbatim from `CONCLUSIONS.md § Unverified` by the memory-maintenance cycle 2026-12-16; each row says of itself that it is kept for history only (resolved or confirmed 2026-09-11).
+
+| Finding | Scope | Why noted | Date |
+|---------|-------|-----------|------|
+| ~~Disputed-by-source: this row claimed Alex changed the project default to `BRIGHTNESS = 0.05` in Session 16.~~ **Resolved 2026-09-11, moved to Invalidated below** — Alex's authoritative closure: the practical brightness floor is now measured directly (0.01 off / 0.02 lit, see Evidence-Supported row above), which supersedes chasing the historical `0.05`-vs-`0.20` git-value question as material. `core.py`'s actual `BRIGHTNESS` constant remains `0.20` (confirmed by direct read); `0.05` was never a documented default, only an unverified conjecture that had leaked into test-script comments — now corrected there too. Row kept here for history only. | `[exp16]` | Alex, 2026-09-11 (authoritative). | 2026-09-04 (orig.); resolved 2026-09-11 |
+| PlanetX C/D **connectors** electrically hit goldfinger P13/P14. **Confirmed 2026-09-11** — see Evidence-Supported row above (K2 fully discharged). Row kept for history only. | `[exp16]` | Firmware maps those edge names to GPIO36/37; physical PlanetX cable now probed and working. | 2026-09-04 |
+| ~~Device `import asyncio` works after copying the **bundle** `asyncio` + `adafruit_ticks` onto CIRCUITPY (not CPython stdlib).~~ **Confirmed 2026-09-11** — see Stage 2 Evidence-Supported row above (K1 fully discharged). Row kept for history only. | `[exp16]` `[domain:circuitpython-runtime]` | Adafruit learn: library is not built in; matrix lists `_asyncio` only. | 2026-09-04; confirmed 2026-09-11 |
