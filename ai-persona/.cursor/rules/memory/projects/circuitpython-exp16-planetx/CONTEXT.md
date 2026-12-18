@@ -75,6 +75,10 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 - **`@micropython.native` / `.viper`.** Family rule, not an exp16 finding. This library follows it: no decorator, bytecode `mpy-cross`. `../../concepts/circuitpython-runtime.md` § `@micropython.native` and `@micropython.viper`.
 - Fonts at small pixel sizes → `../../concepts/fonts.md` (outline fonts fail; 5×5 wants a hand-designed bitmap / MakeCode-style font)
 - LED driving (WS2812/NeoPixel output peripheral: RP2→PIO, ESP32→RMT; BananaPi 5×5 index shared, GPIO not) → `../../concepts/led-driving.md`
+- **PlanetX / Nezha V2 hardware knowledge belongs to the hardware, not to this project** (Alex, 2026-12-18): the hub
+  `../../concepts/planetx-nezha.md` maps it. A new fact about a module, the Nezha board or the BPI-Bit-S2 goes into a concept file (or
+  the hub's row for it), with this project as provenance; at exp16 wrap-up, consolidate the hub's exp16-only rows
+  (`../../MAINTENANCE_BACKLOG.md` *PlanetX / Nezha V2 knowledge*).
 - Nezha V2 smart motors (I2C `0x10`, 8-byte `FF F9` frame) → `../../concepts/nezha.md` (seeded 2026-09-14; decode evidence-supported, on-device unverified). Unpack: `ai-notes/digests/nezha-v2-motor-protocol.md` (may vanish)
 
 ## Resumption point

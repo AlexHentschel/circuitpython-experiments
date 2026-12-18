@@ -6,6 +6,23 @@ Provenance log for **structural changes** to the memory system — new files, sc
 
 Evolution-vocabulary reminder (from `00-memory-system.mdc § Evolution vocabulary`): `extend` · `refine` · `abstract` · `simplify` · `generalize` · `split` · `compact`.
 
+## 2026-12-18 — discoverability test; PlanetX / Nezha V2 hub (`extend`)
+
+- **Switchover of cycle 2026-12-16** (Alex's grant, 2026-12-17): the candidate `v8` mirrored onto the live tree. Rollback point: tag
+  `persona/pre-2026-12-16-switch`; result: tag `persona/2026-12-16-cycle`.
+- **`04-multi-project.mdc` § Placement gate, new *Discoverability test*** (Alex's direction, 2026-12-18; adapted from the
+  high-assurance persona's `15-memory-structure-and-retention.mdc`): knowledge is filed by its own subject, not by the project or role
+  it came from, so that a session with only a vague task reaches it from the always-read files in about two hops. Behavioural form: new
+  `[universal]` experimental card *File knowledge where a cold AI with a vague task would look for it*.
+- **New hub `concepts/planetx-nezha.md`** `[domain:planetx-nezha]`: maps every PlanetX module / Nezha V2 / BPI-Bit-S2 subject to its
+  concept section or its exp16 source; index line in `concepts/_INDEX.md`, `generalizes` edge in `_RELATIONS.md`, pointer in
+  `nezha.md` and exp16 `CONTEXT.md`. Consolidation of the exp16-only rows waits for a trigger (backlog item *PlanetX / Nezha V2
+  knowledge*). Alex: "I want to make sure we are not framing this as student-specific knowledge."
+- **Same day, review round** (`refine`): the WS card *File knowledge where a cold AI with a vague task would look for it* promoted to
+  `established` by Alex. `04` § Placement gate step 3 reworded: C7 (seed on evidence) now means "create the domain the content needs,
+  even for one concept; never structure with no content", replacing "place a lone concept in the closest existing domain", which
+  contradicted the card *Categories form by accumulate-then-split…* (reinforced, count 1 → 2).
+
 ## 2026-12-16 — cycle 2026-12-16 (`compact`, `split`, `refine`, `extend`)
 
 **Trigger:** six days after cycle 2026-12, two session-start reads were over budget again (`universal/MONITORING.md` 30,965 B, exp16

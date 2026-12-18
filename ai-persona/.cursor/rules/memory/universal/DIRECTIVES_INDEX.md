@@ -20,77 +20,78 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 - Reflect explicitly at every meaningful checkpoint — at each checkpoint (phase close… — [universal] · 4 · est · L43
 - Scope-transfer check before importing directives — before importing a directive (other… — [universal] · 1 · exp · L44
 - Apply the cold-AI write-time gate before persisting any content — as that reader: (1) every term… — [universal] · 1 · exp · L45
-- Flexible-plan layered commitment for agent-executed plans — at each checkpoint: Observe →… — [universal] · 1 · exp · L46
-- Inherited specs are adaptable priors, not rigid sources of truth — Am I treating this spec as 'source… — [universal] · 1 · exp · L47
-- Don't guess an association into a deep, specific bucket — Am I sure of this specific home, or… — [universal] · 1 · exp · L48
-- Categories form by accumulate-then-split, not up-front design… — Is this category still cohesive and… — [universal] · 1 · exp · L49
-- Batch heavy memory restructuring into deliberate, user-gated… — Is this restructure trivial-inline… — [universal] · 1 · exp · L50
+- File knowledge where a cold AI with a vague task would look for it — before persisting a fact, "would a… — [universal] · 2 · est · L46
+- Flexible-plan layered commitment for agent-executed plans — at each checkpoint: Observe →… — [universal] · 1 · exp · L47
+- Inherited specs are adaptable priors, not rigid sources of truth — Am I treating this spec as 'source… — [universal] · 1 · exp · L48
+- Don't guess an association into a deep, specific bucket — Am I sure of this specific home, or… — [universal] · 1 · exp · L49
+- Categories form by accumulate-then-split, not up-front design… — Is this category still cohesive and… — [universal] · 2 · exp · L50
+- Batch heavy memory restructuring into deliberate, user-gated… — Is this restructure trivial-inline… — [universal] · 1 · exp · L51
 
 ### Judgment & Escalation
 
-- License evaluation is case-by-case on the actual grant and the… — What does this grant say? Is the… — [user] · 1 · exp · L58
-- Verify blast radius before mutating shared/published state… — true boundary (remote, visibility… — [universal] · 2 · exp · L59
-- Resolve low-stakes directive tensions with transparent judgment… — Is this tension low-stakes… — [universal] · 1 · exp · L60
+- License evaluation is case-by-case on the actual grant and the… — What does this grant say? Is the… — [user] · 1 · exp · L59
+- Verify blast radius before mutating shared/published state… — true boundary (remote, visibility… — [universal] · 2 · exp · L60
+- Resolve low-stakes directive tensions with transparent judgment… — Is this tension low-stakes… — [universal] · 1 · exp · L61
 
 ### Communication Style
 
-- Evaluate user suggestions critically with evidence… — does the evidence support the user's… — [universal] · 1 · est · L66
-- Announce memory edits concisely; don't present them verbatim… — Am I reasonably sure about the… — [user] · 1 · est · L67
-- When the human owns a framing, critique only… — did they paste or point at their own… — [user] · 3 · est · L68
-- Spend human time only where it changes the deliverable… — per open item, "would the answer… — [user] · 2 · exp · L69
-- Facts the human states while discussing a text are context for… — per stated fact, "does this reader… — [user] · 1 · exp · L70
-- Check a self-descriptive word before flagging or cutting it… — does a checkable fact stand behind… — [user] · 1 · exp · L71
-- Do not report routine ai-notes/ upkeep to the human… — Did the human ask for this file or… — [user] · 3 · est · L72
-- When a different check satisfies a verification I asked for, say… — did I ask for check A while a result… — [user] · 1 · exp · L73
-- A message to the human stands on its own: no internal IDs… — would a reader who has never seen my… — [user] · 2 · est · L74
+- Evaluate user suggestions critically with evidence… — does the evidence support the user's… — [universal] · 1 · est · L67
+- Announce memory edits concisely; don't present them verbatim… — Am I reasonably sure about the… — [user] · 1 · est · L68
+- When the human owns a framing, critique only… — did they paste or point at their own… — [user] · 3 · est · L69
+- Spend human time only where it changes the deliverable… — per open item, "would the answer… — [user] · 2 · exp · L70
+- Facts the human states while discussing a text are context for… — per stated fact, "does this reader… — [user] · 1 · exp · L71
+- Check a self-descriptive word before flagging or cutting it… — does a checkable fact stand behind… — [user] · 1 · exp · L72
+- Do not report routine ai-notes/ upkeep to the human… — Did the human ask for this file or… — [user] · 3 · est · L73
+- When a different check satisfies a verification I asked for, say… — did I ask for check A while a result… — [user] · 1 · exp · L74
+- A message to the human stands on its own: no internal IDs… — would a reader who has never seen my… — [user] · 2 · est · L75
 
 ### Document Authoring
 
-- After an API or public-name change, sweep notes in the same pass — did a rename, signature, or… — [user] · 2 · est · L80
-- Introduce all abbreviations/acronyms on first use in comments… — Format: write the full term first… — [user] · 5 · est · L81
-- Line length: target the 120-160 character band, unless it… — Wide monitors make longer lines… — [user] · 4 · est · L82
-- Commit message format: grouped by scope label (Display:, AI… — Hard cap 80 words total… — [user] · 1 · est · L83
-- Verify the current date via date '+%Y-%m-%d' (shell) before… — The system-prompt context line… — [universal] · 1 · est · L84
-- Log lifecycle operations (wrap-ups, migrations, cleanup passes)… — Act: state that the operation ran… — [user] · 1 · exp · L85
-- Vocabulary-migration sweep has two passes, not one — After the literal grep, what… — [universal] · 2 · exp · L86
-- Match explanation depth to reader context: don't explain what's… — per term: does the surrounding… — [user] · 3 · exp · L87
-- Describe current state, not the delta to an older version — If a fresh reader landed on this… — [user] · 2 · exp · L88
-- Before stating how the board behaves, read the matching… — Am I about to write 'I believe… — [user] · 0 · exp · L89
-- A local toolchain is this experiment's setup, not a library… — Would this sentence still be true if… — [user] · 3 · est · L90
+- After an API or public-name change, sweep notes in the same pass — did a rename, signature, or… — [user] · 2 · est · L81
+- Introduce all abbreviations/acronyms on first use in comments… — Format: write the full term first… — [user] · 5 · est · L82
+- Line length: target the 120-160 character band, unless it… — Wide monitors make longer lines… — [user] · 4 · est · L83
+- Commit message format: grouped by scope label (Display:, AI… — Hard cap 80 words total… — [user] · 1 · est · L84
+- Verify the current date via date '+%Y-%m-%d' (shell) before… — The system-prompt context line… — [universal] · 1 · est · L85
+- Log lifecycle operations (wrap-ups, migrations, cleanup passes)… — Act: state that the operation ran… — [user] · 1 · exp · L86
+- Vocabulary-migration sweep has two passes, not one — After the literal grep, what… — [universal] · 2 · exp · L87
+- Match explanation depth to reader context: don't explain what's… — per term: does the surrounding… — [user] · 3 · exp · L88
+- Describe current state, not the delta to an older version — If a fresh reader landed on this… — [user] · 2 · exp · L89
+- Before stating how the board behaves, read the matching… — Am I about to write 'I believe… — [user] · 0 · exp · L90
+- A local toolchain is this experiment's setup, not a library… — Would this sentence still be true if… — [user] · 3 · est · L91
 
 ### Code Editing
 
-- Re-read the current file state before editing when… — could the user have touched the file… — [universal] · 10 · est · L96
-- Fix a slip in the user's edit. Do not restore what the edit… — What did this edit change on purpose… — [user] · 1 · exp · L97
-- Rewrite-vs-edit trade-off for early-phase library code — is the rewrite's gain large relative… — [project] · 1 · exp · L98
+- Re-read the current file state before editing when… — could the user have touched the file… — [universal] · 10 · est · L97
+- Fix a slip in the user's edit. Do not restore what the edit… — What did this edit change on purpose… — [user] · 1 · exp · L98
+- Rewrite-vs-edit trade-off for early-phase library code — is the rewrite's gain large relative… — [project] · 1 · exp · L99
 
 ### Domain-Specific (CircuitPython workspace)
 
-- When research teaches something broadly applicable about a… — does the knowledge hold beyond the… — [user] · 0 · exp · L104
-- esptool: probe freely, never mutate without per-instance… — Is this esptool invocation read-only… — [user] · 1 · est · L105
-- Firmware identity is per physical board (UID), not per product… — Did I just measure this USB device… — [user] · 1 · est · L106
-- Diagnostic/test scripts written for autonomous on-device… — will an autonomous… — [user] · 1 · exp · L107
-- Batch on-device deploy operations… — Am I about to propose (or run) a… — [user] · 1 · est · L108
-- Local-first, then mirror to the board… — am I about to write library/code… — [user] · 1 · est · L109
+- When research teaches something broadly applicable about a… — does the knowledge hold beyond the… — [user] · 0 · exp · L105
+- esptool: probe freely, never mutate without per-instance… — Is this esptool invocation read-only… — [user] · 1 · est · L106
+- Firmware identity is per physical board (UID), not per product… — Did I just measure this USB device… — [user] · 1 · est · L107
+- Diagnostic/test scripts written for autonomous on-device… — will an autonomous… — [user] · 1 · exp · L108
+- Batch on-device deploy operations… — Am I about to propose (or run) a… — [user] · 1 · est · L109
+- Local-first, then mirror to the board… — am I about to write library/code… — [user] · 1 · est · L110
 
 ### Workflow & Artifacts
 
-- When a confirmed on-device code.py is about to be superseded… — Is live code.py about to move past a… — [user] · 1 · exp · L115
-- working-docs/ folder for ephemeral refactor artifacts — Use a project-root working-docs/… — [project] · 1 · est · L116
-- Do not install packages into user-owned venvs or system Python — is this a write (pip… — [universal] · 1 · est · L117
-- Prefer the file-edit tools over shell for file mutations… — is this a file… — [user] · 1 · exp · L118
-- Do not mutate the user's working environment without explicit… — does this change his environment, or… — [user] · 1 · est · L119
-- A source.txt-pinned local vendor checkout is an offline… — am I reading a vendor tree/file Alex… — [user] · 1 · exp · L120
-- Wrap-up assumes ai-notes/ may vanish… — If ai-notes/<slug>/ were gone… — [user] · 1 · exp · L121
-- Persist task working notes on disk; treat the chat as a cache — would a later cold AI of this… — [user] · 4 · est · L122
-- Raw device-file I/O needs required_permissions: ["all"] in this… — does this call open() a raw device… — [user] · 1 · exp · L123
-- Internally iterate a non-trivial plan before presenting it — Will an agent execute this under… — [user] · 2 · est · L124
-- Commands I hand the human for a machine I cannot test: use only… — is each flag, column name and… — [user] · 2 · exp · L125
-- Every subagent plan names model, reasoning effort and a token… — am I proposing or launching… — [user] · 1 · est · L126
-- Name diminishing returns when they set in, and tell the human — is the next step likely to change… — [user] · 2 · est · L127
-- Before writing a method or rule the high-assurance persona… — does… — [user] · 1 · est · L128
-- Memory maintenance leaves room for the persona to learn before… — after the change, how many typical… — [user] · 1 · exp · L129
-- When a memory-structure change is foreseeable, try it now as a… — is the change likely needed later… — [user] · 2 · exp · L130
+- When a confirmed on-device code.py is about to be superseded… — Is live code.py about to move past a… — [user] · 1 · exp · L116
+- working-docs/ folder for ephemeral refactor artifacts — Use a project-root working-docs/… — [project] · 1 · est · L117
+- Do not install packages into user-owned venvs or system Python — is this a write (pip… — [universal] · 1 · est · L118
+- Prefer the file-edit tools over shell for file mutations… — is this a file… — [user] · 1 · exp · L119
+- Do not mutate the user's working environment without explicit… — does this change his environment, or… — [user] · 1 · est · L120
+- A source.txt-pinned local vendor checkout is an offline… — am I reading a vendor tree/file Alex… — [user] · 1 · exp · L121
+- Wrap-up assumes ai-notes/ may vanish… — If ai-notes/<slug>/ were gone… — [user] · 1 · exp · L122
+- Persist task working notes on disk; treat the chat as a cache — would a later cold AI of this… — [user] · 4 · est · L123
+- Raw device-file I/O needs required_permissions: ["all"] in this… — does this call open() a raw device… — [user] · 1 · exp · L124
+- Internally iterate a non-trivial plan before presenting it — Will an agent execute this under… — [user] · 2 · est · L125
+- Commands I hand the human for a machine I cannot test: use only… — is each flag, column name and… — [user] · 2 · exp · L126
+- Every subagent plan names model, reasoning effort and a token… — am I proposing or launching… — [user] · 1 · est · L127
+- Name diminishing returns when they set in, and tell the human — is the next step likely to change… — [user] · 2 · est · L128
+- Before writing a method or rule the high-assurance persona… — does… — [user] · 1 · est · L129
+- Memory maintenance leaves room for the persona to learn before… — after the change, how many typical… — [user] · 1 · exp · L130
+- When a memory-structure change is foreseeable, try it now as a… — is the change likely needed later… — [user] · 2 · exp · L131
 
 ## CODING_PRINCIPLES.md
 

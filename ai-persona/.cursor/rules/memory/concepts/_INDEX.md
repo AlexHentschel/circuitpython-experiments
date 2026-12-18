@@ -95,6 +95,9 @@ One line per concept across all evidenced domains. This is the retrieval skeleto
 - **Host pytest invocation (venv binary; collection ignores `.gitignore`)** — this Mac's agent PATH has no `python`; `python -m pytest` fails in an experiment whose root `code.py` shadows the standard-library `code` that `pdb` imports (2026-12-10).
 - **Cursor syntax completion for CircuitPython** — member list is Cursor Pyright (`cursorpyright.analysis.extraPaths`), not Pylance and not Cursor Tab.
 
+### `planetx-nezha.md` — `[domain:planetx-nezha]` `[cross-experiment]`, hub (seeded 2026-12-18; consolidation pending)
+- **Start here for ElecFreaks PlanetX modules and the Nezha V2 board, in any project** — smart motor (angle, speed, turning, zero reads), rainbow LED ring, buttons, crash and light sensors, RJ11 ports J1–J4 / M1–M4 / IIC bus, micro:bit-format host boards, porting MakeCode / MicroPython drivers. Maps each subject to its concept section or exp16 source.
+
 ### `nezha.md` — `[domain:nezha]` `[cross-experiment]`, decode `evidence-supported` / on-device `unverified` (seeded 2026-09-14)
 - **Nezha Pro connector names** — vendor diagram labels J1–J4 "GPIO Interface", the I2C ones "IIC Interface", M1–M4 "Motor Interface"; student docs say "GPIO interface ports". `evidence-supported` …
 - **Nezha V2 smart-motor I2C protocol (8-byte frame @ `0x10`, header `FF F9`)** — full opcode table in `nezha.md`.
@@ -117,6 +120,6 @@ One line per concept across all evidenced domains. This is the retrieval skeleto
 
 Per seed-on-evidence (C7): create a domain when its first concrete concept arrives. Remaining unseeded: `display`, `deep-sleep`. Rubric, seeding history and what stays in existing domains: `_INDEX_DETAIL.md § Candidate domains`.
 
-- **`microbit-compat`** (2026-09-20, 1st candidate concept, parked in exp16 `CONCLUSIONS.md` `[cross-experiment candidate]`): the micro:bit edge-connector `Pn` pin naming; promote on a 2nd project's own edge-connector-pin finding (M3). Full line: `_INDEX_DETAIL.md § Candidate domains`.
+- **`microbit-compat`** (2026-09-20, 1st candidate concept, parked in exp16 `CONCLUSIONS.md` `[cross-experiment candidate]`): the micro:bit edge-connector `Pn` pin naming; under C7 as reworded 2026-12-18 (one concept is enough), seed it as `concepts/microbit-compat.md` with the next exp16 `CONCLUSIONS.md` pass (backlog). Full line: `_INDEX_DETAIL.md § Candidate domains`.
 
 **Seeded since the warm reset:** `i2c`, `power` (2026-06-15), `git` (2026-07-15), `tooling` (2026-09-11), `led-driving` (2026-09-12), `nezha` (2026-09-14), `ai-tooling` (2026-09-15, anticipatory seed at Alex's direction), `sensors` (2026-09-28). `fuel-gauge` is folded into `power`; power-measurement devices → `power`, environmental sensors → `sensors`; a device spanning domains lives in its primary domain. Full text: `_INDEX_DETAIL.md § Candidate domains`.

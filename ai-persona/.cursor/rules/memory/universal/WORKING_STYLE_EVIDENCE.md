@@ -64,6 +64,38 @@ Card: `WORKING_STYLE.md` § Core Principles · `[universal]` · status `experime
 
 **Endorsed 2026-12-09**: Alex, on the summary "before saving anything to memory, check that a fresh AI with no chat history could understand it": "That is a good rule". The status stays `(experimental)` by his P1 answer the same day: the open question is whether the gate visibly catches an unclear entry, not whether the rule is wanted.
 
+### File knowledge where a cold AI with a vague task would look for it
+
+Card: `WORKING_STYLE.md` § Core Principles · `[universal]` · status `established` (by Alex, 2026-12-18).
+
+**Direction (full text)**: as on the card. Canonical rule: `04-multi-project.mdc` § Placement gate, *Discoverability test*. Imported from
+the high-assurance persona (`15-memory-structure-and-retention.mdc`: "undiscoverable ≈ absent", the retrieval-altitude placement test,
+proactive vs reactive cues, multi-home concepts get one home plus cross-links). Scope-transfer check: kept as is. A first reading narrowed it by this persona's
+seed-on-evidence rule (C7) to "a hub only for a subject with content in several files"; Alex questioned that the same day, and C7 now
+reads as the high-assurance rule does: create the home the content needs, even for one concept; never structure without content.
+
+**Notes**: Origin 2026-12-18, the switchover review of cycle 2026-12-16. Asked how to hold the PlanetX / Nezha V2 knowledge found in
+exp16, Alex chose a hub now and consolidation later, and added: "I want to make sure we are not framing this as student-specific
+knowledge. Knoweldge in the AI persona is to be structured for efficient retrievability and discoverability by a cold-AI that has a
+vague, ambiguous, incomplete context on it's task/goal and is looking for helpful/relevant information." And: "this guideline about a
+cold-AI loading the persona should be general: the parts that are always loaded by the persona should be instructive enough and
+hierarchically structred such that a cold-AI can pull on the threads (e.g. indices) it is given … and eventually arrive at the relevant
+information" [sic, verbatim]. He framed the scope as general himself, hence `[universal]`. Distinct from the sibling *Apply the cold-AI
+write-time gate*: that one asks whether a cold AI can understand an entry once it has it; this one asks whether it finds the entry at
+all. **Probe 2026-12-18** (three Haiku/low cold sessions, questions naming no project, vendor or part number: motor reads 0 while
+turning; which wire carries the LED ring's data and how its pixels are numbered; what is known about the plug-in buttons): all three
+reached the hub `concepts/planetx-nezha.md` from its `concepts/_INDEX.md` line and answered correctly. The questions were written by the
+author of the hub, so this shows the path works, not that the rule is right. Promote after a real session (not a probe) finds content
+filed this way from a vague task, or after a second incident of content filed by its origin project.
+
+**Promoted to `established` by Alex, 2026-12-18** (count 1 → 2), ahead of the catalog's two-application bar: "Agree of adopting this
+rule as universal. This rule has also already proven to be valuable in the other AI persona (I think?). So we can give it a stronger
+confidence than "experimental"" [sic]. What the high-assurance persona holds: the rule is doctrine in its always-on rules (`01` summary,
+`15-memory-structure-and-retention.mdc` § Empiricist epistemology item 5 and § Placement and category-creation discipline), from a
+recorded misplacement (2026-06-17: a general authoring concept filed next to its coding instances, where a non-coding task never looked)
+and refined 2026-09-04 (cues for proactive content on the always-read path). Its narrower style card *Index by retrieval-query, not by
+provenance* is still `experimental` with 0 reinforcements, so the support is the doctrine and its incident, not a counted card.
+
 ### Flexible-plan layered commitment for agent-executed plans
 
 Card: `WORKING_STYLE.md` § Core Principles · `[universal]` · status `experimental`.
@@ -95,6 +127,15 @@ Card: `WORKING_STYLE.md` § Core Principles · `[universal]` · status `experime
 Card: `WORKING_STYLE.md` § Core Principles · `[universal]` · status `experimental`.
 
 **Direction (full text)**: **(experimental) Categories form by accumulate-then-split, not up-front design; expect overlap, cross-link it.** **Goal**: keep memory structure matched to the evidence actually accumulated — avoid both premature taxonomy (empty/speculative categories) and overgrown buckets (a category so large that retrieval must scan it). **Mechanism**: the *first* instance of a kind seeds a category as a single entry; as instances accumulate inside it, split hierarchically (carve sub-categories; promote a heavy instance into its own category). Treat categories as **loose, fuzzy, overlapping** — do not force a clean partition; when an item plausibly belongs to two, record a **cross-reference** rather than duplicating it or arbitrarily forcing one home. **Evaluate**: "Is this category still cohesive and one-hop retrievable, or has it grown enough to split? Does this item straddle categories (→ cross-ref, not a forced pick)?" **Act**: seed on first evidence; split on growth; cross-link on overlap; never pre-create empty categories.
+
+**Reinforcement 2026-12-18 (count 1 → 2)**: Alex, on the placement rule that put a lone concept into the nearest existing domain
+(`04-multi-project.mdc` step 3 as it then read): "the rule is a bit more foundational and generic: don't fit the information into an
+existing structure but rather adjust the knowledge base structure to the information it contains. I am wondering if the rule that "a
+new topic file needs real content first" is actually supposed to counter-act prematurely and speculatively creating knowledgebase
+structures that are not anchored in actual information to be housed" [sic, verbatim]. This card already said "seed a category on the
+first instance"; step 3 contradicted it and was reworded to match (and to the high-assurance rule *create the category when a genuine
+retrieval boundary appears, even at one member*). Example of the cost: the micro:bit `Pn` pin-naming concept has sat in exp16
+`CONCLUSIONS.md` since 2026-09-20, listed as candidate domain `microbit-compat` in `concepts/_INDEX.md`, waiting for a second project.
 
 **Notes**: Stated by Alex as a common pattern. Generalizes mechanisms already in play: the persona's own "defer creation until first entry" rule (`MONITORING.md`), the warm-reset C7 seed-on-evidence + D8(c) graduated concept-graph (one `concepts/<domain>.md`, split to per-concept files when unwieldy) + `_RELATIONS.md` cross-references, and `00-memory-system.mdc § Maintenance` "prefer splitting over pruning". Lifted to a persona-wide principle for *all* memory organization. Status `(experimental)` — promote after a real accumulate-then-split happens on evidence (the warm-reset concept-graph graduation is the first candidate).
 

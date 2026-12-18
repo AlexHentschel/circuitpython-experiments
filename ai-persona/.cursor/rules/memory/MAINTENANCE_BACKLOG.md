@@ -10,12 +10,21 @@ Created 2026-06-15 (first entry).
   and mix `evidence-supported` and `unverified` sub-claims inside § Unverified. Options for the exp16 chat with Alex: a topic file for the
   motor findings (the way `ZERO_READ_BUG.md` digests them), or moving the mixed rows by their main status. Not done by cycle 2026-12-16:
   the file was under active edit.
-  Proposal given to Alex (2026-12-16, awaiting his choice): (1) one claim per row, about 600 B, with run tables and timings of rows on
+  Alex's answer (2026-12-18): steps 1, 2 and 4 in the next exp16 session, plus seeding `concepts/microbit-compat.md` from the row
+  *`Pn` is the BBC micro:bit edge-connector pin-naming standard…* (C7 reworded the same day; link it from `concepts/planetx-nezha.md`); step 3 is replaced by the item *PlanetX / Nezha V2
+  knowledge* below. Proposal given to Alex (2026-12-16): (1) one claim per row, about 600 B, with run tables and timings of rows on
   the zero-read bug and turning sense moved to the repo note `Notes/hardware/EF05071_smart-brick-motor.md` and a pointer left; (2) split
   each mixed-status row, moving its `evidence-supported` part to § Evidence-Supported; (3) move the device facts that hold beyond exp16
   (vendor cool-down in MakeCode, turning sense, IEC 60034-8 definition, measured speeds) to `concepts/nezha.md` with exp16 provenance —
   placement is Alex's call; (4) check whether the row on early zero reads on the first Nezha is explained by the back-to-back-frame row.
   Steps 1–3 bring the file to about 65 KB.
+- [ ] **PlanetX / Nezha V2 knowledge: consolidate the exp16 sources into concept files** (opened 2026-12-18, Alex's decision). The
+  hub `concepts/planetx-nezha.md` maps every subject (ports, smart motor, zero-read bug, turning sense, LED ring, light sensor, buttons,
+  vendor code, driver API, BPI-Bit-S2 host-board findings) to a concept section or, where none exists yet, to the exp16 repo notes and
+  `projects/circuitpython-exp16-planetx/CONCLUSIONS.md` rows. **Trigger**: the first of exp16 wrap-up, the coding-tutor build starting
+  on these modules, or a second project using them. **Done when** each hub row's facts live in a concept file (filed by subject, so a
+  task naming the device or its behaviour finds them without knowing the project) and the hub's exp16 column holds only pointers to
+  run detail; the exp16 `CONCLUSIONS.md` rows then point at the concepts.
 - [ ] **Promotion-due directives that need Alex** (clear cases are promoted autonomously since 2026-12-09; these are not clear by the
   catalogs' own bar). WS *Reflect explicitly at every meaningful checkpoint* (3) and *Persist task working notes on disk* (3): one recorded
   clean application short; cycle 2026-12 is a candidate second one. WS *Do not report routine `ai-notes/` upkeep* (3), CP *A test

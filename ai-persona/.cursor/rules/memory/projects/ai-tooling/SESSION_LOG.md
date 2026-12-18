@@ -3,6 +3,17 @@
 Per-project session memory for **ai-tooling** (`meta` family: AI tooling + self-improvement of *this* persona). Behavioral/process directives: `../../universal/`. Method-discipline references: `../../../reference/*` + `../../../00-memory-system.mdc`. Roster + routing: `../_INDEX.md`. External method/harness source (read-only, not this persona): `high-assurance-engineering` — see `CONTEXT.md § Entry points`.
 
 ## Sessions
+## 2026-12-18: Session — [project:ai-tooling] (switchover of cycle 2026-12-16; discoverability rule; PlanetX / Nezha V2 hub)
+
+- Switchover to `v8` done on Alex's grant (rollback tag `persona/pre-2026-12-16-switch`, result tag `persona/2026-12-16-cycle`). The
+  live tree had not changed since the cycle's baseline, so no fold-in was needed.
+- Alex's direction: persona knowledge is structured for discovery by a cold AI with a vague task, by the knowledge's own subject. Added
+  as `04` § Placement gate *Discoverability test* and a WS card; first application: hub `../../concepts/planetx-nezha.md`. Details:
+  `../../universal/CHANGELOG.md § 2026-12-18`.
+- Check: three cold Haiku/low probes with vague questions (motor reads 0; LED ring wire and pixel order; plug-in buttons) all reached the
+  hub from its index line and answered correctly; every always-read file read whole in one call (smoke test of the switch). The button
+  answer came only from the exp16 repo note: nothing about the buttons is consolidated in a concept file yet (backlog item).
+
 ## 2026-12-16: Session — [project:ai-tooling] (memory-maintenance cycle 2026-12-16, one autonomous run)
 
 - Scheduled by Alex (`/schedule`, 5 am local) as a self-contained kickoff; ran without a human on staged copies `v0`–`v7` in the gitignored

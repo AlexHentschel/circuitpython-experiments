@@ -32,13 +32,23 @@ Answer in order; stop at the first match. **Governing principle (load-bearing): 
 
 1. **Is it a behavioral / collaboration directive?** (how I communicate, edit, decide, produce non-code artifacts) → `universal/WORKING_STYLE.md`.
 2. **Is it a coding-craft directive?** (API shape, code structure, docstring content, test design, refactoring economics) → `universal/CODING_PRINCIPLES.md`.
-3. **Is it domain/technical knowledge?** (board, peripheral, library, algorithm, mechanism — reusable beyond one project's narrative) → `concepts/<domain>.md` as a `### concept` (+ `_INDEX` line; + `_RELATIONS` edge if it connects to an existing concept). **Seed a new domain only on evidence (C7)** — if no domain fits and there's only this one concept, place it in the closest existing domain and note the candidate in `concepts/_INDEX.md § Candidate domains` rather than creating a near-empty file.
+3. **Is it domain/technical knowledge?** (board, peripheral, library, algorithm, mechanism — reusable beyond one project's narrative) → `concepts/<domain>.md` as a `### concept` (+ `_INDEX` line; + `_RELATIONS` edge if it connects to an existing concept). **Shape the structure to the content (C7, seed on evidence)**: if no existing domain is on this concept's retrieval path (Discoverability test below), create the domain it needs, even for one concept; never squeeze it into the nearest domain that does not fit. What C7 forbids is structure with no content to hold: empty or speculative domains, files made "for later". A single-concept domain is a maintenance signal (regroup in a cycle), not an error.
 4. **Is it a finding about one project's system** (with evidence status)? → active `projects/<slug>/CONCLUSIONS.md`.
 5. **Is it a session insight / decision / open question for one project?** → active `projects/<slug>/SESSION_LOG.md`. Cross-project or tooling/meta → central `SESSION_LOG.md`.
 6. **Is it a single-incident observation to act on only if it recurs?** → `universal/MONITORING.md` (Observation / Trigger / Action-on-trigger / First-observed / Scope).
 7. **Does it relate a topic across projects, or look like a recurring pattern?** → `crossref/BY_TOPIC.md` (topic→projects) and/or `crossref/BY_PATTERN.md` (candidate + occurrence count). Promotion handled by M3.
 
 If two branches seem to apply, prefer the **most general visible** home (per the governing principle) and cross-link.
+
+**Discoverability test (before filing; adapted 2026-12-18 from the high-assurance persona's retrieval rules).** Content a cold AI cannot
+reach from its task is, in practice, absent. File knowledge by **its own subject** (the device, library, mechanism or behaviour it
+describes), not by the project, person or role in which it was found: a motor fact found in exp16 is a motor fact. Test: a later session
+with only a vague task in that subject (no project name, none of the exact terms used here) reads the always-read files; does a line
+there lead it to this content in about two hops? If not, add the cue: an index line naming the subject in plain words (device and vendor
+names, what it does, the symptom someone would report), a hub that maps a subject scattered over several files (for example
+`concepts/planetx-nezha.md`), or a cross-link from each other place it belongs. Content that must apply before its situation is
+recognised needs its cue on the always-read path; content looked up once the situation occurs can sit one hop deeper. Fix unfindable
+content by indexing, re-homing or linking, never by deleting it. Maintenance cycles measure this with cold-AI probes.
 
 ## M2 — Scope tagging (two orthogonal dimensions — D4)
 
