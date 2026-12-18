@@ -5,6 +5,13 @@ Per-project session memory for **ai-tooling** (`meta` family: AI tooling + self-
 ## Sessions
 ## 2026-12-18: Session — [project:ai-tooling] (switchover of cycle 2026-12-16; discoverability rule; PlanetX / Nezha V2 hub)
 
+- Later the same day: always-on / on-demand rule split, as in the high-assurance persona (`../../universal/CHANGELOG.md § 2026-12-18 —
+  always-on and on-demand rules`). New on-demand rules `../../../10-memory-system-detail.mdc`, `../../../11-domain-structure-detail.mdc`;
+  Claude Code hook `~/Development/claude-code/hooks/ai-persona-session-start.sh` names `00`, `01`, `02`, `04`.
+  Check: one cold Haiku/low probe ("a session log got long; how do I move old entries out without losing anything, and is there a
+  script?") went from the `00` summary to `10 § Maintenance` and answered with the procedure and `archive_logs.py`; no new broken
+  reference; every line of old `00` / `02` kept verbatim except the two condensed `02` paragraphs (M1 pointer, seeded-domain list).
+
 - Switchover to `v8` done on Alex's grant (rollback tag `persona/pre-2026-12-16-switch`, result tag `persona/2026-12-16-cycle`). The
   live tree had not changed since the cycle's baseline, so no fold-in was needed.
 - Alex's direction: persona knowledge is structured for discovery by a cold AI with a vague task, by the knowledge's own subject. Added

@@ -24,12 +24,6 @@ Created 2026-06-15 (first entry).
   on these modules, or a second project using them. **Done when** each hub row's facts live in a concept file (filed by subject, so a
   task naming the device or its behaviour finds them without knowing the project) and the hub's exp16 column holds only pointers to
   run detail; the exp16 `CONCLUSIONS.md` rows then point at the concepts.
-- [ ] **Claude Code sessions do not read rules `00` and `02`** (found 2026-12-18; needs Alex: the fix is in the hook, outside the
-  persona). Cursor loads all six `alwaysApply: true` rules; the Claude Code SessionStart hook (`~/Development/claude-code/hooks/
-  ai-persona-session-start.sh`) injects `03` and `06` and names only `01` and `04` to read, so `00-memory-system.mdc` (file roles,
-  evidence-status discipline, maintenance rules; 18.9 KB) and `02-domain-structure.mdc` (7 KB) are unread unless a task leads there.
-  Options: add both to the hook's step 1; or give the persona on-demand rule files as the high-assurance persona does
-  (`alwaysApply: false` for detail, a short always-on summary) and name only the summaries. No incident recorded yet.
 - [ ] **Promotion-due directives that need Alex** (clear cases are promoted autonomously since 2026-12-09; these are not clear by the
   catalogs' own bar). WS *Reflect explicitly at every meaningful checkpoint* (3) and *Persist task working notes on disk* (3): one recorded
   clean application short; cycle 2026-12 is a candidate second one. WS *Do not report routine `ai-notes/` upkeep* (3), CP *A test
@@ -44,6 +38,16 @@ Created 2026-06-15 (first entry).
   2026-12-09 and are not broken (history, generic device files, template names, files outside the persona).
 
 ## Completed
+
+- [x] **Claude Code sessions do not read rules `00` and `02`** (found 2026-12-18; needs Alex: the fix is in the hook, outside the
+  persona). Cursor loads all six `alwaysApply: true` rules; the Claude Code SessionStart hook (`~/Development/claude-code/hooks/
+  ai-persona-session-start.sh`) injects `03` and `06` and names only `01` and `04` to read, so `00-memory-system.mdc` (file roles,
+  evidence-status discipline, maintenance rules; 18.9 KB) and `02-domain-structure.mdc` (7 KB) are unread unless a task leads there.
+  Options: add both to the hook's step 1; or give the persona on-demand rule files as the high-assurance persona does
+  (`alwaysApply: false` for detail, a short always-on summary) and name only the summaries. No incident recorded yet.
+  **Done 2026-12-18** (Alex: "adopt the high-assurance split"): `00` and `02` are always-on summaries (12.3 KB and 4.8 KB); their
+  long parts moved verbatim to the on-demand rules `10-memory-system-detail.mdc` and `11-domain-structure-detail.mdc`
+  (`alwaysApply: false`); the hook names `00`, `01`, `02`, `04`; `00 § Always-on and on-demand rules` names each on-demand rule's cue.
 
 - [x] **`WORKING_STYLE.md` (4.5% headroom) and `CODING_PRINCIPLES.md` (6.7%) near their 50 KB budgets** (2026-12-16). Card trims would cut
   rule context; decide together with the directive index's `provisional → confirmed` step whether the whole-file budgets stay, rise, or

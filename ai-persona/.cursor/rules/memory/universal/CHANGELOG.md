@@ -6,6 +6,19 @@ Provenance log for **structural changes** to the memory system — new files, sc
 
 Evolution-vocabulary reminder (from `00-memory-system.mdc § Evolution vocabulary`): `extend` · `refine` · `abstract` · `simplify` · `generalize` · `split` · `compact`.
 
+## 2026-12-18 — always-on and on-demand rules (`split`)
+
+- Modelled on the high-assurance persona (7 always-on rules, 9 on-demand ones with `alwaysApply: false`, the always-on file keeping a
+  short summary under the same heading). `00-memory-system.mdc` 18,862 → 12,274 B: the full file table, the layout history and the
+  maintenance items in full moved verbatim to the new on-demand `10-memory-system-detail.mdc`; `00` keeps a summary under each heading
+  (budgets, the card cap and item numbers 1–8 included) and a new section *Always-on and on-demand rules* naming each on-demand rule and
+  when to read it. `02-domain-structure.mdc` 7,043 → 4,779 B: the CircuitPython routing table and the mandate register moved verbatim to
+  the new `11-domain-structure-detail.mdc`; its M1 paragraph is condensed to a pointer (`04 § M1` is canonical) and its stale list of
+  seeded domains replaced by a pointer to `concepts/_INDEX.md`.
+- Why: Claude Code sessions read only `01` and `04` (the hook named no others), so `00` and `02` went unread there. The SessionStart
+  hook now names `00`, `01`, `02` and `04`; `04 § M5` states the always-on / on-demand split. Backup of the previous hook in the cycle
+  working folder.
+
 ## 2026-12-18 — discoverability test; PlanetX / Nezha V2 hub (`extend`)
 
 - **Switchover of cycle 2026-12-16** (Alex's grant, 2026-12-17): the candidate `v8` mirrored onto the live tree. Rollback point: tag

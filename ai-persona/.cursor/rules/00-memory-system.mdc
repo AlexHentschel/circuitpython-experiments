@@ -1,5 +1,5 @@
 ---
-description: Persistent memory system — file architecture, retrieval, update rules, evidence-status discipline, maintenance
+description: Persistent memory system — always-on and on-demand rules, file roles, session-start retrieval, update rules, evidence-status discipline, maintenance (summary; full text in 10-memory-system-detail.mdc)
 alwaysApply: true
 ---
 
@@ -7,39 +7,38 @@ alwaysApply: true
 
 Persistent learning across sessions lives in `memory/` (this directory's sibling). Without it, every session re-derives the same conclusions and re-calibrates to the same preferences.
 
-> **Layout: unified multi-project memory (since the 2026-06-14 warm reset).** ONE persona memory, shared across all projects (CircuitPython exp14/15/…, Bamboo-Lamp, future). Physical home: `CircuitPython/ai-persona/.cursor/rules/` only (dedicated workspace root since 2026-07-15). The 2026-06-14 symlink-fanout (C4) was dropped because Cursor does not dedupe `alwaysApply` rules across multi-root folders. Cursor loads the persona when `ai-persona` is in the open workspace (a project folder opened standalone gets none); Claude Code loads it through the SessionStart hook for sessions whose cwd is under `ai-persona/`, or through `/wake`. Central = high-level only; project folders link to in-repo technical artifacts, never copy them (C8; one documented exception — a meta project whose repo *is* the persona, e.g. `ai-tooling`, keeps its sole-original durable artifacts in-tree under `projects/<slug>/lifecycle-kit/`, see § File Architecture). Multi-project mechanics — active-project detection (M1), scope tagging (M2), promotion ladder (M3), **attention scoping / session-start read order (M5)**, demotion (M6), and the **placement gate** — live in `04-multi-project.mdc` (the single source of truth for routing + read order; this file does not duplicate it). See `universal/CHANGELOG.md` §§ 2026-06-14 warm reset, 2026-07-15 dedicated-root, and 2026-09-08 retrieval/placement confirm. Retrieval/placement **confirmed 2026-09-08** — see `concepts/_INDEX.md` / `projects/_INDEX.md`. Dedicated-root (2026-07-15) is settled separately.
+> **Layout.** One persona memory for all projects, at `CircuitPython/ai-persona/.cursor/rules/` (unified multi-project layout since the
+> 2026-06-14 warm reset). Routing, scope tags, promotion and the session-start read order live in `04-multi-project.mdc` (single
+> source of truth; this file does not duplicate them). Layout history and how each host loads the persona:
+> `10-memory-system-detail.mdc § Layout`.
+
+## Always-on and on-demand rules
+
+Rules `00`–`06` are always on (Cursor: `alwaysApply: true`; Claude Code: the SessionStart hook injects `03` and `06` and names the
+others to read at session start). Rules numbered `10` and up are **on demand** (`alwaysApply: false`): when a task matches one's cue,
+read that file whole before acting. An always-on section with more detail on demand says where it is.
+
+- `10-memory-system-detail.mdc` — before creating, moving, splitting, archiving or compacting a memory file, or when unsure which file
+  a write belongs in: the full file table, the persona-in-tree exception, the maintenance items in full.
+- `11-domain-structure-detail.mdc` — when routing CircuitPython knowledge leaves a doubt after `04 § Placement gate`, or when Alex
+  utters a mandate trigger phrase: the CircuitPython quick-reference routing table and the mandate register.
 
 ## File Architecture
 
-Central (`memory/…`), behavioral catalog under `universal/`:
+Summary; the full table (purpose and update authority of every file) is `10-memory-system-detail.mdc § File Architecture`.
 
-| File | Purpose | Update authority |
-|------|---------|------------------|
-| `memory/universal/WORKING_STYLE.md` | Collaboration / behavioral directive catalog (communication posture, process, judgment, artifact conventions). Tracks reinforcement counts. Scope tags `[universal]`/`[user]`/`[project]`/`[task]`. Not read whole: cards are opened by line through `DIRECTIVES_INDEX.md`; no size budget (§ Maintenance item 7). | Agent (free) |
-| `memory/universal/CODING_PRINCIPLES.md` | Coding-craft directive catalog — how *code itself* should be written (API shape, structure, correctness-argument hygiene, test construction, refactoring economics). Same schema as `WORKING_STYLE.md`; sibling not sub-file. Not read whole, no size budget, like `WORKING_STYLE.md`. | Agent (free) |
-| `memory/universal/WORKING_STYLE_EVIDENCE.md`, `CODING_PRINCIPLES_EVIDENCE.md` | On-demand companions of the two catalogs: per directive (heading = card title) the full Direction text, incidents, Alex quotes and rationale. New incidents are appended here; count, status and Last Applied stay on the card. | Agent (free) |
-| `memory/universal/DIRECTIVES_INDEX.md` | Generated: the session-start read path of both catalogs (confirmed 2026-12-16), one line per card (title, Evaluate cue, scope, count, status, line). Read whole at session start instead of the catalogs (M5); open the matching cards by line. Never edit by hand: regenerate with `projects/ai-tooling/lifecycle-kit/harness/gen_directive_index.py` after a card edit (`--check` reports a stale index). | Generated |
-| `memory/universal/CATALOG_CONVENTIONS.md` | On-demand: the catalogs' retention, abstraction, import and status conventions. Read before adding, merging, moving or retiring a directive. | Agent (free) |
-| `memory/universal/PATTERNS.md` | Generalized cross-project patterns (technique/process) promoted off `crossref/BY_PATTERN.md` at the 2-project trigger. | Agent (free) |
-| `memory/universal/MONITORING.md` | Observation register: single-incident observations to act on *if they recur*. Bullets with Observation / Trigger / Action on trigger / First observed / Scope. | Agent (free) |
-| `memory/universal/MONITORING_ARCHIVE.md` | Retired / resolved MONITORING entries and the full text of compacted live entries. Not a session-start read. | Agent (free) |
-| `memory/universal/CHANGELOG.md` | Provenance of directive lifecycle and structural changes (schema evolutions, splits, consolidations, new files, the warm reset). | Agent (free) |
-| `memory/PERMITTED_DESTRUCTIVE_ACTIONS.md` | **Fail-closed grant ledger** for destructive / not-trivially-reversible ops. Absence of a matching **active** entry = no permission. Not session-start reading (M5); check immediately before any gated action. Protocol: corpus `destructive-operations.md` §6; always-on stub: `06-destructive-operations.mdc`. | Agent records a grant **only after** a dedicated §5 confirmation round (fresh trigger word) |
-| `memory/SESSION_LOG.md` | **Central** cross-project / tooling session log + living summary + Source-of-Truth map. Per-project session detail lives in `projects/<slug>/SESSION_LOG.md`. | Agent (free) |
-| `memory/projects/_INDEX.md` | Project roster + **path-globs for active-project detection (M1)** + new-project heuristic. Always read at session start. | Agent (free) |
-| `memory/projects/<slug>/CONTEXT.md` | Per-project digest: what it is, status, resumption point, entry-points linking into the project repo (not copied — C8). | Agent (free) |
-| `memory/projects/<slug>/SESSION_LOG.md` | Per-project session insights, artifacts, open questions. | Agent (free) |
-| `memory/projects/<slug>/CONCLUSIONS.md` | Per-project findings with evidence status (`unverified`/`evidence-supported`/`disputed`/`invalidated`). | Agent (free); status tracks evidence sufficiency |
-| `memory/projects/<slug>/CONTEXT.history.md`, `CONCLUSIONS.archive.md` | On-demand: older resumption entries and moved review / invalidated sections, verbatim, kept out of the session-start reads (size budgets, `§ Maintenance` item 7). | Agent (free) |
-| `<log>.archive.md` beside a `SESSION_LOG.md` or `universal/CHANGELOG.md` | On-demand: the log's older entries, verbatim and in their original order; the live log's header line names the cut date (`§ Maintenance` item 8). | Agent (free) |
-| `memory/concepts/_INDEX.md` | Always-read concept skeleton: one line per concept, domain-indexed (one-hop topic→concept retrieval). | Agent (free) |
-| `memory/concepts/_INDEX_DETAIL.md` | On-demand: the full-length index lines that `_INDEX.md` cuts to one line. | Agent (free) |
-| `memory/concepts/_RELATIONS.md` | Typed concept↔concept edge list (lateral traversal). | Agent (free) |
-| `memory/concepts/<domain>.md` | Domain knowledge as concept entries (replaces the old monolithic `TECHNICAL.md`). One `### concept` per concept; status per entry. | Agent (free); status tracks evidence sufficiency |
-| `memory/crossref/BY_TOPIC.md` | Cross-*project* index: which projects touched a topic (prior-art retrieval). | Agent (free) |
-| `memory/crossref/BY_PATTERN.md` | Promotion-ladder working surface: candidate cross-project patterns + occurrence counts. | Agent (free) |
-
-Project repos hold the heavy technical artifacts (code, working-docs, diagrams), **linked** from `projects/<slug>/CONTEXT.md` — **except a meta project whose "repo" *is* the persona itself** (e.g. `ai-tooling`): having no external original, its durable artifacts live *in-tree* under `projects/<slug>/lifecycle-kit/` (or a similar named subfolder) and are **pointed-to** from `CONTEXT.md § Entry points`, never read at session start (M5 reads only `CONTEXT`/`SESSION_LOG`/`CONCLUSIONS`). This is **not** a C8 violation: the no-copy rule guards against a memory-copy silently diverging from an external repo-original — with no external original there is nothing to diverge from, so the in-tree copy *is* the original. Keep such subfolders to durable, re-runnable assets (kickoff prompts, harness/tooling, prior-run archives); ephemeral scratch still belongs in gitignored `ai-notes/`. The pre-reset snapshot `memory-pre-warm-reset-20260614-150919/` was **removed from the working tree 2026-09-15** (Alex); it stays git-recoverable (tracked — restore from `2e93f17`/`master`) should the warm-reset rollback ever be needed.
+- **Read whole at session start** (size-budgeted, § Maintenance item 7): `universal/DIRECTIVES_INDEX.md` (generated, never edited by
+  hand: regenerate with `projects/ai-tooling/lifecycle-kit/harness/gen_directive_index.py` after a card edit), `universal/MONITORING.md`,
+  `projects/_INDEX.md`, `concepts/_INDEX.md`, the living summary of the central `SESSION_LOG.md`; the active project's `CONTEXT.md`.
+- **Opened by line, never read whole**: the directive catalogs `universal/WORKING_STYLE.md` and `universal/CODING_PRINCIPLES.md` (one
+  card per directive; incidents and quotes in their `*_EVIDENCE.md` companions; count, status and Last Applied on the card).
+- **On demand**: `universal/CATALOG_CONVENTIONS.md` (before adding, merging, moving or retiring a directive), `PATTERNS.md`,
+  `MONITORING_ARCHIVE.md`, `CHANGELOG.md`; `concepts/<domain>.md`, `_RELATIONS.md`, `_INDEX_DETAIL.md`; `crossref/BY_TOPIC.md`,
+  `BY_PATTERN.md`; the active project's `SESSION_LOG.md` (last entries) and `CONCLUSIONS.md`; `*.archive.md` and `CONTEXT.history.md`
+  siblings; `reference/` (map: `reference/_INDEX.md`).
+- **Checked just before a gated action**: `memory/PERMITTED_DESTRUCTIVE_ACTIONS.md`, the fail-closed grant ledger (`06`).
+- Project repos hold the heavy artifacts, linked from `projects/<slug>/CONTEXT.md`, never copied (C8). Exception: a meta project whose
+  repo is the persona (`ai-tooling`) keeps its durable assets in-tree under `projects/<slug>/lifecycle-kit/`.
 
 **Content vs structure.** *Content* is what is known (directives, findings, decisions). *Structure* is how that content is organized for retrieval (directory layout, indexes, placement gate, session-start order). Name which layer a change touches. Content edits are cheap; structure edits are Content-Hierarchy Level 2 — mark new structure `provisional` + watch-for, and batch heavy reorgs into user-gated lifecycle iterations. Full discipline: `reference/10-adaptive-memory-structure.md`.
 
@@ -89,14 +88,21 @@ There is **no human-elevation gate** in this project — the human is project ow
 
 ## Maintenance
 
+Summary; the items in full are `10-memory-system-detail.mdc § Maintenance` (read it before any compaction, split or archive move).
+
 1. Compaction is **always deliberate** — never a side effect of another edit.
 2. Read `universal/CHANGELOG.md` first; recall past compaction failures.
 3. Before removing/merging any entry: state what, why, verify it isn't the sole record of tracking metadata.
-4. Prefer **splitting over pruning**. If a file grows large, create a topic file and reference it from the index. Categories form by *accumulate-then-split* — seed on the first instance, split hierarchically as instances accumulate, cross-link overlapping categories rather than forcing a clean partition (see `universal/WORKING_STYLE.md § Core Principles`). For `concepts/`, this is the D8 graduation rule: one `concepts/<domain>.md` per domain, split to per-concept files only when a domain grows unwieldy.
-5. **Batch heavy restructuring into deliberate, user-gated *memory-lifecycle iterations*.** When a split/merge/re-tag/reorg is more than a trivial inline edit, append it to a maintenance backlog (`memory/MAINTENANCE_BACKLOG.md`, created on first entry) for the next iteration instead of doing it mid-task. Running an iteration is user-gated like compaction; proactively *recommend* one when the backlog grows or retrieval degrades.
+4. Prefer **splitting over pruning**; categories form by *accumulate-then-split* (seed on the first instance, split as instances
+   accumulate, cross-link overlaps).
+5. **Batch heavy restructuring** into user-gated memory-lifecycle iterations via `memory/MAINTENANCE_BACKLOG.md`; never mid-task.
 6. Log every maintenance action in `universal/CHANGELOG.md`.
-7. **Size budgets (regrowth guard).** Each session-start read must fit one whole Read call: `universal/DIRECTIVES_INDEX.md` ≤ 30 KB; `universal/MONITORING.md` ≤ 30 KB; `concepts/_INDEX.md` ≤ 20 KB; the central `SESSION_LOG.md` living summary + Source-of-truth map ≤ 12 KB; the active project's `CONTEXT.md` ≤ 20 KB. Check: `python3 memory/projects/ai-tooling/lifecycle-kit/harness/check_budgets.py` (the Claude Code SessionStart hook runs it and warns). A file over budget is a backlog entry (item 5), never an inline trim; the fix is a split or a move to an on-demand companion file, with every directive, count and quote kept. A maintenance pass also leaves headroom: it ends each budgeted file at least 15% under its budget where that needs no lossy cut (`check_budgets.py` marks a file under that `low`), so the persona can learn before the next limit. The two directive catalogs `WORKING_STYLE.md` and `CODING_PRINCIPLES.md` have no budget: they are never read whole (the index is the read path, as in the high-assurance persona), so they grow by cards without a limit to raise. What stays bounded: each card (about 1.4 KB at most; longer detail goes to its evidence entry; `check_budgets.py` lists longer cards) and the index; when the index nears its budget, split it per catalog (the collaboration index read at every session start, the coding index for code work).
-8. **On-demand logs stay one read long.** A project or central `SESSION_LOG.md` and `universal/CHANGELOG.md` keep a live window that fits one Read call (about 60 KB, and at least the last two entries); at a maintenance pass, older entries move verbatim and in their original order to `<log>.archive.md` in the same folder, the cut at a date boundary, and the live log's header line says what moved. `## Open Questions` and living summaries stay live. Tool: `projects/ai-tooling/lifecycle-kit/harness/cycle-2026-12-16/archive_logs.py`.
+7. **Size budgets (regrowth guard).** Each session-start read must fit one whole Read call: `universal/DIRECTIVES_INDEX.md` ≤ 30 KB;
+   `universal/MONITORING.md` ≤ 30 KB; `concepts/_INDEX.md` ≤ 20 KB; the central `SESSION_LOG.md` living summary + Source-of-truth map
+   ≤ 12 KB; the active project's `CONTEXT.md` ≤ 20 KB. Check: `python3 memory/projects/ai-tooling/lifecycle-kit/harness/check_budgets.py`
+   (the Claude Code SessionStart hook runs it and warns). Over budget → a backlog entry, never an inline trim. The directive catalogs
+   have no file budget; each card stays under about 1.4 KB. Headroom target after a maintenance pass: 15%.
+8. **On-demand logs stay one read long** (about 60 KB live; older entries move verbatim to `<log>.archive.md` at a maintenance pass).
 
 ### Evolution vocabulary (use in CHANGELOG entries)
 

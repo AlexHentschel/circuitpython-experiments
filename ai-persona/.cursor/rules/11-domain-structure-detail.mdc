@@ -1,0 +1,32 @@
+---
+description: CircuitPython domain structure, full text — the quick-reference routing table for CircuitPython discoveries (board, pin map, library, wiring, toolchain quirk, project behaviour, cross-project pattern) and the register of human-declared mandates with their trigger phrases. Read when routing a CircuitPython finding leaves a doubt after the placement gate, or when Alex utters a mandate trigger phrase.
+alwaysApply: false
+---
+
+# Domain structure — full text (on demand)
+
+Two parts of `02-domain-structure.mdc` kept out of the always-on rule. `02` keeps a pointer under each heading. Authoritative routing
+stays `04-multi-project.mdc § Placement gate`; the table below is its CircuitPython-flavoured quick reference.
+
+## Where to Put New Knowledge
+
+**Authoritative routing = `04-multi-project.mdc § Placement gate`.** The table below is the CircuitPython-flavored quick reference (post-warm-reset homes):
+
+| Discovery | Destination |
+|-----------|-------------|
+| New board / MCU, pin map, library, wiring, hardware idiom, toolchain quirk (domain knowledge) | `concepts/<domain>.md` (+ `concepts/_INDEX.md` line); seed a new domain only on evidence |
+| Validated end-to-end behaviour of a project | active `projects/<slug>/CONCLUSIONS.md` § Evidence-Supported |
+| Pattern observed in 2+ projects | log candidate in `crossref/BY_PATTERN.md`; on 2nd occurrence promote to `universal/PATTERNS.md` (technique/process) or `universal/WORKING_STYLE.md`/`CODING_PRINCIPLES.md` (directive), tagged `[cross-experiment]` (M3) |
+| Which projects touch a topic | `crossref/BY_TOPIC.md` |
+| Behavioural correction from the human | `universal/WORKING_STYLE.md` — matching section, increment reinforcement |
+| Open question that survives a session | active `projects/<slug>/SESSION_LOG.md` § Open Questions (cross-project → central `SESSION_LOG.md`) |
+
+## Open Mandates (triggered structural changes)
+
+The human has pre-declared structural evolutions of this persona, each gated behind an explicit trigger phrase. When the human utters the trigger, read the corresponding mandate file **in full** and follow its pre-flight checklist before acting.
+
+| Trigger phrase | Mandate file | Status |
+|---------------|--------------|--------|
+| `warm reset` | `mandates/multi-project.md` | **EXECUTED 2026-06-14** — flat `memory/` reorganized into the unified multi-project layout (`universal/`, `projects/`, `concepts/`, `crossref/`) per `working-docs/warm-reset-plan/warm-reset-plan_v1.0.md`. See `universal/CHANGELOG.md`. No longer a pending trigger. |
+
+Mandates are **declared intents**, not immediate actions. Do not pre-emptively restructure memory in anticipation; wait for the explicit trigger.
