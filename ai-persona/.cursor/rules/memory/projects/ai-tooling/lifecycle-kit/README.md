@@ -17,6 +17,8 @@ Runs: the **2026-09 CPy cycle** on branch `alex/ai-persona-maintanance` (Cursor 
 | `archive/2026-09_EXPERIMENT-LOG.md` | Prior-run narrative: the critique-integration step (caught saturated probes + an ASK-gated-only index anchor before execution), the iteration log, decisions. | **Read-only record** — the source of the method's lessons. |
 | `archive/2026-12_EXPERIMENT-LOG.md` | Second run (cycle 2026-12 + the directive-index experiment): timeline, size trajectory, probe programme, Alex's decisions, what worked, difficulties and fixes, tuning opportunities. Its § 9 *After adoption* is **maintained**: append each observed index miss or stale line. | **Read-only record** except § 9. |
 | `archive/2026-12_cycle/` | The run's verbatim records (plan, heartbeat, review, ledgers, logs, kickoff prompts, staging entries, probe results) + `2026-12_cycle-raw.tar.gz` (whole working folder; all 17 snapshots as a diff chain from `d2f592f`). Map: its `README.md`. | **Read-only evidence.** |
+| `archive/2026-12-16_EXPERIMENT-LOG.md` | Third run (one unattended scheduled run, the review round, the switchover and the 2026-12-18 follow-ups): timeline, sizes, Alex's decisions, what worked, difficulties, tuning for the next cycle, how to rebuild the data not kept. | **Read-only record.** |
+| `archive/2026-12-16_cycle/` | The run's verbatim records (kickoff and switchover prompts, plans, sweep, heartbeat, review file, ledgers, probe pool and results, the pre-split session hook, the wrap-up plan). No raw archive: the snapshots are git tags and commits. Map: its `README.md`. | **Read-only evidence.** |
 | `archive/2026-09_passes/` | Verbatim working notes of two smaller structure passes before the first cycle (corpus → persona integration, 2026-09-07; `PROVISIONAL`-marker confirm pass, 2026-09-08), formerly `ai-notes/corpus-persona-integration/` and `ai-notes/provisional-marker-pass/`. | **Read-only evidence.** |
 | `archive/2026-09_final-probe-VERDICT.md` | The final paired-probe result (prior `8c4151b` vs candidate HEAD): no discoverability regression; `reference/_INDEX.md` exercised as a hub; REACH saturated as pre-registered. | **Read-only evidence.** |
 
@@ -26,6 +28,13 @@ Runs: the **2026-09 CPy cycle** on branch `alex/ai-persona-maintanance` (Cursor 
 2. **Branch + coarse commits; nothing auto-merges to `master`.** Additive-first; foundational `.mdc` (00/04/06) edits are *proposed, not auto-enacted*; deletions/lossy changes are human-gated; fidelity by claims-coverage, not line-diff.
 3. **Measure, don't assume.** Use `harness/run_probe.py` for paired prior-vs-candidate probes on any structural change whose discoverability effect is uncertain. **Banked lesson** (`../../../concepts/ai-tooling.md` § *Cold-AI retrieval probes*, 2026-09-15 + 2026-12-09): raw REACH saturates even on a weak model — pre-register route-directness / hub-consultation controls, or use a weaker model / unguessable target filename, or the metric can't discriminate.
 4. **Migrate through the placement gate** (`04-multi-project.mdc § Placement gate`); every durable write passes the cold-AI test (`reference/cold-ai-paradigm.md`).
+
+5. **Plan the review round; sweep after rule changes; smoke-test every host.** The unattended run does the mechanical work; the
+   structural decisions come from Alex's answers to the review file. After any rule change, sweep the rules and cards for
+   contradictions. The smoke test checks what each host actually loads (Cursor: `alwaysApply` rules; Claude Code: the SessionStart
+   hook's list), not only the memory read order. Probe with vague-subject questions as well as term-anchored ones.
+6. **Archive the records, not the snapshots**, when git holds the baseline and the result (tags) and the ledgers cover the steps
+   between; keep a raw archive only for states git does not hold.
 
 ## Evolved-persona adjustments
 

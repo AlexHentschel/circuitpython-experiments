@@ -1,0 +1,34 @@
+# item id<TAB>reason (cycle 2026-12-16)
+80d4c2943d69	I1 correction: HA method path concepts/authoring/ → concepts/agent-self/ (the file exists only there; checked 2026-12-16)
+5f849340b6d1	I1 staleness: operating model is staged copies + separate switchover grant since cycle 2026-12; the 2026-09 branch is kept as history in the new sentence
+1124c812cbd5	I1 staleness: lifecycle-kit contents list extended (cycle-2026-12 scripts, budget and index tools, 2026-12 log and records)
+1c08b702d704	I1 staleness: "being cleaned" → "was removed" (folders removed by Alex 2026-12-10; ai-tooling CONTEXT Resumption point)
+eea8e9567e7d	I1 correction: HA method path concepts/authoring/ → concepts/agent-self/
+dbbeb3ab0921	I2: CATALOG_CONVENTIONS.md title extended to name the MONITORING.md register it now also holds
+38d866d0abc7	I2: MONITORING.md header line now also names the compacted full text in the archive (date updated)
+2941f5eaade7	I3: pointer line updated to the new cut (before 2026-12-11) and names the 2026-12-16 history section
+28ff9e3eb1e5	I5: runtime Topic-files line names the two new topic files
+862a97e21725	I5: hub stub now points straight at the new topic file (one hop), names the earlier location
+2ecaf0d64608	I5: hub stub now points straight at the new topic file (one hop), names the earlier location
+8d5fa5270f76	I5: hub stub now points straight at the new topic file (one hop), names the earlier location
+05f431bb418d	I5: card Evaluate pointer follows § On-device bytecode timings to circuitpython-runtime-timings.md (text of the section unchanged)
+97eed433a19f	I6: lifecycle-kit README names the third run / the checker headroom output
+5aeea665e58a	I6: lifecycle-kit README names the third run / the checker headroom output
+8fb6afdd7050	Close: closed backlog item kept verbatim under § Completed with its checkbox ticked
+e83d5611795e	Close: closed backlog item kept verbatim under § Completed with its checkbox ticked
+1e97a02e5a56	Close: closed backlog item kept verbatim under § Completed with its checkbox ticked
+02bfb9df5fc2	Close: closed backlog item kept verbatim under § Completed with its checkbox ticked
+6e3eca71ce61	Close: method concept updated for the third run (n=3; scripts line names the new instruments folder)
+ce09470939df	Close: method concept updated for the third run (n=3; scripts line names the new instruments folder)
+7dc8f8c99348	v8 review round: living summary says the index read path is confirmed (Alex, 2026-12-16)
+387c1b3b3952	v8 review round: index confirmed as read path; catalogs have no file budget (Alex, 2026-12-16)
+e982f7641c09	v8 review round: index confirmed as read path; catalogs have no file budget (Alex, 2026-12-16)
+4eb6f2e81921	v8 review round: index confirmed as read path; catalogs have no file budget (Alex, 2026-12-16)
+855bd31d5de7	v8 review round: index confirmed as read path; catalogs have no file budget (Alex, 2026-12-16)
+8c15928cbffb	v8 review round: generated index line follows the card reinforcement (count 1 -> 2)
+9cb6329c4153	v8 review round: index-miss entry updated (confirmed; no whole-file fallback)
+e09e3e785284	v8 review round: index-miss entry updated (confirmed; no whole-file fallback)
+5007bd9fa6c8	v8 review round (staged rule): catalogs off budget, index confirmed, card cap (Alex, 2026-12-16)
+96ed6d095ec3	v8 review round (staged rule): catalogs off budget, index confirmed, card cap (Alex, 2026-12-16)
+ed231b227b05	v8 review round (staged rule): index confirmed as the only session-start read of the catalogs (Alex, 2026-12-16)
+02447783764f	v8 review round (staged rule): index confirmed as the only session-start read of the catalogs (Alex, 2026-12-16)

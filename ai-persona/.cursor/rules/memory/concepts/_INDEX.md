@@ -116,7 +116,7 @@ One line per concept across all evidenced domains. This is the retrieval skeleto
 - **Claude Code memory loading** `evidence-supported` (docs, 2026-10-20) — `@path` imports in `CLAUDE.md`/`CLAUDE.local.md` inline disk contents at launch (no copy).
 - **Reviewing Claude Code edits in Cursor** `evidence-supported` (docs, 2026-10-20) — no Cursor-style inline review; pre-apply diff only in Manual mode (per-change accept/reject).
 - **Cursor agent inline diff** `evidence-supported` (staff forum posts, 2026-10-23) — red/green Keep/Undo is the review overlay on native file-edits, independent of git.
-- **Cold-AI retrieval probes: reach saturates** `evidence-supported` (n=2, 2026-09-15 + 2026-12-09) — "key file reached" ceilings out even on a weak model; score answer correctness first, tokens second.
+- **Cold-AI retrieval probes: reach saturates** `evidence-supported` (n=2, 2026-09-15 + 2026-12-09) — "key file reached" ceilings out even on a weak model; score answer correctness first, tokens second; vague-subject questions (no project, no exact terms) test discoverability.
 - **Memory-maintenance cycle** `evidence-supported` (n=3) — runs the high-assurance persona's method (referenced, not copied); adds size budgets, card + evidence split, two probe arms, section-anchor checks.
 - **Staging persona learnings during a maintenance window** `unverified` (n=1) — per-chat entry files pre-routed to the new layout; `ACTIVE` mode read by the hooks; live writers folded in by git diff.
 - **Generated directive index instead of whole-catalog reads** `evidence-supported` (n=1) — session start reads `universal/DIRECTIVES_INDEX.md` and opens matching cards; no regression in 36 probe runs, tokens −10%; read order confirmed 2026-12-16.

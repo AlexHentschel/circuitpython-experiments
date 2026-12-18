@@ -511,7 +511,7 @@ Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `establis
 
 **Promoted to `established` 2026-12-09.** Basis: the promotion condition in the Notes above (a third distinct planning goal) is met by the recorded application, and no correction followed. Alex granted autonomous promotion of clear cases on 2026-12-09. Count unchanged (2).
 
-**Application 2026-12-16 (count unchanged; cycle 2026-12-16)**: plan v1.0 → one five-lens sweep → v1.1 before execution (`ai-notes/2026-12-16_memory-maintenance-cycle/reviews/`, archived with the cycle records). The sweep found a loss path the plan missed: the coverage corpus included the read-only cycle archive, which quotes live text, so a lost fragment could have passed; fixed before the first transform. Not yet reviewed by Alex.
+**Application 2026-12-16 (count unchanged; cycle 2026-12-16)**: plan v1.0 → one five-lens sweep → v1.1 before execution (`projects/ai-tooling/lifecycle-kit/archive/2026-12-16_cycle/records/reviews/`). The sweep found a loss path the plan missed: the coverage corpus included the read-only cycle archive, which quotes live text, so a lost fragment could have passed; fixed before the first transform. Not yet reviewed by Alex.
 
 ### Commands I hand the human for a machine I cannot test: use only options I am sure exist, bound anything that can hang, and give a fallback
 

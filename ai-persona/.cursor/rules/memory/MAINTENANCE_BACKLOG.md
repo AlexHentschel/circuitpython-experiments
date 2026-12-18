@@ -24,6 +24,12 @@ Created 2026-06-15 (first entry).
   on these modules, or a second project using them. **Done when** each hub row's facts live in a concept file (filed by subject, so a
   task naming the device or its behaviour finds them without knowing the project) and the hub's exp16 column holds only pointers to
   run detail; the exp16 `CONCLUSIONS.md` rows then point at the concepts.
+- [ ] **`/experiment-wrapup-to-memory` in Claude Code loads the high-assurance persona's copy** (found 2026-12-18; needs Alex: the
+  fix is outside this repository). `~/Development/claude-code/skills/experiment-wrapup-to-memory` is a symlink to
+  `/Users/alex/Git/onflow/high-assurance-engineering/.cursor/skills/experiment-wrapup-to-memory`, whose layout (`workstreams/`,
+  `concepts/agent-self/`) is not this persona's; this persona's copy is `.cursor/skills/experiment-wrapup-to-memory/`. Options: a
+  project skill `ai-persona/.claude/skills/experiment-wrapup-to-memory` pointing at this persona's copy (check which one Claude Code
+  prefers when both exist), or a host-neutral skill name. Same check for `handoff-exec-prompt` (→ `~/.cursor/skills/`).
 - [ ] **Promotion-due directives that need Alex** (clear cases are promoted autonomously since 2026-12-09; these are not clear by the
   catalogs' own bar). WS *Reflect explicitly at every meaningful checkpoint* (3) and *Persist task working notes on disk* (3): one recorded
   clean application short; cycle 2026-12 is a candidate second one. WS *Do not report routine `ai-notes/` upkeep* (3), CP *A test

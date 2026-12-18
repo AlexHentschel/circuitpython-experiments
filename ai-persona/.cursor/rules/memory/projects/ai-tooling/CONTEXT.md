@@ -13,6 +13,11 @@ Track deliberate work **on the persona's own machinery** rather than on any hard
 
 Self-maintenance works on staged copies in a gitignored working folder (`ai-persona/ai-notes/<date>_memory-maintenance-cycle/`, one copy per iteration); the live tree changes only at a switchover Alex grants separately (cycle 2026-12 onward; the 2026-09 cycle used branch `alex/ai-persona-maintanance` instead). Edits are additive-first, deletions/lossy changes are deferred to the human — per `06-destructive-operations.mdc`.
 
+**Maintainer host: Claude Code** (Alex, 2026-12-18: "In practise, I have switched to Claude Code as maintainer of the personality").
+Claude Code sessions in the `ai-persona` workspace read and write persona memory live (SessionStart and Stop hooks in
+`~/Development/claude-code/hooks/ai-persona-*.sh`) and run the maintenance cycles and wrap-ups; Cursor still loads the persona when
+`ai-persona` is open. Instructions that name Cursor as the only writer are stale.
+
 ## Entry points (further reading — links into the working store / other repos, not copied here, C8)
 
 - **Memory-lifecycle kit (in-tree, tracked)** — `lifecycle-kit/` — durable, re-runnable assets for a full memory-maintenance lifecycle: `README.md` (how-to-repeat + method pointers), `launcher-prompt.md`, `harness/` (`run_probe.py` + probe pool; `cycle-2026-12/` scripts; `check_budgets.py`; `gen_directive_index.py`), `archive/` (2026-09 and 2026-12 experiment logs, the 2026-09 final-probe VERDICT, the 2026-12 cycle records). Lives in-tree because `ai-tooling`'s repo *is* the persona — the C8 meta-project exception (`00-memory-system.mdc § File Architecture`). **Start here to repeat the process.**

@@ -5,6 +5,10 @@ Per-project session memory for **ai-tooling** (`meta` family: AI tooling + self-
 ## Sessions
 ## 2026-12-18: Session — [project:ai-tooling] (switchover of cycle 2026-12-16; discoverability rule; PlanetX / Nezha V2 hub)
 
+- Wrap-up (`/experiment-wrapup-to-memory`, plan approved by Alex): experiment log + records in `lifecycle-kit/archive/2026-12-16_*`;
+  lessons in `../../concepts/ai-tooling.md`; skill rewritten for Claude Code as maintainer. Open: the Claude Code skill link points at
+  the high-assurance copy (`../../MAINTENANCE_BACKLOG.md`); removing the working folder needs Alex (prepared script, `06`).
+
 - Later the same day: always-on / on-demand rule split, as in the high-assurance persona (`../../universal/CHANGELOG.md § 2026-12-18 —
   always-on and on-demand rules`). New on-demand rules `../../../10-memory-system-detail.mdc`, `../../../11-domain-structure-detail.mdc`;
   Claude Code hook `~/Development/claude-code/hooks/ai-persona-session-start.sh` names `00`, `01`, `02`, `04`.
@@ -27,7 +31,7 @@ Per-project session memory for **ai-tooling** (`meta` family: AI tooling + self-
 ## 2026-12-16: Session — [project:ai-tooling] (memory-maintenance cycle 2026-12-16, one autonomous run)
 
 - Scheduled by Alex (`/schedule`, 5 am local) as a self-contained kickoff; ran without a human on staged copies `v0`–`v7` in the gitignored
-  `ai-persona/ai-notes/2026-12-16_memory-maintenance-cycle/` (plan, lens sweep, heartbeat, ledgers, probes). Outcome and numbers:
+  working folder (records now in `lifecycle-kit/archive/2026-12-16_cycle/records/`: plan, lens sweep, heartbeat, ledgers, probes). Outcome and numbers:
   `../../universal/CHANGELOG.md § 2026-12-16 — cycle 2026-12-16`; instruments `lifecycle-kit/harness/cycle-2026-12-16/`.
 - Insight: probes on all 13 questions answered correctly on both arms (reach saturated a third time); with grep-first probes, verbatim
   archives in the same folder cost little (tokens within ±35%), so the window rule trades almost no retrieval for one-read logs.

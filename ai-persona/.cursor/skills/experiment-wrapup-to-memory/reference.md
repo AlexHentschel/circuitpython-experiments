@@ -4,7 +4,7 @@ Use with `SKILL.md`. Fill angle-bracket slots. Cite inode names from `ls`, not r
 
 Working folder (gitignored): `ai-persona/ai-notes/<project-slug>/`. **Minimal; adapt.** Output *schema* is the interface contract; this tree is a starting layout, not a commitment. `.gitignore` already covers `ai-persona/ai-notes/` — confirm with `git check-ignore` before writing.
 
-Claude compiler / Cursor ingest-handoff trees live under a **dedicated root** — see [§ Claude compiler addendum](#claude-compiler-addendum). Cursor compiling from scratch uses the folder above, not that root.
+Compiler / ingest-handoff trees live under a **dedicated root** — see [§ Compiler addendum](#compiler-addendum). The maintainer compiling from scratch uses the folder above, not that root.
 
 ```
 <project-slug>/
@@ -34,9 +34,9 @@ Claude compiler / Cursor ingest-handoff trees live under a **dedicated root** �
 **Status:** <phase> in flight
 
 ## Identity
-- Wrapping / durable-memory writer: CircuitPython persona (this Cursor chat, on migrate grant).
+- Wrapping / durable-memory writer: CircuitPython persona (the maintainer chat, on migrate grant).
 - Wrapped: <host/tool/corpus> — subject, not writer of durable memory.
-- Handoff origin (if ingest-handoff): none | Claude compiler at `ai-notes/wrap-up-staging/<slug>/`
+- Handoff origin (if ingest-handoff): none | compiler chat at `ai-notes/wrap-up-staging/<slug>/`
 
 ## Active-project match (M1)
 - Path-glob matched in projects/_INDEX.md: <glob → slug>  (ambiguous/none → asked human)
@@ -80,7 +80,7 @@ Child filenames are **not** fixed. INDEX is. Every entry passes the cold-AI test
 
 ## Ingest-subagent prompt skeleton
 
-Subagents inherit always-applied `.mdc` but **not** `memory/*.md` or parent chat. Default = light/scanning model; escalate only for cross-source contradiction or identity judgment.
+Subagents get neither `memory/*.md` nor the parent chat; in Cursor they inherit the always-applied `.mdc`, in Claude Code not even those (no rules, no SessionStart hook output), so the prompt names every file to read. Default = light/scanning model; escalate only for cross-source contradiction or identity judgment.
 
 ```markdown
 # Isolated ingest — source <N>: <exact-inode-path>
@@ -88,9 +88,9 @@ Subagents inherit always-applied `.mdc` but **not** `memory/*.md` or parent chat
 You extract. You do **not** write durable persona memory.
 
 ## Identity
-- You are a Cursor subagent of the **wrapping** CircuitPython persona.
+- You are a subagent of the **wrapping** CircuitPython persona.
 - The **wrapped** host/tool is <name> — a subject, not you. Do not write as that host.
-- Durable memory is Cursor-only. Your only write is the extract file below.
+- Durable memory is written only by the maintainer chat. Your only write is the extract file below.
 
 ## Read (full)
 1. <exact-inode-path of this source>
@@ -157,7 +157,7 @@ The source persona keeps this as a durable `concepts/agent-self/experiment-wrapu
 Turn a completed experiment's transcripts/notes/artifacts into durable persona memory without re-deriving what is already held, losing new findings, or leaking sensitive detail.
 
 ### Mechanism — a gated, staged pipeline
-The wrapped host is a subject, never a durable-memory writer. **Durable migrate is always this Cursor chat.**
+The wrapped host is a subject, never a durable-memory writer. **Durable migrate is always the maintainer chat** (Claude Code in the `ai-persona` workspace since 2026-12; Cursor with `ai-persona` open also qualifies).
 1. **Survey** already-held memory for prior wrap-ups of *this* project; do not re-derive.
 2. **Classify** the source corpus recall-biased (false positives cheap, false negatives costly).
 3. **Ingest** isolated — one subagent per source, full read, extract to a temp file, expansion capped by schema.
@@ -184,7 +184,7 @@ Each step inherits an already-validated persona rule (see § Where the pieces co
 | G2 | Reuse existing method docs; add a playbook/concept only for the gap | One instance = candidate; a 2nd wrap-up of this class → promote (this is the n=1 caveat) |
 | G3 | Corpus classification: false positives OK, false negatives costly | Ambiguous → keep; a dropped source must not be the only home of a finding |
 | G4 | Isolated ingest, one subagent per source, full read, extract to temp; cap expansion by schema | Rich source → optional undirected + directed pass; thin → single directed; never drop the directed pass; watch extract→summary drift |
-| G5 | Subagents inherit always-applied `.mdc` but NOT `memory/*.md` or parent chat | Prompt must name paths to read + remind of identity split + forbid durable writes |
+| G5 | Subagents get neither `memory/*.md` nor the parent chat (Cursor: always-applied `.mdc` only; Claude Code: no rules at all) | Prompt must name paths to read + remind of identity split + forbid durable writes |
 | G6 | Stage then migrate; shared concept graph is high blast-radius | Tiny pointer-only SESSION_LOG/CONTEXT updates in the plan phase are allowed |
 | G7 | Retain-vs-extract by retrieval need, not affection | Keep full in durable memory (parent or ≤1 KB sidecar): current-state overlays, restore paths, pass/fail evidence, enumerated tables that would otherwise be the only copy, prompt of record. Extract: closed review loops, superseded essays. Notes remainder: credentials / security-sensitive (G10) unless Alex specifies otherwise. A dropped notes folder must not be the only home of a non-confidential finding |
 | G8 | Do not execute past a documented gate; silence ≠ permission | Autonomous *inside* a granted phase (target-preserving) is fine; crossing a phase is not |
@@ -238,31 +238,31 @@ Use only **after** SKILL.md persona preflight has **flagged** the gap. Compresse
 
 ---
 
-## Claude compiler addendum
+## Compiler addendum
 
-Cursor runs ignore this section. Claude Code (SKILL.md § Claude Code) uses it. See `reference/host-adaptation-claude-code.md`.
+Maintainer runs ignore this section. A compiler chat (SKILL.md § Compiler-only mode) uses it.
 
-**Staging root:** `ai-persona/ai-notes/wrap-up-staging/<slug>/` — gitignored. **Not** durable persona memory. Same tree shape as the Cursor working folder, plus required `HANDOFF.md`. No `review-loop/` (do not invent a loop).
+**Staging root:** `ai-persona/ai-notes/wrap-up-staging/<slug>/` — gitignored. **Not** durable persona memory. Same tree shape as the maintainer's working folder, plus required `HANDOFF.md`. No `review-loop/` (do not invent a loop).
 
-Ingest-subagent writes go under this root's `extracts/`. WRAP-STATE adds `Host mode: claude-compiler`. Phase table: migrate = **blocked**; review = skip.
+Ingest-subagent writes go under this root's `extracts/`. WRAP-STATE adds `Host mode: compiler`. Phase table: migrate = **blocked**; review = skip.
 
-### HANDOFF.md (compiler close; Cursor ingest-handoff reads this)
+### HANDOFF.md (compiler close; the maintainer's ingest-handoff reads this)
 
 Not a migrate grant.
 
 ```markdown
-# Handoff — Claude compiler → Cursor migrator
+# Handoff — compiler → maintainer (migrator)
 **Date:** <YYYY-MM-DD>
 **Slug:** <slug>
 **Staging path (inode):** `ai-persona/ai-notes/wrap-up-staging/<slug>/`
-**Origin:** Claude Code sibling (compiler). Did **not** write `.cursor/rules/memory/`.
+**Origin:** compiler chat (outside the `ai-persona` workspace). Did **not** write `.cursor/rules/memory/`.
 
 ## What is ready
 - Hierarchical distillate: `staging/` (see `staging/INDEX.md`)
 - Both learning levels present? yes / no (if no, say which is missing)
 - Publishability decided at write time? yes / gaps:
 
-## What Cursor should do
+## What the maintainer should do
 1. Invoke `/experiment-wrapup-to-memory` in **ingest-handoff** (this slug).
 2. G1 survey; do not re-extract unless a contradicting source appears.
 3. Optional: refinement-loop review on `staging/`.
@@ -270,5 +270,5 @@ Not a migrate grant.
 
 ## Caps / remaining
 - Extraction/aggregation DR+cap: <met | still open>
-- Open material Cursor should see: <none | list>
+- Open material the maintainer should see: <none | list>
 ```

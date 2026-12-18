@@ -6,6 +6,18 @@ Provenance log for **structural changes** to the memory system — new files, sc
 
 Evolution-vocabulary reminder (from `00-memory-system.mdc § Evolution vocabulary`): `extend` · `refine` · `abstract` · `simplify` · `generalize` · `split` · `compact`.
 
+## 2026-12-18 — wrap-up of cycle 2026-12-16 (`extend`)
+
+- Organised account `projects/ai-tooling/lifecycle-kit/archive/2026-12-16_EXPERIMENT-LOG.md`; verbatim records (about 110 KB) in
+  `archive/2026-12-16_cycle/records/`. Not archived: the 12 persona copies (59 MB; baseline and result are tags, later states commits,
+  steps covered by the MIGRATION ledger) and the 4.4 MB claims inventory (rebuildable).
+- Process lessons in `concepts/ai-tooling.md § Memory-maintenance cycle` (in-session scheduling; the review round as the source of
+  structural decisions; consistency sweep after rule changes; smoke test of what each host loads; records-not-snapshots archive policy)
+  and § Cold-AI retrieval probes (vague-subject probes); kit README steps 5–6.
+- `experiment-wrapup-to-memory` skill (this persona's copy): the maintainer chat writes persona memory, Claude Code in this workspace
+  since 2026-12 (Alex: "In practise, I have switched to Claude Code as maintainer of the personality"); compiler-only mode is for a
+  chat outside the workspace; subagent inheritance corrected for Claude Code. `projects/ai-tooling/CONTEXT.md` names the maintainer host.
+
 ## 2026-12-18 — always-on and on-demand rules (`split`)
 
 - Modelled on the high-assurance persona (7 always-on rules, 9 on-demand ones with `alwaysApply: false`, the always-on file keeping a
@@ -47,7 +59,7 @@ Evolution-vocabulary reminder (from `00-memory-system.mdc § Evolution vocabular
 
 **Trigger:** six days after cycle 2026-12, two session-start reads were over budget again (`universal/MONITORING.md` 30,965 B, exp16
 `CONTEXT.md` 21,019 B), almost all from exp16 board work; backlog items left from cycle 2026-12 (logs and concept files past one read).
-Run: one autonomous scheduled run on staged copies (`ai-persona/ai-notes/2026-12-16_memory-maintenance-cycle/`); baseline = the working
+Run: one autonomous scheduled run on staged copies in a gitignored working folder (records: `projects/ai-tooling/lifecycle-kit/archive/2026-12-16_cycle/`); baseline = the working
 tree at HEAD `6489c6d` plus 4 uncommitted memory files. Method: `concepts/ai-tooling.md § Memory-maintenance cycle`.
 **Change:**
 - **MONITORING** (`compact`): 19 long entries rewritten in the four-field form, every trigger and action kept; each entry's previous text

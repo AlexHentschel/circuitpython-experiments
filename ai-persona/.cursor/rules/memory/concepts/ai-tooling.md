@@ -54,6 +54,10 @@ Probe, 2026-10-23: one native file-edit (not a shell write) appended four commen
 - **Run 2 (2026-12-09, cycle 2026-12)**: Claude Code subagents, a weaker main arm (`haiku`, effort `low`) with a `sonnet` / `low` calibration pair per iteration, prior vs candidate snapshot per question. Reach stayed saturated even on the weaker model (Haiku: key file reached in 79 of 80 runs, the miss still answered correctly from another file); most probes reached the answer by one grep over the root rather than through the indexes.
 - **Scoring that discriminated**: answer correctness first (facts checked against the memory text, each answer read before counting a miss); key file reached, files opened and tokens as secondary signals. Tokens did move: moving content to an on-demand archive kept answers correct but raised the cost of the probes whose answers moved (+59–70% on two of five), which reach alone would not show.
 - **Calibration lesson**: the stronger model at low effort sometimes skips the start-at-the-indexes instruction and answers from one grep, missing a label stated only in a file header (a status-tier legend). Same miss on both arms = no layout effect; read the answer, not only the score.
+- **Vague-subject probes discriminate where term-anchored ones saturate** (2026-12-18, n=1): questions that name no project, vendor or
+  part ("the motor says its position is 0 while turning", "how do I get old entries out of a long session log") tested whether a cold
+  AI finds content from its subject; all four reached the right hub or on-demand rule. Use them for any discoverability change; keep a
+  few term-anchored probes as controls.
 - **Harness notes**: verify every probe key against the prior snapshot before use (keys go stale as memory evolves); confine each probe to its snapshot root and log any refused out-of-root read; cap total runs.
 
 ### Memory-maintenance cycle: run the high-assurance persona's method; what this persona's runs add
@@ -99,6 +103,18 @@ Probe, 2026-10-23: one native file-edit (not a shell write) appended four commen
   - *Window rule for on-demand logs*: newest entries that fit one read stay live, the rest moves verbatim to `<log>.archive.md`, proven by a
     block-multiset comparison; a section reference resolves against the archive sibling. Grep-first probes found archived answers at about
     the same token cost.
+  - *Schedule a local run in-session*: a one-shot cron job in the planning chat plus `caffeinate`; a cloud task cannot see local or
+    uncommitted files.
+  - *Expect the structural decisions from the review round*, not from the unattended run: the run did the mechanical, waiver-backed work;
+    Alex's answers to the parked questions produced the catalog-budget removal, the confirmed index, and (two days later) the
+    discoverability test and the always-on / on-demand rule split. Plan the review file as a main deliverable.
+  - *Sweep the rules for self-consistency right after a rule change*: the 2026-12-18 sweep found a placement step contradicting a card
+    (C7), the promotion ladder read as a gate on concept files (M3), and text still calling the confirmed index provisional.
+  - *Smoke-test what each host loads, rules included*: three cycles checked the memory read order but not that the Claude Code hook named
+    only rules `01` and `04`, so `00` and `02` went unread there until 2026-12-18.
+  - *No snapshot archive when git holds the states*: baseline and result are tags, later states commits; the interim copies are covered by
+    the MIGRATION ledger and waivers, so the records (about 110 KB) are archived and the 59 MB of copies and the 4.4 MB inventory are not.
+    Record: `../projects/ai-tooling/lifecycle-kit/archive/2026-12-16_EXPERIMENT-LOG.md`.
 - **Scripts and probe pool**: `../projects/ai-tooling/lifecycle-kit/harness/cycle-2026-12/`; third run: `…/cycle-2026-12-16/`.
 - **Archive before cleanup (2026-12-10, n=1)**: an organized experiment log + the verbatim working records in the lifecycle kit, and one
   compressed raw archive of the working folder in which the full snapshots are replaced by a diff chain from the baseline commit
