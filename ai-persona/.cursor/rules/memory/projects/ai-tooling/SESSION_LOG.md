@@ -7,7 +7,7 @@ Per-project session memory for **ai-tooling** (`meta` family: AI tooling + self-
 
 - Wrap-up (`/experiment-wrapup-to-memory`, plan approved by Alex): experiment log + records in `lifecycle-kit/archive/2026-12-16_*`;
   lessons in `../../concepts/ai-tooling.md`; skill rewritten for Claude Code as maintainer. Open: the Claude Code skill link points at
-  the high-assurance copy (`../../MAINTENANCE_BACKLOG.md`); removing the working folder needs Alex (prepared script, `06`).
+  the high-assurance copy (`../../MAINTENANCE_BACKLOG.md`); the working folder, its cleanup script and the old `ai-notes/pr-body.md` were moved to the macOS Trash by Alex (2026-12-18).
 
 - Later the same day: always-on / on-demand rule split, as in the high-assurance persona (`../../universal/CHANGELOG.md § 2026-12-18 —
   always-on and on-demand rules`). New on-demand rules `../../../10-memory-system-detail.mdc`, `../../../11-domain-structure-detail.mdc`;
