@@ -1,11 +1,12 @@
 """On-device bench, Stage 4d: how a motor read behaves on the Nezha V2 controller, as input for an asynchronous read.
 
 ``.vscode/cpfiles.txt`` copies this file to ``/code.py`` when its line is the active one (``code_stage4d.py -> /code.py``). Comment any other
-``-> /code.py`` line first. Background and decision gates: ``Notes/motor-async-read-plan.md`` (the experiments here are its M0 to M6).
+``-> /code.py`` line first. Background and decision gates: ``Notes/motor-async-read-plan.md`` (the experiments here are its M0 to M7).
 
 Wiring: smart motors on M3 and M4, the PlanetX button module on J3, the rainbow ring on J2 (optional, ``_USE_RING``). Same setup as
 ``code_stage4c.py``. Motors turn freely at 30 percent (and for a short time at 60 percent): keep the shafts and anything attached to them clear.
-The Nezha has to read correctly: if M0 shows zeros at rest, power-cycle the Nezha first (see ``CONCLUSIONS``: early zero reads on one Nezha).
+The Nezha has to read correctly: if an experiment reports that the reads died, switch the Nezha off and on first.
+Board writes: this file is copied to the board by hand (``.vscode/cpfiles.txt``), one deployment per edit.
 
 Why raw frames
 --------------
@@ -21,18 +22,33 @@ Controls (same as ``code_stage4c.py``)
 Matrix, idle: experiment number, cyan. Matrix, running: yellow. Ring: a bar that grows with each step. Verdict after a run, matrix and ring:
   INFO blue (a measurement, neither good nor bad)   PASS green   FAIL red   CHECK orange   ERROR magenta   STOPPED white
 
-The experiments (digits on the matrix; run them in order 0 to 3 first, they decide whether the idea is possible)
-------------------------------------------------------------------------------------------------------------------
-  0  settle sweep               How short can the wait between request and reply be? Reply correct, error or garbage per wait (0 to 10 ms),
-                               at rest and while M3 turns. Also the real duration of a library-style read (4 ms ``time.sleep``).   plan: U4, G1
-  1  reply buffer               Two requests, then one read: which reply comes? Request angle then speed, read 4 bytes. Read twice.   plan: U1, G3
-  2  command in the gap         Request an angle, send a command (stop, start, speed limit, relative turn) before the read. Does the
-                               command still work? Is the reply still valid? Does the next ordinary read work?                      plan: U2, G2
-  3  unread replies            Requests that are never read, then an ordinary read. Read without any request.                        plan: U3, G2
-  4  polling versus motion     The same 273 degree move with no polling, every 100 ms, every 25 ms: same end angle?                  plan: U5
-  5  library capacity          Library ``angle()`` polled by 1, 2, 4 tasks next to a spinner task and a 10 ms ticker: how much loop
-                               capacity is left, and how late does the ticker wake?                                                 plan: M5, G4
-  6  empty ports               Read M1, M2 (no motor) and the version: error, zeros or hang?                                         plan: M6
+The experiments (digits on the matrix) and the run order
+---------------------------------------------------------
+Run them in this order; the bench selects the next one by itself after a run (A and B walk through the numbers instead). Every experiment that can
+kill the reads is at the end, so that a kill costs as little as possible (see "Reads that die").
+  0  settle sweep               How short can the wait between request and reply be, and how long may it be (100 ms down to 0)? Reply correct,
+                               error or garbage per wait, at rest and while M3 turns. Also the real duration of a library-style read.      plan: U4, G1
+  1  reply buffer               Two requests, then one read: which reply comes? Angle request then speed request. Read twice.             plan: U1 (answered), M1
+  3  unread replies             Requests that are never read, then an ordinary read. Read without any request.                           plan: U3
+  4  polling versus motion      The same 273 degree move with no polling, every 100 ms, every 25 ms: same end angle?                      plan: U5
+  5  library capacity           Library ``angle()`` polled by 1, 2, 4 tasks next to a spinner task and a 10 ms ticker: how much loop
+                               capacity is left, and how late does the ticker wake? Only reads, no command.                              plan: M5, G4
+  6  empty ports                Read M1, M2 (no motor) and the version: error, zeros or hang?                                             plan: M6
+  2  command in the window      A command is sent 0, 0.5, 1, 2 and 3 ms after a read request, before the reply is fetched (stop, speed
+                               limit, start, relative turn; other motor and same motor). What happens to the reply, and does the command
+                               still work?                                                                                              plan: U2, G2
+  7  interrupted read, retry    The asynchronous read at its worst, with raw frames: request, a command in the window, the reply is not
+                               fetched, a pause of 1 or 2 ms, a second request, 4 ms, fetch. Is the second reply right, are the reads alive?   plan: U2, U3, G2
+
+Reads that die
+--------------
+The Nezha has a defect (the "zero-read bug", ``Notes/hardware/EF05071_smart-brick-motor.md``): after a command frame for motor p (move, stop, start)
+followed by a read request for the same motor p within about 1 ms, every angle and speed read returns 0 until the Nezha is switched off and on. This
+bench therefore never sends a read request less than 3 ms after a command frame (``Wire`` waits; ``_COOLDOWN_US``). M7 lowers that to 1 ms and 2 ms on
+purpose. Experiments 2 and 7 are the ones with an unknown outcome. After every trial they check that both motors still read a nonzero angle; if not, the
+experiment ends with ERROR "the reads died ..." naming the case. Then: switch the Nezha off and on, press Ctrl-D in the serial console, go on.
+Before the first experiment each motor turns 3 turns and 107 degrees once, so that every angle is nonzero (a zero reply then means dead reads, not
+"the count starts at 0" after a power cycle).
 
 Reading the serial log
 ----------------------
@@ -68,9 +84,17 @@ _BRIGHTNESS = 0.10
 
 _ADDR = 0x10  # the Nezha V2 motor controller
 _REF_SETTLE_US = 20000  # a wait that is known to give a correct reply (bare-I2C reference run, 2026-12-11)
-_SETTLES_US = (10000, 6000, 4000, 3000, 2000, 1500, 1000, 500, 250, 0)  # M0: waits between request and reply, longest first
+_SETTLES_US = (100000, 50000, 30000, 10000, 6000, 4000, 3000, 2000, 1500, 1000, 500, 250, 0)  # M0: waits between request and reply, longest first
 _M0_TRIALS = 60
-_M2_TRIALS = 10
+_COOLDOWN_US = 3000  # no read request goes out sooner than this after a command frame (the zero-read bug needs at least about 1000; see ``Wire``)
+_MIN_COOLDOWN_US = 1000  # M7 lowers the pause to this at the least; below it the reads die within a few rounds (hardware note, run S2-9 to S2-13)
+_ROTATE_DEG = 1187  # the first turn of each motor after the start: 3 turns and 107 degrees, so that it rests at a new position and reads nonzero
+_M2_DELAYS_US = (0, 500, 1000, 2000, 3000)  # M2: pause between the end of the read request and the start of the command frame
+_M2_TRIALS = 3  # per variant and delay
+_M2_FETCH_US = 6000  # M2: the reply is fetched this long after the request (a fetch 4 to 24 ms after the request is correct)
+_M7_DELAY_US = 2000  # M7: pause between request and command (the command then ends about 3 ms after the request: after the reply was ready)
+_M7_COOLDOWNS_US = (2000, 1000)  # M7: pause between the command and the second request
+_M7_TRIALS = 5  # per case and pause
 
 _VERDICT_LOOK = {
     "PASS": (Emojis.YES, leds.GREEN),
@@ -86,6 +110,10 @@ time.sleep(5)  # time to open the serial console
 
 class BenchError(Exception):
     """The controller did not give the reference answer the experiment needs, so the experiment cannot go on."""
+
+
+class DeadReads(BenchError):
+    """A motor with a nonzero angle reads 0 twice in a row: the controller is in the zero-read state."""
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -123,6 +151,9 @@ def f_turn(port, degrees, direction=1):
     return _frame(port, direction, 0x70, (degrees >> 8) & 0xFF, 2, degrees & 0xFF)
 
 
+_READ_OPCODES = (0x46, 0x47, 0x88)  # angle, speed, version: the frames that get a reply
+
+
 def _err(error):
     return f"{type(error).__name__}: {error}"
 
@@ -144,17 +175,33 @@ class Wire:
     def __init__(self, bus):
         self.bus = bus
         self.bufs = {4: bytearray(4), 2: bytearray(2), 3: bytearray(3)}
+        self.cooldown_us = _COOLDOWN_US  # the pause after a command frame before the next read request (M7 changes it, never below _MIN_COOLDOWN_US)
+        self.quiet_ns = 0  # no read request before this time
 
     def write(self, frame):
+        """Send one frame. A read request waits until ``cooldown_us`` have passed since the last command frame (the zero-read bug); a command frame
+        starts that pause. Every frame without a reply (stop, start, move, speed limit) is a command."""
+        is_read = frame[4] in _READ_OPCODES
+        if is_read:
+            left = self.quiet_ns - time.monotonic_ns()
+            if left > 0:
+                _wait_us(left // 1000 + 1)
         if not self.bus.try_lock():
             raise RuntimeError("the I2C bus is locked by other code")
         try:
             self.bus.writeto(_ADDR, frame)
-            return None
-        except Exception as error:  # noqa: BLE001
-            return _err(error)
+            error = None
+        except Exception as caught:  # noqa: BLE001
+            error = _err(caught)
         finally:
             self.bus.unlock()
+        if not is_read:
+            self.quiet_ns = time.monotonic_ns() + max(_MIN_COOLDOWN_US, self.cooldown_us) * 1000
+        return error
+
+    def note_command(self):
+        """Tell the wire that code outside it (the library: ``deinit`` sends a stop frame) has just sent a command frame."""
+        self.quiet_ns = time.monotonic_ns() + max(_MIN_COOLDOWN_US, self.cooldown_us) * 1000
 
     def fetch(self, size):
         """Read ``size`` bytes (4, 2 or 3). Returns ``(value, raw_bytes, error)``. 4 bytes: signed little endian; 2: unsigned; 3: ``x.y.z`` as x*65536+y*256+z."""
@@ -206,6 +253,7 @@ class Bench:
         self.exp = 0
         self._steps = 1
         self._done = 0
+        self.rotated = set()  # the motors that already turned once since the start
 
     def say(self, text):
         print(f"[M{self.exp}] {text}")
@@ -251,6 +299,47 @@ class Bench:
         self.w.write(f_stop(_M3))
         self.w.write(f_stop(_M4))
         await asyncio.sleep_ms(ms)
+
+    def alive(self, where):
+        """Raise ``DeadReads`` when a motor reads angle 0 twice, 20 ms apart. Valid only after ``prepare``: from then on every angle is nonzero."""
+        for port in (_M3, _M4):
+            first, _ = self.angle(port)
+            if first == 0:
+                second, _ = self.angle(port)
+                if second == 0:
+                    raise DeadReads(f"the reads died {where}: motor {port} reads angle 0 twice in a row. Switch the Nezha off and on, press Ctrl-D "
+                                    f"in the serial console, then go on with the experiments that have not run yet")
+
+    async def rotate(self, port, degrees, direction):
+        """Turn ``port`` by ``degrees`` at 30 percent and wait until the angle has changed that much (at most about 15 s)."""
+        start, _ = self.angle(port)
+        self.w.write(f_limit(30))
+        self.w.write(f_turn(port, degrees, direction))
+        waited = 0
+        gained = 0
+        while waited < 15000 and gained < degrees * 10 - 60:
+            await asyncio.sleep_ms(100)
+            waited += 100
+            gained = abs(self.angle(port)[0] - start)
+        self.w.write(f_stop(port))
+        await asyncio.sleep_ms(300)
+        return gained
+
+    async def prepare(self):
+        """Before an experiment: the first time after the start each motor turns ``_ROTATE_DEG`` degrees (new rest position, nonzero angle, and a
+        check that the motor turns and reads); later a motor that reads 0 is turned once more. Raises ``DeadReads`` when a motor does not report a turn."""
+        for port in (_M3, _M4):
+            value, _ = self.angle(port)
+            if port in self.rotated and value != 0:
+                continue
+            degrees = _ROTATE_DEG if port not in self.rotated else 200
+            self.say(f"motor {port} reads {value}; turning it {degrees} degrees first")
+            gained = await self.rotate(port, degrees, 1 + (port & 1))
+            self.rotated.add(port)
+            if gained < degrees * 10 - 100:
+                raise DeadReads(f"motor {port} did not report its {degrees} degree turn (angle changed by {gained} tenths): the motor is not connected, "
+                                f"or the reads died. Switch the Nezha off and on, press Ctrl-D in the serial console and start again")
+        self.w.write(f_limit(100))
 
 
 def _interpolate(before, t_before, after, t_after, t):
@@ -313,6 +402,7 @@ async def m0_settle_sweep(b):
             else:
                 broken = True
             b.advance()
+        b.alive(f"after the sweep ({label})")
         reliable[moving] = clean_from
     # The real cost of one read as the library does it: request, ``time.sleep(0.004)``, reply.
     totals = []
@@ -442,8 +532,13 @@ async def m1_reply_buffer(b):
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------
-# M2: a command in the gap between request and reply
+# M2: a command in the window between a read request and the fetch of its reply
 # ----------------------------------------------------------------------------------------------------------------------------------
+# An asynchronous read leaves the controller alone between request and fetch, so another task may send a command in that window. The
+# zero-read investigation found that a stop for the other motor, sent about 1 ms or more after the request, turns the pending reply into 0
+# (no lasting harm), and that one sent sooner leaves it intact. This experiment repeats that for more command types and for the motor that is
+# being read, and checks that every command still takes effect. The delay is the pause between the end of the request and the START of the
+# command frame; an 8-byte frame needs about 1.1 ms on the wire after that.
 
 
 async def _effect_stop_self(b, ctx):
@@ -460,16 +555,18 @@ async def _effect_stop_other(b, ctx):
 
 
 async def _effect_limit(b, ctx):
+    """The limit of 60 percent only shows in a relative move: turn M4 and compare its speed with the 30 percent run of the prologue."""
+    b.w.write(f_turn(_M4, 540, ctx["direction"]))
     await asyncio.sleep_ms(400)
-    speed = b.speed(_M3)
-    before = ctx["speed_before"]
-    return 0.6 * before <= speed <= 1.4 * before, f"M3 speed count {speed}, before {before}"
+    speed = b.speed(_M4)
+    b.w.write(f_stop(_M4))
+    return speed >= 1.5 * ctx["speed30"], f"M4 speed count {speed} under the limit sent in the window, {ctx['speed30']} at 30 %"
 
 
 async def _effect_start_other(b, ctx):
     await asyncio.sleep_ms(400)
     delta = await b.moved(_M4)
-    return delta > 100, f"M4 moved {delta} tenths in 100 ms after its start"
+    return abs(delta) > 100, f"M4 moved {delta} tenths in 100 ms after its start"
 
 
 async def _effect_restart_self(b, ctx):
@@ -482,80 +579,181 @@ async def _effect_restart_self(b, ctx):
 async def _effect_turn_other(b, ctx):
     await asyncio.sleep_ms(1500)
     angle, _ = b.angle(_M4)
-    gained = angle - ctx["m4_before"]
+    gained = abs(angle - ctx["m4_before"])
     return 800 <= gained <= 1000, f"M4 turned {gained} tenths for the 90 degree move"
 
 
-# name, M4 running before the gap, frame sent in the gap, effect check
+# name, M4 running before the window, frame sent in the window (as a function of the direction 1 or 2), effect check. Safest first: the stop for the
+# other motor is the case that the investigation already ran; commands for the motor that is being read come last.
 _M2_VARIANTS = (
-    ("stop M3 (the motor being read)", False, f_stop(_M3), _effect_stop_self),
-    ("stop M4 (the other motor, running)", True, f_stop(_M4), _effect_stop_other),
-    ("speed limit 60 % to port 0", False, f_limit(60), _effect_limit),
-    ("start M4 (the other motor, at rest)", False, f_start(_M4, 30), _effect_start_other),
-    ("start M3 again at 60 %", False, f_start(_M3, 60), _effect_restart_self),
-    ("relative 90 degree turn of M4", False, f_turn(_M4, 90), _effect_turn_other),
+    ("stop M4 (other motor, running)", True, lambda d: f_stop(_M4), _effect_stop_other),
+    ("speed limit 60 % to port 0", False, lambda d: f_limit(60), _effect_limit),
+    ("start M4 (other motor, at rest)", False, lambda d: f_start(_M4, 30, d), _effect_start_other),
+    ("relative 90 degree turn of M4 (other motor)", False, lambda d: f_turn(_M4, 90, d), _effect_turn_other),
+    ("stop M3 (the motor being read)", False, lambda d: f_stop(_M3), _effect_stop_self),
+    ("start M3 again at 60 % (the motor being read)", False, lambda d: f_start(_M3, 60, d), _effect_restart_self),
 )
+
+
+async def _window_start(b, m4_running, direction):
+    """Both motors settle, then M3 (and M4) turn at 30 percent; returns the reference values for one trial."""
+    w = b.w
+    await b.settle_motors(250)
+    w.write(f_limit(30))
+    w.write(f_start(_M3, 30, direction))
+    if m4_running:
+        w.write(f_start(_M4, 30, direction))
+    await asyncio.sleep_ms(600)
+    return {"speed_before": b.speed(_M3), "m4_before": b.angle(_M4)[0], "direction": direction}
+
+
+def _in_bracket(value, before, after):
+    """Is ``value`` between the two reference reads (either direction of travel), give or take 2 degrees?"""
+    return min(before, after) - 20 <= value <= max(before, after) + 20
 
 
 async def m2_command_in_gap(b):
     w = b.w
     b.begin(len(_M2_VARIANTS))
+    # The 30 percent speed count of M4, for the speed-limit variant.
+    await b.settle_motors(300)
+    w.write(f_limit(30))
+    w.write(f_turn(_M4, 540, 1))
+    await asyncio.sleep_ms(400)
+    speed30 = b.speed(_M4)
+    await b.settle_motors(400)
+    if speed30 < 100:
+        raise BenchError(f"M4 turned at only {speed30} counts of speed at 30 percent; check the motor")
+    b.say(f"M4 speed count at 30 percent: {speed30}")
     all_effects_ok = True
-    all_normal_ok = True
-    lines = []
-    for name, m4_running, gap_frame, effect in _M2_VARIANTS:
-        valid = invalid = errors = effects_ok = normal_ok = 0
-        details = []
-        for _ in range(_M2_TRIALS):
-            await b.settle_motors(300)
-            w.write(f_limit(30))  # the relative-move variant uses it; the others do not read it
-            w.write(f_start(_M3, 30))
-            if m4_running:
-                w.write(f_start(_M4, 30))
-            await asyncio.sleep_ms(700)
-            ctx = {"speed_before": b.speed(_M3), "m4_before": b.angle(_M4)[0]}
-            before, _ = b.angle(_M3)
-            # ---- the sequence under test: no await from the request to the reply ----
-            request_error = w.write(f_read(_M3, 0x46))
-            gap_error = w.write(gap_frame)
-            _wait_us(_REF_SETTLE_US)
-            value, raw, read_error = w.fetch(4)
-            # -------------------------------------------------------------------------
-            after, _ = b.angle(_M3)
-            if request_error or gap_error or read_error:
-                errors += 1
-                details.append(request_error or gap_error or read_error)
-            elif before - 20 <= value <= after + 20:
-                valid += 1
-            else:
-                invalid += 1
-                if len(details) < 3:
-                    details.append(f"reply {_hex(raw)} = {value}, expected between {before} and {after}")
-            ok, text = await effect(b, ctx)
-            if ok:
-                effects_ok += 1
-            else:
-                details.append("EFFECT MISSING: " + text)
-            await b.settle_motors(300)
-            first, _ = b.angle(_M3)
-            second, _ = b.angle(_M3)
-            if abs(first - second) <= 5 and first > before - 20:
-                normal_ok += 1
-            else:
-                details.append(f"ordinary reads after the trial disagree: {first}, {second}")
-            await asyncio.sleep_ms(0)
-        lines.append(f"{name}: reply valid {valid}, replaced/garbage {invalid}, error {errors}; command effective {effects_ok}/{_M2_TRIALS}; "
-                     f"next ordinary reads fine {normal_ok}/{_M2_TRIALS} {details[:3] if details else ''}")
-        b.say(lines[-1])
-        all_effects_ok = all_effects_ok and effects_ok == _M2_TRIALS
-        all_normal_ok = all_normal_ok and normal_ok == _M2_TRIALS
+    zeros_by_delay = {delay: 0 for delay in _M2_DELAYS_US}
+    trials_by_delay = {delay: 0 for delay in _M2_DELAYS_US}
+    number = 0
+    for name, m4_running, make_frame, effect in _M2_VARIANTS:
+        cells = []
+        for delay in _M2_DELAYS_US:
+            valid = zero = other = errors = effects = 0
+            details = []
+            for _ in range(_M2_TRIALS):
+                direction = 1 + (number & 1)  # the direction alternates from trial to trial, so the shafts do not repeat one movement
+                number += 1
+                ctx = await _window_start(b, m4_running, direction)
+                ctx["speed30"] = speed30
+                before, _ = b.angle(_M3)
+                # ---- the sequence under test: no await from the request to the fetch ----
+                request_error = w.write(f_read(_M3, 0x46))
+                t_request = time.monotonic_ns()
+                _wait_us(delay)
+                gap_error = w.write(make_frame(direction))
+                _wait_us(max(0, _M2_FETCH_US - (time.monotonic_ns() - t_request) // 1000))
+                value, raw, read_error = w.fetch(4)
+                # -------------------------------------------------------------------------
+                after, _ = b.angle(_M3)
+                b.alive(f"in '{name}', delay {delay} us")
+                trials_by_delay[delay] += 1
+                if request_error or gap_error or read_error:
+                    errors += 1
+                    details.append(request_error or gap_error or read_error)
+                elif _in_bracket(value, before, after):
+                    valid += 1
+                elif value == 0:
+                    zero += 1
+                    zeros_by_delay[delay] += 1
+                else:
+                    other += 1
+                    if len(details) < 2:
+                        details.append(f"reply {_hex(raw)} = {value}, expected between {before} and {after}")
+                ok, text = await effect(b, ctx)
+                if ok:
+                    effects += 1
+                else:
+                    details.append(f"EFFECT MISSING at delay {delay} us: {text}")
+                b.alive(f"after the effect check of '{name}', delay {delay} us")
+            cells.append(f"{delay} us: reply right {valid}, zero {zero}, other {other}, error {errors}, command effective {effects}/{_M2_TRIALS}"
+                         + (f" {details[:2]}" if details else ""))
+            all_effects_ok = all_effects_ok and effects == _M2_TRIALS
+        b.say(f"{name}:")
+        for cell in cells:
+            b.say("    " + cell)
         b.advance()
     w.write(f_limit(100))
+    zero_text = ", ".join(f"{delay} us: {zeros_by_delay[delay]}/{trials_by_delay[delay]}" for delay in _M2_DELAYS_US)
+    b.say(f"zero replies by delay over all variants: {zero_text}")
     if not all_effects_ok:
-        return "FAIL", "a command sent between request and reply did not take effect in some trials (see the EFFECT MISSING lines): gate G2 fails"
-    if not all_normal_ok:
-        return "FAIL", "ordinary reads were wrong after a command in the gap: gate G2 fails"
-    return "INFO", "every command took effect and ordinary reads stayed correct; what the reply does is in the per-variant lines (valid / replaced)"
+        return "FAIL", "a command sent between request and fetch did not take effect in some trials (see the EFFECT MISSING lines): gate G2 fails"
+    return "INFO", f"every command took effect; zero replies by delay: {zero_text}"
+
+
+# ----------------------------------------------------------------------------------------------------------------------------------
+# M7: the interrupted read and its retry, the way an asynchronous read would do it (raw frames, no library)
+# ----------------------------------------------------------------------------------------------------------------------------------
+# Sequence: request for M3; after ``_M7_DELAY_US`` another task's command; the reply is NOT fetched (the counter of the read noticed the command);
+# a pause of 1 or 2 ms (the cool-down of the fix); a second request; 4 ms; fetch. The second request comes right after a command and right after an
+# unread request, a combination no earlier run has tried, and in the cases "stop M3" and "start M3" for the very motor that is read: the pair
+# that kills the reads when the pause is missing. The pause is the thing under test; the experiment ends with ERROR as soon as the reads die.
+
+_M7_CASES = (
+    ("stop M4 (other motor, running)", True, lambda d: f_stop(_M4)),
+    ("start M4 (other motor, at rest)", False, lambda d: f_start(_M4, 30, d)),
+    ("stop M3 (the motor being read)", False, lambda d: f_stop(_M3)),
+    ("start M3 again at 60 % (the motor being read)", False, lambda d: f_start(_M3, 60, d)),
+)
+
+
+async def m7_interrupted_read(b):
+    w = b.w
+    b.begin(len(_M7_CASES) * len(_M7_COOLDOWNS_US))
+    all_right = True
+    lines = []
+    number = 0
+    try:
+        for name, m4_running, make_frame in _M7_CASES:
+            for cooldown in _M7_COOLDOWNS_US:
+                w.cooldown_us = cooldown
+                right = zero = other = errors = 0
+                spans = []
+                details = []
+                for _ in range(_M7_TRIALS):
+                    direction = 1 + (number & 1)
+                    number += 1
+                    w.cooldown_us = _COOLDOWN_US  # the set-up reads use the safe pause; only the retry below uses the pause under test
+                    await _window_start(b, m4_running, direction)
+                    before, _ = b.angle(_M3)
+                    w.cooldown_us = cooldown
+                    # ---- the sequence under test: no await ----
+                    t0 = time.monotonic_ns()
+                    request_error = w.write(f_read(_M3, 0x46))
+                    _wait_us(_M7_DELAY_US)
+                    gap_error = w.write(make_frame(direction))  # this command ends the window; its reply is never fetched
+                    value, raw, read_error, _, _ = w.ask(_M3, 0x46, 4000)  # waits the pause under test after the command, then request, 4 ms, fetch
+                    t1 = time.monotonic_ns()
+                    # --------------------------------------------
+                    w.cooldown_us = _COOLDOWN_US
+                    after, _ = b.angle(_M3)
+                    b.alive(f"in '{name}', pause {cooldown} us")
+                    spans.append((t1 - t0) // 1000)
+                    if request_error or gap_error or read_error:
+                        errors += 1
+                        details.append(request_error or gap_error or read_error)
+                    elif _in_bracket(value, before, after):
+                        right += 1
+                    elif value == 0:
+                        zero += 1
+                    else:
+                        other += 1
+                        if len(details) < 2:
+                            details.append(f"reply {_hex(raw)} = {value}, expected between {before} and {after}")
+                lines.append(f"{name}, pause {cooldown} us: second reply right {right}/{_M7_TRIALS}, zero {zero}, other {other}, error {errors}; "
+                             f"request to second fetch: median {_median(spans)} us, max {max(spans)} us" + (f" {details[:2]}" if details else ""))
+                b.say(lines[-1])
+                all_right = all_right and right == _M7_TRIALS
+                b.advance()
+    finally:
+        w.cooldown_us = _COOLDOWN_US
+    if not all_right:
+        return "FAIL", "the second read after an interrupted one was not always right (see the lines): the retry as designed does not work; gate G2 fails"
+    return "PASS", ("the second reply was right and the reads stayed alive in every case, at pauses of "
+                    + " and ".join(f"{pause} us" for pause in _M7_COOLDOWNS_US) + f" ({len(lines) * _M7_TRIALS} interrupted reads)")
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -638,12 +836,13 @@ async def m4_polling_vs_motion(b):
     b.begin(len(levels) * repeats)
     finals = {}
     for repeat in range(repeats):
+        direction = 1 + (repeat & 1)  # the shaft does not repeat one movement: the direction alternates per repeat; the three levels share it
         for name, period in levels:
             await b.settle_motors(700)
             start, _ = b.angle(_M3)
             w.write(f_limit(30))
-            w.write(f_turn(_M3, 273))
-            t0 = time.monotonic_ns()
+            w.write(f_turn(_M3, 273, direction))
+            t0 = time.monotonic_ns()  # the first poll goes out 3 ms after the move frame (``Wire`` keeps the pause that the zero-read bug needs)
             arrive = None
             poll_errors = 0
             if period is None:
@@ -653,11 +852,11 @@ async def m4_polling_vs_motion(b):
                     value, raw, error, _, _ = w.ask(_M3, 0x46, 4000)  # the library's wait
                     if error:
                         poll_errors += 1
-                    elif arrive is None and value - start >= 2700:
+                    elif arrive is None and abs(value - start) >= 2700:
                         arrive = (time.monotonic_ns() - t0) // 1000000
                     await asyncio.sleep_ms(period)
             final, _ = b.angle(_M3)
-            delta = final - start
+            delta = abs(final - start)
             finals.setdefault(name, []).append(delta)
             b.say(f"run {repeat + 1}, {name}: moved {delta} tenths (a clean 273 degrees is 2730), 2700 reached after {arrive} ms, poll errors {poll_errors}")
             b.advance()
@@ -763,8 +962,9 @@ async def m5_library_capacity(b):
             b.say(lines[-1])
             b.advance()
     finally:
-        m3.deinit()
+        m3.deinit()  # sends a stop frame through the library, which the wire does not see
         m4.deinit()
+        b.w.note_command()
     return "INFO", " | ".join(lines)
 
 
@@ -802,12 +1002,15 @@ async def m6_empty_ports(b):
 EXPERIMENTS = (
     ("settle sweep: how short can the wait be", m0_settle_sweep),
     ("reply buffer: one for all motors or one per motor", m1_reply_buffer),
-    ("a command between request and reply", m2_command_in_gap),
+    ("a command in the window between request and reply", m2_command_in_gap),
     ("requests that are never read", m3_unread_replies),
     ("polling versus a move in progress", m4_polling_vs_motion),
     ("library capacity: pollers, spinner, ticker", m5_library_capacity),
     ("ports without a motor", m6_empty_ports),
+    ("interrupted read and its retry", m7_interrupted_read),
 )
+
+_RUN_ORDER = (0, 1, 3, 4, 5, 6, 2, 7)  # the experiments that can kill the reads (2, 7) come last
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -869,7 +1072,12 @@ class Rig:
         try:
             self.stop_all()
             self.b.w.write(f_limit(100))
+            await self.b.prepare()
             verdict, summary = await experiment(self.b)
+            try:
+                self.b.alive("at the end of the experiment")
+            except DeadReads as error:
+                verdict, summary = "ERROR", f"{summary} | {error}"
         except asyncio.CancelledError:
             verdict, summary = "STOPPED", "ended with the stop button"
         except BenchError as error:
@@ -885,7 +1093,7 @@ class Rig:
         print("RESULTS " + " ".join(f"M{i}={self.results.get(i, '-')}" for i in range(len(EXPERIMENTS))))
         print("")
         if verdict != "STOPPED":
-            self.index = (index + 1) % len(EXPERIMENTS)
+            self.index = _RUN_ORDER[(_RUN_ORDER.index(index) + 1) % len(_RUN_ORDER)]
         icon, color = _VERDICT_LOOK[verdict]
         self.d.render_icon(icon, color)
         if self.b.ring is not None:
@@ -920,6 +1128,7 @@ async def main():
     print("Stage 4d: motor read bench. Motors on M3 and M4. C (blue) go, D (red) stop, B next, A previous. The experiments:")
     for i, (title, _) in enumerate(EXPERIMENTS):
         print(f"  M{i}: {title}")
+    print("Run order (the bench selects the next one itself): " + ", ".join(f"M{i}" for i in _RUN_ORDER) + ". The last two can kill the reads (Nezha off and on).")
     rig.switch(0)
     await asyncio.gather(buttons_ab.run(), buttons_cd.run())
 

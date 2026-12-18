@@ -22,3 +22,5 @@ Needs: BPI-Bit-S2 with CircuitPython 10.3.0, Nezha2 expansion board with two EF0
    probably do not kill first and one that does last; every kill needs a Nezha power cycle before the next run.
 
 Keep the shafts clear, and do not repeat the same small movement hundreds of times: the pair kinds vary amount and direction on purpose.
+
+[`MAKECODE.md`](MAKECODE.md) describes how to trigger the bug from a micro:bit with raw MakeCode I2C blocks (not yet run) and why the vendor's own blocks cannot.

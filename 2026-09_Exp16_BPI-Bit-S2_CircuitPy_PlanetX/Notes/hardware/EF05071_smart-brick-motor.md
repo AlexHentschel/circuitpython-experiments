@@ -51,6 +51,10 @@ effect the **zero-read bug**.
   reply (one reply buffer for all motors, the last request wins). Asynchronous reads have to guard against both.
 - **The library today** sends frames with no pause (`I2CDevice.write` and `write_then_read` in `lib/planetx/i2c.py`), and `turn` reads the angle right
   after sending the move frame, so it triggers the bug. No fix is in the library yet; the proposed design is in "Consequences for the library".
+- **The vendor's MakeCode extension avoids the bug by construction** [vendor driver, source reading, not a board result]: `readAngle` and `readSpeed`
+  wait 4 ms before the request frame as well as after it, and `moveToAbsAngle` waits 4 ms after its command, so no read comes closer than 4 ms behind
+  a command. The library port kept only the wait after the request. To trigger the bug from a micro:bit, send raw I2C frames without that pre-wait:
+  `scripts/nezha_zero_read_probe/MAKECODE.md` (a recipe that has not been run).
 - **Reproduce** with `scripts/nezha_zero_read_probe/` (board script, host controller, README). Each run that kills the reads costs one Nezha power
   cycle.
 - **Do not redo:** the gap bracket (0 to 1 ms), the same-motor first-pair control (three samples), or long identical forth-and-back move series (the
@@ -117,6 +121,12 @@ Each line states what the evidence supports, with the run IDs of the catalogue.
 9. **C9. Unexplained:** `GS` (S2-2: move 2 degrees then stop for M4, 100 pairs, 200 frames, no gap, no rest) was followed by the Nezha leaving the bus
    (`OSError 5`, then `No pull up found on SDA or SCL` although the blue power LEDs stayed on and the motors twitched). Twelve pairs of move-then-stop
    with a rest after each (`PAIR_MS`, S3-20) did not reproduce it.
+10. **C10. The vendor's MakeCode code has the cool-down built in** (source `pxt-nezha2` `main.ts`, read 2026-12-16; `evidence-supported` as a reading,
+    not tested on a board): `readAngle` and `readSpeed` start with a 4 ms busy-wait, `moveToAbsAngle` waits 4 ms after the command (comment: do not
+    delete it, no other task may run, "otherwise there is a BUG"), `reset` is followed by a 1 s wait, `move` by an estimated motion time. The vendor's
+    MicroPython driver (`Nezha_V2.py`) has no pre-wait: 4 ms (angle) and 3 ms (speed) only after the request. Consequence: a program of vendor blocks
+    cannot produce the trigger pair; this fits a bug the vendor knew, and it explains why the library port, which kept only the wait after the
+    request, triggers it.
 
 ### Rig and procedure (reproduction)
 
@@ -125,8 +135,7 @@ own supply (blue power LEDs) and the BPI-Bit-S2 by USB. I2C bus: `busio.I2C(boar
 controller version is read with `FF F9 00 00 88 00 00 00` (3 bytes).
 
 **Files** (`scripts/nezha_zero_read_probe/`): `pacing_probe.py` (board script, deploy as `/code.py`), `pause_tools_bench.py` (board script, costs of
-timing tools, no bus traffic), `probe_ctl.py` (host: sends one command over USB serial and prints the answer), `probe_host_dry_run.py` (host: runs
-`pacing_probe.py` against a fake controller to check the script logic), `README.md`.
+timing tools, no bus traffic), `probe_ctl.py` (host: sends one command over USB serial and prints the answer), `probe_host_dry_run.py` (host: runs `pacing_probe.py` against a fake controller to check the script logic), `MAKECODE.md` (recipe to trigger the bug from a micro:bit, not yet run), `README.md`.
 
 **Procedure for every series.**
 1. Power the Nezha and connect the motors first, then give the BPI-Bit-S2 USB power. Copy `pacing_probe.py` to the board as `code.py` (`cp` and
@@ -248,8 +257,9 @@ resolution; `time.sleep(0.001)` 0.98 to 2.2 ms (mean 1.04), `time.sleep(0.0003)`
    It does not explain the dependence on the pause, so it ranks last.
 
 The vendor MakeCode and MicroPython drivers wait 4 ms after a read request (3 ms for the speed in the MicroPython one); the MakeCode source warns that
-no other task may run between request and read ("there is a BUG"); C8 is a candidate for what that warning is about. Whether the vendor stacks add
-time between transactions was not checked.
+no other task may run between request and read ("there is a BUG"); C8 is a candidate for what that warning is about. The MakeCode extension
+additionally waits 4 ms before every read request (C10), which is the cool-down after commands that C1 and C4 call for; the MicroPython driver does
+not.
 
 ### Consequences for the library (design, not applied)
 
@@ -291,7 +301,9 @@ then a read of the same motor); `set_zero(None)` sends the stop frame and then r
 2. Repeat the key results on a second Nezha (the first, V 1.0.2, and another V 1.0.3 if available): `PAIR_RS` once (expect a first-pair kill),
    `PAIR_RO` 100 pairs, `sweep 0 1000 20`.
 3. Measure the pause after commands at 1 ms and 2 ms over 50 or more rounds before treating them as proven; a failure would end the life.
-4. If a run reads zeros: record the version reply, whether the motors moved, and whether the Nezha was power-cycled since the last run; then
+4. Reproduce the bug from a micro:bit with raw MakeCode I2C blocks (`scripts/nezha_zero_read_probe/MAKECODE.md`): it would confirm that the bug does
+   not depend on the MCU board, the language or the host timing, and a gap scan would give a second pause curve. Not run yet.
+5. If a run reads zeros: record the version reply, whether the motors moved, and whether the Nezha was power-cycled since the last run; then
    power-cycle the Nezha before the next trial. A bare script with 20 ms pauses is the control for "library or Nezha".
 
 ## Open hardware questions

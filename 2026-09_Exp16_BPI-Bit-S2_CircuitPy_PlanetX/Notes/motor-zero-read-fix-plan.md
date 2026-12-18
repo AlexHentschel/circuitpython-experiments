@@ -52,6 +52,7 @@ Each fact has a short ID used in the rules; the evidence is in the hardware note
 | F10 | A zero angle is a legitimate reading right after a Nezha power cycle (counts start at 0), so one zero read proves nothing | S1-1, S1-4b |
 | F11 | `GS` (200 frames, move 2 degrees and stop for M4, no pause, no rest) was followed by the Nezha leaving the bus; not reproduced by single pairs; cause unknown | C9 |
 | F12 | Tool costs on the board: `supervisor.ticks_ms()` 4.5 us, no allocation, steps of 0.79 to 1.95 ms, wraps at 2**29 ms; `time.monotonic_ns()` 13.9 us and allocates about 12 bytes per call; `time.sleep(0.001)` 0.98 to 2.2 ms; one `await asyncio.sleep_ms(0)` about 0.5 ms alone, 1.5 to 3.4 ms with three other busy tasks | Statistics |
+| F13 | The vendor's MakeCode extension waits 4 ms before every read request (`readAngle`, `readSpeed`) and 4 ms after a `0x5D` command; its MicroPython driver has no pre-wait. The library port kept only the wait after the request, which is why it triggers the bug | C10 |
 
 ## 3. Rules the implementation must satisfy
 
@@ -234,7 +235,7 @@ state, no wrong-motor value, and a turn time within a few milliseconds of the un
 | ID | Question | Recommendation and reason |
 |---|---|---|
 | D-ZR1 | Cool-down per controller or per motor? | Per controller first. Per-motor is supported by the data (the sticky state appeared only for the same motor, 3 of 3 against 0 of 559) but two transient zeros appeared across motors, the limit-frame case is a global frame, and a per-controller stamp costs readers of other motors at most 2 ms of yielding. Per motor remains a later optimisation if a measurement shows a need |
-| D-ZR2 | How long? | `ticks_ms() + 2` (more than 0.79 ms, at most 1.95 ms measured; 500 us passed 25 rounds, 1 ms is far above the failing region). `+3` doubles the margin at the cost of at most 1 more ms |
+| D-ZR2 | How long? | `ticks_ms() + 2` (more than 0.79 ms, at most 1.95 ms measured; 500 us passed 25 rounds, 1 ms is far above the failing region). `+3` doubles the margin at the cost of at most 1 more ms. Reference point: the vendor's MakeCode code waits 4 ms before every read (F13); adopting that as an interim blocking pre-wait is the simplest possible fix (about 4 ms more per read, roughly 80 percent more than today) if the gate is not ready |
 | D-ZR3 | Detection thresholds and the timeout for a start angle of 0 | 3 consecutive exact-zero polls after a nonzero start angle; for a start angle of 0 a progress timeout of about twice the expected duration plus 1 s. Needs a decision because it adds a timeout to a library that has none today |
 | D-ZR4 | `set_zero()` without argument: synchronous with a private blocking read, or `async`? | Synchronous with a private blocking read: it keeps the student call unchanged and the cost is at most 7 ms once |
 | D-ZR5 | Does the speed-limit frame also start a cool-down? | Yes (uniform: every command frame). It costs nothing and does not rely on the 400-pair result |
