@@ -22,6 +22,10 @@ Evolution-vocabulary reminder (from `00-memory-system.mdc § Evolution vocabular
   `established` by Alex. `04` § Placement gate step 3 reworded: C7 (seed on evidence) now means "create the domain the content needs,
   even for one concept; never structure with no content", replacing "place a lone concept in the closest existing domain", which
   contradicted the card *Categories form by accumulate-then-split…* (reinforced, count 1 → 2).
+- **Self-consistency pass** (same day, `refine`): new domain `concepts/microbit-compat.md` (the `Pn` edge-connector concept, out of
+  exp16 `CONCLUSIONS.md`, where it waited for a second project); `04` § M3 states that a scope promotion never gates a concept home;
+  stale "provisional index" and narration wording fixed in `MONITORING.md`, `concepts/ai-tooling.md`, `concepts/_INDEX.md`, the cycle
+  experiment log § 9 and the `experiment-wrapup-to-memory` skill; CP per-frame card points at `circuitpython-runtime-timings.md`.
 
 ## 2026-12-16 — cycle 2026-12-16 (`compact`, `split`, `refine`, `extend`)
 

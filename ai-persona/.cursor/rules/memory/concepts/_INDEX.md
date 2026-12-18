@@ -98,6 +98,9 @@ One line per concept across all evidenced domains. This is the retrieval skeleto
 ### `planetx-nezha.md` — `[domain:planetx-nezha]` `[cross-experiment]`, hub (seeded 2026-12-18; consolidation pending)
 - **Start here for ElecFreaks PlanetX modules and the Nezha V2 board, in any project** — smart motor (angle, speed, turning, zero reads), rainbow LED ring, buttons, crash and light sensors, RJ11 ports J1–J4 / M1–M4 / IIC bus, micro:bit-format host boards, porting MakeCode / MicroPython drivers. Maps each subject to its concept section or exp16 source.
 
+### `microbit-compat.md` — `[domain:microbit-compat]`, `evidence-supported` (seeded 2026-12-18)
+- **Pin names `P0`–`P20` on micro:bit-format boards and accessories ("goldfinger")** — one standard edge connector; the MCU pin behind a `Pn` differs per board (BPI-Bit-S2: `P13` = `board.IO13` = ESP32 `GPIO36`).
+
 ### `nezha.md` — `[domain:nezha]` `[cross-experiment]`, decode `evidence-supported` / on-device `unverified` (seeded 2026-09-14)
 - **Nezha Pro connector names** — vendor diagram labels J1–J4 "GPIO Interface", the I2C ones "IIC Interface", M1–M4 "Motor Interface"; student docs say "GPIO interface ports". `evidence-supported` …
 - **Nezha V2 smart-motor I2C protocol (8-byte frame @ `0x10`, header `FF F9`)** — full opcode table in `nezha.md`.
@@ -111,15 +114,14 @@ One line per concept across all evidenced domains. This is the retrieval skeleto
 - **Reviewing Claude Code edits in Cursor** `evidence-supported` (docs, 2026-10-20) — no Cursor-style inline review; pre-apply diff only in Manual mode (per-change accept/reject).
 - **Cursor agent inline diff** `evidence-supported` (staff forum posts, 2026-10-23) — red/green Keep/Undo is the review overlay on native file-edits, independent of git.
 - **Cold-AI retrieval probes: reach saturates** `evidence-supported` (n=2, 2026-09-15 + 2026-12-09) — "key file reached" ceilings out even on a weak model; score answer correctness first, tokens second.
-- **Memory-maintenance cycle** `evidence-supported` (n=2) — runs the high-assurance persona's method (referenced, not copied); adds size budgets, card + evidence split, two probe arms, section-anchor checks.
+- **Memory-maintenance cycle** `evidence-supported` (n=3) — runs the high-assurance persona's method (referenced, not copied); adds size budgets, card + evidence split, two probe arms, section-anchor checks.
 - **Staging persona learnings during a maintenance window** `unverified` (n=1) — per-chat entry files pre-routed to the new layout; `ACTIVE` mode read by the hooks; live writers folded in by git diff.
-- **Generated directive index instead of whole-catalog reads** `evidence-supported` (n=1) — session start reads `universal/DIRECTIVES_INDEX.md` and opens matching cards; no regression in 36 probe runs, tokens −10%; read order provisional.
+- **Generated directive index instead of whole-catalog reads** `evidence-supported` (n=1) — session start reads `universal/DIRECTIVES_INDEX.md` and opens matching cards; no regression in 36 probe runs, tokens −10%; read order confirmed 2026-12-16.
 - Candidate concepts still `[anticipated]` in `ai-tooling.md` (cold-AI probe harness; harness permissions gotcha; stale expected-reach keys; additive-first structural wins) — discoverability only, not findings. Active workstream: `projects/ai-tooling/`; process discipline: `../../reference/*` + `00-memory-system.mdc`.
 
 ## Candidate domains (NOT yet seeded — no concrete concept in evidence)
 
 Per seed-on-evidence (C7): create a domain when its first concrete concept arrives. Remaining unseeded: `display`, `deep-sleep`. Rubric, seeding history and what stays in existing domains: `_INDEX_DETAIL.md § Candidate domains`.
 
-- **`microbit-compat`** (2026-09-20, 1st candidate concept, parked in exp16 `CONCLUSIONS.md` `[cross-experiment candidate]`): the micro:bit edge-connector `Pn` pin naming; under C7 as reworded 2026-12-18 (one concept is enough), seed it as `concepts/microbit-compat.md` with the next exp16 `CONCLUSIONS.md` pass (backlog). Full line: `_INDEX_DETAIL.md § Candidate domains`.
 
-**Seeded since the warm reset:** `i2c`, `power` (2026-06-15), `git` (2026-07-15), `tooling` (2026-09-11), `led-driving` (2026-09-12), `nezha` (2026-09-14), `ai-tooling` (2026-09-15, anticipatory seed at Alex's direction), `sensors` (2026-09-28). `fuel-gauge` is folded into `power`; power-measurement devices → `power`, environmental sensors → `sensors`; a device spanning domains lives in its primary domain. Full text: `_INDEX_DETAIL.md § Candidate domains`.
+**Seeded since the warm reset:** `i2c`, `power` (2026-06-15), `git` (2026-07-15), `tooling` (2026-09-11), `led-driving` (2026-09-12), `nezha` (2026-09-14), `ai-tooling` (2026-09-15, anticipatory seed at Alex's direction), `sensors` (2026-09-28), `planetx-nezha` (hub) and `microbit-compat` (2026-12-18). `fuel-gauge` is folded into `power`; power-measurement devices → `power`, environmental sensors → `sensors`; a device spanning domains lives in its primary domain. Full text: `_INDEX_DETAIL.md § Candidate domains`.

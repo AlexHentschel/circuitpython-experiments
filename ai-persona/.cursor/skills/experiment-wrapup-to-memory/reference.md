@@ -151,7 +151,7 @@ Agent writes a script the **human** runs. No `rm` from the agent. The dedicated 
 
 ## Playbook (embedded — this persona's self-contained canonical text)
 
-The source persona keeps this as a durable `concepts/agent-self/experiment-wrapup-to-memory.md`. This persona has no `authoring` concept domain yet (seeding one is evidence-gated, C7), so the playbook lives here. Promote it to a `concepts/<domain>.md` entry only after a second wrap-up of this class confirms the sequencing (M3 promotion ladder) — until then it is `evidence-supported` method with the **sequencing held as hypothesis-test (n=1)**.
+The source persona keeps this as a durable `concepts/agent-self/experiment-wrapup-to-memory.md`. This persona keeps the playbook here because a wrap-up task opens this skill, which puts it on that task's retrieval path. Give it a `concepts/<domain>.md` home when another kind of task needs it outside the skill (`04-multi-project.mdc § Placement gate`, *Discoverability test*) — until then it is `evidence-supported` method with the **sequencing held as hypothesis-test (n=1)**.
 
 ### One-line purpose
 Turn a completed experiment's transcripts/notes/artifacts into durable persona memory without re-deriving what is already held, losing new findings, or leaking sensitive detail.

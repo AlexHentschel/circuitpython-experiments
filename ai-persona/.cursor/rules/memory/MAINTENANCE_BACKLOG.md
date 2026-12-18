@@ -10,8 +10,7 @@ Created 2026-06-15 (first entry).
   and mix `evidence-supported` and `unverified` sub-claims inside § Unverified. Options for the exp16 chat with Alex: a topic file for the
   motor findings (the way `ZERO_READ_BUG.md` digests them), or moving the mixed rows by their main status. Not done by cycle 2026-12-16:
   the file was under active edit.
-  Alex's answer (2026-12-18): steps 1, 2 and 4 in the next exp16 session, plus seeding `concepts/microbit-compat.md` from the row
-  *`Pn` is the BBC micro:bit edge-connector pin-naming standard…* (C7 reworded the same day; link it from `concepts/planetx-nezha.md`); step 3 is replaced by the item *PlanetX / Nezha V2
+  Alex's answer (2026-12-18): steps 1, 2 and 4 in the next exp16 session (the `Pn` row is already seeded as `concepts/microbit-compat.md`); step 3 is replaced by the item *PlanetX / Nezha V2
   knowledge* below. Proposal given to Alex (2026-12-16): (1) one claim per row, about 600 B, with run tables and timings of rows on
   the zero-read bug and turning sense moved to the repo note `Notes/hardware/EF05071_smart-brick-motor.md` and a pointer left; (2) split
   each mixed-status row, moving its `evidence-supported` part to § Evidence-Supported; (3) move the device facts that hold beyond exp16

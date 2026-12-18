@@ -172,7 +172,7 @@ Bullet-per-entry. Keep each entry to 2–4 lines (about 900 B); fuller text goes
 - **Directive index missed a card**
   - **Observation**: since the directive-index experiment (2026-12-09; confirmed 2026-12-16), session start reads `DIRECTIVES_INDEX.md` instead of the whole `WORKING_STYLE.md` / `CODING_PRINCIPLES.md` (`04-multi-project.mdc § M5`). A card is applied only if its cut title or cue matches the task; line numbers go stale after a catalog edit (Cursor has no hook that runs `gen_directive_index.py --check`).
   - **Trigger**: a directive that applied was not opened because its index line did not match the task; or an index line points at the wrong card.
-  - **Action on trigger**: each miss → record it here and in `projects/ai-tooling/lifecycle-kit/archive/2026-12_EXPERIMENT-LOG.md § 9` (task, card, index line) and reword that card's title or cue, or lengthen the generator's cut; a second miss within a month → review the index format (longer cues, or a per-catalog split) in a `MAINTENANCE_BACKLOG.md` entry. The catalogs are no longer read whole, so a whole-file read is not the fallback (since 2026-12-16). Stale line → regenerate the index.
+  - **Action on trigger**: each miss → record it here and in `projects/ai-tooling/lifecycle-kit/archive/2026-12_EXPERIMENT-LOG.md § 9` (task, card, index line) and reword that card's title or cue, or lengthen the generator's cut; a second miss within a month → review the index format (longer cues, or a per-catalog split) in a `MAINTENANCE_BACKLOG.md` entry. The catalogs are never read whole, so a whole-file read is not a fallback. Stale line → regenerate the index.
   - **First observed**: 2026-12-09 (cycle 2026-12, directive-index experiment).
   - **Scope**: `[user]`.
 

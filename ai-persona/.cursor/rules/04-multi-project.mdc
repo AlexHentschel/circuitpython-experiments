@@ -59,7 +59,7 @@ Keep them orthogonal — a directive can be `[user]` while a finding is `[projec
 
 ## M3 — Promotion ladder (auto-promote, sign-off only for `[universal]` — D2)
 
-`[project]` observation → log a candidate in `crossref/BY_PATTERN.md` (1st occurrence) → **on a 2nd project's occurrence, auto-promote**: technique/process → `universal/PATTERNS.md`; behavioral/coding directive → the relevant `universal/` catalog; concept holding across projects → mark `[cross-experiment]` in `concepts/`. Tag with the new scope + dated provenance. **Promotion to `[universal]` requires Alex's sign-off**; cross-project (`[cross-experiment]`) promotion does not.
+`[project]` observation → log a candidate in `crossref/BY_PATTERN.md` (1st occurrence) → **on a 2nd project's occurrence, auto-promote**: technique/process → `universal/PATTERNS.md`; behavioral/coding directive → the relevant `universal/` catalog; concept holding across projects → mark `[cross-experiment]` in `concepts/`. Tag with the new scope + dated provenance. **Promotion to `[universal]` requires Alex's sign-off**; cross-project (`[cross-experiment]`) promotion does not. M3 moves a scope *tag*; it never decides whether domain knowledge gets a concept home (that is placement step 3, from the first concept on).
 
 ## M6 — Demotion (reversible)
 

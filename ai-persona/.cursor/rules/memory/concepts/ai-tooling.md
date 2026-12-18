@@ -129,14 +129,13 @@ high-assurance persona's generated style index (`onflow/high-assurance-engineeri
 - Shape here: `universal/DIRECTIVES_INDEX.md`, one line per card of both catalogs (`WORKING_STYLE.md` and `CODING_PRINCIPLES.md`), per
   catalog and section: `title — Evaluate cue — scope · count · status · L<line>`; generator `projects/ai-tooling/lifecycle-kit/harness/
   gen_directive_index.py` (`--check` = stale test, run by the Claude Code SessionStart hook). Session start reads the index + the WS
-  header lines, then opens matching cards by line; `CODING_PRINCIPLES.md` is no longer read whole for code work (decided by probe).
+  header lines, then opens matching cards by line; neither catalog is read whole, for code work either (decided by probe).
 - Where it differs from the high-assurance index, and why: both catalogs in one file (a coding card is found during non-code work too);
   scope, reinforcement count and status on each line (the *Directive Confidence Scaling* principle of `01-interaction-style.mdc` scales compliance by count, so the line shows how
   firmly to follow before the card is opened); a size budget (20 KB at adoption, 30 KB since 2026-12-10), met at adoption by cutting the title to 66 and the cue to 38 characters and putting
   the file name in the heading (the first cut at 95/95 with `FILE:line` was 27.7 KB); the generator finds the rules folder from its own
-  path, so it runs in staged copies without git; the two catalogs kept their 50 KB budgets while the index was provisional, so the
-  whole-file read stayed a fallback; since 2026-12-16 (Alex: "We keep raising the limit and then bump into it soon again") they have no
-  file budget, each card is capped instead (about 1.4 KB), and an index miss is fixed in the index line. Next step when the index nears
+  path, so it runs in staged copies without git; the two catalogs have no file budget (Alex, 2026-12-16: "We keep raising the
+  limit and then bump into it soon again"): each card is capped instead (about 1.4 KB), and an index miss is fixed in the index line. Next step when the index nears
   its 30 KB budget: one index per catalog, as the high-assurance persona keeps `style/_INDEX.md` and `concepts/coding/_INDEX.md` apart.
 - Measured (36 runs; boot-then-task probes: the subagent runs the snapshot's own M5, may not search the memory tree afterwards, and
   answers a task; 8 name-cued + 8 task-described probes): Haiku / low first runs `v13` (whole catalogs) 16/16, `v14` (index) 15.5/16; the

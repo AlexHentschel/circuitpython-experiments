@@ -13,6 +13,9 @@ Per-project session memory for **ai-tooling** (`meta` family: AI tooling + self-
 - Check: three cold Haiku/low probes with vague questions (motor reads 0; LED ring wire and pixel order; plug-in buttons) all reached the
   hub from its index line and answered correctly; every always-read file read whole in one call (smoke test of the switch). The button
   answer came only from the exp16 repo note: nothing about the buttons is consolidated in a concept file yet (backlog item).
+- Self-consistency pass after the rule changes (Alex's request): todo list and fixes in `../../universal/CHANGELOG.md § 2026-12-18`
+  (*Self-consistency pass*). Not changed, by design: four session-start files sit under the 15% headroom target (MONITORING, concepts
+  index, central living summary, exp16 CONTEXT), a target for maintenance passes; the three promotion-due cards wait for Alex (backlog).
 
 ## 2026-12-16: Session — [project:ai-tooling] (memory-maintenance cycle 2026-12-16, one autonomous run)
 
