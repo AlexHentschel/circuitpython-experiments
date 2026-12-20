@@ -14,9 +14,9 @@ and conclusions such as C8 are from there).
 |---|---|
 | Last updated | 2026-12-19 |
 | Reference code | the working tree of 2026-12-19 (`lib/planetx/motor.py`, `lib/planetx/i2c.py`, `lib/planetx/ports.py`): the interim fix with blocking reads. Look functions up by name |
-| Phase | analysis finished; **asynchronous reads are decided** (Alex, 2026-12-19: later projects orchestrate several motors) and are built in the first refactoring round, whose work plan is `Notes/motor-zero-read-fix-plan.md`. The board experiments (`code_stage4d.py`, M0 to M10) tune the design, they no longer decide whether to build it: the first run (2026-12-19) settled the settle time and the gap bound (D6, B9) and passed G2 (i) and (ii); **G2 (iii) failed: the retry after a stop of the read motor killed the reads (B11)**. Run 2 (M7 again, M8, M9) confirmed the M7 kill and settled the pauses after `0x5D` and `0x1D` (B13, B14). The revised M7 and the fixed M10 are pending (experiment log `Notes/hardware/EF05071_bench-log.md`) |
+| Phase | analysis finished; **asynchronous reads are decided** (Alex, 2026-12-19: later projects orchestrate several motors) and are built in the first refactoring round, whose work plan is `Notes/motor-zero-read-fix-plan.md`. **The board experiments are complete** (`code_stage4d.py`, runs 1 to 3 on 2026-12-19; experiment log `Notes/hardware/EF05071_bench-log.md`): settle 4 ms, no gap bound, commands act inside a window, and the pause after a command is about 4 ms (B11, S14) |
 | Verdict | No conceptual blocker found. The case for async rests on **recovered CPU capacity**, not stop latency (section 2.3). The asynchronous read and the fix of the zero-read bug are **one mechanism** (section 4): a motor-controller object with a pause stamp, a frame counter and a reader lock |
-| Next action | the refactoring round (fix plan, section 6); Alex runs the fixed M10 and the revised M7 of `code_stage4d.py` (run 3); the retry pause of section 4.2 waits for M7 (independent of the round), and `code_stage4c.py` on the refactored library |
+| Next action | the refactoring round (fix plan, section 6); then Alex runs `code_stage4c.py` on the refactored library and a power-cycled Nezha |
 | Board rule | The AI never writes to the board. Experiments 2, 7, 8 and 9 can kill the reads (the Nezha then needs a power cycle by Alex) and run last |
 | Early-exit rule | Stop and re-evaluate if a gate in section 6 fails |
 
@@ -100,7 +100,7 @@ Time per read, split by whether an asynchronous design could give it back:
 | 4 ms settle wait (`time.sleep`) | 4.06 ms (M0) | **Yes**: the only part another task could use |
 | I2C calls, request and fetch (CircuitPython's `busio` call blocks until the transfer ends; there is no asynchronous I2C) | about 3.1 ms (M0) | No |
 | Python work (frame fill, decode) | not measured, expected a few hundred µs | No |
-| Cool-down after a command (new, section 4): 0.8 to 1.95 ms, only for a read that follows a command | up to 2 ms | Yes, as a yield loop; a blocking read has to sleep it |
+| Cool-down after a command (section 4, S14): about 4 ms, only for a read that follows a command | up to about 5 ms | Yes, as a yield loop; a blocking read has to sleep it |
 
 So an asynchronous gap recovers about 4 of 7.2 ms per read (56 percent). A waiting `turn` or `go_to` loops: read, then `sleep_ms(23)` (period about
 30 ms). Share of the loop's capacity per polling pattern (M0 costs; M5 measures the real shares):
@@ -130,7 +130,7 @@ reads of a student's own poll-inspect-act loop, which R1 cannot touch. R0 shrink
 | B5 | A fetch 2 to 100 ms after the request returns the right value at rest, 3 to 100 ms while a motor turns (60 of 60 each); the value is the angle at the request, not at the fetch | C8, S3-15, C11, S4-M0 | The gap may be long (other tasks run during it) without making the value wrong; it only makes it older than the fetch |
 | B9 | A fetch 1.5 ms or less after the request returns 0 or a wrong nonzero value (at 1 ms: 3 to 6 of 60 right); it does no lasting harm | C11, S4-M0 | The settle is a hard lower bound: a wrong nonzero value cannot be detected. A single zero can also be an early fetch |
 | B10 | A command in the window always acts (6 kinds, other and same motor, 0 to 3 ms after the request, 90 of 90). The reply survives only a command sent right after the request (0 µs: 18 of 18); from 500 µs on it is 0 (500 µs: 17 of 18) | C12, S4-M2 | Gate G2 (i) passes: commands need not wait for a read. The counter check stays: the reply is lost almost whenever a command comes |
-| B11 | **The retry killed the reads** (2 of 2 Nezha lives): request M3; 2 ms later a stop for M3; the reply not fetched; at least 2 ms pause; a second request for M3. The same sequence with a stop or start of M4 passed 5 of 5 each, in both lives. Many earlier same-motor pairs with a 0.5 to 3 ms pause did not kill | C13, S4-M7 | The retry path of section 4.2 is not safe with a 0.8 to 2 ms pause. Either the unfetched request or the pause makes the difference; the revised M7 separates them |
+| B11 | **A retry too soon after a command that hit the pending read of the same motor kills the reads**: request M3; 2 ms later a stop or start of M3; a second request for M3 1.9 to 2 ms after that command killed in 3 of 3 lives (lost reply fetched or not); 3.7 to 8 ms passed 40 of 40. The same sequence with a stop or start of M4 passed at 2 ms (20 trials). Many earlier same-motor pairs with a 0.5 to 3 ms pause did not kill | C13, S4-M7 | The retry path of section 4.2 is not safe with a 0.8 to 2 ms pause. Either the unfetched request or the pause makes the difference; the revised M7 separates them |
 | B12 | A reply is consumed by its fetch: a second fetch without a new request returns 0, and so does a fetch with no request at all. Unread requests (1, or 20 in a row) do not disturb the next read; polling every 25 ms does not change a move (spread 3 tenths over 9 runs); an empty port reads 0 with no error | C12, S4-M1, S4-M3, S4-M4, S4-M6 | G2 (ii) passes. A zero angle can also mean a missing motor, so the library cannot detect one by reading |
 | B13 | Two absolute moves of one motor 1 ms apart killed the reads; 2 ms after an absolute move every frame kind passed (48 trials) | C14, S4-M8 | The hold of about 4 ms after `0x5D` stays (fix plan R1) |
 | B14 | The zero command drives the shaft home in about 0.5 s; reads 0 to 8 ms after it stay alive and return the moving count | C15, S4-M9 | No special read pause after `0x1D`; a read soon after it sees motion |
@@ -175,7 +175,7 @@ module-level dictionary that host tests clear (fix plan, section 5.2). `I2CDevic
 
 | Field | Meaning | Written by |
 |---|---|---|
-| read stamp | `ticks_ms()` stamp: no read request goes out before it | every command frame: `(ticks_ms() + 2) & 0x1FFFFFFF` (`+6` after `0x5D`), taken after the write returned |
+| read stamp | `ticks_ms()` stamp: no read request goes out before it | every command frame: `(ticks_ms() + 6) & 0x1FFFFFFF` (S14), taken after the write returned |
 | hold stamp | no frame at all goes out before it | the absolute move `0x5D`: `+6` |
 | frame counter | counts every frame sent to the controller, commands and read requests | every write |
 | `readers` | an `asyncio.Lock`: one asynchronous reader at a time | the reader, around request, gap and fetch |
@@ -206,26 +206,25 @@ async def _read(self, opcode, dest):                 # pseudo-code, not implemen
 Correctness argument. Another frame can only be sent in the gap by a task that runs while this one waits at the `await`, and every such frame
 increments `frames`. After the gap no `await` follows until the fetch has finished, so no frame can slip between the check and the fetch. A read is
 therefore either a reply to exactly its own request or discarded. The cool-down loop runs before every request, so the retry after an interrupting
-command waits at least 0.8 ms after that command before it asks again: without it, every `stop()` or `start()` of the polled motor during a read
+command waits more than 3.9 ms after that command before it asks again: without it, every `stop()` or `start()` of the polled motor during a read
 would be followed by a request for the same motor, which is the pair that kills the reads (B1). The merge is therefore not optional: the
-interrupted-read path needs the cool-down. **The cool-down alone is not enough (B11)**: a retry 2 ms after a stop of the read motor, with the lost
-reply not fetched, killed the reads on the board. Open until the revised M7 reports: a longer pause before the retry (the vendor waits 4 ms before
-every request), fetching the lost reply before the retry, or both.
+interrupted-read path needs the cool-down, and it must be about 4 ms (S14): a command that lands inside a pending read of the same motor needs
+more than 1.9 ms before the next request; 3.7 ms passed (B11). Fetching the lost reply first makes no difference, so the read does not do it.
 
-Costs. An interrupted read takes the time already spent, plus the cool-down (at most 2 ms), plus one more settle and wire time: about twice a normal
-read, rare. A read that follows a command waits at most 2 ms for the cool-down; with other tasks running that wait is covered by their yields.
+Costs. An interrupted read takes the time already spent, plus the cool-down (at most about 5 ms), plus one more settle and wire time: about twice a
+normal read, rare. A read that follows a command waits at most about 5 ms for the cool-down; it yields while it waits.
 
 ### 4.3 Choices in the merge
 
 | Topic | Fix plan 5.3 | Decision and reason |
 |---|---|---|
-| Cool-down before the request | yes | **Yes.** The retry of an interrupted read is a command followed by a request (B1) |
+| Cool-down before the request | yes, 1 to 2 ms | **Yes, about 4 ms after every command** (S14). The retry of an interrupted read is a command followed by a request (B1), and a command inside a pending read needs more than 1.9 ms (B11) |
 | Scope of the state | per controller (D-ZR1) | **Per controller.** One reply buffer (B3), one counter and one lock are per controller anyway; per motor would add state without a measured gain, and B6 shows cross-motor zeros |
 | Where the rules live | `I2CDevice` funnel | **A motor-controller object in `motor.py`** (Alex, review T6 to T8): `I2CDevice` stays generic, the object tells commands (start a pause) from requests |
 | Counter test | `frames != mark + 1` | **Same.** Every command in the window discards the read, not only those after about 1 ms, because the boundary of B4 was measured with a stop for the other motor on one Nezha only |
 | Result of an interrupted read | raise after 3 attempts (D-ZR6) | **R4** (D2): the caller never sees an interruption, only a final `RuntimeError` after the interference budget |
 | Zero angle as a second line of defence | yes (hardware note, consequences) | **Yes, angle only, one retry** (D5). A zero speed is normal at rest, so speed is never retried; at power-up a zero angle costs one extra read |
-| Clock for the stamp | `ticks_ms()` | **`ticks_ms()`** (no allocation, 4.5 µs, B8); its 0.79 to 1.95 ms steps are why the stamp is `+2` |
+| Clock for the stamp | `ticks_ms()` | **`ticks_ms()`** (no allocation, 4.5 µs, B8); its 0.79 to 1.95 ms steps are why the stamp is `+6` for at least 3.9 ms |
 | Upper bound of the gap | none | **None** (S12): a reply stays right for at least 100 ms and holds the angle at the request (B5). A long gap makes the value older, not wrong; the interference budget already ends a read that keeps being disturbed |
 | Bound on interference | none | **3 interferences per read** (Alex, 2026-12-19), shared by the wait for the pause (a command that moves the pause forward counts once per re-check) and the wait for the reply (a frame after the request counts once); the 4th raises `RuntimeError`. A time limit of about 50 ms per read is the local alternative |
 | Cancelled reader | not covered | The `async with` releases the lock; the request stays unread. Harmless if U3 is benign (M3, M7) |
@@ -262,7 +261,7 @@ Everything here is decided (section 7).
 | U3 | Does a request whose reply is never read leave the controller in a state that breaks the next request? | **Answered `[board]`** for reads (B12): no. With a same-motor command in between, see U6 | The interrupted path leaves an unread reply behind | M3 (done) |
 | U4 | Smallest wait after which the reply is valid; what does an early fetch return? | **Answered `[board]`** (B5, B9): ready after about 2 ms at rest and 3 ms while turning, valid for at least 100 ms; an early fetch returns 0 or a wrong value | Decided the settle time and the gap bound | M0 (done) |
 | U5 | Does polling disturb a motion in progress? | **Answered `[board]`** (B12): no | Poll-inspect-act relies on it | M4 (done) |
-| U6 | After a command in the window, does a second request after a 1 to 2 ms pause, with an unread request pending, return the right value and leave the reads alive? | **Failed `[board]`** for a stop of the read motor at 2 ms (B11); passed for commands to the other motor. Which factor kills is open | The retry path of section 4.2 | revised M7 |
+| U6 | After a command in the window, does a second request after a 1 to 2 ms pause, with an unread request pending, return the right value and leave the reads alive? | **Answered `[board]`** (B11): 1.9 to 2 ms after a same-motor command kills, fetched or not; 3.7 ms and more passes; other-motor commands pass at 2 ms | Set the pause to about 4 ms (S14) | M7 (done) |
 
 Parallel reading of four motors, as asked: the wire carries one transaction at a time, and the controller has one reply buffer (B3), so there is no
 overlap of two reads, not even of the settle time. Four reads take four times (wire plus settle) one after the other: about 29 ms per round (M0
@@ -289,7 +288,7 @@ Run order and what each can do to the controller:
 | 6 | M6 | low to medium | reads of ports without a motor |
 | 7 | M10 | low | absolute moves after several turns, every frame paced by the wire |
 | 8 | M2 | medium | commands inside a read's window, late arrival, other and same motor |
-| 9 | M7 | high | the interrupted read and its retry with a 1 and 2 ms pause |
+| 9 | M7 | high | the interrupted read and its retry with a pause of 8, 4 or 2 ms |
 | 10 | M8 | high, by design in its last cell | a second frame 8 to 0 ms after an absolute move (`0x5D`), never tested before; the angle read of the same motor at 0 ms comes last |
 | 11 | M9 | high, by design in its last cells | what the zero command (`0x1D`) does, then a second frame 8 to 0 ms after it; same-motor frames last |
 
@@ -302,7 +301,7 @@ Hygiene for every board run (hardware note, "Rig and procedure"):
   instruction to power-cycle.
 - Movements vary: the direction alternates from trial to trial (M2, M7) and from repeat to repeat (M4); no series of identical small forth-and-back
   moves; fewer than 100 trials of any one kind (M2 has 90 trials in 30 variant and delay cells).
-- The bench never sends a read request less than 3 ms after a command frame (`Wire`), except M7's deliberate 1 and 2 ms. After every trial of M2 and
+- The bench never sends a read request less than 3 ms after a command frame (`Wire`), except M7's deliberate 2 ms. After every trial of M2 and
   M7 and at the end of every experiment it checks that both motors still read a nonzero angle (`DeadReads`).
 - On a zero read: stop and report the version reply, whether the motors moved, and whether the Nezha was power-cycled since the last run.
 
@@ -332,7 +331,7 @@ Pending (run 3): the fixed M10 and the revised M7.
 | Gate | Condition | If it fails or holds |
 |---|---|---|
 | G1 | After M0: the smallest reliable wait between request and reply | **Done**: 3 ms while turning, 2 ms at rest (B9); the settle stays 4 ms (S13) |
-| G2 | After M3, M2, M7: (i) every command in the window takes effect at every delay, for the other and the same motor; (ii) an unread reply does not break later requests; (iii) the retry after a 1 to 2 ms pause returns the right value and the reads stay alive. **(i) and (ii) passed; (iii) failed (B11)**, re-measured by the revised M7 | If (i) fails: the fallback of the fix plan's section 5.4 (a plain command waits, blocking, until a pending read has fetched; the student API stays). If (ii) or (iii) fails: a longer pause before the retry, then measure again |
+| G2 | After M3, M2, M7: (i) every command in the window takes effect at every delay, for the other and the same motor; (ii) an unread reply does not break later requests; (iii) the retry after a 1 to 2 ms pause returns the right value and the reads stay alive. **(i) and (ii) passed; (iii) failed at 2 ms and passed at 3.7 ms and more (B11)**; the design takes about 4 ms (S14) | If (i) fails: the fallback of the fix plan's section 5.4 (a plain command waits, blocking, until a pending read has fetched; the student API stays). If (ii) or (iii) fails: a longer pause before the retry, then measure again |
 | G3 | After M1 | **Passed on existing evidence** (B3): one buffer, the reader lock is part of the design. M1 (b) and (c) only confirm |
 | G4 | After M5 | **Baseline measured** (blocking reads of 7.0 ms; loop capacity left, ticker lateness mean/max): idle 100 %, 0.7/8.9 ms; 1 poller every 23 ms 70 %, 2.7/20.6 ms; 2 pollers 39 %, 5.2/21.6 ms; 4 pollers 7 %, 11.3/26.7 ms; 1 poller every 5 ms (a student loop) 25 %, 2.5/20.2 ms. The asynchronous reads are compared against it |
 
@@ -354,7 +353,7 @@ the round; their results tune it (G1 and D6 are done; G2 (iii) failed and waits 
 |---|---|---|---|
 | S1 | Commands never wait for a read; stop stays synchronous | 2026-12-15 | Section 4.4; the fix plan has the same rule (R6) |
 | S2 | A read never calls `_acquire` | 2026-12-15 | Section 4.4; the docstrings promise it |
-| S4 | One shared per-controller state; stamp `ticks_ms() + 2`; frame counter; reader lock | 2026-12-16 | Section 4.3 |
+| S4 | One shared per-controller state; pause stamp; frame counter; reader lock | 2026-12-16 | Section 4.3 |
 | S5 | The bench never sends a read request less than 3 ms after a command, except M7 to M9 on purpose | 2026-12-16 | Fix plan R7 |
 | S6 | Asynchronous reads are built (D1 and the old rule "no async code before G1 and G2" are retired) | 2026-12-19 | Alex: later projects orchestrate several motors cooperatively |
 | S7 (D2) | Public form R4: the read returns a number or raises; no token | 2026-12-19 | Interruption is rare and the only reaction is to read again |
@@ -364,6 +363,7 @@ the round; their results tune it (G1 and D6 are done; G2 (iii) failed and waits 
 | S11 | The rules live in a motor-controller object in `motor.py`; every wait in a coroutine yields | 2026-12-19 | Alex, review items T6 to T8 |
 | S12 (D6) | No upper bound on the gap between request and fetch | 2026-12-19 | M0: valid for at least 100 ms, and the value is the angle at the request (B5) |
 | S13 | Settle time 4 ms, `await asyncio.sleep_ms(4)`; the private blocking read keeps `time.sleep(0.004)` | 2026-12-19 | M0: 3 ms needed while turning (B9); `sleep_ms(4)` lasts about 3.7 ms at the least (B8) |
+| S14 | Pause after every command `ticks_ms() + 6` (more than 3.9 ms) before the next read request, for the whole controller; no special case for a command inside a pending read | 2026-12-19 | B11: more than 1.9 ms needed after a command that hit a pending read, 3.7 ms passed; one rule is simpler than a second stamp, the wait yields, and it is the vendor's 4 ms before every read |
 | Board | Alex copies `code_stage4d.py` once (one more copy after a fix of the script), then `code_stage4c.py` to a power-cycled Nezha; the AI writes nothing to the board | 2026-12-18, 2026-12-19 | |
 
 ## 8. Out of scope and rejected

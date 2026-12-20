@@ -4,6 +4,20 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: 314 entries dated 2026-09-20 to 2026-12-10 (all entries older than 2026-12-11) moved verbatim, in their original order, to `SESSION_LOG.archive.md` on 2026-12-16 (memory-maintenance cycle 2026-12-16), so this file reads in one call. Search there for older dates.
 
+## 2026-12-19 — bench M12 (zero command by eye) added at Alex's request
+
+- Alex remembers MakeCode's zero going to the power-on pose, against M11. `code_stage4d.py` M12: pointer on M3, 4 rounds over Nezha power cycles
+  (BPI stays on USB, no Ctrl-D; module-level `_m12_state`), offsets +135/-90/+60 deg; end-of-experiment alive check skipped for M11/M12 (may end at
+  count 0). Host smoke passed. Bench log: M12 section, H5 row, next runs.
+
+## 2026-12-19 — board run 3 (commit `4bf5c03`): board round of `code_stage4d.py` complete
+
+- M11 ×3 lives: 0x1D homes the shaft the short way to a FIXED home (not power-on pose); 4/4 next-life predictions within 0.8–9°. M10: absolute
+  move = nearest, never unwinds; path 2 = count rising. Revised M7: pause decides, not the fetch — 1.86 ms killed, ≥3.7 ms passed 40/40.
+- Decided (my call, recorded as async plan S14): pause after every command `ticks_ms()+6` (~4 ms, vendor value) in the async round; interim keeps +2.
+- Recorded: bench log (run 3 row, M7/M10/M11 tables, H3 refuted, H5 supported), hardware note C13/C15/C16 + digest + consequences, async plan,
+  fix plan R1/D-ZR2/5.5 (TODOs to close), open items (only encoder_zero decision left), log copy `Notes/hardware/logs/…_run3.txt`.
+
 ## 2026-12-19 — bench M11 (zero command's home) added; H7 (shorter 0x5D hold) logged
 
 - `code_stage4d.py` M11: first experiment after each Nezha power cycle, no `prepare`, not in the run order (bench stays on 11). Per motor: zero at

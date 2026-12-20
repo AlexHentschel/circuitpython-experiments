@@ -81,6 +81,10 @@ kind was safe (the vendor's 4 ms "BUG" wait). The zero command `0x1D` drives the
 reads right after it stay alive. A request for motor p, a command for p in its window, the reply left unfetched, and a new request for p at least
 2 ms later killed the reads in 2 of 2 lives (cause open: the unfetched reply or the pause). Empty ports read 0 with no error. Record: repo
 `Notes/hardware/EF05071_bench-log.md` (C12 to C15 in the hardware note).
+Run 3 (same day): the pause decides that last kill, not the unfetched reply (1.86 ms killed, 3.7 ms and more passed 40 of 40), so a read after
+any command should wait about 4 ms when commands can land inside a read. `0x1D` drives the shaft the short way to a fixed home of each motor that
+survives power cycles (not the power-on pose). An absolute move goes to the nearest pose with that angle and never unwinds the count (C13, C15,
+C16 in the hardware note).
 
 ### The opcodes do not identify a catalog motor-driver IC — chip `unverified`; frame mismatch `evidence-supported` (2026-12-02)
 

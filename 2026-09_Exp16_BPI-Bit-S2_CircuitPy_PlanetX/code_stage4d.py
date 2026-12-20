@@ -50,6 +50,9 @@ kill the reads is at the end, so that a kill costs as little as possible (see "R
  11  where the zero command     Run it as the FIRST experiment after a Nezha power cycle (count 0), once per power cycle, several times. Is
      goes ("home")              the zero command's home the pose at power-on or a fixed pose of the motor? Not in the run order: after it the
                                bench stays on 11, so: Nezha off and on, C, again.                                     bench log: H5
+ 12  zero command, by eye       The same question for a human to watch: a pointer on M3's shaft, four rounds, one per Nezha power cycle (keep
+                               the board on USB and do not press Ctrl-D, so the bench remembers the round). Each round: the zero command (does
+                               the pointer swing home?), then a turn of 135, -90 or 60 degrees away from home that stays through the power cycle.
 
 Reads that die
 --------------
@@ -1418,6 +1421,61 @@ async def m11_zero_home(b):
     return "INFO", "; ".join(results) + ". Nezha off and on, then C again (the bench stays on 11)"
 
 
+# ----------------------------------------------------------------------------------------------------------------------------------
+# M12: the zero command's home, for a human to watch
+# ----------------------------------------------------------------------------------------------------------------------------------
+# A pointer (a LEGO beam or a paper flag) on M3's shaft. Four rounds, each the first experiment after a Nezha power cycle; the BPI-Bit-S2 stays on
+# USB and nobody presses Ctrl-D, so ``_m12_state`` remembers the round and the offset left behind. Round k: (1) the zero command at count 0: the
+# prediction of a fixed home is a swing of the offset left by round k-1 (in round 1 unknown); of "home is the power-on pose": no motion. (2) The
+# pointer now shows HOME; the operator marks it. (3) A relative turn to HOME + _M12_OFFSETS[k], left there through the power cycle. Round 4 only
+# zeroes. Every movement and every pose difference is at least 45 degrees, so the eye can tell them apart.
+
+_M12_OFFSETS = (135, -90, 60)  # degrees from home after rounds 1, 2, 3 (count rising is positive)
+_m12_state = {"round": 0, "offset": None}
+
+
+async def m12_zero_by_eye(b):
+    w = b.w
+    st = _m12_state
+    st["round"] += 1
+    k = st["round"]
+    b.begin(3)
+    c0, _ = b.angle(_M3)
+    if k == 1:
+        b.say("round 1. Put a pointer on M3's shaft if there is none. Watch it now: the zero command comes in 3 s")
+    else:
+        b.say(f"round {k}. The pointer should be about {abs(st['offset'])} degrees from your HOME mark. Watch it: the zero command comes in 3 s")
+    if c0 != 0:
+        b.say(f"note: the count is {c0}, not 0, so the Nezha was not power-cycled since the last move; this round's first step says less")
+    await asyncio.sleep_ms(3000)
+    samples, moved, final = await _m11_zero_and_follow(b, _M3)
+    first = samples[0][1]
+    if k == 1:
+        prediction = "round 1 has no prediction"
+    else:
+        prediction = (f"fixed home predicts a swing of about {abs(st['offset'])} degrees back to your HOME mark; "
+                      "the power-on pose as home predicts no motion")
+    b.say(f"zero command at count {c0}: samples (ms, angle, speed): {samples}; " + ("the shaft moved" if moved else "the shaft stayed")
+          + f" ({prediction}). Did the pointer swing, and does it now point at your HOME mark?")
+    b.advance()
+    b.say("the pointer now shows HOME" + (": mark it (a pencil line, a piece of tape)" if k == 1 else ": is it on your mark?"))
+    await asyncio.sleep_ms(4000)
+    b.advance()
+    if k > len(_M12_OFFSETS):
+        st["round"] = 0
+        st["offset"] = None
+        b.advance()
+        return "INFO", f"round {k} (last): zero command at count {c0}, first count {first}, " + ("moved" if moved else "stayed") + ". M12 done; it starts at round 1 again"
+    offset = _M12_OFFSETS[k - 1]
+    await b.rotate(_M3, abs(offset), 1 if offset > 0 else 2)
+    left, _ = b.angle(_M3)
+    st["offset"] = offset
+    b.say(f"turned to HOME {offset:+d} degrees (count {left}). Leave it there. Now: Nezha off and on (board stays on USB, no Ctrl-D), "
+          f"then C for round {k + 1}")
+    b.advance()
+    return "INFO", f"round {k}: zero command at count {c0}, first count {first}, " + ("moved" if moved else "stayed") + f"; left at HOME {offset:+d} degrees"
+
+
 EXPERIMENTS = (
     ("settle sweep: how short can the wait be", m0_settle_sweep),
     ("reply buffer: one for all motors or one per motor", m1_reply_buffer),
@@ -1431,8 +1489,9 @@ EXPERIMENTS = (
     ("the zero command, and a second frame right after it", m9_after_zero_command),
     ("absolute move after many turns: unwind or nearest", m10_absolute_after_many_turns),
     ("where the zero command goes: power-on pose or a fixed home (first after a power cycle)", m11_zero_home),
+    ("zero command by eye: a pointer on M3, four rounds, one per Nezha power cycle", m12_zero_by_eye),
 )
-_NO_PREPARE = (11,)  # experiments that must not turn the motors first
+_NO_PREPARE = (11, 12)  # experiments that must not turn the motors first
 
 _RUN_ORDER = (0, 1, 3, 4, 5, 6, 10, 2, 7, 8, 9)  # the experiments that can kill the reads (2, 7, 8, 9) come last
 
@@ -1502,7 +1561,8 @@ class Rig:
                 await self.b.prepare()
             verdict, summary = await experiment(self.b)
             try:
-                self.b.alive("at the end of the experiment")
+                if index not in _NO_PREPARE:  # M11 and M12 may end at count 0 on purpose
+                    self.b.alive("at the end of the experiment")
             except DeadReads as error:
                 verdict, summary = "ERROR", f"{summary} | {error}"
         except asyncio.CancelledError:
