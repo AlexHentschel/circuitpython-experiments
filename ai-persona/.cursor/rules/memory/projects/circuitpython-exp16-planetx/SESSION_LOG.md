@@ -4,6 +4,15 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: 314 entries dated 2026-09-20 to 2026-12-10 (all entries older than 2026-12-11) moved verbatim, in their original order, to `SESSION_LOG.archive.md` on 2026-12-16 (memory-maintenance cycle 2026-12-16), so this file reads in one call. Search there for older dates.
 
+## 2026-12-20 — home kept in the background (plan); bench M15 to M18 prepared
+
+- Alex decided (D-ZR9, fix plan 5.7): `go_zero` = student zero; `go_home` keeps the student zero (shift `_zero_offset` by J - C); new
+  `home_position()` (student angle of home, `None` before `go_home`; stale after a Nezha power cycle). Reason: home never unwinds turns and differs
+  per motor; MakeCode's reset of the relative zero is unintuitive. Told Alex: `go_zero` does not unwind turns either (nearest pose).
+- `code_stage4d.py` M15 (command during drive home), M16 (stop during `turn`, PASS/FAIL), M17 (±180 edge), M18 (jump read at 1 to 8 ms, can
+  kill; precision of keeping the student zero). Host smoke: `scratchpad/smoke/smoke_m15.py` (fake with drive home, TURNS/SECONDS modes). Bench log,
+  open items, async plan, `motor.py` TODO updated. Awaiting run 7 from Alex.
+
 ## 2026-12-20 — motor notes consolidated; angle-count maintainer comment; readiness tests recorded
 
 - Later the same day: readiness tests gained (c) the ±180° edge of the zero-command jump and a design for (b) stop during `turn` (open items

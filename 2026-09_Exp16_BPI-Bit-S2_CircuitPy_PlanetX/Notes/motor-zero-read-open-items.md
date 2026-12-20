@@ -7,7 +7,7 @@ must pass before the library counts as ready. Remove an item when it is resolved
 | Item | State |
 |---|---|
 | Last updated | 2026-12-20 |
-| Board | `code_stage4d.py`: runs 1 to 6 on 2026-12-19 (experiment log `Notes/hardware/EF05071_bench-log.md`, with the code version of each run); the read design needs no further bench run; next: `code_stage4c.py` on the refactored library (fix plan, section 6, step 7); the readiness tests of section 2 are not designed yet |
+| Board | `code_stage4d.py`: runs 1 to 6 on 2026-12-19 (experiment log `Notes/hardware/EF05071_bench-log.md`, with the code version of each run); the read design needs no further bench run; next: `code_stage4c.py` on the refactored library (fix plan, section 6, step 8); the readiness tests of section 2 are implemented as `code_stage4d.py` M15 to M17 (with M18 for the fix plan's section 5.7), not run yet |
 
 ## 1. Deferred: a pause per motor
 
@@ -45,22 +45,23 @@ a program with several motors shows reads waiting after other motors' commands, 
 ## 2. Board tests needed before the motor library counts as ready
 
 Several motors controlled at once by concurrent tasks is a planned student use (Alex, 2026-12-20), so these must be checked on the board before the
-library is called ready. Neither is designed yet; either fits as a new experiment of `code_stage4d.py` (raw frames, no risk to the reads) or of
-`code_stage4c.py` (through the library).
+library is called ready. They are implemented in `code_stage4d.py` as M15 (item 1), M16 (item 2) and M17 (item 3), with raw frames and no risk to
+the reads; not run yet.
 
 1. **A command during the drive home.** A stop does not halt the drive home of the zero command (hardware note, C18), so `go_home()`'s token
    expires while the shaft goes on home. Not known: whether a relative move, an absolute move, a start or a second zero command of the same motor
    acts during the drive, or is ignored like the stop. It decides what `go_home`, `turn`, `go_to` and `start` must promise when another task
-   commands the motor while `go_home` waits; `lib/planetx/motor.py` keeps a TODO at `go_home`.
+   commands the motor while `go_home` waits; `lib/planetx/motor.py` keeps a TODO at `go_home`. M15: from +150 or -150 degrees the zero
+   command, 100 ms later a 90 degree relative move, an absolute move to 90, a start or a second zero command (and a control without), then
+   the count every 100 ms for 2.5 s; 2 trials each (M3, M4).
 2. **A stop during a relative move.** A stop halts a running `start` and an absolute move (C18), but was never checked during a relative move
    `0x70`, which is the library's `turn` in degrees, turns and seconds. A stop is the student's way to end a move early, so it must work there
-   (Alex, 2026-12-20: to be measured). A design: for each mode (degrees, for example 720 degrees; turns, 3 turns; seconds, 3 s) and both
-   directions, at 30 and 100 percent, a relative move, a stop about 300 ms in (at least 4 ms after the move frame), then the count every 50 ms
-   for 1 s. Halted: the count stops changing within about 100 ms of the stop and ends well short of the target; not halted: it runs on to the
-   target. A few trials per cell; vary the amounts and directions for wear. No risk to the reads.
+   (Alex, 2026-12-20: to be measured). M16: for each unit (720 degrees, 3 turns, 3 s), both directions, at 30 and 100 percent, on M3 and on M4
+   (24 trials), a relative move, a stop about 300 ms in, then the count every 50 ms for 1 s. Halted: the count changed by at most 1 degree over
+   the last 150 ms and the shaft turned less than half of the move. PASS only if every move was halted.
 3. **The edge of the zero command's jump at exactly half a turn** (Alex, 2026-12-20: needed for a precise description in the hardware note and
    the driver). The count jumps into -180 to +180 degrees (C17), but which side a pose exactly 180 degrees from home lands on, and so which way
-   the shaft then turns, was never measured. A design: from home (after a zero command, so the count is measured from home), bring the shaft
-   to counts of about 1790 to 1810 tenths and of about -1810 to -1790 in small relative moves, read the count actually reached, send the zero
-   command, and record the first count after it and the direction of travel. The motor's stated accuracy is 3 degrees, so the reached count,
-   not the target, is what each trial is judged by. No risk to the reads.
+   the shaft then turns, was never measured. M17: from home (after a zero command, so the count is measured from home) one relative move of
+   176 to 184 degrees, count rising or falling (18 trials, M3 and M4 alternating); the count actually reached, then the zero command, its first
+   count and the direction of the drive. The motor's stated accuracy is 3 degrees, so the reached counts scatter around each target and the
+   reached count, not the target, is what each trial is judged by.

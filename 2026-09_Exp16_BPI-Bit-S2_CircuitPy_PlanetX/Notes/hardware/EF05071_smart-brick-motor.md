@@ -329,7 +329,7 @@ after 20 ms (sticky or transient) and vary the move amount and direction (from S
 | S3-19 | L10 | `pat START_R 0 0 25 0` (run last in L10) | **died at pair 1**; L10 ends |
 | S3-20 | L11 | `rot` both, `pat PAIR_MS 0 0 12 0`, then `reset` | survived; no zero; `reset` ok |
 
-Series S4 (2026-12-19, the raw-frame bench `code_stage4d.py`, experiments M0 to M14): method, every run with its code version and Nezha
+Series S4 (2026-12-19, the raw-frame bench `code_stage4d.py`, experiments M0 to M18): method, every run with its code version and Nezha
 lives, and the results of each experiment are in the experiment log `Notes/hardware/EF05071_bench-log.md`; raw serial logs in `Notes/hardware/logs/`.
 Run IDs S4-M<n> in the conclusions refer to its section 3.
 

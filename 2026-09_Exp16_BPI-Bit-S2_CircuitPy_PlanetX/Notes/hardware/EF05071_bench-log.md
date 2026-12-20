@@ -30,15 +30,15 @@ copies the files; the AI never writes to the board. Serial console: `pyserial-mi
 numbers). Each experiment prints lines tagged `[M<n>]` and ends with `RESULT M<n> <verdict>: <summary>`. Before the first experiment after a start,
 each motor turns 1187 degrees (or 200 degrees later, if it reads 0), so that every angle is nonzero and a zero then means dead reads.
 
-**Dead reads.** After every trial of the risky experiments (M2, M7, M8, M9, M14) and at the end of every experiment, the bench reads both motors; two
-zero angles 20 ms apart end the experiment with `ERROR the reads died ...`. Recovery: Nezha off and on, Ctrl-D in the console, select the next
+**Dead reads.** After every trial of the risky experiments (M2, M7, M8, M9, M14, M18) and at the end of every experiment, the bench reads both motors;
+two zero angles 20 ms apart end the experiment with `ERROR the reads died ...`. Recovery: Nezha off and on, Ctrl-D in the console, select the next
 experiment. An experiment that starts on dead reads fails in its set-up turn ("motor 3 did not report its 200 degree turn") and gives no result.
 
-**Kill order and wear.** The bench's run order (M0, M1, M3, M4, M5, M6, M10, M2, M7, M8, M9) puts the experiments that cannot kill the reads first
-and the killers last; M11 to M14 are selected by hand (M11 and M12 as the first experiment of a Nezha life, M14 last, since it can kill). Movements
-vary: directions alternate between trials, M14 adds random 90 to 270 degree moves, no series of identical small forth-and-back moves, fewer than
-about 100 trials of one kind per life. M14 runs its trials in blocks of 6 per motor rather than alternating every trial, so that a state that builds
-up on one motor is not hidden (Alex).
+**Kill order and wear.** The bench's run order (M0, M1, M3, M4, M5, M6, M10, M2, M7, M8, M9) puts the experiments that cannot kill the reads first and
+the killers last; M11 to M18 are selected by hand (M11 and M12 as the first experiment of a Nezha life; M14 and M18 last, since they can kill).
+Movements vary: directions alternate between trials, M14 adds random 90 to 270 degree moves, no series of identical small forth-and-back moves, fewer
+than about 100 trials of one kind per life. M14 runs its trials in blocks of 6 per motor rather than alternating every trial, so that a state that
+builds up on one motor is not hidden (Alex).
 
 **Host check.** Before each board run, the bench ran on the host against a fake controller that models the findings so far (one reply buffer; a
 command 1 ms or more after a request wipes the reply; a same-motor request too soon after a command kills the reads). With `Wire`'s pause switched
@@ -67,7 +67,7 @@ unknown (a CircuitPython background task is a guess). Every pause in a log is th
 
 Bench changes between runs 2 and 3 (in commit `4bf5c03`): M7 rewritten to separate the two suspected causes of its death (section 3, M7); M10's
 positioning fixed; M11 added (section 3). M0 to M6, M8 and M9 unchanged. Between runs 3 and 4 (commit `7fe38c2`): M12 added. Between runs 4 and 5
-(commit `10e9140`): M12 counts a round only when its first read worked; M13 and M14 added.
+(commit `10e9140`): M12 counts a round only when its first read worked; M13 and M14 added. After run 6: M15 to M18 added.
 
 ## 3. Results per experiment
 
@@ -353,6 +353,27 @@ than about 2.9 ms, 0.3 ms above the seen kill and in the unmeasured span from 2.
 it. The gain of `+ 5` is at most about 1 ms of latency on a read that follows a command, no loop time; a kill is silent to the program and costs a
 power cycle. The library keeps `+ 6`. Hardware note C13.
 
+### M15 to M18 (designed after run 6, not run yet)
+
+Shared rules: a trial that needs a count from home starts with a zero command; the motor under test alternates between M3 and M4; every trial
+ends with the motor turned about 90 degrees away from home, so `alive` can tell dead reads from a count of 0. Host runs against a fake controller
+(the drive home ignoring a stop; other commands either ignored or acting) gave the expected reading in every case.
+
+- **M15, a command during the drive home** (open items 2.1). From +150 or -150 degrees the zero command; 100 ms later a 90 degree relative
+  move, an absolute move to the angle 90, a start at 30 percent, a second zero command, or nothing (control); then the count every 100 ms for
+  2.5 s; 10 trials. Reading per trial: never home = took over during the drive; home, then away = acted after the drive; home and staying =
+  ignored. No risk to the reads.
+- **M16, a stop during a relative move** (open items 2.2). 720 degrees, 3 turns or 3 s; 30 and 100 percent; both directions; M3 and M4 (24
+  trials). Stop 300 ms after the move frame, then the count every 50 ms for 1 s. PASS only if every move was halted. No risk to the reads.
+- **M17, the half-turn edge** (open items 2.3). From home one relative move of 176 to 184 degrees, either way (18 trials); the count reached, the
+  zero command, the first count after it (about 25 ms later) and the direction of the drive. The summary sorts the reached counts and names
+  the side each jump took. No risk to the reads.
+- **M18, a read right after the zero command** (fix plan 5.7: how precisely `go_home` can keep the student zero). From home a count of 600,
+  -600, 1500, -1500, 7800 or -8100 tenths; the zero command; one read request 8, 4, 2 or 1 ms later without the guard, fetched 4 ms after the
+  request (24 trials, longest delay first). Turned before the read = the expected jump (the count wrapped into half a turn) minus the read, in
+  size. Can kill the reads (a same-motor read soon after a command; M9 kept 10 of 10 such reads alive after the zero command); alive check
+  after every trial. 0 ms is left out: the library never reads that early.
+
 ## 4. Hypotheses
 
 Every hypothesis the bench tested is settled; what remains open is explanation only and changes nothing in the library.
@@ -376,7 +397,8 @@ Every hypothesis the bench tested is settled; what remains open is explanation o
    planned student use). (a) A move, a start or a second zero command of the same motor during the drive home of the zero command: does it act,
    or is it ignored like the stop? (b) A stop during a relative move `0x70` (the library's `turn`) in degrees, turns and seconds: does it halt the
    shaft? (c) Which side the zero command's jump puts a pose exactly 180 degrees from home on, and so which way the shaft turns from there
-   (Alex: needed for a precise description). Tracked in `Notes/motor-zero-read-open-items.md`, section 2, with designs for (b) and (c); (a) is
-   not designed yet (a new experiment here or in `code_stage4c.py`).
-3. Not planned (diminishing returns): closing the gap between the 2.62 ms kill and the 3.05 ms passes (each kill costs a power cycle, the gain is
+   (Alex: needed for a precise description). Tracked in `Notes/motor-zero-read-open-items.md`, section 2; implemented as M15, M16 and M17.
+3. **Run 7** (one Nezha life, before the refactoring round; Alex commits first): M15, M16, M17 (no risk), then M18 (can kill the reads; it also
+   measures how precisely `go_home` can keep the student zero, fix plan 5.7). About 7 minutes in all.
+4. Not planned (diminishing returns): closing the gap between the 2.62 ms kill and the 3.05 ms passes (each kill costs a power cycle, the gain is
    below 1 ms of latency); M8's remaining 1 ms and 0 ms cells; H6; H7.

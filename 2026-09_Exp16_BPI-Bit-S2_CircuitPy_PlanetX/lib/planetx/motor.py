@@ -84,7 +84,9 @@ SECONDS = const(3)
 #  - So the count has only two possible origins: the power-on pose until the first zero command, then the motor's home until the next Nezha
 #    power cycle. No other known command sets the count. After a zero command the controller has no way back to the power-on frame; a program
 #    could keep it only by reading the count just before the command (C) and the jump right after it (J): old count = new count + C - J,
-#    to within the few degrees the shaft turns before that read. This file does not do that; ``go_home`` moves the student zero to the home.
+#    to within the few degrees the shaft turns before that read. This file does not do that yet; ``go_home`` moves the student zero to the home.
+#    TODO (refactoring round, ``Notes/motor-zero-read-fix-plan.md`` section 5.7): keep the student zero across ``go_home`` this way, and add
+#    ``home_position()``.
 #  - So the motor and this file wrap differently. The motor normalizes into -180 to +180 degrees, and only in the zero command. This file wraps
 #    with Python's modulo operator ``%``, which maps every count (a negative one as well) into 0 to 3599 tenths, that is 0 to 359.9 degrees.
 #    Code that needs the motor's own value (``_wait_home``, ``encoder_tenths``) uses the signed count unwrapped.

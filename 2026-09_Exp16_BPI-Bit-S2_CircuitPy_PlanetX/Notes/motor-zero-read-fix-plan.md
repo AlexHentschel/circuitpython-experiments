@@ -14,7 +14,7 @@ runs S1-n, S2-n, S3-n).
 | Last updated | 2026-12-20 |
 | Library now | An interim fix with blocking reads (committed, host-tested; on the board only its blocking read ran, bench M5): `I2CDevice.command` and a pause in `I2CDevice.write_then_read` (`lib/planetx/i2c.py`), shared through `I2CBus._device_states` (`lib/planetx/ports.py`), tests `tests/test_planetx_zero_read_gate.py`. It prevents the bug; the round replaces its shape (section 5) |
 | Round | Decided, not started: motor-specific controller object, asynchronous waits and reads, review items T1 to T8 (section 6) |
-| Board | The raw-frame bench `code_stage4d.py` ran six times (experiment log `Notes/hardware/EF05071_bench-log.md`) and settled every board question of this round. `code_stage4c.py` has not run on the library yet; two board tests must pass before the library counts as ready (open items, section 2). Alex copies files and sends logs; the AI writes nothing to the board (section 6, step 7) |
+| Board | The raw-frame bench `code_stage4d.py` ran six times (experiment log `Notes/hardware/EF05071_bench-log.md`) and settled every board question of this round. `code_stage4c.py` has not run on the library yet; two board tests must pass before the library counts as ready (open items, section 2). Alex copies files and sends logs; the AI writes nothing to the board (section 6, step 8) |
 | Evidence | `evidence-supported`: one Nezha (firmware V 1.0.3), one MCU board, small counts. Nothing is `verified` |
 
 ## How to use this document
@@ -141,7 +141,8 @@ Methods (names indicative):
 - Reads are coroutines: `await motor.angle()`, `await motor.encoder_tenths()`, `await motor.speed()`, `await motor.angular_velocity()` (Alex,
   2026-12-19: tokens and values come from awaited calls in this design). One way to read; no synchronous public read.
 - `turn`, `go_to`, `go_zero` stay coroutines and poll through the asynchronous read.
-- `stop`, `start`, `set_zero`, `deinit` stay plain methods (R5); `go_home` is an awaited move.
+- `stop`, `start`, `set_zero`, `deinit` stay plain methods (R5); `go_home` is an awaited move that keeps the student zero; `home_position()` is a
+  plain method (5.7).
 - No new error for dead reads, no timeout in `turn` or `go_to` (section 1).
 
 ### 5.4 Commands inside a read's window: no fallback needed
@@ -166,20 +167,47 @@ less than 1 ms after a command for p kills all later reads; every frame after an
 object and add: a stop from another task during a read is detected and retried; the budget raises on the 4th interference; the hold delays a
 plain command; reads after reads add no wait; the wrap of the tick counter.
 
+### 5.7 Home and the student frame (Alex, 2026-12-20)
+
+The motor's home is of little use as a student reference: the zero command never unwinds counted turns (a conveyor belt that needs several turns
+cannot be reset by it), and the home is a different pose in every motor (hardware note, C15, C17). The vendor's MakeCode blocks also reset the
+student's relative zero at every "set servo to zero" and offer no block that moves to the relative zero (C19). So the library keeps the home in
+the background:
+
+- `go_zero()` turns to the zero of the student frame (`set_zero`), as `go_to(0)` does today: the nearest pose with student angle 0, within one
+  turn (an absolute move, C16; it does not unwind counted turns either).
+- `go_home()` drives the shaft home and waits as today, but **does not move the student's zero**. It reads the count C just before the zero
+  command and the jump J with the first read after it, and shifts `_zero_offset` by J - C (the motor frame now counts from home: old count = new
+  count + C - J, C17). A fixed pose keeps its student angle across `go_home`, within the angle the shaft turned before that first read; bench
+  M18 measures that error for read delays of 1 to 8 ms. If it is more than about 1 degree at the library's pause (more than 3.9 ms), the choices
+  are an earlier read after `0x1D` (the board kept such reads alive at 0 to 8 ms, M9, M18) or documenting the error.
+- New `home_position()`: the home's angle in the student frame, in whole degrees 0 to 359 (`(-_zero_offset) % 3600` rounded, since the motor
+  frame counts from home after `go_home`); `None` until `go_home()` has run on this object, because before that the motor frame counts from the
+  power-on pose and no read tells where home is (C17). It sends nothing and does not wait, so it is a plain method. Caveat for the docstring: after
+  a Nezha power cycle while the program runs, the motor frame counts from the new power-on pose again and the value is stale; the library cannot
+  detect that (a count of 0 is a legitimate reading).
+- `set_zero()` is unchanged; `home_position()` follows it (the home stays where it is, its student angle changes).
+- Host tests: `go_home` keeps `await motor.angle()` of a pose unchanged (the model jumps the count as the board does); `home_position()` is `None`
+  before `go_home` and the student angle of the home afterwards, also after a `set_zero`; a stop during `go_home` still expires the token and
+  leaves the student zero shifted correctly.
+- Not in this round: a move that unwinds counted turns (Alex's conveyor example). Today a `turn` by the counted amount does it.
+
 ## 6. Work order
 
 1. **Controller object and generic `I2CDevice`** (sections 5.1, 5.2), with the model tests moved to it; the existing behaviour (pauses, hold) stays
    identical, so all tests keep passing.
 2. **Asynchronous reads** (5.2, 5.3): the public reads become coroutines; `turn` and `go_to` await them; `set_zero()` uses the private blocking read.
    Update every docstring and example that calls a read.
-3. **Review items T1 to T4** (5.5).
-4. **Benches**: `code_stage4d.py` experiment M5 polls the library's `angle()` and must `await` it; `code_stage4c.py` calls the library throughout and
+3. **Home and the student frame** (5.7): `go_home` keeps the student zero, new `home_position()`, docstrings, host tests.
+4. **Review items T1 to T4** (5.5).
+5. **Benches**: `code_stage4d.py` experiment M5 polls the library's `angle()` and must `await` it; `code_stage4c.py` calls the library throughout and
    is checked against the new API.
-5. **Stress script** (host-checked, board later): two motors, a poller task per motor, a task that sends `stop()` at random times, `turn` loops with
+6. **Stress script** (host-checked, board later): two motors, a poller task per motor, a task that sends `stop()` at random times, `turn` loops with
    varied amounts, 50 rounds or more; it counts retries and fails on a wrong-motor value or the zero-read state.
-6. **Documents**: this plan's status, the async plan's status and decisions, the hardware note's status of the fix, `motor-review-todo.md` (remove the
+7. **Documents**: this plan's status, the async plan's status and decisions, the hardware note's status of the fix, `motor-review-todo.md` (remove the
    done items).
-7. **Board, by Alex**: `code_stage4d.py` (M0 to M14; runs 1 to 6 done, no further run planned; independent of this round), then on a power-cycled
+8. **Board, by Alex**: `code_stage4d.py` (M0 to M18; runs 1 to 6 done; M15 to M18, the readiness tests and the jump-read precision, run before
+   this round; independent of it), then on a power-cycled
    Nezha `code_stage4c.py` E0 to E9 on the refactored library, then the stress script, then the two board tests that must pass before the library
    counts as ready (open items, section 2). Results go into the hardware note and the async plan.
 
@@ -195,6 +223,7 @@ plain command; reads after reads add no wait; the wrap of the tick counter.
 | D-ZR6 | 3 interferences per read, shared by both waits, then `RuntimeError` (R4) | Alex, 2026-12-19 |
 | D-ZR7 | Asynchronous reads are built in this round, before the board run; M2 found that every command acts inside a read's window, so the fallback of 5.4 is not needed | Alex, 2026-12-19; board 2026-12-19 |
 | D-ZR8 | Pause rules live in a motor-specific object, `I2CDevice` stays generic; every wait in a coroutine yields | Alex (review T6 to T8), 2026-12-19 |
+| D-ZR9 | The home stays in the background: `go_zero` uses the student frame, `go_home` does not move the student zero, `home_position()` gives the home in the student frame (5.7) | Alex, 2026-12-20 |
 
 ## 8. Risks and unknowns
 

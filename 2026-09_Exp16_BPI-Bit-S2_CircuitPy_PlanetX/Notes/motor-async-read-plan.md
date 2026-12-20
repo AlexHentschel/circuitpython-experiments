@@ -272,10 +272,10 @@ sooner.
 
 ## 5. Experiments (board, human-run; the AI writes the scripts and reads the logs)
 
-The experiments are implemented in `code_stage4d.py` (M0 to M14, bare I2C except M5) and ran six times on 2026-12-19. Their method (rig, deployment,
-run order, dead-read checks, wear and kill-order rules), the procedure and result of each experiment, the code version of each run and the raw logs
-are in the experiment log `Notes/hardware/EF05071_bench-log.md`; the digested facts are B9 to B14 above and the hardware note's C11 to C18. What each
-experiment decided for this design:
+The experiments are implemented in `code_stage4d.py` (M0 to M18, bare I2C except M5); M0 to M14 ran six times on 2026-12-19, M15 to M18 are not run
+yet. Their method (rig, deployment, run order, dead-read checks, wear and kill-order rules), the procedure and result of each experiment, the code
+version of each run and the raw logs are in the experiment log `Notes/hardware/EF05071_bench-log.md`; the digested facts are B9 to B14 above and the
+hardware note's C11 to C18. What each experiment decided for this design:
 
 | ID | Decided | Outcome |
 |---|---|---|
@@ -289,6 +289,8 @@ experiment decided for this design:
 | M8 | the hold after `0x5D` | about 4 ms, as the vendor's code |
 | M9, M11 to M13 | what `0x1D` does, its pause | no extra pause; it drives home, drops the turns, ignores a stop (`go_home`) |
 | M10, M13 | `go_to`'s wait and the path bytes | nearest pose, no unwinding; path bytes as MakeCode |
+| M15 to M17 | the readiness tests of the motor commands (open items, section 2) | not run yet |
+| M18 | how precisely `go_home` can keep the student zero (fix plan, section 5.7) | not run yet |
 
 ## 6. Gates and early exit
 
@@ -300,7 +302,7 @@ experiment decided for this design:
 | G4 | After M5 | **Baseline measured** (blocking reads of 7.0 ms; loop capacity left, ticker lateness mean/max): idle 100 %, 0.7/8.9 ms; 1 poller every 23 ms 70 %, 2.7/20.6 ms; 2 pollers 39 %, 5.2/21.6 ms; 4 pollers 7 %, 11.3/26.7 ms; 1 poller every 5 ms (a student loop) 25 %, 2.5/20.2 ms. The asynchronous reads are compared against it |
 
 Sequence: the interim fix with blocking reads is in the library now and prevents the bug. The first refactoring round (fix plan, section 6)
-replaces it with the motor-controller object and the asynchronous read. M0 to M14 are bare I2C (except M5) and may run before, during or after
+replaces it with the motor-controller object and the asynchronous read. M0 to M18 are bare I2C (except M5) and may run before, during or after
 the round; their results tune it (G1, D6 and G2 are done; M14 kept the pause of S14).
 
 ## 7. Decisions
