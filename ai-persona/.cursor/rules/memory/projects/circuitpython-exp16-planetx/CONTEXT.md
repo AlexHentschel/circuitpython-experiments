@@ -83,9 +83,9 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 
 ## Resumption point
 
-**2026-12-19 (late) — motor: board runs 1 to 4 recorded; `go_home()` in the library; M13 and M14 ready.** Start at `ZERO_READ_BUG.md`, then exp16
-`Notes/hardware/EF05071_bench-log.md` (every run, results, H1 to H8, next runs) and `Notes/motor-zero-read-open-items.md` (board to-dos). Next:
-Alex commits and copies `code_stage4d.py`, runs M13 then M14 and sends the log; then the refactoring round (fix plan section 6).
+**2026-12-19 (night) — motor: board runs 1 to 6 recorded; bench work done.** Start at `ZERO_READ_BUG.md`, then exp16
+`Notes/hardware/EF05071_bench-log.md` (every run, results, H1 to H8) and `Notes/motor-zero-read-open-items.md`. M13/M14: turns dropped, path
+byte 3 falling, a stop does not halt `go_home`'s drive, pause stays `+ 6`. Next: Alex commits; then the refactoring round (fix plan section 6); before "ready": the two board tests of open items section 2.
 
 **2026-12-19 — motor: first refactoring round planned and fully decided.** Start at exp16 `Notes/motor-zero-read-fix-plan.md` (work plan:
 motor-controller object, asynchronous reads, review items T1 to T8; decisions D-ZR1 to D-ZR8). An interim fix with blocking reads is in

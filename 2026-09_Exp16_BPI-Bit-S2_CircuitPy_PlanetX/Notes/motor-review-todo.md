@@ -76,8 +76,13 @@ markers; if one has gone, the others still locate it:
   and goes on with channel, `pause_ms` in clock ticks, `hold`, and a "Why" paragraph.
 - **Todo**: it is a technical enumeration (channels, ticks, margins, hold) with no higher-level picture. It needs one clear opening message:
   what a command is for this device, why a pause follows it, and what the caller has to do. The parameters come after that.
-- **Order**: do this inside T6 to T8. If the pause logic leaves `I2CDevice`, this docstring moves or disappears, and polishing it first is lost
-  work.
+- **Keep the explanation of the clock** (Alex liked it) in the docstring of the pause logic, wherever it lands: "The waits are uneven because
+  the clock they count in is coarse. The pause is counted in `supervisor.ticks_ms()` ticks, and on this board those ticks arrive at irregular
+  intervals of 0.79 to 1.95 ms (measured on the BPI-Bit-S2)." Then the consequence: one extra tick is added, so the pause is never shorter than
+  stated and can be up to about 2 ms longer. Why this clock: it costs 4.5 us and allocates nothing, where `time.monotonic_ns()` costs 13.9 us
+  and about 12 bytes per call.
+- **Order**: do this inside T6 to T8. The pause logic moves to its new home (T6), and the docstring is written there; polishing it where it
+  stands now is lost work.
 
 ## T6. Move the waiting logic out of `I2CDevice` into a motor-specific wrapper
 
@@ -127,10 +132,58 @@ markers; if one has gone, the others still locate it:
   waits out with a blocking sleep of at most about 5 ms; `set_zero()` without argument keeps one private blocking read.
 - **Touches**: the same tests and notes as T6; `code_stage4c.py` (library bench) and the M5 experiment of `code_stage4d.py` call the library.
 
+## T9. Names of the reference-frame conversions and of `_wait_student`
+
+- **Function**: `PlanetXSmartMotor._wait_student`, `_to_student_reference`, `_to_motor_reference`, `_motor_angle_tenths`, `_close`,
+  `_wait_delta`, and the field `_zero_offset`.
+- **Behavior**: the motor counts angles from its power-on pose (the motor reference), the student's `angle()` counts from the zero mark that
+  `set_zero()` set (the student reference). Several methods convert between the two or compare values in one of them.
+- **Snippet**: `async def _wait_student(self, token: Token, target: int)` (polls until the shaft is close to `target`),
+  `def _to_student_reference(self, motor: int)`, `def _to_motor_reference(self, student: int)`.
+- **Why (Alex)**: `_wait_student` is ambiguous (the code does not wait for the student). The reference-frame names are confusing across the
+  methods, and longer names must be avoided.
+- **Proposal, to be confirmed**:
+  - Name each wait by the event it waits for: `_wait_student` → `_wait_arrived(token, target)` (the shaft is at the target; the target is a
+    student angle, stated in the docstring), `_wait_delta` → `_wait_turned(token, start, amount, direction)`. `_wait_seconds` stays.
+  - Name each conversion by result and source, `_student_from_motor(motor)` and `_motor_from_student(student)`: the order matches the formula
+    `σ = f(α)` of the file's top comment, and "reference" drops out.
+  - Use only the two words `motor` and `student` for the frames, in method names, parameters and comments. `_motor_angle_tenths` and
+    `_zero_offset` already fit.
+- **Order**: decide together with T2 (it redesigns `_to_motor_reference`), so the conversion is renamed once.
+- **Touches**: all callers inside `lib/planetx/motor.py` (`angle`, `go_to`, `set_zero`, `_wait_*`), the comments that quote the names (the top
+  comment block and the `set_zero` comment mention `_to_motor_reference`), and tests that call the private names (search `tests/`).
+
+## T10. Introduce "motor reference frame", "student reference frame" and "home" as three separate concepts
+
+- **Function**: the comment block at the top of `lib/planetx/motor.py` that starts `Internally we work in UNITS of TENTHS of a DEGREE`; also
+  the class docstring of `PlanetXSmartMotor` and `PlanetXSmartMotor.encoder_tenths`.
+- **Behavior**: the block explains how the motor's own angle count relates to the student's angle, and where `go_home()` fits.
+- **Snippet**: `The motor has its own zero point (count 0). After power-on it is the position the shaft had then.` followed in the same
+  bullet by the sentence on `go_home()` and the home. Similar wording: `The zero mark is initially the position the shaft has when the motor is
+  powered on` (class docstring) and `The zero of this count is the pose the shaft had when the motor was powered on` (`encoder_tenths`).
+- **Check (Alex's question)**: is "After power-on it is the position the shaft had then" correct? Facts, from the board runs the comment itself
+  cites (hardware note C15): the count is 0 at the pose the shaft had when the Nezha was switched on, whatever that pose, and this holds until the
+  first zero command (`go_home`). So the sentence is right for that case, but it is misleading in four ways:
+  1. "power-on" means a power cycle of the Nezha. A restart of only the BPI-Bit-S2 keeps the count (said further down in the same block, not here).
+  2. "until the first `go_home()`" is missing. After it, count 0 is the home, so the motor's "own zero point" is not a fixed place; it
+     moves with that command.
+  3. It sits in one bullet with the home and so blurs two different things: count 0 can be anywhere and changes, the home is a pose built into
+     the motor that never changes and survives power cycles (different for each motor).
+  4. The diagram shows only a "motor zero point" and a "student zero point"; the home is not in it, and "zero point / zero mark / zero of
+     this count" name three different things in the three places above.
+- **Todo (Alex)**: open the block with three independent concepts, each with a one-sentence definition, then the existing detail:
+  - **Motor reference frame**: the motor's angle count. Count 0 is the pose at Nezha power-on, until `go_home()` makes it the home.
+  - **Home position**: a pose fixed inside each motor, the same after a power cycle; the target of `go_home()`.
+  - **Student reference frame**: the zero mark of `angle()`. Its place in the motor frame is `_zero_offset`; `set_zero()` moves it and
+    `go_home()` puts it on the home.
+  Put the home into the diagram. Use the three terms only in these senses in the class docstring and in `encoder_tenths`, and name the
+  Nezha (not "the motor" or "the board") where a power cycle is meant.
+- **Order**: comment and docstring text only. Do it together with T9, which uses the same two frame names.
+
 ## Order and dependencies
 
 - T1, T2, T3, T4 are independent of each other and of the rest; each is small and local.
 - T6, T7, T8 are one refactoring (T8 decides the shape of T6, and T7 is a part of it). T5 is part of it.
-- The board run of `code_stage4d.py` does not depend on this refactoring: its experiments M0 to M10 send raw frames, except M5, which uses
+- The board run of `code_stage4d.py` does not depend on this refactoring: its experiments M0 to M14 send raw frames, except M5, which uses
   the library. `code_stage4c.py` (E0 to E9) tests the library itself, so it is worth running once on the refactored design; the pause lengths
   it tests do not change.

@@ -92,8 +92,9 @@ class NezhaModel:
             self.last_absolute_move = self.now
         if port:
             self.last_command[port] = self.now
-            self.count(port)  # a shaft on its way home stops where it is now when another command for it comes
-            self.homing.pop(port, None)
+            if opcode != 0x5F:  # a stop does not halt the drive home (board, ``code_stage4d.py`` M9 and M13)
+                self.count(port)  # unknown on the board: here a move for the port ends the drive home where the shaft is now
+                self.homing.pop(port, None)
         value = (high << 8) | low
         if opcode == 0x70:  # relative move: mode 2 degrees, 1 turns; direction byte 1 clockwise (count rises), 2 counterclockwise
             tenths = value * (3600 if frame[6] == 1 else 10)
@@ -345,7 +346,8 @@ async def test_go_home_from_home_ends_at_once(nezha):
 
 
 async def test_a_stop_during_go_home_expires_its_token(nezha):
-    """Another task stops the motor while the shaft drives home: the wait ends, the token is expired and not completed."""
+    """Another task stops the motor while the shaft drives home: the wait ends, the token is expired and not completed, and the shaft
+    goes on home (the stop does not halt the drive home)."""
     motor = PlanetXSmartMotor(port=Nezha2.M4)
     nezha.angles[4] = -1500
 
@@ -357,7 +359,9 @@ async def test_a_stop_during_go_home_expires_its_token(nezha):
     token = await motor.go_home()
     await stopper
     assert token.is_expired and not token.was_completed
-    assert abs(motor.encoder_tenths()) > 30  # the model stops the shaft on its way
+    assert nezha.now < 1500 / 7.0  # the wait ended before the shaft was home
+    nezha.now += 1000
+    assert abs(motor.encoder_tenths()) <= 30  # the shaft went on home
     healthy(nezha)
 
 

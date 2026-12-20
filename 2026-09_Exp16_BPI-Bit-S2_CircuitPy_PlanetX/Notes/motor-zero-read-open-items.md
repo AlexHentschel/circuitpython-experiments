@@ -1,12 +1,13 @@
 # Motor reads: deferred options and the revisits that wait for board results
 
 Companion of `Notes/motor-zero-read-fix-plan.md` (work plan of the first refactoring round, with its decisions) and `Notes/motor-async-read-plan.md`
-(analysis and board experiments, with its decisions). This file keeps only what is still open: one deferred design option and the board to-dos. Remove an item when it is resolved and record the resolution in the plan it belongs to.
+(analysis and board experiments, with its decisions). This file keeps only what is still open: one deferred design option and the board tests that
+must pass before the library counts as ready. Remove an item when it is resolved and record the resolution in the plan it belongs to.
 
 | Item | State |
 |---|---|
-| Last updated | 2026-12-19 |
-| Board | `code_stage4d.py`: runs 1 to 4 on 2026-12-19 (experiment log `Notes/hardware/EF05071_bench-log.md`, with the code version of each run); pending: M13 and M14 in one copy; then `code_stage4c.py` on the refactored library (fix plan, section 6, step 7) |
+| Last updated | 2026-12-20 |
+| Board | `code_stage4d.py`: runs 1 to 6 on 2026-12-19 (experiment log `Notes/hardware/EF05071_bench-log.md`, with the code version of each run); the read design needs no further bench run; next: `code_stage4c.py` on the refactored library (fix plan, section 6, step 7); the readiness tests of section 2 are not designed yet |
 
 ## 1. Deferred: a pause per motor
 
@@ -41,14 +42,25 @@ would take about 300 checked reads of the other motor right after a move, at pau
 benefit is small. Recommendation: stay with the whole-controller pause; switch (a local change in the motor-controller object, fix plan R2) only if
 a program with several motors shows reads waiting after other motors' commands, and measure it then with the stress script of the fix plan.
 
-## 2. Board to-dos
+## 2. Board tests needed before the motor library counts as ready
 
-1. **Path byte 3 of the absolute move** (`COUNTERCLOCKWISE` in `go_to`): it turned with the count falling once, but that was also the short way
-   (hardware note, C16). `code_stage4d.py` M13 (b) tries two cases where falling is the long way. **To do: correct `_encode_path_to_byte` and its
-   TODO if 3 does not force the direction.**
-2. **A stop during `go_home`** (M13 (c)): the token expires either way; whether the shaft stops on its way is not known. **To do: say it in the
-   `go_home` docstring once known.**
-3. **The zero command after several turns** (M13 (a)): one board run says the turns are dropped (count 0, not a multiple of 3600; hardware note
-   C15). M13 confirms it from 5.2 turns in both directions. **To do: if the turns are kept, correct `_wait_home` and the docstrings.**
-4. **The pause after a command** (async plan S14, bench log H8): M14 tests 3.5, 3.0 and 2.5 ms after a command that lands inside a pending read of
-   the same motor. **To do: if all three rows pass, the round uses `ticks_ms() + 5` instead of `+ 6`; otherwise `+ 6` stays.**
+Several motors controlled at once by concurrent tasks is a planned student use (Alex, 2026-12-20), so these must be checked on the board before the
+library is called ready. Neither is designed yet; either fits as a new experiment of `code_stage4d.py` (raw frames, no risk to the reads) or of
+`code_stage4c.py` (through the library).
+
+1. **A command during the drive home.** A stop does not halt the drive home of the zero command (hardware note, C18), so `go_home()`'s token
+   expires while the shaft goes on home. Not known: whether a relative move, an absolute move, a start or a second zero command of the same motor
+   acts during the drive, or is ignored like the stop. It decides what `go_home`, `turn`, `go_to` and `start` must promise when another task
+   commands the motor while `go_home` waits; `lib/planetx/motor.py` keeps a TODO at `go_home`.
+2. **A stop during a relative move.** A stop halts a running `start` and an absolute move (C18), but was never checked during a relative move
+   `0x70`, which is the library's `turn` in degrees, turns and seconds. A stop is the student's way to end a move early, so it must work there
+   (Alex, 2026-12-20: to be measured). A design: for each mode (degrees, for example 720 degrees; turns, 3 turns; seconds, 3 s) and both
+   directions, at 30 and 100 percent, a relative move, a stop about 300 ms in (at least 4 ms after the move frame), then the count every 50 ms
+   for 1 s. Halted: the count stops changing within about 100 ms of the stop and ends well short of the target; not halted: it runs on to the
+   target. A few trials per cell; vary the amounts and directions for wear. No risk to the reads.
+3. **The edge of the zero command's jump at exactly half a turn** (Alex, 2026-12-20: needed for a precise description in the hardware note and
+   the driver). The count jumps into -180 to +180 degrees (C17), but which side a pose exactly 180 degrees from home lands on, and so which way
+   the shaft then turns, was never measured. A design: from home (after a zero command, so the count is measured from home), bring the shaft
+   to counts of about 1790 to 1810 tenths and of about -1810 to -1790 in small relative moves, read the count actually reached, send the zero
+   command, and record the first count after it and the direction of travel. The motor's stated accuracy is 3 degrees, so the reached count,
+   not the target, is what each trial is judged by. No risk to the reads.

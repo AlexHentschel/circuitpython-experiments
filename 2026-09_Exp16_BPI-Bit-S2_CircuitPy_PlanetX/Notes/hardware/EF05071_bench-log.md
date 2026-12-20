@@ -1,7 +1,7 @@
 # Experiment log: the Nezha V2 motor-read bench (`code_stage4d.py`)
 
 The run-by-run record of the raw-frame bench `code_stage4d.py`: method, every run with its code version and Nezha state, the results of each
-experiment, the hypotheses they support or refute, and the open questions. The digested conclusions (C1 to C16) and the earlier probe series S1 to
+experiment, the hypotheses they support or refute, and the open questions. The digested conclusions (C1 to C19) and the earlier probe series S1 to
 S3 are in `Notes/hardware/EF05071_smart-brick-motor.md`. What the results change in the library: `Notes/motor-async-read-plan.md` (section 2.4,
 facts B1 to B14; gates in section 6) and `Notes/motor-zero-read-open-items.md`. Raw serial logs: `Notes/hardware/logs/`.
 
@@ -30,9 +30,19 @@ copies the files; the AI never writes to the board. Serial console: `pyserial-mi
 numbers). Each experiment prints lines tagged `[M<n>]` and ends with `RESULT M<n> <verdict>: <summary>`. Before the first experiment after a start,
 each motor turns 1187 degrees (or 200 degrees later, if it reads 0), so that every angle is nonzero and a zero then means dead reads.
 
-**Dead reads.** After every trial of the risky experiments (M2, M7, M8, M9) and at the end of every experiment, the bench reads both motors; two
+**Dead reads.** After every trial of the risky experiments (M2, M7, M8, M9, M14) and at the end of every experiment, the bench reads both motors; two
 zero angles 20 ms apart end the experiment with `ERROR the reads died ...`. Recovery: Nezha off and on, Ctrl-D in the console, select the next
 experiment. An experiment that starts on dead reads fails in its set-up turn ("motor 3 did not report its 200 degree turn") and gives no result.
+
+**Kill order and wear.** The bench's run order (M0, M1, M3, M4, M5, M6, M10, M2, M7, M8, M9) puts the experiments that cannot kill the reads first
+and the killers last; M11 to M14 are selected by hand (M11 and M12 as the first experiment of a Nezha life, M14 last, since it can kill). Movements
+vary: directions alternate between trials, M14 adds random 90 to 270 degree moves, no series of identical small forth-and-back moves, fewer than
+about 100 trials of one kind per life. M14 runs its trials in blocks of 6 per motor rather than alternating every trial, so that a state that builds
+up on one motor is not hidden (Alex).
+
+**Host check.** Before each board run, the bench ran on the host against a fake controller that models the findings so far (one reply buffer; a
+command 1 ms or more after a request wipes the reply; a same-motor request too soon after a command kills the reads). With `Wire`'s pause switched
+off, the fake was killed by M4 at its first poll, so that pause is what protects the bench.
 
 **Frames and timing.** All experiments except M5 send hard-coded 8-byte frames `FF F9 port arg opcode high mode low` through one `Wire` object.
 `Wire` waits (busy) at least 3 ms after any command frame before a read request (M7 lowers this on purpose), holds every frame 5 ms after an
@@ -52,10 +62,12 @@ unknown (a CircuitPython background task is a guess). Every pause in a log is th
 | 2 | 2026-12-19 20:20, `logs/2026-12-19_20-20_code_stage4d_run2.txt` (with the operator's notes on power cycles) | commit `24733d4`, same as run 1 | three lives: power cycle (with the BPI-Bit-S2 unplugged), M7 died; power cycle (BPI-Bit-S2 kept running), M8 died in its 1 ms block; power cycle (BPI-Bit-S2 unplugged), M9 | M7, M8, M9 |
 | 3 | 2026-12-19 20:40, `logs/2026-12-19_20-40_code_stage4d_run3.txt` (with the operator's notes) | commit `4bf5c03` | three lives: power cycle (BPI-Bit-S2 unplugged), M11; power cycle (BPI-Bit-S2 unplugged), M11; power cycle (BPI-Bit-S2 kept running), M11, M10, M7 (died in its last row) | M11 three times, M10, revised M7 |
 | 4 | 2026-12-19 21:24, `logs/2026-12-19_21-24_code_stage4d_run4.txt` (with the operator's notes; the note naming commit `4bf5c03` is carried over from run 3) | commit `7fe38c2` (the first with M12) | five lives with valid M12 rounds, plus attempts while the Nezha was off (I2C errors) | M12 |
+| 5 | 2026-12-19 23:04, `logs/2026-12-19_23-04_code_stage4d_run5.txt` (with the operator's notes) | commit `10e9140` (the first with M13 and M14) | one life: power cycle (BPI-Bit-S2 kept running), M13, M14 (died in its 2.5 ms row) | M13, M14 (seed 38417) |
+| 6 | 2026-12-19 23:12, `logs/2026-12-19_23-12_code_stage4d_run6.txt` (with the operator's notes; the first `RESULTS` line still shows run 5's `M14=ERROR`, since the BPI-Bit-S2 kept running) | commit `10e9140`, same as run 5 | two lives: power cycle (BPI-Bit-S2 kept running), M13; power cycle (BPI-Bit-S2 kept running), M14 | M13, M14 (seed 23, every row passed) |
 
 Bench changes between runs 2 and 3 (in commit `4bf5c03`): M7 rewritten to separate the two suspected causes of its death (section 3, M7); M10's
-positioning fixed; M11 added (section 3). M0 to M6, M8 and M9 unchanged. Between runs 3 and 4 (commit `7fe38c2`): M12 added. After run 4
-(uncommitted): M12 counts a round only when its first read worked; M13 added.
+positioning fixed; M11 added (section 3). M0 to M6, M8 and M9 unchanged. Between runs 3 and 4 (commit `7fe38c2`): M12 added. Between runs 4 and 5
+(commit `10e9140`): M12 counts a round only when its first read worked; M13 and M14 added.
 
 ## 3. Results per experiment
 
@@ -139,10 +151,8 @@ request for M3; 4 ms; fetch. 5 trials per case. Cases in order: stop M4 (running
 The span from the first request to the second fetch was 14.7 ms median (max 30.0 and 30.4 ms) for stop M4 and 30.0 to 30.4 ms median for start M4,
 where about 12 ms was expected; so the real pause before the second request was at least 2 ms and possibly much longer.
 
-Reading: a request for motor p, a command for p inside its window, the reply left unfetched, then a new request for p at least 2 ms after the
-command, killed the reads in 2 of 2 lives. The same with a command for the other motor did not (20 trials over 2 lives). Same-motor command-then-read
-pairs with a fetched reply survived 0.5 ms (probe series S2) and 3 ms (M2, 30 trials). Hardware note C13. This is the retry path of the planned
-asynchronous read, which is why the revised M7 followed.
+Reading (refined by the revised M7 and by M14): a same-motor command inside a pending read, then a new request for that motor at least 2 ms
+later, killed the reads in 2 of 2 lives; the same with a command for the other motor did not (20 trials over 2 lives). Hardware note C13.
 
 **Revised M7 (run 3).** Cases stop M3 and start M3 at 60 percent (M3 turning at 30 percent before); rows, longest pause first; 5 trials per case
 and row; the real pause is measured from the end of the command to the start of the second request (it includes the fetch in the "fetched" rows).
@@ -158,7 +168,7 @@ and row; the real pause is measured from the end of the command to the start of 
 (The real pauses are about 0.1 to 0.3 ms shorter than asked: the guard counts from the end of the command write, the measurement starts a few
 calls later.) Reading: fetching the lost reply does not matter; the pause does. After a command for p that lands inside a pending read of p, a new
 request for p needs more than 1.9 ms and is safe at 3.7 ms or more (40 trials over both rows, 3 of 3 kills at 1.9 to 2 ms over three lives).
-Plain command-then-read pairs need far less (0.5 ms passed 25 rounds, S2). H3b holds, H3 is refuted. Hardware note C13.
+Plain command-then-read pairs need far less (0.5 ms passed 25 rounds, S2). H3 is refuted: the pause decides. Hardware note C13.
 
 ### M8: a second frame after an absolute move (run 2)
 
@@ -185,14 +195,16 @@ read and a 20 ms speed read).
 | 1 | -10372 | 11: 1149, 5; 58: 979, 222; 200: 92, 570; 500: -1, 4; 999: 0, 0; 1500: 0, 0; 2500: 0, 0 |
 | 2 | -2202 | 9: 1354, 21; 56: 1164, 228; 200: 192, 641; 499: -2, 4; 1000: 0, 0; 1500: 0, 0; 2501: 0, 0 |
 
-The zero command jumps the count to a value within one turn, then **drives the shaft** at up to about 640 degrees per second (faster than the 30
-percent limit) until the count is 0, within about 0.5 s; the shaft then rests. In run 2 (after run 1's zero) the jump fits the old count modulo one
-turn (-2202 mod 3600 = 1398, and 1354 after 9 ms of motion). In run 1 (count counted from the power-on pose) it does not (-10372 mod 3600 = 428,
-read 1149 after 11 ms). Hardware note C15; explanation H5.
+The zero command jumps the count to a value within half a turn, then **drives the shaft** at up to about 640 degrees per second (faster than the
+30 percent limit) until the count is 0, within about 0.5 s; the shaft then rests. In run 2 (after run 1's zero, so the count counted from home)
+the jump is the old count's distance from home (-2202 tenths is 1398 past the whole turn at -3600; 1354 after 9 ms of motion). In run 1 the count
+counted from the power-on pose, so the jump (1149) is the distance from home, not from that pose: M11 and M12 showed home is a fixed pose of the
+motor. Hardware note C15.
 
 **Part 2, a second frame after `0x1D`.** M3 turned 40 to 70 degrees, the zero command, then after 8, 4, 2, 1 or 0 ms an angle read of M4, a 45
-degree relative move of M4, a stop of M3 or an angle read of M3; 2 trials per cell (40). Every second frame acted, every M4 reply was right, the
-reads stayed alive in every trial, and M3's count was 0 after 1.5 s in every trial. The angle read of M3 right after the command returned values of
+degree relative move of M4, a stop of M3 or an angle read of M3; 2 trials per cell (40). Every M4 frame acted, every M4 reply was right, the
+reads stayed alive in every trial, and M3's count was 0 after 1.5 s in every trial, also after the stop of M3: the stop did not halt the drive
+home (M13 confirmed it 100 ms into the drive). The angle read of M3 right after the command returned values of
 -389 to +61 tenths (the shaft on its way home), at every delay including 0 ms. Verdict INFO.
 
 Reading: reads need no pause after `0x1D` to stay alive (10 same-motor reads at 0 to 8 ms), but a read during the first ~0.5 s returns the
@@ -213,8 +225,8 @@ every 100 ms until the shaft rests.
 | -18100 (minus 5 turns + 10 degrees) | 1 | -18002 | +98 tenths, the nearest 0 |
 
 Reading: an absolute move goes to the **nearest** pose with that angle within one turn (path 1), never unwinds the count. Path byte 2 turns with
-the count rising (the long way here). Path byte 3 turned with the count falling, which was also the short way, so it does not yet prove that 3
-forces the falling direction. Hardware note C16.
+the count rising (the long way here). Path byte 3 turned with the count falling, here also the short way; M13 showed that it forces the falling
+direction also the long way. Hardware note C16.
 
 ### M11: where the zero command goes (run 3)
 
@@ -275,49 +287,96 @@ of the stop button D (the PlanetX button module on J3 is powered by the Nezha).
 Reading: confirmed by eye. Home is a fixed pose of each motor that survives power cycles and moves with the motor to another port; the zero command
 drives there the short way and sets the count to 0. Hardware note C15.
 
-### M13: zero-command details and path byte 3 (designed after run 4, not run yet)
+### M13: zero-command details and path byte 3 (runs 5 and 6)
 
-No risk to the reads (every frame keeps the bench's guards). (a) From home, +1872 degrees (5 turns and 72 degrees), then the zero command: does the
-count end at 0 (turns dropped, the shaft turns 72 degrees back) or at 18000 (turns kept)? The same from -1872. Run 1's M9 already saw a count of
--10372 end at 0 after less than one turn of motion, so "dropped" is expected. (b) Path byte 3 where falling is the long way: from count 900 to the
-angle 180 (forced falling: down 270 degrees to -1800; shortest: up 90 degrees to 1800) and from count 300 to the angle 90 (forced falling: down 300
-degrees; shortest: up 60). (c) From +150 degrees the zero command, a stop 100 ms later, then the count every 100 ms for 1 s: does the stop halt the
-drive home? A host run against the fake controller passed.
+No risk to the reads (every frame keeps the bench's guards). M3 is first sent home with the zero command, so the counts below are measured from home.
+Each run is one Nezha life.
 
-### M14: the pause after a command, about 3 ms (designed after run 4, not run yet)
+**(a) The zero command after 5.2 turns.** From home, +1872 degrees (5 turns and 72 degrees), then the zero command: does the count end at 0 (turns
+dropped, the shaft turns 72 degrees back) or at 18000 (turns kept)? The same from -1872.
 
-Tests H8; design and decision rule in section 5, item 3.
+| Run | Start count | First samples (ms: count tenths, speed degrees per second) | End count |
+|---|---|---|---|
+| 5 | 18722 | 10: 696, 23; 58: 534, 180; 199: 3, 312 | 0 |
+| 5 | -18722 | 10: -702, 1; 57: -553, 195; 200: 0, 341 | 0 |
+| 6 | 18722 | 9: 668, 6; 57: 516, 213; 201: 5, 303 | 0 |
+| 6 | -18722 | 9: -713, 11; 57: -558, 168; 201: 0, 329 | 0 |
+
+The count jumped at once to the 72 degrees beyond the last whole turn (722 tenths, 668 to 713 after about 10 ms of motion) and ran down to 0 in
+about 0.2 s: **the turns are dropped**, in both directions (4 of 4; with run 1's M9 from -10372: 5 of 5).
+
+**(b) Path byte 3 where falling is the long way** (speed limit 60 percent).
+
+| Run | Start count | Target angle | Shortest path would end at | Path 3 ended at (range seen) |
+|---|---|---|---|---|
+| 5 | 897 | 180 degrees | 1800 (90 degrees up) | -1802 (-1802 to 863): 270 degrees down |
+| 5 | 300 | 90 degrees | 900 (60 degrees up) | -2700 (-2700 to 300): 300 degrees down |
+| 6 | 900 | 180 degrees | 1800 | -1802 (-1805 to 900): 270 degrees down |
+| 6 | 302 | 90 degrees | 900 | -2700 (-2700 to 302): 300 degrees down |
+
+**Path byte 3 forces the falling direction** (MakeCode: counterclockwise), also the long way, 4 of 4; the count follows the shaft below 0.
+
+**(c) A stop on the way home.** From +150 degrees the zero command, a stop of M3 100 ms later, then the count every 100 ms for 1 s: run 5: 248, -1,
+-1, 0, 0, 0, 0, 0, 0, 0; run 6: 253, -1, -1, 0, ... 0. **The stop did not halt the drive home** (2 of 2): 100 ms after the stop the shaft was
+25 degrees from home and still moving; it arrived. This fits M9 part 2, where a stop of M3 0 to 8 ms after the zero command left M3 at 0 after
+1.5 s in 10 of 10 trials. Not tested: whether a move (rather than a stop) of the same motor during the drive home acts.
+
+Reading: hardware note C15 (turns dropped, a stop ignored during the drive home) and C16 (path byte 3).
+
+### M14: the pause after a command, about 3 ms (runs 5 and 6)
+
+Tests H8 (Alex, 2026-12-19). Per trial, as the revised M7: request for motor p (turning at 30 percent), 2 ms, a stop or start of p (alternating),
+the pause under test (busy wait, measured from the end of the command to the start of the request), request, 4 ms, fetch, then the alive check.
+Rows, longest first: 3.5 ms (30 trials), 3.0 ms (60), 2.5 ms (30); the experiment ends at the first kill. A trial counts for its row only if the
+measured pause is within 0.2 ms of the target (longer ones are reported apart). Load and wear: blocks of 6 trials on M3, then 6 on M4, and so on
+(Alex: switching the motor every trial could hide a state that builds up on one motor); at each switch both motors turn a pseudo-random 90 to
+270 degrees in a random direction (the seed is printed; setting `_M14_SEED` in `code_stage4d.py` repeats a run). Decision rule set before the
+runs: only if all three rows pass may the library's stamp go from `ticks_ms() + 6` (more than 3.9 ms) to `+ 5` (more than about 2.9 ms). Each
+run is one Nezha life.
+
+| Run (seed) | Row | Counted (too long) | Right / zero / other / error | Measured pause, min / median / max |
+|---|---|---|---|---|
+| 5 (38417) | 3.5 ms | 30 of 30 (0) | 30 / 0 / 0 / 0 | 3.57 / 3.57 / 3.69 ms |
+| 5 | 3.0 ms | 57 of 60 (3) | 57 / 0 / 0 / 0 | 3.05 / 3.08 / 3.17 ms |
+| 5 | 2.5 ms | **reads died at trial 11** (motor 4, stop, measured 2.62 ms; the second reply was 0) | 10 passed before (6 on M3, 4 on M4) | |
+| 6 (23) | 3.5 ms | 30 of 30 (0) | 30 / 0 / 0 / 0 | 3.54 / 3.57 / 3.69 ms |
+| 6 | 3.0 ms | 57 of 60 (3) | 57 / 0 / 0 / 0 | 3.05 / 3.08 / 3.17 ms |
+| 6 | 2.5 ms | 30 of 30 (0) | 30 / 0 / 0 / 0 | 2.53 / 2.56 / 2.66 ms |
+
+After run 5's kill both motors read 0 (the alive check reads motor 3 first), as in every earlier kill.
+
+Reading: the danger after a command that hit a pending read of the same motor reaches at least 2.6 ms and is rare there: 1 kill in 41 trials at
+2.53 to 2.66 ms. 3.05 ms and more passed 174 of 174 here (214 of 214 with M7's 3.7 ms and more); with 0 kills in 114 trials at about 3.1 ms the
+kill rate there is below about 2.6 percent per trial (95 percent confidence). The kill rate falls smoothly with the pause, without a sharp edge.
+Decision rule (above): it asked for all rows to pass; run 6 passed them, run 5 did not. A stamp of `ticks_ms() + 5` guarantees more
+than about 2.9 ms, 0.3 ms above the seen kill and in the unmeasured span from 2.66 to 3.05 ms; `+ 6` guarantees more than 3.9 ms, 1.3 ms above
+it. The gain of `+ 5` is at most about 1 ms of latency on a read that follows a command, no loop time; a kill is silent to the program and costs a
+power cycle. The library keeps `+ 6`. Hardware note C13.
 
 ## 4. Hypotheses
 
-| ID | Hypothesis | For | Against or open | What decides it |
-|---|---|---|---|---|
-| H1 | The kill is a corrupted per-motor state when a request for p arrives while the controller still handles a command for p (hardware note, hypothesis 1) | C1, C4, the per-motor pattern, M8's same-motor kill | Why M7 kills at 2 ms or more while plain pairs survive 0.5 ms | M7 revised |
-| H2 | The reply is produced about 2 ms after a request into one latch; a later command clears it | M0 (ready at 2 to 3 ms), M2 (lost from 500 us), M1 (one buffer) | M2 at 500 us vs C8 at 500 us (H6) | done for the design |
-| H3 (refuted by run 3) | M7's kill needs the unfetched request: a command for p that lands on a pending reply of p leaves a state in which the next request for p kills, longer than the usual ~1 ms. Alternative H3b: the pause, not the unfetched reply, matters (2 ms not enough after a command in a window) | 2 of 2 lives; other-motor cases pass | Run 3: with the lost reply fetched, 1.86 ms killed and 3.7 ms or more passed; not fetched, 3.7 ms or more passed. **H3b holds**: the pause after a command that hit a pending read of the same motor must be more than 1.9 ms; 3.7 ms passed (20 trials per row group) | done |
-| H4 | Two absolute moves of the same motor closer than about 2 ms kill; the vendor's 4 ms after `0x5D` guards against this | M8 1 ms kill; 2 ms passed for every frame kind | Whether a stop or a read of p 1 ms after `0x5D` also kills (not reached); 2 trials per cell | not needed for the library (it holds every frame about 5 ms after `0x5D`) |
-| H5 (supported by run 3, confirmed by eye in run 4) | `0x1D` drives the shaft the short way to a fixed home of the motor (the same pose every time, across power cycles), not to the pose it had at power-on; the count is 0 there | Run 2's jump fits "count mod one turn" after run 1 had zeroed; run 1's does not fit the power-on frame | MakeCode users report "back to the power-on pose"; no marked shaft yet | M11, run 3: step 1 moved in 6 of 6 motor-lives; 4 of 4 predictions held within 0.8 to 9 degrees. M12, run 4: the pointer returned to the HOME mark in every round; swapped motors keep their own, different homes | done |
-| H6 | The reply's loss at 500 us depends on the motor turning or the fetch delay | M2 (turning, fetch at 6 ms) vs C8 (at rest, fetch at 4 ms) | not tested | not needed: the design discards any read whose window saw a command |
-| H7 | The library's hold after `0x5D` (no frame for about 4 ms; `_LONG_PAUSE_MS = 5` in `lib/planetx/motor.py`, used by `go_to`) can shrink to about 2 ms | M8: at 2 ms all 8 frame kinds passed, 2 trials each (16 trials, 6 of them same-motor) | Thin: 2 trials per cell; at 1 ms only the second absolute move was reached, so a stop or read of the same motor at 1 to 2 ms is untested; the busy waits can run long, so "2 ms" may have been longer; the kill rate after a command fell smoothly with the pause in the probe series (no sharp threshold), so 2 ms may fail rarely. Gain is small: the hold applies once per `go_to` (one frame), so it saves about 2 ms per `go_to` and delays a stop right after it by that much less | 50 or more trials per frame kind at 2 and 3 ms after `0x5D`, the same-motor stop and read first, with the real gap measured (as the revised M7 does); worth it only if `go_to` latency ever matters |
-| H8 | The pause after a command that hit a pending read of the same motor can be about 3 ms instead of about 4 ms | M2 (run 1): a same-motor stop or start inside the window, then the next request about 3 ms after the command, passed 12 trials | Nothing between 1.9 ms (killed) and 3.7 ms was measured in M7; 12 trials is thin. Gain: at most about 1 ms of latency on a read that follows a command, no loop time (the asynchronous wait yields) | M7 rows at 3.5, 3.0, 2.5 ms (longest first, about 10 trials each, one kill per power cycle); not planned |
+Every hypothesis the bench tested is settled; what remains open is explanation only and changes nothing in the library.
+
+| ID | Hypothesis | Outcome |
+|---|---|---|
+| H1 (open, explanation only) | The kill is a corrupted per-motor state when a request for p arrives while the controller still handles a command for p (hardware note, hypothesis 1) | Fits C1, C4, M8's same-motor kill and M7/M14: a command that lands inside a pending read of p keeps the controller busy far longer (kills up to 2.62 ms) than a plain command (0.5 ms survived). Not needed for the design |
+| H2 (holds) | The reply is produced about 2 ms after a request into one latch; a later command clears it | M0 (ready at 2 to 3 ms), M1 (one buffer, last request wins), M2 (lost from 500 us) |
+| H3 (refuted, run 3) | M7's kill needs the unfetched reply | With the lost reply fetched first, 1.86 ms killed as well; the pause decides (H3b), see M7 and M14 |
+| H4 (holds, not tested further) | Two absolute moves of the same motor closer than about 2 ms kill; the vendor's 4 ms after `0x5D` guards against this | M8: 1 ms killed, 2 ms passed every frame kind (2 trials per cell). The library holds every frame about 4 ms after `0x5D`, so the untested 1 ms cells do not matter |
+| H5 (confirmed by eye, run 4) | `0x1D` drives the shaft the short way to a fixed home of each motor, not to the power-on pose | M11 (6 of 6 motor-lives moved, 4 of 4 predictions held), M12 (pointer back on the mark every round; swapped motors keep their own homes), M13 (turns dropped) |
+| H6 (not needed) | The reply's loss at 500 us depends on the motor turning or the fetch delay | M2 (turning, fetch at 6 ms) against C8 (at rest, fetch at 4 ms); untested, because the design discards any reply whose window saw a frame |
+| H7 (not planned) | The hold after `0x5D` (`_LONG_PAUSE_MS = 5` in `lib/planetx/motor.py`, used by `go_to`) can shrink to about 2 ms | M8: 2 ms passed, 2 trials per frame kind; a stop or read of the same motor at 1 to 2 ms untested. Would save about 2 ms per `go_to`; deciding it needs 50 or more trials per frame kind at 2 and 3 ms |
+| H8 (not adopted, runs 5 and 6) | The pause after a command that hit a pending read of the same motor can be about 3 ms instead of about 4 ms | M14: 3 ms passed 114 of 114, but 2.62 ms killed once; `+ 5` would sit 0.3 ms above that kill, `+ 6` sits 1.3 ms above it, for at most 1 ms of latency |
 
 ## 5. Open questions and next runs
 
-1. Runs 1 to 4 answered the questions the design needs; M13 and M14 refine it. Run 5 (one copy, after a commit): M13 (no risk), then M14 (may
-   kill the reads).
-2. M13 (one Nezha life, no risk): the zero command after 5.2 turns, path byte 3 where falling is the long way, a stop during the drive home.
-   Open-items section 2 holds what each answer changes in the library.
-3. **M14 (Alex, 2026-12-19; not run yet): can the pause after a command shrink to about 3 ms?** Tests H8. Sequence per trial as the revised M7:
-   request for motor p (turning at 30 percent), 2 ms, a stop or start of p, the pause under test (measured), request, 4 ms, fetch. Rows, longest
-   first, the experiment ends at the first kill: 3.5 ms (30 trials), 3.0 ms (60), 2.5 ms (30). A trial counts for its row only if the measured
-   pause is within 0.2 ms of the target (longer ones are reported apart). Load and wear: blocks of 6 trials on M3, then 6 on M4, and so on
-   (Alex: switching the motor every trial could hide a state that builds up on one motor); the command alternates between stop and start; at each
-   switch of motor both motors make a relative move of a pseudo-random 90 to 270 degrees in a random direction (the seed is printed; setting
-   `_M14_SEED` repeats a run). Implemented in `code_stage4d.py` (M14); host runs against the fake controller passed, and with a fake that kills
-   below 2.8 ms it ended with the report of the 2.5 ms row, trial 1. Decision rule: if all three rows pass, the library's stamp can go from `ticks_ms() + 6` (more than
-   3.9 ms, about 5.5 ms on average) to `+ 5` (more than about 2.9 ms), which saves about 1 ms on a read that follows a command and no loop time.
-   With 0 kills in 60 trials the per-trial kill rate is below about 5 percent (95 percent confidence), so only a passing 2.5 ms row gives the
-   3 ms rule a margin. A kill costs a Nezha power cycle.
-4. Answered without a new run: the count starts at 0 after every Nezha power cycle (every life of runs 1 to 4 began at 0, whatever the pose).
-5. Not planned (diminishing returns): M8's remaining 1 ms and 0 ms cells (the library holds after `0x5D` anyway); H6; H7 (an optimisation of
-   about 2 ms per `go_to`).
+1. Runs 1 to 6 answered every question of the read design; no further run of this bench is planned for it. The next board run is `code_stage4c.py`
+   on the refactored library.
+2. **Board tests needed before the motor library counts as ready** (Alex, 2026-12-20: several motors controlled at once by concurrent tasks is a
+   planned student use). (a) A move, a start or a second zero command of the same motor during the drive home of the zero command: does it act,
+   or is it ignored like the stop? (b) A stop during a relative move `0x70` (the library's `turn`) in degrees, turns and seconds: does it halt the
+   shaft? (c) Which side the zero command's jump puts a pose exactly 180 degrees from home on, and so which way the shaft turns from there
+   (Alex: needed for a precise description). Tracked in `Notes/motor-zero-read-open-items.md`, section 2, with designs for (b) and (c); (a) is
+   not designed yet (a new experiment here or in `code_stage4c.py`).
+3. Not planned (diminishing returns): closing the gap between the 2.62 ms kill and the 3.05 ms passes (each kill costs a power cycle, the gain is
+   below 1 ms of latency); M8's remaining 1 ms and 0 ms cells; H6; H7.

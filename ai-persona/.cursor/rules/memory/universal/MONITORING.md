@@ -187,3 +187,9 @@ Bullet-per-entry. Keep each entry to 2–4 lines (about 900 B); fuller text goes
   - **Trigger**: a device or protocol misbehaves and a vendor or reference implementation of the same protocol exists (MakeCode extension, vendor MicroPython driver).
   - **Action on trigger**: before designing the board experiments, read how the reference code paces, orders and retries the same operations, and let that pick the first hypotheses; still measure on the board. On a second incident, add a `WORKING_STYLE.md § Domain-Specific` card.
   - **First observed**: 2026-12-16 (Alex's review of cycle 2026-12-16). **Scope**: `[project:circuitpython-exp16-planetx]`, candidate `[user]`.
+
+- **A scripted rewrap of Markdown prose merged numbered list items into one paragraph**
+  - **Observation**: exp16, 2026-12-19: a Python `textwrap` reflow of overlong lines in three repo notes treated contiguous numbered items (`13. **C13.** …`, `1. …`) as one paragraph, because the item-start check missed multi-digit markers; four lists collapsed. Caught by inspecting the result, repaired by splitting at the item markers, checked with `git diff --word-diff` (only intended words changed).
+  - **Trigger**: rewrapping or reformatting Markdown with a script rather than per-line edits.
+  - **Action on trigger**: wrap only the single lines that are too long (or detect list items with a regex `^\s*(\d+\.|[-*])\s`), then check with `git diff --word-diff` before moving on. Second incident → a `CODING_PRINCIPLES.md`/`WORKING_STYLE.md § Document Authoring` card.
+  - **First observed**: 2026-12-19 (exp16 run-5/6 records). **Scope**: `[universal]`.

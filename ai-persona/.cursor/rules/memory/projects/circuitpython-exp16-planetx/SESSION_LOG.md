@@ -4,6 +4,37 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: 314 entries dated 2026-09-20 to 2026-12-10 (all entries older than 2026-12-11) moved verbatim, in their original order, to `SESSION_LOG.archive.md` on 2026-12-16 (memory-maintenance cycle 2026-12-16), so this file reads in one call. Search there for older dates.
 
+## 2026-12-20 — motor notes consolidated; angle-count maintainer comment; readiness tests recorded
+
+- Later the same day: readiness tests gained (c) the ±180° edge of the zero-command jump and a design for (b) stop during `turn` (open items
+  section 2). Alex's "only two origins" claim checked: holds for the raw count (power-on pose, then home; no other known opcode sets it), but
+  the power-on pose is recoverable in software (old = new + C − J, error = degrees turned before the read). Hardware note C17 extended, new C19:
+  MakeCode (`pxt-nezha2` `1f37a92026cc`) exposes both frames unannounced via "absolute angular value"/"rotate at angle"; "set servo to zero"
+  also zeroes the relative offset; no block moves to the relative zero. `motor.py` maintainer comment gained the two-origins bullet.
+
+- Alex: consolidate findings so nothing must be re-derived from logs; add a maintainer comment on the motor's count; record "a command during
+  the drive home" as a must-test before the library is ready (several motors under concurrent tasks is a planned student use).
+- Verified against the board data and told Alex: two parts of their remembered count description were reversed or imprecise. The count grows
+  CLOCKWISE (not counterclockwise), and before the first `0x1D` it counts from the Nezha power-on pose (not from home). The normalization edge
+  at exactly ±180 is unmeasured.
+- Repo: hardware note gains C17 (count) and C18 (what a stop halts: `0x60` run and `0x5D` move yes, drive home no, `0x70` unchecked), digest
+  and C15 corrected (M9's stop "acted" was wrong), hypotheses and open questions cleaned; bench log hypotheses collapsed to outcomes, method gains
+  kill-order/wear/host-check, next runs = readiness tests; async plan section 5 replaced by a decisions table pointing to the bench log, stale
+  U1/B2/B14/status fixed; fix plan status, R7, 5.4 (no fallback), D-ZR7, risks, step 7; open items section 2 now = two readiness tests.
+  `motor.py`: maintainer comment on the count (reference-frame block), TODOs at `go_home` and `stop`. Tests 1443 passed.
+
+## 2026-12-19 (night) — board runs 5 and 6 (M13, M14) recorded
+
+- Logs copied to exp16 `Notes/hardware/logs/2026-12-19_23-04_code_stage4d_run5.txt` and `..._23-12_..._run6.txt` (verified identical to Alex's).
+- [project:circuitpython-exp16-planetx] `evidence-supported`: `0x1D` drops counted turns (5/5), ignores a stop during the drive home (2/2 at
+  100 ms, plus M9's 10); path byte 3 forces falling (4/4). M14: 3.5 ms 60/60, 3.0 ms 114/114, 2.5 ms 40/41 (kill at 2.62 ms, run 5, seed 38417;
+  run 6 seed 23 all pass). Decision (mine, autonomy on details; Alex may overrule): keep `ticks_ms() + 6`; `+ 5` is 0.3 ms above a seen kill
+  for at most 1 ms latency. Further narrowing flagged as diminishing returns.
+- Repo: bench log (runs 5/6, M13/M14 sections, H8 not adopted, next runs), hardware note C13/C15/C16 and digest, async plan B11/S14/U6/G2,
+  fix plan R1/5.5/step 7/D-ZR2 (stale "interim still 4 ms after 0x1D" removed), open items section 2 answered. `lib/planetx/motor.py`:
+  path-byte TODOs closed, `go_home`/`stop` docstrings say a stop does not halt the drive home, new TODO (a move during the drive home).
+  Test model: a stop leaves the drive home running; stop test asserts the shaft still arrives. Host tests 1443 passed.
+
 ## 2026-12-19 — motor-port link reverse engineering: evidence, research, plan (no hardware touched)
 
 - Alex asked whether the Nezha ↔ PlanetX motor link (WRO: UART on M1–M4) can be sniffed and decoded. Notes (gitignored): exp16
