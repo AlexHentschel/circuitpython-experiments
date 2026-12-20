@@ -65,8 +65,8 @@ Each rule is testable on the host with the controller model (section 5.6).
 
 - **R1. Pause after commands.** After every command frame (`0x70`, `0x5D`, `0x60`, `0x5F`, `0x1D`, `0x77`), no read request goes to the controller
   for at least 1 ms (stamp `ticks_ms() + 2`: more than 0.79 ms, at most about 2 ms). After an absolute move (`0x5D`) no frame at all goes out for
-  about 4 ms, and after the zero command (`0x1D`) no read request for about 4 ms (stamp `+6`: more than 3.9 ms), as in the vendor's code; both
-  are revisited when bench experiments M8 and M9 report (open items, section 4). A new stamp never shortens a running pause. Commands after
+  about 4 ms (stamp `+6`: more than 3.9 ms), as in the vendor's code: two absolute moves of one motor 1 ms apart killed the reads on the board, 2 ms
+  apart did not (hardware note, C14). The zero command (`0x1D`) gets the plain pause: reads 0 to 8 ms after it stayed alive (C15). A new stamp never shortens a running pause. Commands after
   commands and reads after reads need no pause (F5).
 - **R2. One pause for the whole controller.** All four motors share it (F3, F7). A pause per motor is a deferred option (open items, section
   2): the controller object keeps it a local change (one stamp per motor beside the whole-controller stamp), without a general channel mechanism.
@@ -116,12 +116,19 @@ keyed by the bus object and the address (the four motors on one Nezha share it);
 with what the controller does wrong and what the object guarantees, then the rules (review item T7). Clock: `supervisor.ticks_ms()`, host
 fallback `time.monotonic_ns() // 1000000`, modulo 2**29.
 
+The class carries a maintainer comment on why the pause is for the whole controller and not per motor (Alex, 2026-12-19), with this content: the
+only gain of a pause per motor is a read of one motor that comes within about 2 ms after a stop, start or relative move of another motor; it could
+go at once instead of waiting up to 2 ms. Nothing else improves: two reads of different motors still take turns (one reply buffer); the 4 ms wait
+for the reply stays shared (a frame for any motor during that wait can wipe the reply); `turn` sends the speed limit first, a frame for the whole
+controller; `go_to` holds every frame for 4 ms anyway. A pause per motor, if a program ever needs it, is one stamp per motor beside the
+whole-controller stamp (open items, section 1).
+
 Methods (names indicative):
 
 - `command(frame, *, pause_ms=1, hold=False)`: plain. Waits out a running hold (blocking, at most about 5 ms), writes the frame, counts it,
   stamps the pause.
 - `async read(frame, dest, settle_ms)`: the read of the async plan, section 4.2: reader lock; wait out the pause with `await asyncio.sleep_ms(0)`
-  re-checks; mark the count; request; `await asyncio.sleep_ms(settle_ms)`; compare the count; fetch; budget R4; one retry of a zero angle (angle
+  re-checks; mark the count; request; `await asyncio.sleep_ms(settle_ms)` (4 ms, async plan S13); compare the count; fetch; budget R4; one retry of a zero angle (angle
   only, a second zero is accepted).
 - `read_blocking(frame, dest, settle_s)`: private use by `set_zero()` only; waits the pause and the settle with blocking sleeps, counts its
   request (an asynchronous reader in its window sees the frame and retries).
@@ -143,8 +150,8 @@ about 5 ms, like the hold after an absolute move. The student API does not chang
 ### 5.5 Review items folded into the round
 
 T1 (`_send` receives the frame it sends), T2 (one wrap on the way to the `go_to` frame), T3 (comment on `(tenths + 5) // 10`), T4 (comment on
-the two angle bytes; `wire_degrees` becomes `motor_target`), T5 to T8 (sections 5.1 to 5.3). The `encoder_zero` name (TODO in the code) is
-decided after bench experiment M9 has shown what the command does to the shaft.
+the two angle bytes; `wire_degrees` becomes `motor_target`), T5 to T8 (sections 5.1 to 5.3). `encoder_zero`: M9 showed that the command drives
+the shaft home in about 0.5 s (hardware note, C15); its name, docstring and whether it becomes a move with a token are open (open items, section 2).
 
 ### 5.6 Host tests: the controller model
 
@@ -176,7 +183,7 @@ plain command; reads after reads add no wait; the wrap of the tick counter.
 | ID | Decision | Date |
 |---|---|---|
 | D-ZR1 | One pause for the whole controller; a pause per motor stays a local change (R2) | Alex, 2026-12-18 |
-| D-ZR2 | Pause `ticks_ms() + 2` after commands; about 4 ms after `0x5D` (all frames) and `0x1D` (reads); revisit after M8, M9 | Alex, 2026-12-18 and 2026-12-19 |
+| D-ZR2 | Pause `ticks_ms() + 2` after commands; about 4 ms after `0x5D` (all frames), confirmed by M8 (C14); after `0x1D` the plain pause, since M9 found the 4 ms not needed (C15; the interim library still has 4 ms) | Alex, 2026-12-18 and 2026-12-19; board 2026-12-19 |
 | D-ZR3 | No detection of the zero-read state in the student library (section 1) | Alex, 2026-12-19 |
 | D-ZR4 | `set_zero()` without argument stays plain, with a private blocking read | Alex, 2026-12-19 |
 | D-ZR5 | The speed-limit frame starts a pause like every command | 2026-12-16 |

@@ -1,0 +1,177 @@
+Serial console log of code_stage4d.py on the board (BPI-Bit-S2, CircuitPython 10.3.0, Nezha V2 firmware 01 00 03), copied verbatim from the
+console; the lines of the terminal task (local paths, serial device name) are left out. Experiment log: Notes/hardware/EF05071_bench-log.md
+----------------------------------------------------------------------------------------------------------------------------------------
+
+I2C devices that answer on the Nezha2 bus: ['0x10'] (0x10 is the motor controller)
+Stage 4d: motor read bench. Motors on M3 and M4. C (blue) go, D (red) stop, B next, A previous. The experiments:
+  M0: settle sweep: how short can the wait be
+  M1: reply buffer: one for all motors or one per motor
+  M2: a command in the window between request and reply
+  M3: requests that are never read
+  M4: polling versus a move in progress
+  M5: library capacity: pollers, spinner, ticker
+  M6: ports without a motor
+  M7: interrupted read and its retry
+  M8: a second frame right after an absolute move
+  M9: the zero command, and a second frame right after it
+  M10: absolute move after many turns: unwind or nearest
+Run order (the bench selects the next one itself): M0, M1, M3, M4, M5, M6, M10, M2, M7, M8, M9. The last two can kill the reads (Nezha off and on).
+selected M0: settle sweep: how short can the wait be
+
+=== M0: settle sweep: how short can the wait be ===
+[M0] motor 3 reads 0; turning it 1187 degrees first
+[M0] motor 4 reads 0; turning it 1187 degrees first
+[M0] firmware version (port 0): 01 00 03
+[M0] at rest: wait 100000 us (measured gap median 100097 us): ok 60/60, error 0, zero 0, off 0, mean deviation +0.0 tenths
+[M0] at rest: wait 50000 us (measured gap median 50140 us): ok 60/60, error 0, zero 0, off 0, mean deviation +0.0 tenths
+[M0] at rest: wait 30000 us (measured gap median 30120 us): ok 60/60, error 0, zero 0, off 0, mean deviation +0.0 tenths
+[M0] at rest: wait 10000 us (measured gap median 20263 us): ok 60/60, error 0, zero 0, off 0, mean deviation +0.0 tenths
+[M0] at rest: wait  6000 us (measured gap median 20294 us): ok 60/60, error 0, zero 0, off 0, mean deviation +0.0 tenths
+[M0] at rest: wait  4000 us (measured gap median 4119 us): ok 60/60, error 0, zero 0, off 0, mean deviation +0.0 tenths
+[M0] at rest: wait  3000 us (measured gap median 3112 us): ok 60/60, error 0, zero 0, off 0, mean deviation +0.0 tenths
+[M0] at rest: wait  2000 us (measured gap median 2105 us): ok 60/60, error 0, zero 0, off 0, mean deviation +0.0 tenths
+[M0] at rest: wait  1500 us (measured gap median 1617 us): ok 59/60, error 0, zero 0, off 1, mean deviation +0.0 tenths
+[M0] at rest: wait  1000 us (measured gap median 1098 us): ok 6/60, error 0, zero 21, off 33, mean deviation +0.0 tenths
+[M0] at rest: wait   500 us (measured gap median 610 us): ok 3/60, error 0, zero 57, off 0, mean deviation +0.0 tenths
+[M0] at rest: wait   250 us (measured gap median 396 us): ok 0/60, error 0, zero 60, off 0, mean deviation +0.0 tenths
+[M0] at rest: wait     0 us (measured gap median 183 us): ok 0/60, error 0, zero 60, off 0, mean deviation +0.0 tenths
+[M0] M3 turning at 30 %: wait 100000 us (measured gap median 100128 us): ok 60/60, error 0, zero 0, off 0, mean deviation -1.0 tenths
+[M0] M3 turning at 30 %: wait 50000 us (measured gap median 50140 us): ok 60/60, error 0, zero 0, off 0, mean deviation -0.5 tenths
+[M0] M3 turning at 30 %: wait 30000 us (measured gap median 30120 us): ok 60/60, error 0, zero 0, off 0, mean deviation +0.4 tenths
+[M0] M3 turning at 30 %: wait 10000 us (measured gap median 10101 us): ok 60/60, error 0, zero 0, off 0, mean deviation +0.6 tenths
+[M0] M3 turning at 30 %: wait  6000 us (measured gap median 6103 us): ok 60/60, error 0, zero 0, off 0, mean deviation -0.0 tenths
+[M0] M3 turning at 30 %: wait  4000 us (measured gap median 4119 us): ok 60/60, error 0, zero 0, off 0, mean deviation +4.5 tenths
+[M0] M3 turning at 30 %: wait  3000 us (measured gap median 3112 us): ok 60/60, error 0, zero 0, off 0, mean deviation -0.3 tenths
+[M0] M3 turning at 30 %: wait  2000 us (measured gap median 2105 us): ok 58/60, error 0, zero 1, off 1, mean deviation +0.1 tenths
+[M0] M3 turning at 30 %: wait  1500 us (measured gap median 1617 us): ok 57/60, error 0, zero 1, off 2, mean deviation -0.1 tenths
+[M0] M3 turning at 30 %: wait  1000 us (measured gap median 1098 us): ok 3/60, error 0, zero 31, off 26, mean deviation -0.7 tenths
+[M0] M3 turning at 30 %: wait   500 us (measured gap median 610 us): ok 2/60, error 0, zero 58, off 0, mean deviation -0.2 tenths
+[M0] M3 turning at 30 %: wait   250 us (measured gap median 366 us): ok 0/60, error 0, zero 60, off 0, mean deviation +0.0 tenths
+[M0] M3 turning at 30 %: wait     0 us (measured gap median 183 us): ok 0/60, error 0, zero 60, off 0, mean deviation +0.0 tenths
+[M0] library-style read (time.sleep(0.004)), median of 40: request 1800 us, sleep 4058 us, reply 1342 us, total 7202 us (min 7019, max 7415)
+RESULT M0 INFO: smallest wait with no failure from there on: at rest 2000 us, moving 3000 us (None: not even 100 ms was clean); library-style read costs 7202 us
+RESULTS M0=INFO M1=- M2=- M3=- M4=- M5=- M6=- M7=- M8=- M9=- M10=-
+
+
+=== M1: reply buffer: one for all motors or one per motor ===
+[M1] parked: M3 189018, M4 11872 tenths
+[M1] request M3 then M4, one read of 4 bytes: reply was M3 0, M4 20, other 0 , error 0 (of 20)
+[M1] request M4 then M3, one read of 4 bytes: reply was M3 20, M4 0, other 0 , error 0 (of 20)
+[M1] request angle then speed, read 4 bytes (M3 turning): angle 0, speed-like 20, other 0 [], error 0 (of 20)
+[M1] second read without a new request (rest): same value 0, zeros 20, other 0, error 0 (of 20)
+RESULT M1 INFO: M3 then M4: last request wins; M4 then M3: last request wins; angle then speed: speed wins; second read: zeros
+RESULTS M0=INFO M1=INFO M2=- M3=- M4=- M5=- M6=- M7=- M8=- M9=- M10=-
+
+
+=== M3: requests that are never read ===
+[M3] one unread request, 500 ms, ordinary read of M3: correct 10/10
+[M3] 20 unread requests in a row, then an ordinary read of M4: correct 5/5; firmware version read correct 5/5
+[M3] read 100 ms after a consumed reply: 00 00 00 00; read right after a stop command: 00 00 00 00 (the last real reply was F1 FF 02 00)
+RESULT M3 PASS: unread requests (single and burst) did not disturb the next ordinary read or the version read
+RESULTS M0=INFO M1=INFO M2=- M3=PASS M4=- M5=- M6=- M7=- M8=- M9=- M10=-
+
+
+=== M4: polling versus a move in progress ===
+[M4] run 1, no polling: moved 2730 tenths (a clean 273 degrees is 2730), 2700 reached after None ms, poll errors 0
+[M4] run 1, every 100 ms: moved 2731 tenths (a clean 273 degrees is 2730), 2700 reached after 995 ms, poll errors 0
+[M4] run 1, every 25 ms: moved 2728 tenths (a clean 273 degrees is 2730), 2700 reached after 976 ms, poll errors 0
+[M4] run 2, no polling: moved 2728 tenths (a clean 273 degrees is 2730), 2700 reached after None ms, poll errors 0
+[M4] run 2, every 100 ms: moved 2728 tenths (a clean 273 degrees is 2730), 2700 reached after 994 ms, poll errors 0
+[M4] run 2, every 25 ms: moved 2730 tenths (a clean 273 degrees is 2730), 2700 reached after 974 ms, poll errors 0
+[M4] run 3, no polling: moved 2730 tenths (a clean 273 degrees is 2730), 2700 reached after None ms, poll errors 0
+[M4] run 3, every 100 ms: moved 2728 tenths (a clean 273 degrees is 2730), 2700 reached after 994 ms, poll errors 0
+[M4] run 3, every 25 ms: moved 2728 tenths (a clean 273 degrees is 2730), 2700 reached after 1004 ms, poll errors 0
+[M4] mean end change per level (tenths): no polling 2729, every 25 ms 2729, every 100 ms 2729; spread over all 9 runs: 3 tenths
+RESULT M4 PASS: polling did not change the end angle (spread 3 tenths over 9 runs; the motor's stated accuracy is 30 tenths)
+RESULTS M0=INFO M1=INFO M2=- M3=PASS M4=PASS M5=- M6=- M7=- M8=- M9=- M10=-
+
+
+=== M5: library capacity: pollers, spinner, ticker ===
+[M5] idle (spinner and ticker only): loop capacity left 100 % (spinner 5708 turns), ticker late mean 722 us / max 8920 us over 367 ticks; -
+[M5] 1 poller on M3, every 23 ms: loop capacity left 70 % (spinner 3994 turns), ticker late mean 2711 us / max 20609 us over 311 ticks; 129 reads of 7075 us
+[M5] 2 pollers (M3, M4), every 23 ms: loop capacity left 39 % (spinner 2215 turns), ticker late mean 5246 us / max 21616 us over 259 ticks; 131 reads of 7064 us, 130 reads of 7054 us
+[M5] 4 pollers (2 per motor), every 23 ms: loop capacity left 7 % (spinner 387 turns), ticker late mean 11332 us / max 26712 us over 186 ticks; 104 reads of 7019 us, 104 reads of 7022 us, 104 reads of 7008 us, 103 reads of 6998 us
+[M5] 1 poller on M3, every 5 ms (a student loop): loop capacity left 25 % (spinner 1406 turns), ticker late mean 2500 us / max 20151 us over 315 ticks; 316 reads of 7030 us
+RESULT M5 INFO: idle (spinner and ticker only): loop capacity left 100 % (spinner 5708 turns), ticker late mean 722 us / max 8920 us over 367 ticks; - | 1 poller on M3, every 23 ms: loop capacity left 70 % (spinner 3994 turns), ticker late mean 2711 us / max 20609 us over 311 ticks; 129 reads of 7075 us | 2 pollers (M3, M4), every 23 ms: loop capacity left 39 % (spinner 2215 turns), ticker late mean 5246 us / max 21616 us over 259 ticks; 131 reads of 7064 us, 130 reads of 7054 us | 4 pollers (2 per motor), every 23 ms: loop capacity left 7 % (spinner 387 turns), ticker late mean 11332 us / max 26712 us over 186 ticks; 104 reads of 7019 us, 104 reads of 7022 us, 104 reads of 7008 us, 103 reads of 6998 us | 1 poller on M3, every 5 ms (a student loop): loop capacity left 25 % (spinner 1406 turns), ticker late mean 2500 us / max 20151 us over 315 ticks; 316 reads of 7030 us
+RESULTS M0=INFO M1=INFO M2=- M3=PASS M4=PASS M5=INFO M6=- M7=- M8=- M9=- M10=-
+
+
+=== M6: ports without a motor ===
+[M6] M1 angle: 00 00 00 00 = 0
+[M6] M1 speed: 00 00 = 0
+[M6] M2 angle: 00 00 00 00 = 0
+[M6] M2 speed: 00 00 = 0
+[M6] version asked with port 0: 01 00 03
+[M6] version asked with port 1: 01 00 03
+[M6] stop frame to the empty port M1: accepted
+[M6] M3 still answers: 204782 tenths
+RESULT M6 INFO: M1 angle: 00 00 00 00 = 0; M1 speed: 00 00 = 0; M2 angle: 00 00 00 00 = 0; M2 speed: 00 00 = 0; version asked with port 0: 01 00 03; version asked with port 1: 01 00 03
+RESULTS M0=INFO M1=INFO M2=- M3=PASS M4=PASS M5=INFO M6=INFO M7=- M8=- M9=- M10=-
+
+
+=== M10: absolute move after many turns: unwind or nearest ===
+RESULT M10 ERROR: could not bring M3 to the count 7200: it reads 7191
+RESULTS M0=INFO M1=INFO M2=- M3=PASS M4=PASS M5=INFO M6=INFO M7=- M8=- M9=- M10=ERROR
+
+
+=== M2: a command in the window between request and reply ===
+[M2] M4 speed count at 30 percent: 283
+[M2] stop M4 (other motor, running):
+[M2]     0 us: reply right 3, zero 0, other 0, error 0, command effective 3/3
+[M2]     500 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2]     1000 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2]     2000 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2]     3000 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2] speed limit 60 % to port 0:
+[M2]     0 us: reply right 3, zero 0, other 0, error 0, command effective 3/3
+[M2]     500 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2]     1000 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2]     2000 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2]     3000 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2] start M4 (other motor, at rest):
+[M2]     0 us: reply right 3, zero 0, other 0, error 0, command effective 3/3
+[M2]     500 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2]     1000 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2]     2000 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2]     3000 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2] relative 90 degree turn of M4 (other motor):
+[M2]     0 us: reply right 3, zero 0, other 0, error 0, command effective 3/3
+[M2]     500 us: reply right 1, zero 2, other 0, error 0, command effective 3/3
+[M2]     1000 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2]     2000 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2]     3000 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2] stop M3 (the motor being read):
+[M2]     0 us: reply right 3, zero 0, other 0, error 0, command effective 3/3
+[M2]     500 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2]     1000 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2]     2000 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2]     3000 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2] start M3 again at 60 % (the motor being read):
+[M2]     0 us: reply right 3, zero 0, other 0, error 0, command effective 3/3
+[M2]     500 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2]     1000 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2]     2000 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2]     3000 us: reply right 0, zero 3, other 0, error 0, command effective 3/3
+[M2] zero replies by delay over all variants: 0 us: 0/18, 500 us: 17/18, 1000 us: 18/18, 2000 us: 18/18, 3000 us: 18/18
+RESULT M2 INFO: every command took effect; zero replies by delay: 0 us: 0/18, 500 us: 17/18, 1000 us: 18/18, 2000 us: 18/18, 3000 us: 18/18
+RESULTS M0=INFO M1=INFO M2=INFO M3=PASS M4=PASS M5=INFO M6=INFO M7=- M8=- M9=- M10=ERROR
+
+
+=== M7: interrupted read and its retry ===
+[M7] stop M4 (other motor, running), pause 2000 us: second reply right 5/5, zero 0, other 0, error 0; request to second fetch: median 14709 us, max 30029 us
+[M7] start M4 (other motor, at rest), pause 2000 us: second reply right 5/5, zero 0, other 0, error 0; request to second fetch: median 30364 us, max 31402 us
+RESULT M7 ERROR: the reads died in 'stop M3 (the motor being read)', pause 2000 us: motor 3 reads angle 0 twice in a row. Switch the Nezha off and on, press Ctrl-D in the serial console, then go on with the experiments that have not run yet
+RESULTS M0=INFO M1=INFO M2=INFO M3=PASS M4=PASS M5=INFO M6=INFO M7=ERROR M8=- M9=- M10=ERROR
+
+
+=== M8: a second frame right after an absolute move ===
+[M8] motor 3 reads 0; turning it 200 degrees first
+RESULT M8 ERROR: motor 3 did not report its 200 degree turn (angle changed by 0 tenths): the motor is not connected, or the reads died. Switch the Nezha off and on, press Ctrl-D in the serial console and start again
+RESULTS M0=INFO M1=INFO M2=INFO M3=PASS M4=PASS M5=INFO M6=INFO M7=ERROR M8=ERROR M9=- M10=ERROR
+
+
+=== M9: the zero command, and a second frame right after it ===
+[M9] motor 3 reads 0; turning it 200 degrees first
+RESULT M9 ERROR: motor 3 did not report its 200 degree turn (angle changed by 0 tenths): the motor is not connected, or the reads died. Switch the Nezha off and on, press Ctrl-D in the serial console and start again
+RESULTS M0=INFO M1=INFO M2=INFO M3=PASS M4=PASS M5=INFO M6=INFO M7=ERROR M8=ERROR M9=ERROR M10=ERROR
+

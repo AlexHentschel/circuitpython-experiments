@@ -70,6 +70,18 @@ after moves and the 1 s after `0x1D` yield (move-completion waits, not protocol 
 `0x5D` (commands too) and between reads (over-cautious: reads at gap 0 were harmless on the board); no board run has ever sent `0x5D` or `0x1D`.
 Set comparison and verdicts: exp16 `ai-notes/2026-12-18_makecode-wait-sets/NOTES.md` (gitignored, may vanish; script re-derives it from the source).
 
+**Read timing, 2026-12-19 (`evidence-supported`, board run `code_stage4d.py` M0, one Nezha V 1.0.3, 60 fetches per wait).** The reply to an angle
+request is ready about 2 ms after the request (3 ms while a motor turns); an earlier fetch returns 0 or a wrong nonzero angle, without lasting harm.
+Once ready, the reply stays right for at least 100 ms and holds the angle at the request time. A blocking read (request, `time.sleep(0.004)`,
+fetch) costs 7.2 ms, of which the two I2C calls take about 3.1 ms. Details: repo `Notes/hardware/EF05071_smart-brick-motor.md`, C11 and S4-M0.
+
+**More board results, 2026-12-19 (`evidence-supported`, `code_stage4d.py` runs 1 and 2, small counts).** A command inside a read's window always
+acts, and the reply is lost from about 500 us on. Two absolute moves `0x5D` of one motor 1 ms apart killed the reads; 2 ms after `0x5D` every frame
+kind was safe (the vendor's 4 ms "BUG" wait). The zero command `0x1D` drives the shaft home at up to ~640 deg/s and the count ends at 0 after ~0.5 s;
+reads right after it stay alive. A request for motor p, a command for p in its window, the reply left unfetched, and a new request for p at least
+2 ms later killed the reads in 2 of 2 lives (cause open: the unfetched reply or the pause). Empty ports read 0 with no error. Record: repo
+`Notes/hardware/EF05071_bench-log.md` (C12 to C15 in the hardware note).
+
 ### The opcodes do not identify a catalog motor-driver IC — chip `unverified`; frame mismatch `evidence-supported` (2026-12-02)
 
 **Claim.** No published source names the IC at I2C `0x10`. The opcode set (absolute angle, encoder tenths, speed, firmware version `0x88`) is motion-controller firmware, not a TB6612 / DRV8833 / L298 / PCA9685 register map. Controllers that share only the address `0x10` or a `0xFF` header (Nezha V1, Rhino RMCS-220x, Mini-SSC, DFRobot SDB, M5Stack RoverC-Pro) use different frames. WRO's connector table labels M1–M4 UART and the blue jacks IIC. The H-bridge is then likely on the far side of that UART, in or behind the PlanetX Smart Brick Motor (EF05071). That split is not confirmed by a schematic.

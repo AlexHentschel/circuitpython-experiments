@@ -1,0 +1,95 @@
+Serial console log of code_stage4d.py on the board (BPI-Bit-S2, CircuitPython 10.3.0, Nezha V2 firmware 01 00 03), copied verbatim from the
+console; the lines of the terminal task (local paths, serial device name) are left out. Experiment log: Notes/hardware/EF05071_bench-log.md
+----------------------------------------------------------------------------------------------------------------------------------------
+Power-cycled Nazha (including disconnecting the BPI-Bit-S2 board)
+
+---
+
+=== M7: interrupted read and its retry ===
+[M7] motor 3 reads 0; turning it 1187 degrees first
+[M7] motor 4 reads 0; turning it 1187 degrees first
+[M7] stop M4 (other motor, running), pause 2000 us: second reply right 5/5, zero 0, other 0, error 0; request to second fetch: median 14709 us, max 30364 us
+[M7] start M4 (other motor, at rest), pause 2000 us: second reply right 5/5, zero 0, other 0, error 0; request to second fetch: median 29968 us, max 30975 us
+RESULT M7 ERROR: the reads died in 'stop M3 (the motor being read)', pause 2000 us: motor 3 reads angle 0 twice in a row. Switch the Nezha off and on, press Ctrl-D in the serial console, then go on with the experiments that have not run yet
+RESULTS M0=- M1=- M2=- M3=- M4=- M5=- M6=- M7=ERROR M8=- M9=- M10=-
+
+
+---
+
+Power-cycled Nazha (without disconnecting BPI-Bit-S2 board)
+
+---
+
+=== M8: a second frame right after an absolute move ===
+[M8] motor 3 reads 0; turning it 200 degrees first
+[M8] motor 4 reads 0; turning it 200 degrees first
+[M8]  8000 us, version read: ok | ok
+[M8]  8000 us, angle read of M4 (other motor): ok | ok
+[M8]  8000 us, stop M4 (other motor, at rest): ok | ok
+[M8]  8000 us, start M4 at 30 % (other motor): ok | ok
+[M8]  8000 us, absolute move of M4 by 90 degrees (other motor): ok | ok
+[M8]  8000 us, absolute move of M3 to a second target (same motor): ok | ok
+[M8]  8000 us, stop M3 (same motor): ok | ok
+[M8]  8000 us, angle read of M3 (same motor): ok | ok
+[M8]  4000 us, version read: ok | ok
+[M8]  4000 us, angle read of M4 (other motor): ok | ok
+[M8]  4000 us, stop M4 (other motor, at rest): ok | ok
+[M8]  4000 us, start M4 at 30 % (other motor): ok | ok
+[M8]  4000 us, absolute move of M4 by 90 degrees (other motor): ok | ok
+[M8]  4000 us, absolute move of M3 to a second target (same motor): ok | ok
+[M8]  4000 us, stop M3 (same motor): ok | ok
+[M8]  4000 us, angle read of M3 (same motor): ok | ok
+[M8]  2000 us, version read: ok | ok
+[M8]  2000 us, angle read of M4 (other motor): ok | ok
+[M8]  2000 us, stop M4 (other motor, at rest): ok | ok
+[M8]  2000 us, start M4 at 30 % (other motor): ok | ok
+[M8]  2000 us, absolute move of M4 by 90 degrees (other motor): ok | ok
+[M8]  2000 us, absolute move of M3 to a second target (same motor): ok | ok
+[M8]  2000 us, stop M3 (same motor): ok | ok
+[M8]  2000 us, angle read of M3 (same motor): ok | ok
+[M8]  1000 us, version read: ok | ok
+[M8]  1000 us, angle read of M4 (other motor): ok | ok
+[M8]  1000 us, stop M4 (other motor, at rest): ok | ok
+[M8]  1000 us, start M4 at 30 % (other motor): ok | ok
+[M8]  1000 us, absolute move of M4 by 90 degrees (other motor): ok | ok
+RESULT M8 ERROR: the reads died after 'absolute move of M3 to a second target (same motor)', 1000 us after the absolute move: motor 3 reads angle 0 twice in a row. Switch the Nezha off and on, press Ctrl-D in the serial console, then go on with the experiments that have not run yet
+RESULTS M0=- M1=- M2=- M3=- M4=- M5=- M6=- M7=ERROR M8=ERROR M9=- M10=-
+
+
+---
+
+Power-cycled Nazha (including disconnecting the BPI-Bit-S2 board)
+
+---
+
+
+=== M9: the zero command, and a second frame right after it ===
+[M9] motor 3 reads 0; turning it 1187 degrees first
+[M9] motor 4 reads 0; turning it 1187 degrees first
+[M9] zero command, run 1: angle before -10372 tenths; samples (ms, angle, speed): [(11, 1149, 5), (58, 979, 222), (200, 92, 570), (500, -1, 4), (999, 0, 0), (1500, 0, 0), (2500, 0, 0)]; shaft moved after the zero command, count 0 at the end
+[M9] zero command, run 2: angle before -2202 tenths; samples (ms, angle, speed): [(9, 1354, 21), (56, 1164, 228), (200, 192, 641), (499, -2, 4), (1000, 0, 0), (1500, 0, 0), (2501, 0, 0)]; shaft moved after the zero command, count 0 at the end
+[M9]  8000 us, angle read of M4 (other motor): M3 count after 1.5 s: 0 | M3 count after 1.5 s: 0
+[M9]  8000 us, relative 45 degree move of M4 (other motor): M3 count after 1.5 s: 0 | M3 count after 1.5 s: 0
+[M9]  8000 us, stop M3 (same motor): M3 count after 1.5 s: 0 | M3 count after 1.5 s: 0
+[M9]  8000 us, angle read of M3 (same motor): M3 count after 1.5 s: 0; M3 reply -331 | M3 count after 1.5 s: 0; M3 reply -15
+[M9]  4000 us, angle read of M4 (other motor): M3 count after 1.5 s: 0 | M3 count after 1.5 s: 0
+[M9]  4000 us, relative 45 degree move of M4 (other motor): M3 count after 1.5 s: 0 | M3 count after 1.5 s: 0
+[M9]  4000 us, stop M3 (same motor): M3 count after 1.5 s: 0 | M3 count after 1.5 s: 0
+[M9]  4000 us, angle read of M3 (same motor): M3 count after 1.5 s: 0; M3 reply -177 | M3 count after 1.5 s: 0; M3 reply 61
+[M9]  2000 us, angle read of M4 (other motor): M3 count after 1.5 s: 0 | M3 count after 1.5 s: 0
+[M9]  2000 us, relative 45 degree move of M4 (other motor): M3 count after 1.5 s: 0 | M3 count after 1.5 s: 0
+[M9]  2000 us, stop M3 (same motor): M3 count after 1.5 s: 0 | M3 count after 1.5 s: 0
+[M9]  2000 us, angle read of M3 (same motor): M3 count after 1.5 s: 0; M3 reply -296 | M3 count after 1.5 s: 0; M3 reply -90
+[M9]  1000 us, angle read of M4 (other motor): M3 count after 1.5 s: 0 | M3 count after 1.5 s: 0
+[M9]  1000 us, relative 45 degree move of M4 (other motor): M3 count after 1.5 s: 0 | M3 count after 1.5 s: 0
+[M9]  1000 us, stop M3 (same motor): M3 count after 1.5 s: 0 | M3 count after 1.5 s: 0
+[M9]  1000 us, angle read of M3 (same motor): M3 count after 1.5 s: 0; M3 reply -389 | M3 count after 1.5 s: 0; M3 reply 15
+[M9]     0 us, angle read of M4 (other motor): M3 count after 1.5 s: 0 | M3 count after 1.5 s: 0
+[M9]     0 us, relative 45 degree move of M4 (other motor): M3 count after 1.5 s: 0 | M3 count after 1.5 s: 0
+[M9]     0 us, stop M3 (same motor): M3 count after 1.5 s: 0 | M3 count after 1.5 s: 0
+[M9]     0 us, angle read of M3 (same motor): M3 count after 1.5 s: 0; M3 reply -223 | M3 count after 1.5 s: 0; M3 reply -150
+RESULT M9 INFO: what the zero command does: shaft moved after the zero command, count 0 at the end / shaft moved after the zero command, count 0 at the end; every second frame acted and the reads stayed alive at 8000, 4000, 2000, 1000, 0 us
+RESULTS M0=- M1=- M2=- M3=- M4=- M5=- M6=- M7=- M8=- M9=INFO M10=-
+
+
+

@@ -602,6 +602,15 @@ Card: `WORKING_STYLE.md` § Document Authoring · `[user]` · status `experiment
   "yes, please. You are encouraged generally to keep notes correct, consolidated, reasonably complete (cold-AI discoverability, informing the
   cold-AI's decision on further reading, semantic references, and reproducibility - all to a pragmatic degree), and low in bloat."
 
+### Every hardware experiment run goes into a run-by-run experiment log, with its raw log kept
+
+Card: `WORKING_STYLE.md` § Document Authoring · `[user]` · status `experimental`.
+
+- 2026-12-19 (exp16, `code_stage4d.py` board runs): I had distilled two board logs straight into the hardware note's conclusions and the plans,
+  with no run-by-run record and the raw logs only as Alex's untracked files. Alex: "important: please make sure you keep a detailed experiment log
+  of findings, hypothesis, results, open questions, methodology for reproducability etc. Consider copying" the two logs. Applied: exp16
+  `Notes/hardware/EF05071_bench-log.md` plus `Notes/hardware/logs/`.
+
 ## Problem-Specific (current task — rotate frequently)
 
 **Reinforcement 2026-12-16 (count 1 → 2)**: reviewing cycle 2026-12-16, where both catalogs were left at 4.5% and 6.7% headroom under

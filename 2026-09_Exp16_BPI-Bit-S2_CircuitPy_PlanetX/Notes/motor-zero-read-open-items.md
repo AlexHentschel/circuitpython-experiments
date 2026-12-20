@@ -7,7 +7,7 @@ that wait for a board result. Remove an item when it is resolved and record the 
 | Item | State |
 |---|---|
 | Last updated | 2026-12-19 |
-| Board | `code_stage4d.py` (M0 to M10) has not run; Alex copies it, then `code_stage4c.py` on the refactored library (fix plan, section 6, step 7) |
+| Board | `code_stage4d.py`: runs 1 and 2 on 2026-12-19 (experiment log `Notes/hardware/EF05071_bench-log.md`); pending (run 3): M10 and the revised M7; then Alex copies `code_stage4c.py` on the refactored library (fix plan, section 6, step 7). Code version of the `code_stage4d.py` run: commit `24733d4` (bench and library) |
 
 ## 1. Deferred: a pause per motor
 
@@ -46,26 +46,23 @@ a program with several motors shows reads waiting after other motors' commands, 
 
 From the comparison with the vendor's MakeCode code (`pxt-nezha2` `main.ts`) and from questions no source answers:
 
-1. **After an absolute move (`0x5D`)** the vendor busy-waits 4 ms before any next frame, commands included, with the comment "the wait cannot be
-   deleted, and no other task may be inserted, otherwise there is a BUG". Decided (Alex, 2026-12-18): the library holds every frame about 4 ms after
-   `0x5D` (`go_to`; a stop right after it waits up to about 5 ms), and the bench tests what the bug could be: `code_stage4d.py` experiment 8 sends
-   a second frame 8, 4, 2, 1 or 0 ms after the absolute move (version, reads, stop, start, absolute moves; other motor and same motor) and checks
-   both commands, the reply and the reads. **To do: revisit the 4 ms when experiment 8 reports.**
-2. **After the zero command (`0x1D`)** the vendor waits 1 s (a yielding wait, probably until the shaft is back at its power-on pose). Decided (Alex,
-   2026-12-18): reads wait about 4 ms after it (`encoder_zero`; commands do not wait), and the bench tests what happens without that wait:
-   experiment 9 first records what the command does to the shaft and the count, then sends a second frame 8, 4, 2, 1 or 0 ms after it. **To do:
-   revisit the 4 ms when experiment 9 reports.**
-3. **An absolute move when the count has grown over several turns.** The absolute move carries an angle of 0 to 359, the count keeps every turn.
+1. **What the zero command (`0x1D`, `encoder_zero`) should be in the library.** On the board it drives the shaft home at up to about 640 degrees
+   per second and the count ends at 0 after about 0.5 s (hardware note, C15); the vendor waits 1 s after it. Today `encoder_zero` returns at once
+   and a read soon after it sees the moving count. Whether home is the power-on pose or a fixed pose of the motor is open (bench experiment
+   M11, experiment log H5). **To do, Alex decides: keep it a plain command with a docstring that says it moves the shaft, or make it a move with a
+   token like `go_to` (its wait: the count reaches 0); and its name.** The pause after an absolute move (`0x5D`) is settled (C14; fix plan R1).
+2. **An absolute move when the count has grown over several turns.** The absolute move carries an angle of 0 to 359, the count keeps every turn.
    No source says whether the firmware goes to the nearest pose with that angle (from 1810 degrees, `go_zero` turns 10 degrees) or unwinds the
    whole count (it turns back 5 turns and 10 degrees); the vendor's frame layout with a shortest path suggests the first, and the vendor wiki lists
    travel "360° * N". It matters for `go_to`: its wait compares the angle within one turn, so with unwinding it would report arrival at the first
    pass while the shaft still turns. Test: `code_stage4d.py` experiment 10 (from 2 turns, from 5 turns and 10 degrees with each path byte, and from
    minus 5 turns and 10 degrees; it also shows which way each path byte turns). **To do: adjust `go_to` and its docstring if the result is
    "unwind".**
-4. **Settle time and gap bound** (async plan, gate G1 and decision D6): M0 measures the shortest reliable wait between request and reply and how long
-   a reply stays valid. **To do: set the read's settle time (4 ms until then) and decide the gap bound.**
-5. **Commands inside a read's window** (async plan, gate G2): M2 checks that such a command still acts. **To do: if it does not, switch to the
-   fallback of the fix plan's section 5.4.**
+3. **The retry of an interrupted read** (async plan, B11 and gate G2 (iii)). On the board a retry 2 ms after a stop of the read motor, with the
+   lost reply not fetched, killed the reads. The revised experiment 7 tries pauses of 8, 4 and 2 ms, with the lost reply fetched first or not.
+   **To do: set the pause before a retry (and whether the read fetches the lost reply first) from its result; if no row is safe, a read whose
+   window saw a command for its own motor waits the vendor's 4 ms or more, or switches to the fallback of the fix plan's section 5.4 (commands
+   wait for a pending read; M2 showed they act anyway).**
 
 Settled by evidence, no revisit: the vendor also waits 4 ms between two reads, but on the board reads with no gap were harmless (hundreds, idle and
 with a motor turning); the vendor reads the firmware version with no wait at all, and the library never sends that request.

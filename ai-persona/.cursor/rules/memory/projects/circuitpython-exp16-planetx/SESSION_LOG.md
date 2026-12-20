@@ -4,6 +4,41 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: 314 entries dated 2026-09-20 to 2026-12-10 (all entries older than 2026-12-11) moved verbatim, in their original order, to `SESSION_LOG.archive.md` on 2026-12-16 (memory-maintenance cycle 2026-12-16), so this file reads in one call. Search there for older dates.
 
+## 2026-12-19 — bench M11 (zero command's home) added; H7 (shorter 0x5D hold) logged
+
+- `code_stage4d.py` M11: first experiment after each Nezha power cycle, no `prepare`, not in the run order (bench stays on 11). Per motor: zero at
+  count 0 (fixed home ⇒ moves), 100° dir 2 then zero ([0,360) rule), turn Y and leave; next life's step-1 jump must ≈ the left count under a
+  fixed home. Host smoke passed. Bench log: M11 section, H5 decider, H7 thesis, run-3 plan.
+
+## 2026-12-19 — board run 2 (M7, M8, M9) recorded; experiment log created
+
+- New: exp16 `Notes/hardware/EF05071_bench-log.md` (method, runs, per-experiment results, H1–H6, next runs) and `Notes/hardware/logs/` (both raw
+  logs, local paths stripped); hardware note S4 table replaced by a pointer; C13 (2 of 2 lives), C14 (0x5D→0x5D same motor 1 ms kills, 2 ms ok),
+  C15 (0x1D drives the shaft home ~0.5 s, reads alive at 0 ms). Fix plan R1/D-ZR2: hold after 0x5D confirmed, 0x1D gets the plain pause. Open
+  items: new item 1 (encoder_zero semantics, Alex decides). Run 3 pending: M10 + revised M7 (needs a commit, then one copy).
+
+## 2026-12-19 — board: first full `code_stage4d.py` run; retry path killed the reads; M7 revised, M10 fixed
+
+- Log: exp16 `Notes/2026-12-19_20-11_code_stage4d_output.md` (Alex's file, untracked). G2 (i) and (ii) passed (M2: every command in the window
+  acts; M3: unread requests harmless); **G2 (iii) failed**: M7 "stop M3" — request M3, 2 ms, stop M3, no fetch, ≥2 ms, request M3 → dead
+  reads. M8/M9 started dead (no result). M10 bench bug (missing final tolerance check after 3 moves from count ~204800). M5 baseline recorded.
+- Recorded: hardware note C12, C13, S4-M1..M7/M10 rows, digest bullet; async plan B10–B12, U2/U3/U5/U6, G2, G4, 4.2 note; open-items item 4.
+- `code_stage4d.py`: M7 rewritten (stop/start M3 × pause 8/4/2 ms × lost reply fetched or not; logs real pause; skips the known killer row),
+  M10 `_m10_move_to_count` fixed (4 moves, follow time from distance, final tolerance check). Host smoke (scratch fake) passed; 1444 tests pass.
+- Slip: a splice anchor removed M8/M9; restored from HEAD (file was unmodified since `24733d4`) — and one `git show ... > file` with a wrong
+  path truncated the file before the correct restore. Lesson: check function list after any range splice; run `git show` to a temp file first.
+
+## 2026-12-19 — board: `code_stage4d.py` M0 ran (settle sweep); results recorded
+
+- Reply ready ~2 ms after the request (3 ms while turning), valid ≥100 ms, holds the angle at request time; early fetch → 0 or a wrong
+  nonzero value, no lasting harm. Blocking read costs 7.2 ms (wire ~3.1 ms, not 1.3). Recorded: hardware note C11 + S4-M0; async plan B5, B9,
+  S12 (no gap bound), S13 (settle 4 ms); open-items revisit removed. Unexplained: busy-wait of 10/6 ms ran ~20.3 ms at rest only. Next: M1 onward.
+
+## 2026-12-19 — committed as `24733d4` (Alex); `code_stage4d.py` board run next
+
+- Alex committed the interim fix, bench, tests and notes as `24733d4`: the code version of the coming `code_stage4d.py` run (recorded in the
+  open-items status). Fix plan 5.2 now specifies the maintainer comment on whole-controller vs per-motor pause (Alex's wording; uncommitted).
+
 ## 2026-12-19 — first refactoring round fully decided; notes consolidated (no code changed)
 
 - Alex: async reads decided (later projects orchestrate several motors); students write `await motor.angle()` (tokens imply awaited calls; "should

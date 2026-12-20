@@ -39,19 +39,23 @@ kill the reads is at the end, so that a kill costs as little as possible (see "R
   2  command in the window      A command is sent 0, 0.5, 1, 2 and 3 ms after a read request, before the reply is fetched (stop, speed
                                limit, start, relative turn; other motor and same motor). What happens to the reply, and does the command
                                still work?                                                                                              plan: U2, G2
-  7  interrupted read, retry    The asynchronous read at its worst, with raw frames: request, a command in the window, the reply is not
-                               fetched, a pause of 1 or 2 ms, a second request, 4 ms, fetch. Is the second reply right, are the reads alive?   plan: U2, U3, G2
+  7  interrupted read, retry    The asynchronous read at its worst, with raw frames: request, a stop or start of the same motor in the window,
+                               the lost reply fetched or not, a pause of 8, 4 or 2 ms, a second request, 4 ms, fetch. Is the second reply
+                               right, are the reads alive? (The first board run died at 2 ms with the reply not fetched.)          plan: U2, U3, G2
   8  after an absolute move     The vendor waits 4 ms after an absolute move (0x5D) before any frame: "otherwise there is a BUG". A second frame
                                8, 4, 2, 1 or 0 ms after it (version, read or command, other motor and same motor): does each command still
                                act, is the reply right, do the reads survive?                                                         open items: 4.1
   9  after the zero command     What the zero command (0x1D) does to the shaft and the count; then a second frame 8, 4, 2, 1 or 0 ms after it
                                (read, stop, move; other motor and same motor). The vendor waits 1 s after it; the library 4 ms.     open items: 4.2
+ 11  where the zero command     Run it as the FIRST experiment after a Nezha power cycle (count 0), once per power cycle, several times. Is
+     goes ("home")              the zero command's home the pose at power-on or a fixed pose of the motor? Not in the run order: after it the
+                               bench stays on 11, so: Nezha off and on, C, again.                                     bench log: H5
 
 Reads that die
 --------------
 The Nezha has a defect (the "zero-read bug", ``Notes/hardware/EF05071_smart-brick-motor.md``): after a command frame for motor p (move, stop, start)
 followed by a read request for the same motor p within about 1 ms, every angle and speed read returns 0 until the Nezha is switched off and on. This
-bench therefore never sends a read request less than 3 ms after a command frame (``Wire`` waits; ``_COOLDOWN_US``). M7 lowers that to 1 ms and 2 ms on
+bench therefore never sends a read request less than 3 ms after a command frame (``Wire`` waits; ``_COOLDOWN_US``). M7 lowers that to 2 ms on
 purpose, and M8 and M9 send their second frame without any pause (``guard=False``). Experiments 2, 7, 8 and 9 are the ones with an unknown
 outcome. After every trial they check that both motors still read a nonzero angle; if not, the
 experiment ends with ERROR "the reads died ..." naming the case. Then: switch the Nezha off and on, press Ctrl-D in the serial console, go on.
@@ -101,8 +105,8 @@ _M2_DELAYS_US = (0, 500, 1000, 2000, 3000)  # M2: pause between the end of the r
 _M2_TRIALS = 3  # per variant and delay
 _M2_FETCH_US = 6000  # M2: the reply is fetched this long after the request (a fetch 4 to 24 ms after the request is correct)
 _M7_DELAY_US = 2000  # M7: pause between request and command (the command then ends about 3 ms after the request: after the reply was ready)
-_M7_COOLDOWNS_US = (2000, 1000)  # M7: pause between the command and the second request
-_M7_TRIALS = 5  # per case and pause
+_M7_ROWS = ((8000, True), (8000, False), (4000, True), (4000, False), (2000, True))  # M7: (pause after the command, fetch the lost reply first)
+_M7_TRIALS = 5  # per case and row
 _LONG_PAUSE_US = 5000  # after an absolute move (no frame at all) and after a zero command (no read request): the vendor waits 4 ms
 _M8_DELAYS_US = (8000, 4000, 2000, 1000, 0)  # M8 and M9: pause from the end of the first frame to the start of the second, longest first
 _M8_TRIALS = 2  # per variant and delay
@@ -722,51 +726,56 @@ async def m2_command_in_gap(b):
 # ----------------------------------------------------------------------------------------------------------------------------------
 # M7: the interrupted read and its retry, the way an asynchronous read would do it (raw frames, no library)
 # ----------------------------------------------------------------------------------------------------------------------------------
-# Sequence: request for M3; after ``_M7_DELAY_US`` another task's command; the reply is NOT fetched (the counter of the read noticed the command);
-# a pause of 1 or 2 ms (the cool-down of the fix); a second request; 4 ms; fetch. The second request comes right after a command and right after an
-# unread request, a combination no earlier run has tried, and in the cases "stop M3" and "start M3" for the very motor that is read: the pair
-# that kills the reads when the pause is missing. The pause is the thing under test; the experiment ends with ERROR as soon as the reads die.
+# Sequence: request for M3; after ``_M7_DELAY_US`` a command for M3 (stop, or start at 60 percent) as another task would send it; the reply is
+# lost (the counter of the read noticed the command); optionally the lost reply is fetched and thrown away; a pause; a second request for M3; 4 ms;
+# fetch. The board run of 2026-12-19 (commit 24733d4) died in "stop M3" with the reply NOT fetched and a pause of 2 ms (the cases with a command
+# for M4 passed 5 of 5). Two things differ from the many safe command-then-read pairs before: the unfetched request, and the pause. The rows
+# separate them, longest pause first; the row "2 ms, reply not fetched" is the known killer and is left out. The real pause of every trial is
+# measured (busy waits on this board sometimes run 10 to 20 ms long), and a kill reports the row, the trial and that pause.
 
 _M7_CASES = (
-    ("stop M4 (other motor, running)", True, lambda d: f_stop(_M4)),
-    ("start M4 (other motor, at rest)", False, lambda d: f_start(_M4, 30, d)),
-    ("stop M3 (the motor being read)", False, lambda d: f_stop(_M3)),
-    ("start M3 again at 60 % (the motor being read)", False, lambda d: f_start(_M3, 60, d)),
+    ("stop M3", lambda d: f_stop(_M3)),
+    ("start M3 at 60 %", lambda d: f_start(_M3, 60, d)),
 )
 
 
 async def m7_interrupted_read(b):
     w = b.w
-    b.begin(len(_M7_CASES) * len(_M7_COOLDOWNS_US))
+    b.begin(len(_M7_ROWS) * len(_M7_CASES))
     all_right = True
     lines = []
     number = 0
     try:
-        for cooldown in _M7_COOLDOWNS_US:  # every case at the longer pause first: a kill at 1 ms then costs no 2 ms result
-            for name, m4_running, make_frame in _M7_CASES:
-                w.cooldown_us = cooldown
+        for pause_us, fetch_first in _M7_ROWS:
+            for name, make_frame in _M7_CASES:
+                row = f"{name}, pause {pause_us} us, lost reply {'fetched first' if fetch_first else 'not fetched'}"
                 right = zero = other = errors = 0
-                spans = []
+                pauses = []
                 details = []
-                for _ in range(_M7_TRIALS):
+                for trial in range(1, _M7_TRIALS + 1):
                     direction = 1 + (number & 1)
                     number += 1
                     w.cooldown_us = _COOLDOWN_US  # the set-up reads use the safe pause; only the retry below uses the pause under test
-                    await _window_start(b, m4_running, direction)
+                    await _window_start(b, False, direction)
                     before, _ = b.angle(_M3)
-                    w.cooldown_us = cooldown
+                    w.cooldown_us = pause_us
                     # ---- the sequence under test: no await ----
-                    t0 = time.monotonic_ns()
                     request_error = w.write(f_read(_M3, 0x46))
                     _wait_us(_M7_DELAY_US)
-                    gap_error = w.write(make_frame(direction))  # this command ends the window; its reply is never fetched
-                    value, raw, read_error, _, _ = w.ask(_M3, 0x46, 4000)  # waits the pause under test after the command, then request, 4 ms, fetch
-                    t1 = time.monotonic_ns()
+                    gap_error = w.write(make_frame(direction))  # this command ends the window
+                    t_command = time.monotonic_ns()
+                    if fetch_first:
+                        w.fetch(4)  # the lost reply, thrown away
+                    left = w.quiet_ns - time.monotonic_ns()
+                    if left > 0:
+                        _wait_us(left // 1000 + 1)
+                    real_pause = (time.monotonic_ns() - t_command) // 1000
+                    value, raw, read_error, _, _ = w.ask(_M3, 0x46, 4000)
                     # --------------------------------------------
                     w.cooldown_us = _COOLDOWN_US
+                    pauses.append(real_pause)
                     after, _ = b.angle(_M3)
-                    b.alive(f"in '{name}', pause {cooldown} us")
-                    spans.append((t1 - t0) // 1000)
+                    b.alive(f"in '{row}', trial {trial} (real pause {real_pause} us; second reply {value})")
                     if request_error or gap_error or read_error:
                         errors += 1
                         details.append(request_error or gap_error or read_error)
@@ -778,17 +787,18 @@ async def m7_interrupted_read(b):
                         other += 1
                         if len(details) < 2:
                             details.append(f"reply {_hex(raw)} = {value}, expected between {before} and {after}")
-                lines.append(f"{name}, pause {cooldown} us: second reply right {right}/{_M7_TRIALS}, zero {zero}, other {other}, error {errors}; "
-                             f"request to second fetch: median {_median(spans)} us, max {max(spans)} us" + (f" {details[:2]}" if details else ""))
+                lines.append(
+                    f"{row}: second reply right {right}/{_M7_TRIALS}, zero {zero}, other {other}, error {errors}; real pause min {min(pauses)} us, "
+                    f"median {_median(pauses)} us, max {max(pauses)} us" + (f" {details[:2]}" if details else "")
+                )
                 b.say(lines[-1])
                 all_right = all_right and right == _M7_TRIALS
                 b.advance()
     finally:
         w.cooldown_us = _COOLDOWN_US
     if not all_right:
-        return "FAIL", "the second read after an interrupted one was not always right (see the lines): the retry as designed does not work; gate G2 fails"
-    return "PASS", ("the second reply was right and the reads stayed alive in every case, at pauses of "
-                    + " and ".join(f"{pause} us" for pause in _M7_COOLDOWNS_US) + f" ({len(lines) * _M7_TRIALS} interrupted reads)")
+        return "FAIL", "the second read after an interrupted one was not always right (see the lines)"
+    return "PASS", f"the second reply was right and the reads stayed alive in every row ({len(lines) * _M7_TRIALS} interrupted reads)"
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -1273,15 +1283,17 @@ _M10_CASES = (  # name, the count to start from (tenths), the path byte
 async def _m10_move_to_count(b, count):
     """Turn M3 by relative moves until its count is within 5 degrees of ``count`` (a move is accurate to about 3). Returns the count reached."""
     w = b.w
-    for _ in range(3):
-        now, _ = b.angle(_M3)
+    now, _ = b.angle(_M3)
+    for _ in range(4):
         delta = count - now
         if abs(delta) <= 50:
             return now
         w.write(f_limit(60))
         w.write(f_turn(_M3, abs(delta) // 10, 1 if delta > 0 else 2))  # direction byte 1 makes the count rise (measured on two motors)
-        await _m10_follow(b, 25000)
-    now, _ = b.angle(_M3)
+        await _m10_follow(b, min(90000, abs(delta) // 3 + 5000))  # at 60 percent the shaft turns about 500 degrees per second (5 tenths per ms)
+        now, _ = b.angle(_M3)
+    if abs(count - now) <= 50:
+        return now
     raise BenchError(f"could not bring M3 to the count {count}: it reads {now}")
 
 
@@ -1341,6 +1353,71 @@ async def m10_absolute_after_many_turns(b):
     return "INFO", " | ".join(kinds)
 
 
+# ----------------------------------------------------------------------------------------------------------------------------------
+# M11: where the zero command (0x1D) drives the shaft: the pose at power-on, or a fixed home of the motor
+# ----------------------------------------------------------------------------------------------------------------------------------
+# Needs a fresh Nezha life: right after a power cycle the count is 0 at the power-on pose. Per motor (M3, then M4):
+#   step 1: the zero command at count 0. If home is the power-on pose, nothing moves. If home is a fixed pose, the shaft drives there; seen so far
+#           (bench log, M9): the count jumps to the distance from home in [0, 360) degrees and falls to 0.
+#   step 2: a relative turn of 100 degrees in direction 2 (the count falls), then the zero command: checks the [0, 360) rule (expect a jump to
+#           about 2600 tenths and a drive DOWN by 260 degrees, not back up by 100).
+#   step 3: a turn by Y degrees (60 to 300, from the clock, printed), and the shaft is left there. With a fixed home, the next life's step 1 must
+#           then jump to about Y * 10 tenths (the pose at the next power-on is home + Y). With the power-on pose as home, step 1 never moves.
+# The experiment does not turn the motors first (no ``prepare``) and is not in the run order; repeat it after each Nezha power cycle.
+
+_M11_STEP2_DEG = 100
+
+
+async def _m11_zero_and_follow(b, port):
+    """Send the zero command to ``port`` and sample angle and speed as M9 does. Returns ``(samples, moved, final)``."""
+    w = b.w
+    w.write(f_zero(port))
+    t0 = time.monotonic_ns()
+    samples = []
+    for at_ms in _M9_SAMPLES_MS:
+        left = at_ms - (time.monotonic_ns() - t0) // 1000000
+        if left > 0:
+            await asyncio.sleep_ms(left)
+        t = (time.monotonic_ns() - t0) // 1000000
+        angle, _ = b.angle(port)
+        speed = b.speed(port)
+        samples.append((t, angle, speed))
+    moved = any(speed > 0 for _, _, speed in samples) or any(angle != 0 for _, angle, _ in samples)
+    return samples, moved, samples[-1][1]
+
+
+async def m11_zero_home(b):
+    w = b.w
+    b.begin(6)
+    results = []
+    for port in (_M3, _M4):
+        await b.settle_motors(300)
+        c0, _ = b.angle(port)
+        fresh = c0 == 0
+        if not fresh:
+            b.say(f"motor {port}: count {c0} before step 1, not 0: the Nezha was not power-cycled since the last move, so step 1 says nothing")
+        samples, moved, final = await _m11_zero_and_follow(b, port)
+        b.say(f"motor {port}, step 1 (zero command at count {c0}): samples (ms, angle, speed): {samples}; "
+              + ("the shaft moved" if moved else "the shaft stayed") + f", count {final} at the end")
+        b.advance()
+        await b.rotate(port, _M11_STEP2_DEG, 2)
+        before, _ = b.angle(port)
+        samples2, moved2, final2 = await _m11_zero_and_follow(b, port)
+        b.say(f"motor {port}, step 2 (turned {_M11_STEP2_DEG} degrees in direction 2, count {before}, then the zero command): samples: {samples2}; "
+              f"count {final2} at the end")
+        b.advance()
+        y_deg = 60 + (time.monotonic_ns() // 1000000 + 97 * port) % 241
+        await b.rotate(port, y_deg, 1)
+        left, _ = b.angle(port)
+        b.say(f"motor {port}, step 3: turned Y = {y_deg} degrees in direction 1 and left there (count {left}). A fixed home predicts that step 1 "
+              f"of the next life jumps to about {left % 3600} tenths; the power-on pose as home predicts no motion")
+        b.advance()
+        first = samples[0][1]
+        results.append(f"M{port}: step 1 {'(count was ' + str(c0) + ', invalid) ' if not fresh else ''}"
+                       f"{'moved, first count ' + str(first) if moved else 'stayed'}; left at {left} tenths")
+    return "INFO", "; ".join(results) + ". Nezha off and on, then C again (the bench stays on 11)"
+
+
 EXPERIMENTS = (
     ("settle sweep: how short can the wait be", m0_settle_sweep),
     ("reply buffer: one for all motors or one per motor", m1_reply_buffer),
@@ -1353,7 +1430,9 @@ EXPERIMENTS = (
     ("a second frame right after an absolute move", m8_after_absolute_move),
     ("the zero command, and a second frame right after it", m9_after_zero_command),
     ("absolute move after many turns: unwind or nearest", m10_absolute_after_many_turns),
+    ("where the zero command goes: power-on pose or a fixed home (first after a power cycle)", m11_zero_home),
 )
+_NO_PREPARE = (11,)  # experiments that must not turn the motors first
 
 _RUN_ORDER = (0, 1, 3, 4, 5, 6, 10, 2, 7, 8, 9)  # the experiments that can kill the reads (2, 7, 8, 9) come last
 
@@ -1419,7 +1498,8 @@ class Rig:
         try:
             self.stop_all()
             self.b.w.write(f_limit(100))
-            await self.b.prepare()
+            if index not in _NO_PREPARE:
+                await self.b.prepare()
             verdict, summary = await experiment(self.b)
             try:
                 self.b.alive("at the end of the experiment")
@@ -1439,7 +1519,7 @@ class Rig:
         print(f"RESULT M{index} {verdict}: {summary}")
         print("RESULTS " + " ".join(f"M{i}={self.results.get(i, '-')}" for i in range(len(EXPERIMENTS))))
         print("")
-        if verdict != "STOPPED":
+        if verdict != "STOPPED" and index in _RUN_ORDER:
             self.index = _RUN_ORDER[(_RUN_ORDER.index(index) + 1) % len(_RUN_ORDER)]
         icon, color = _VERDICT_LOOK[verdict]
         self.d.render_icon(icon, color)
