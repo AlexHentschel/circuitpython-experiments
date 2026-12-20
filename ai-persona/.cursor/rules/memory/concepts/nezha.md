@@ -90,8 +90,10 @@ reads as a press of the PlanetX stop button on J3.
 Runs 5 and 6 (M13, M14): `0x1D` drops the counted turns (5 of 5) and ignores a stop during its drive home (12 of 12); path byte 3 of `0x5D` forces
 the falling direction (4 of 4). After a command inside a pending same-motor read, 2.62 ms killed once (1 of 41 near 2.5 ms) and 3.05 ms or more
 passed 214 of 214, so the library keeps more than 3.9 ms.
-The angle count never wraps, grows CLOCKWISE, is 0 at the power-on pose of every Nezha life and is normalized only by `0x1D` (into -180 to +180
-degrees). A stop halts `0x60` runs and `0x5D` moves; a stop during a `0x70` relative move is unchecked on the board (hardware note C17, C18).
+The angle count never wraps, grows CLOCKWISE, is 0 at the power-on pose of every Nezha life and is normalized only by `0x1D` (into about -184
+to +176 degrees: the split sits about 4 degrees short of the half turn, and near it the first count after `0x1D` is wrong). A stop halts `0x60`
+runs, `0x5D` moves and `0x70` relative moves (with coasting), not the drive home; a move of the same motor sent during the drive home is lost
+(run 8; hardware note C17, C18).
 
 ### The opcodes do not identify a catalog motor-driver IC — chip `unverified`; frame mismatch `evidence-supported` (2026-12-02)
 

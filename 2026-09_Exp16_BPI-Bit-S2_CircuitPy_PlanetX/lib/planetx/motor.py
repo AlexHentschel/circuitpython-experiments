@@ -77,17 +77,21 @@ SECONDS = const(3)
 #    grows when the shaft turns CLOCKWISE and falls when it turns COUNTERCLOCKWISE. It is a signed 32-bit number of tenths (about 596000 turns).
 #  - Until the first zero command it counts from the pose the shaft had when the Nezha was switched on (it is 0 after every Nezha power cycle,
 #    whatever the pose), not from the motor's home. A restart of only the MCU board keeps the count.
-#  - The zero command makes the count jump at once to the signed short distance from home, within -180 to +180 degrees. The whole turns are
-#    dropped. The count then runs towards 0 while the shaft drives home.
-#    TODO (board test, open items section 2): measure which side a pose exactly 180 degrees from home lands on, and so which way the shaft
-#    turns home from there; then state the interval with its closed end here, in ``_fill`` (``0x1D``) and in the ``go_home`` docstring.
-#  - So the count has only two possible origins: the power-on pose until the first zero command, then the motor's home until the next Nezha
-#    power cycle. No other known command sets the count. After a zero command the controller has no way back to the power-on frame; a program
-#    could keep it only by reading the count just before the command (C) and the jump right after it (J): old count = new count + C - J,
-#    to within the few degrees the shaft turns before that read. This file does not do that yet; ``go_home`` moves the student zero to the home.
-#    TODO (refactoring round, ``Notes/motor-zero-read-fix-plan.md`` section 5.7): keep the student zero across ``go_home`` this way, and add
-#    ``home_position()``.
-#  - So the motor and this file wrap differently. The motor normalizes into -180 to +180 degrees, and only in the zero command. This file wraps
+#  - The zero command makes the count jump at once to the signed distance from home, and the whole turns are dropped. The count then runs towards 0
+#    while the shaft drives home. The split of the jump is not at half a turn: from about +176 degrees up the count jumps to the minus side and the
+#    shaft drives home clockwise, the long way (up to about 184 degrees), so the motor normalizes into about -184 to +176 degrees. Near half a turn
+#    the first count after the command is wrong (about -102 or -162 degrees whatever the pose; later counts fit a drive from the pose; board run 8,
+#    hardware note C17). TODO (board run 9, ``code_stage4d.py`` M19): check that only the first counts are wrong there and that the shaft still
+#    reaches home.
+#  - So the count has only two possible origins: the power-on pose until the first zero command, then the motor's home until the next Nezha power
+#    cycle. No other known command sets the count. After a zero command the controller has no way back to the power-on frame; a program could keep it
+#    only by reading the count just before the command (C) and the jump right after it (J): old count = new count + C - J. The shaft has not moved
+#    measurably 1 to 8 ms after the command (below 0.3 degrees, M18), so this is exact up to that motion, except near half a turn, where J is wrong
+#    (see above). J differs from C wrapped by up to about 7 degrees even when C counts from home; that difference is real (the count and the motor's
+#    own angle disagree a little after a move), and J - C includes it. This file does not do that yet; ``go_home`` moves the student zero to the home.
+#    TODO (refactoring round, ``Notes/motor-zero-read-fix-plan.md`` section 5.7): keep the student zero across ``go_home`` this way, with a check of J
+#    near half a turn, and add ``home_position()``.
+#  - So the motor and this file wrap differently. The motor normalizes into about -184 to +176 degrees, and only in the zero command. This file wraps
 #    with Python's modulo operator ``%``, which maps every count (a negative one as well) into 0 to 3599 tenths, that is 0 to 359.9 degrees.
 #    Code that needs the motor's own value (``_wait_home``, ``encoder_tenths``) uses the signed count unwrapped.
 #  - The student has their own zero point. Its location in the motor's reference frame is `_zero_offset`. This is a reference frame
@@ -227,8 +231,10 @@ def _fill(buf: bytearray, motor: int, arg_a: int, opcode: int, high: int, mode: 
       since 360 degrees per second is 1 rotation per second.
     - ``0x1D`` drives the shaft to the motor's home and sets the angle count to 0 there (``go_home``). Set ``[3] = [5] = [7] = 0`` and ``[6] = 0xF5``.
       Board runs: the home is a pose fixed inside each motor (two motors have it in different places, and it survives power cycles), not the
-      power-on pose; the shaft takes the short way, at up to about 700 degrees per second whatever the speed limit, and arrives in about 0.5 s.
-      The count jumps at once to the signed distance from home (-180 to +180 degrees, the turns counted so far are dropped) and runs down to 0.
+      power-on pose; the shaft takes the short way (from about +176 to +180 degrees the long way, clockwise), at up to about 700 degrees per second
+      whatever the speed limit, and arrives in about 0.5 s. The count jumps at once to the signed distance from home (about -184 to +176 degrees,
+      the turns counted so far are dropped; near half a turn the first count is wrong) and runs down to 0. The motor ignores a stop during the
+      drive, and a move of the same motor sent during it is lost.
       ``Nezha_V2.py`` names the call ``servoPostionReset`` and describes a reset of the position to the initial state. That function only sends ``0x1D``.
     - ``0x5E`` starts the shaft and leaves it turning. ``[3]`` is the direction (specified above). Set ``[5] = [7] = 0`` and ``[6] = 0xF5``.
       But compared to opcode ``0x60``, it does not specify a speed. The older MakeCode file uses this opcode while
@@ -535,8 +541,8 @@ class PlanetXSmartMotor:
 
     async def _wait_home(self, token: Token) -> None:
         """Poll the motor's own count until it is within ``_ARRIVED`` of 0, or ``token`` expires."""
-        # The count itself, not wrapped into one turn: the zero command makes it jump at once to the signed distance from home (-1800 to +1800
-        # tenths) and run down to 0, so a count of a whole number of turns before the jump cannot end this wait by mistake. On the board, a read
+        # The count itself, not wrapped into one turn: the zero command makes it jump at once to the signed distance from home (about -1840 to
+        # +1760 tenths) and run down to 0, so a count of a whole number of turns before the jump cannot end this wait by mistake. On the board, a read
         # right after the command already saw the jumped count (``code_stage4d.py`` M9).
         while not token.is_expired:
             self._read_into(0x46, self._read4)
@@ -618,11 +624,12 @@ class PlanetXSmartMotor:
         """Hold the shaft where it is.
 
         A ``turn``, ``go_to`` or ``go_home`` that was waiting ends, and its token's ``is_expired`` becomes true.
+        The shaft coasts on a little after the stop: about 10 degrees at speed 30, up to about 40 degrees at speed 100.
         During the drive of ``go_home`` the motor does not obey the stop: the shaft goes on home.
         """
-        # On the board a stop halts a running ``start`` and an absolute move (``go_to``), and is ignored during the drive home (hardware note C18).
-        # TODO (board test before this library counts as ready, open items section 2): check that a stop halts a relative move (``turn`` in
-        # DEGREES, TURNS and SECONDS).
+        # On the board a stop halts a running ``start``, an absolute move (``go_to``) and a relative move (``turn`` in DEGREES, TURNS and SECONDS;
+        # coasting 7 to 11 degrees at 30 percent, 23 to 41 at 100 percent, ``code_stage4d.py`` M16), and is ignored during the drive home
+        # (hardware note C18).
         self._acquire()
         _fill(self._buf, self._index, 0, 0x5F, 0, 0xF5, 0)
         self._send()
@@ -756,16 +763,20 @@ class PlanetXSmartMotor:
 
         Every smart motor has a home of its own: a pose built into the motor. It stays the same when the power goes off, and two motors
         usually have it in different places. So ``go_home`` gives a zero mark you can find again after a restart, while ``set_zero`` gives
-        one you choose. The shaft takes the short way, at most half a turn, at the motor's own fast speed (about two turns per second; the
-        speed of earlier moves does not apply), and gets there in about half a second.
+        one you choose. The shaft takes the short way, at most about half a turn (from just below half a turn it goes the long way round,
+        clockwise), at the motor's own fast speed (about two turns per second; the speed of earlier moves does not apply), and gets there in
+        about half a second.
         ``was_completed`` and ``is_expired`` mean the same as on ``turn``: a ``stop`` or another move while the shaft is on its way expires the token.
         Caution: the motor does not obey a ``stop`` (nor ``set_zero``, which sends one) during the drive home; the shaft goes on home anyway.
+        A ``turn`` or ``go_to`` of this motor sent from another task while the shaft is on its way is lost; a ``start`` leaves the shaft
+        standing just past home.
         Afterwards ``encoder_tenths()`` counts from the home as well.
         """
         # Opcode 0x1D; what it does: ``_fill``. The library's zero mark goes to the home too, so student angle 0 is the home.
         # A stop during the drive home does not halt the shaft (``code_stage4d.py`` M9, M13); the token expires anyway: the stop takes the motor.
-        # TODO (board test before this library counts as ready, open items section 2): does a move of the same motor during the drive home act,
-        # or is it ignored like the stop? Another task may command the motor while ``go_home`` waits.
+        # A move of the same motor sent during the drive home is lost, and a start parks the shaft just past home until a stop (M15).
+        # TODO (refactoring round, fix plan section 5.7): hold every later command for this motor until the drive has ended. Board run 9
+        # (``code_stage4d.py`` M20) tells how soon after the count reaches 0 a move acts; until then a move right after this returns may be lost.
         token = self._acquire()
         _fill(self._buf, self._index, 0, 0x1D, 0, 0xF5, 0)
         self._send()

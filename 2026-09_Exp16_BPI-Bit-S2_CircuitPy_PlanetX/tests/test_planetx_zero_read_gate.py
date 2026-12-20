@@ -92,17 +92,19 @@ class NezhaModel:
             self.last_absolute_move = self.now
         if port:
             self.last_command[port] = self.now
-            if opcode != 0x5F:  # a stop does not halt the drive home (board, ``code_stage4d.py`` M9 and M13)
-                self.count(port)  # unknown on the board: here a move for the port ends the drive home where the shaft is now
-                self.homing.pop(port, None)
+            self.count(port)
+            if port in self.homing:
+                # During the drive home the motor ignores a stop and loses a move or a second zero command (board, ``code_stage4d.py`` M9, M13,
+                # M15). A start there parks the shaft just past home on the board; here it is lost as well.
+                return
         value = (high << 8) | low
         if opcode == 0x70:  # relative move: mode 2 degrees, 1 turns; direction byte 1 clockwise (count rises), 2 counterclockwise
             tenths = value * (3600 if frame[6] == 1 else 10)
             self.angles[port] += tenths if arg == 1 else -tenths
         elif opcode == 0x5D:  # absolute move: arrive at once
             self.angles[port] = value * 10
-        elif opcode == 0x1D:  # the count jumps to the signed distance from home, the short way, and runs down to 0 (home is count 0 here)
-            distance = (self.angles[port] + 1800) % 3600 - 1800
+        elif opcode == 0x1D:  # the count jumps to the signed distance from home and runs down to 0 (home is count 0 here); the split of the
+            distance = (self.angles[port] + 1840) % 3600 - 1840  # jump lies at about +176 degrees, not 180 (``code_stage4d.py`` M17)
             self.angles[port] = distance
             if distance:
                 self.homing[port] = (self.now, distance)

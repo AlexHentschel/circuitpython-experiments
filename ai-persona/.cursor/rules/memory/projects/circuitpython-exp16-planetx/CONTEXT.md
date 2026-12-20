@@ -83,6 +83,11 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 
 ## Resumption point
 
+**2026-12-20 — motor: board runs 7 and 8 recorded; readiness tests answered.** Start at `ZERO_READ_BUG.md`, then exp16
+`Notes/hardware/EF05071_bench-log.md` (runs 1 to 8, H9, H10) and `Notes/motor-zero-read-open-items.md` section 2. Moves during the drive home are
+lost (go_home must hold later commands, fix plan 5.7, D-ZR10); a stop halts `turn`; the jump splits at about +176 degrees and its first count near
+half a turn is wrong. Next: Alex commits and runs run 9 (M20, M19, bench prepared); the refactoring round (fix plan section 6) can start in parallel.
+
 **2026-12-19 (night) — motor: board runs 1 to 6 recorded; bench work done.** Start at `ZERO_READ_BUG.md`, then exp16
 `Notes/hardware/EF05071_bench-log.md` (every run, results, H1 to H8) and `Notes/motor-zero-read-open-items.md`. M13/M14: turns dropped, path
 byte 3 falling, a stop does not halt `go_home`'s drive, pause stays `+ 6`. Next: Alex commits; then the refactoring round (fix plan section 6); before "ready": the two board tests of open items section 2.

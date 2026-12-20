@@ -63,14 +63,15 @@ unknown (a CircuitPython background task is a guess). Every pause in a log is th
 | 3 | 2026-12-19 20:40, `logs/2026-12-19_20-40_code_stage4d_run3.txt` (with the operator's notes) | commit `4bf5c03` | three lives: power cycle (BPI-Bit-S2 unplugged), M11; power cycle (BPI-Bit-S2 unplugged), M11; power cycle (BPI-Bit-S2 kept running), M11, M10, M7 (died in its last row) | M11 three times, M10, revised M7 |
 | 4 | 2026-12-19 21:24, `logs/2026-12-19_21-24_code_stage4d_run4.txt` (with the operator's notes; the note naming commit `4bf5c03` is carried over from run 3) | commit `7fe38c2` (the first with M12) | five lives with valid M12 rounds, plus attempts while the Nezha was off (I2C errors) | M12 |
 | 5 | 2026-12-19 23:04, `logs/2026-12-19_23-04_code_stage4d_run5.txt` (with the operator's notes) | commit `10e9140` (the first with M13 and M14) | one life: power cycle (BPI-Bit-S2 kept running), M13, M14 (died in its 2.5 ms row) | M13, M14 (seed 38417) |
-| 7 | 2026-12-20 01:43, `logs/2026-12-20_01-43_code_stage4d_run7.txt` (with the operator's notes) | commit `489529c` (the first with M15 to M18) | one life: power cycle (BPI-Bit-S2 kept running), M15 (reads died after its 7th trial) | M15 (incomplete) |
 | 6 | 2026-12-19 23:12, `logs/2026-12-19_23-12_code_stage4d_run6.txt` (with the operator's notes; the first `RESULTS` line still shows run 5's `M14=ERROR`, since the BPI-Bit-S2 kept running) | commit `10e9140`, same as run 5 | two lives: power cycle (BPI-Bit-S2 kept running), M13; power cycle (BPI-Bit-S2 kept running), M14 | M13, M14 (seed 23, every row passed) |
+| 7 | 2026-12-20 01:43, `logs/2026-12-20_01-43_code_stage4d_run7.txt` (with the operator's notes) | commit `489529c` (the first with M15 to M18) | one life: power cycle (BPI-Bit-S2 kept running), M15 (ended after its 7th trial with a dead-reads report, most likely a false alarm: section 3, M15) | M15 (incomplete) |
+| 8 | 2026-12-20 01:48, `logs/2026-12-20_01-48_code_stage4d_run8.txt` (with the operator's notes; the bench kept running across the power cycle, so the last `RESULTS` line still lists M15 to M17, and its `M15=ERROR` comes from bus errors while the Nezha was off, not copied into the log) | commit `fc4df6e` | two lives: power cycle (BPI-Bit-S2 kept running), M16, M17, M15; power cycle (BPI-Bit-S2 kept running), M18 | M16 (PASS), M17, M15, M18; reads alive throughout |
 
 Bench changes between runs 2 and 3 (in commit `4bf5c03`): M7 rewritten to separate the two suspected causes of its death (section 3, M7); M10's
 positioning fixed; M11 added (section 3). M0 to M6, M8 and M9 unchanged. Between runs 3 and 4 (commit `7fe38c2`): M12 added. Between runs 4 and 5
 (commit `10e9140`): M12 counts a round only when its first read worked; M13 and M14 added. After run 6 (commit `489529c`): M15 to M18 added. After run
-7 (uncommitted): `alive` reports both motors, their speeds and the version reply when it finds a zero; M15 runs the start case last and probes every
-step after each trial.
+7 (commit `fc4df6e`): `alive` reports both motors, their speeds and the version reply when it finds a zero; M15 runs the start case last and probes
+every step after each trial. After run 8 (uncommitted): M19 and M20 added.
 
 ## 3. Results per experiment
 
@@ -356,44 +357,106 @@ than about 2.9 ms, 0.3 ms above the seen kill and in the unmeasured span from 2.
 it. The gain of `+ 5` is at most about 1 ms of latency on a read that follows a command, no loop time; a kill is silent to the program and costs a
 power cycle. The library keeps `+ 6`. Hardware note C13.
 
-### M15 to M18 (designed after run 6; M15 partly run in run 7)
+### M15 to M20 (M15 to M18 designed after run 6 and run in runs 7 and 8; M19 and M20 designed after run 8)
 
-Shared rules: a trial that needs a count from home starts with a zero command; the motor under test alternates between M3 and M4; every trial
-ends with the motor turned about 90 degrees away from home, so `alive` can tell dead reads from a count of 0. Host runs against a fake controller
-(the drive home ignoring a stop; other commands either ignored or acting) gave the expected reading in every case.
+Shared rules: a trial that needs a count from home starts with a zero command; the motor under test alternates between M3 and M4 (M19 and M20 run each
+case on both); every trial ends with the motor turned about 90 degrees away from home, so `alive` can tell dead reads from a count of 0. Host runs
+against a fake controller (the drive home ignoring a stop; other commands either ignored or acting; for M20 also a drive that ignores commands for a
+while after arrival) gave the expected reading in every case.
 
-- **M15, a command during the drive home** (open items 2.1). From +150 or -150 degrees the zero command; 100 ms later a 90 degree relative
-  move, an absolute move to the angle 90, a start at 30 percent, a second zero command, or nothing (control); then the count every 100 ms for
-  2.5 s; 10 trials. Reading per trial: never home = took over during the drive; home, then away = acted after the drive; home and staying =
-  ignored. No risk to the reads.
-  **Run 7** (7 of 10 trials, then dead reads):
+- **M15, a command during the drive home** (open items 2.1). From +150 or -150 degrees the zero command; 100 ms later a 90 degree relative move, an
+  absolute move to the angle 90, a second zero command, a start at 30 percent, or nothing (control); then the count every 100 ms for 2.5 s; 10 trials.
+  Reading per trial: never home = took over during the drive; home, then away = acted after the drive; home and staying = ignored. After each trial
+  (run 8) a probe: the count and speed, then after a stop, then after a 90 degree turn, with the version reply.
 
-  | Case | Motor, start | Counts every 100 ms after the case (first ones) | Reading |
+
+  | Case | Run 7 (first counts every 100 ms) | Run 8 (first counts every 100 ms) | Reading |
   |---|---|---|---|
-  | control | M3 from 1500; M4 from -1497 | 221, 1, -1, -1, 0 ...; -248, -1, 0 ... | home after about 0.2 s |
-  | relative move of 90 degrees | M3 from 1500; M4 from -1500 | 231, 2, -1, -1, 0 ...; -268, -4, -1, -1, 0 ... | home and stayed: **the move was lost** (not queued), 2 of 2 |
-  | absolute move to 90 | M3 from 1502; M4 from -1500 | 236, 3, -1, -1, 0 ...; -269, -5, -1, 0 ... | home and stayed: **the move was lost**, 2 of 2 |
-  | start at 30 percent | M3 from 1497 | 200, -34, -37, -36, -36, ... -36 (2.5 s) | the drive home ended 3.6 degrees past home (count -36), and the shaft did **not** start turning |
+  | control | M3 from 1500: 221, 1, -1, -1, 0; M4 from -1497: -248, -1, 0 | M3: 241, 3, -1, -1, 0; M4: -282, -9, 0 | home after about 0.2 s, 4 of 4 |
+  | relative move of 90 degrees | M3: 231, 2, -1, -1, 0; M4: -268, -4, -1, -1, 0 | M3: 235, 1, -2, -3, 0; M4: -263, -1, 3, 3, 0 | home and stayed: **the move was lost** (not queued), 4 of 4 |
+  | absolute move to 90 | M3: 236, 3, -1, -1, 0; M4: -269, -5, -1, 0 | M3: 235, 2, -1, -1, 0; M4: -263, -2, 2, 2, 0 | **lost**, 4 of 4 |
+  | second zero command | not run | M3: 230, 2, -1, -1, 0; M4: -266, -1, 1, 0 | no visible effect, 2 of 2 (lost and "restarted" look the same) |
+  | start at 30 percent, count rising | M3 from 1497: 200, -34, -37, -36 ... -36 | M3 from 1502: 188, -92, -105 ... -105; M4 from -1500: -209, 115, 156 ... 156 | the shaft passed home in the drive's direction and **stopped 3.6 to 15.6 degrees beyond it, not turning**, 3 of 3 |
 
-  Then the trial's end (a stop of both motors, a 90 degree relative move of M3, its follow reads, the alive check) found motor 3 at angle 0
-  twice. The log does not show whether motor 4 also read 0, nor the version reply, so dead reads and "motor 3 alone at count 0" cannot be told
-  apart (the bench now prints both). Every frame of that step kept `Wire`'s guards, so if the reads died, the trigger is new: most likely the
-  start during the drive home (1 of 1). The second zero command and the start on M4 did not run.
+  Run 8 probes: after every case but the start, count 0 and speed 0, the same after a stop, and the 90 degree turn moved 897 to 900 tenths; version
+  reply `01 00 03` every time. After the start case the count stood at -105 (M3) and 156 (M4) with a speed reading of 5 and 6 degrees per second; 300
+  ms after a stop the count was 0 with the speed still 68 and 99 degrees per second, so the stop most likely let the drive home finish; the 90 degree
+  turn after it moved 897 and 900. The reads stayed alive on both motors.
 
-- **M16, a stop during a relative move** (open items 2.2). 720 degrees, 3 turns or 3 s; 30 and 100 percent; both directions; M3 and M4 (24
-  trials). Stop 300 ms after the move frame, then the count every 50 ms for 1 s. PASS only if every move was halted. No risk to the reads.
-- **M17, the half-turn edge** (open items 2.3). From home one relative move of 176 to 184 degrees, either way (18 trials); the count reached, the
-  zero command, the first count after it (about 25 ms later) and the direction of the drive. The summary sorts the reached counts and names
-  the side each jump took. No risk to the reads.
-- **M18, a read right after the zero command** (fix plan 5.7: how precisely `go_home` can keep the student zero). From home a count of 600,
-  -600, 1500, -1500, 7800 or -8100 tenths; the zero command; one read request 8, 4, 2 or 1 ms later without the guard, fetched 4 ms after the
-  request (24 trials, longest delay first). Turned before the read = the expected jump (the count wrapped into half a turn) minus the read, in
-  size. Can kill the reads (a same-motor read soon after a command; M9 kept 10 of 10 such reads alive after the zero command); alive check
-  after every trial. 0 ms is left out: the library never reads that early.
+  Run 7's dead-reads report after the start case was most likely a false alarm: the trial's end sent a stop (which lets the drive home finish, as the
+  run-8 probe shows) and 100 ms later the 90 degree turn, which fell into that drive and was lost; the count then stayed 0 at home, and the `alive` of
+  that version, which read only motor 3 and no version reply, took 0 twice for dead reads. So the start during the drive home is no new kill trigger.
+
+- **M16, a stop during a relative move** (open items 2.2). 720 degrees, 3 turns or 3 s; 30 and 100 percent; both directions; M3 and M4 (24 trials).
+  Stop 300 ms after the move frame, then the count every 50 ms for 1 s. PASS only if every move was halted. **Run 8: PASS, 24 of 24**, the same in
+  every unit and both directions. The shaft coasts on after the stop:
+
+
+  | Speed | Turned in the 300 ms before the stop | Coast after the stop, M3 | Coast after the stop, M4 |
+  |---|---|---|---|
+  | 30 percent | 77.8 to 81.4 degrees | 10.8 to 11.4 degrees | 6.6 to 7.5 degrees |
+  | 100 percent | 258.6 to 283.1 degrees | 37.8 to 41.1 degrees | 22.8 to 28.3 degrees |
+
+- **M17, the half-turn edge** (open items 2.3). From home one relative move of 176 to 184 degrees (M3 always with the count rising, M4 always falling;
+  18 trials); the count reached, the zero command, the first count after it (a reference read: request about 5 ms after the command, fetch 20 ms
+  later; the value is the count at the request) and the counts every 100 ms for 0.6 s. Run 8:
+
+
+  | Motor | Reached (tenths) | Wrapped into -1800 to 1799 | First count | Count about 125 ms after the command | Drive |
+  |---|---|---|---|---|---|
+  | M3 | 1761, 1772, 1777, 1791 | 1761 to 1791 | -1023 to -1029 | -721 to -813 | count rising (clockwise), the long way |
+  | M3 | 1802, 1811 | -1798, -1789 | -1027, -1025 | -808, -802 | count rising, the short way |
+  | M3 | 1822, 1827, 1838 | -1778 to -1762 | -1624 (3 of 3) | -915 to -929 | count rising, the short way |
+  | M4 | -1761 | -1761 | -1624 | -948 | count rising, the short way |
+  | M4 | -1772, -1777, -1788, -1797 | -1772 to -1797 | -1021 to -1023 | -745 to -884 | count rising, the short way |
+  | M4 | -1811, -1822, -1833 | 1789, 1778, 1767 | -1022, -1022, -1026 | -789, -755, -801 | count rising (clockwise), the long way |
+  | M4 | -1841 | 1759 | +1570 | +792 | count falling, the short way |
+
+  Two findings. (1) **The split is not at 180 degrees.** Every pose from a wrapped +176.1 degrees up and every pose from -180 degrees on jumped to the
+  minus side, and the shaft then drove home with the count rising (clockwise); from +176 to +180 degrees that is the long way, up to about 184
+  degrees. Only +175.9 degrees (M4) jumped to the plus side. So the split lies between +175.9 and +176.1 degrees (M4: between +175.9 and +176.7; M3:
+  at +176.1 or below), about 4 degrees short of the half turn. (2) **Near half a turn the first count is not the pose.** It took one of three values,
+  -102.1 to -102.9 degrees (13 trials), -162.4 (4) or +157.0 (1), nearly the same whatever the pose. If the shaft started at the pose, it had turned
+  81 to 111 degrees about 125 ms after the command in every trial, a consistent drive; if the first counts were the pose, it would have turned 14 to
+  78 degrees, which does not fit one motor profile. So most likely only the first values are wrong (H9; M19 decides). Away from half a turn the first
+  read after the command is right (M18, M9, M11).
+
+- **M18, a read right after the zero command** (fix plan 5.7: how precisely `go_home` can keep the student zero). From home a count of 600, -600,
+  1500, -1500, 7800 or -8100 tenths (always M3, M4, M3, M4, M3, M4); the zero command; one read request 8, 4, 2 or 1 ms later without the guard,
+  fetched 4 ms after the request (24 trials, longest delay first). Can kill the reads; alive check after every trial. **Run 8: the reads stayed alive
+  in 24 of 24.**
+
+
+  | Count before (tenths) | Motor | Expected jump (wrapped) | Read 8, 4, 2 and 1 ms after the command |
+  |---|---|---|---|
+  | about 600 | M3 | 597 to 602 | 581, 588, 589, 590 |
+  | -600 | M4 | -600 | -580, -613, -585, -587 |
+  | about 1500 | M3 | 1500 to 1502 | 1437, 1436, 1436, 1435 |
+  | about -1500 | M4 | -1500 to -1502 | -1445, -1477, -1477, -1445 |
+  | about 7800 | M3 | 600 to 602 | 584, 584, 584, 584 |
+  | -8100 | M4 | -900 | -867, -868, -899, -900 |
+
+  The read does not change from 1 to 8 ms (M3 from 150 degrees: 143.7, 143.6, 143.6, 143.5), so the shaft has not moved measurably by then. The
+  difference to the wrapped count, 0 to 6.7 degrees (median 1.6 to 3.3 per delay), mostly towards home and on M4 in two values about 3.2 degrees
+  apart, is therefore not motion: the jump differs from the count before it, although that count was measured from home. For `go_home` this means the
+  shift J - C read at the library's normal pause (about 4 ms) keeps the student frame exact up to the motion before the read, below about 0.3 degrees
+  here; M11's "0.7 to 5 degrees short" was this difference too. The whole turns were dropped again (7800 and -8100).
+
+- **M19, the zero command near half a turn, read densely** (H9). From home one relative move of 170 (control), 176, 178, 180, 182 or 184 degrees,
+  count rising or falling, on M3 and on M4 (24 trials); the zero command; a read 2 ms later without the guard, then reads back to back for 200 ms
+  (fetch 4 ms after each request, about 7 ms apart); when the shaft rests, a second zero command and one read 2 ms after it, then the count every 100
+  ms. Reading (a): a later count further from home than the first read, and the second zero command finds the shaft at home (a count near 0); reading
+  (b): counts run monotonically to 0, and the second zero command jumps again. The reads after the zero command are the kind M18 kept alive in 24 of
+  24; alive check after every trial. Not run yet.
+
+- **M20, a move right after the drive home** (H10). From +150 or -150 degrees, on M3 and M4, the zero command, then the count about every 7 ms until
+  it is within 3 degrees of 0 (where the library's `go_home` stops waiting), then a pause of 0, 50, 100, 200, 400 or 800 ms and a 90 degree relative
+  move at 30 percent; the count 1.2 s later. Acted: the count rose by 60 degrees or more. 24 trials, every frame with the guards, no risk to the
+  reads. Not run yet.
 
 ## 4. Hypotheses
 
-Every hypothesis the bench tested is settled; what remains open is explanation only and changes nothing in the library.
+Every hypothesis of the read design is settled; what remains open there is explanation only. H9 and H10 (run 9) decide details of `go_home`.
 
 | ID | Hypothesis | Outcome |
 |---|---|---|
@@ -405,17 +468,21 @@ Every hypothesis the bench tested is settled; what remains open is explanation o
 | H6 (not needed) | The reply's loss at 500 us depends on the motor turning or the fetch delay | M2 (turning, fetch at 6 ms) against C8 (at rest, fetch at 4 ms); untested, because the design discards any reply whose window saw a frame |
 | H7 (not planned) | The hold after `0x5D` (`_LONG_PAUSE_MS = 5` in `lib/planetx/motor.py`, used by `go_to`) can shrink to about 2 ms | M8: 2 ms passed, 2 trials per frame kind; a stop or read of the same motor at 1 to 2 ms untested. Would save about 2 ms per `go_to`; deciding it needs 50 or more trials per frame kind at 2 and 3 ms |
 | H8 (not adopted, runs 5 and 6) | The pause after a command that hit a pending read of the same motor can be about 3 ms instead of about 4 ms | M14: 3 ms passed 114 of 114, but 2.62 ms killed once; `+ 5` would sit 0.3 ms above that kill, `+ 6` sits 1.3 ms above it, for at most 1 ms of latency |
+| H9 (open, M19) | Near half a turn the first counts after the zero command are wrong and the count is right a few ms later, so the shaft still drives home from its pose (reading a), rather than the counts being right and the shaft ending away from home (reading b) | M17: under (a) the shaft had turned 81 to 111 degrees 125 ms after the command in all 18 trials, under (b) 14 to 78. Decides whether `go_home` can take J from its first read near half a turn |
+| H10 (open, M20) | A command sent as soon as the count is within 3 degrees of 0 after the zero command (where `go_home` stops waiting) is lost like one sent during the drive | M15: moves 100 ms into the drive were lost; nothing sent between arrival and the next 600 ms has been tried. Decides how long `go_home` must hold later commands |
 
 ## 5. Open questions and next runs
 
-1. Runs 1 to 6 answered every question of the read design; no further run of this bench is planned for it. The next board run is `code_stage4c.py`
-   on the refactored library.
+1. Runs 1 to 6 answered every question of the read design; no further run of this bench is planned for it. The next run on the library is
+   `code_stage4c.py`, after the refactoring round.
 2. **Board tests needed before the motor library counts as ready** (Alex, 2026-12-20: several motors controlled at once by concurrent tasks is a
-   planned student use). (a) A move, a start or a second zero command of the same motor during the drive home of the zero command: does it act,
-   or is it ignored like the stop? (b) A stop during a relative move `0x70` (the library's `turn`) in degrees, turns and seconds: does it halt the
-   shaft? (c) Which side the zero command's jump puts a pose exactly 180 degrees from home on, and so which way the shaft turns from there
-   (Alex: needed for a precise description). Tracked in `Notes/motor-zero-read-open-items.md`, section 2; implemented as M15, M16 and M17.
-3. **Run 8** (before the refactoring round; Alex commits first): M16 and M17 (no risk), then M15 (its start case, now last, may kill the reads
-   again; its probes show at which step), then a Nezha power cycle and M18 (can kill the reads). About 8 minutes in all.
+   planned student use), tracked in `Notes/motor-zero-read-open-items.md`, section 2. Run 8 answered all three: (a) moves during the drive home are
+   lost, and a start parks the shaft just past home until a stop (M15); (b) a stop halts a relative move in every unit (M16, PASS); (c) the split of
+   the jump lies at about +176 degrees, not 180, and near half a turn the first count after the command is wrong (M17). Two follow-ups decide details
+   of `go_home`: H9 (M19) and H10 (M20).
+3. **Run 9**: M20, then M19, in one Nezha life (power cycle first). M20 cannot kill the reads; M19 reads 2 ms after the zero command as M18 did (24 of
+   24 alive). About 4 minutes. It can run before or during the refactoring round: the round's `go_home` holds commands until the drive ends either
+   way, and run 9 sets for how long and whether J needs a fallback near half a turn.
 4. Not planned (diminishing returns): closing the gap between the 2.62 ms kill and the 3.05 ms passes (each kill costs a power cycle, the gain is
-   below 1 ms of latency); M8's remaining 1 ms and 0 ms cells; H6; H7.
+   below 1 ms of latency); M8's remaining 1 ms and 0 ms cells; H6; H7; the cause of the 0 to 6.7 degree difference between the jump and the wrapped
+   count (M18).

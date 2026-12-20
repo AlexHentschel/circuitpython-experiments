@@ -68,14 +68,19 @@ kill the reads is at the end, so that a kill costs as little as possible (see "R
  18  read right after the zero  A read request 8, 4, 2 or 1 ms after the zero command: how much has the shaft turned before the jump is
      command                    seen (the precision of keeping a program's own zero across ``go_home``)? Can kill the reads; run it last.
                                                                                                                    fix plan: 5.7
+ 19  half turn, read densely  The zero command from 170 to 184 degrees away from home, read every 7 ms for 200 ms, then a second zero
+                               command at rest: is the first count after the jump wrong near half a turn, and does the shaft reach home
+                               from there? Low risk to the reads (reads as in M18).                                  bench log: M17, M19
+ 20  move after the drive home  A relative move 0 to 800 ms after the count has come within 3 degrees of 0 (where ``go_home`` stops
+                               waiting): from when does it act? No risk to the reads.                                bench log: M20
 
 Reads that die
 --------------
 The Nezha has a defect (the "zero-read bug", ``Notes/hardware/EF05071_smart-brick-motor.md``): after a command frame for motor p (move, stop, start)
 followed by a read request for the same motor p within about 1 ms, every angle and speed read returns 0 until the Nezha is switched off and on. This
 bench therefore never sends a read request less than 3 ms after a command frame (``Wire`` waits; ``_COOLDOWN_US``). M7 lowers that to 2 ms on
-purpose, M8 and M9 send their second frame without any pause (``guard=False``), and M18 its read request after the zero command. Experiments
-2, 7, 8, 9, 14 and 18 are the ones that can kill the reads. After every trial they check that both motors still read a nonzero angle; if not, the
+purpose, M8 and M9 send their second frame without any pause (``guard=False``), and M18 and M19 a read request after the zero command. Experiments
+2, 7, 8, 9, 14, 18 and 19 are the ones that can kill the reads. After every trial they check that both motors still read a nonzero angle; if not, the
 experiment ends with ERROR "the reads died ..." naming the case. Then: switch the Nezha off and on, press Ctrl-D in the serial console, go on.
 Before the first experiment each motor turns 3 turns and 107 degrees once, so that every angle is nonzero (a zero reply then means dead reads, not
 "the count starts at 0" after a power cycle).
@@ -1651,14 +1656,15 @@ async def m14_pause_3ms(b):
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------
-# M15 to M18: the board tests that must pass before the library counts as ready (``Notes/motor-zero-read-open-items.md``, section 2), and how
+# M15 to M20: the board tests that must pass before the library counts as ready (``Notes/motor-zero-read-open-items.md``, section 2), and how
 # precisely a program can keep its own zero across the zero command (``Notes/motor-zero-read-fix-plan.md``, section 5.7)
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Shared rules. A trial that needs a count measured from home starts with a zero command (``_home``). The motor under test alternates between M3
 # and M4, so both motors share the load and the wear. Every trial ends with the motor turned about 90 degrees away from home (``_trial_end``), so
 # both motors read nonzero and ``alive`` can tell dead reads from a count of 0. M15, M16 and M17 keep every guard of ``Wire`` and cannot kill
 # the reads. M18 sends a read request 0 to 8 ms after the zero command, without the guard (the board kept the reads alive in 10 of 10 such reads,
-# M9); it checks the reads after every trial and ends at the first kill. 0 ms is left out: the library never reads that early.
+# M9); it checks the reads after every trial and ends at the first kill. 0 ms is left out: the library never reads that early. M19 reads 2 ms
+# after the zero command as M18 does; M20 keeps every guard.
 
 _DEGREES_MODE = 2  # byte [6] of the relative move 0x70 (``planetx.motor``: DEGREES, TURNS, SECONDS)
 _TURNS_MODE = 1
@@ -1671,7 +1677,7 @@ def f_move(port, amount, direction, mode):
 
 
 def _wrap_half(tenths):
-    """The signed short distance to the nearest whole turn, in -1800 to 1799 tenths (which side exactly 1800 lands on is what M17 measures)."""
+    """The signed short distance to the nearest whole turn, in -1800 to 1799 tenths (the motor's own split lies near +1760 instead, M17)."""
     return (tenths + 1800) % 3600 - 1800
 
 
@@ -1730,8 +1736,8 @@ async def _trial_end(b, port, where):
 
 
 # M15: a command for the same motor during the drive home. A stop is ignored there (M13); does a move, a start or a second zero command act?
-# Run 7: the relative and the absolute move were ignored; after the start the shaft stood 3.6 degrees short of home, and the reads were dead at
-# the next check. So the start case runs last, and after every trial a probe logs each step (now, after a stop, after a turn) on its own.
+# Runs 7 and 8: the relative and the absolute move were lost; after the start the shaft stood 4 to 16 degrees past home, not turning, until a
+# stop let it finish the drive home. The start case runs last, and after every trial a probe logs each step (now, after a stop, after a turn).
 # From +150 or -150 degrees (M3 and M4 alternate) the zero command; 100 ms later, while the shaft is still on its way, the command under test;
 # then the count every 100 ms for 2.5 s. Reading: never within 3 degrees of home = the command took over during the drive; home, then away =
 # it acted after the drive (queued); home and staying = ignored (for a second zero command, "ignored" and "restarted" look the same).
@@ -1862,9 +1868,10 @@ async def m16_stop_during_turn(b):
 
 
 # M17: which side of the jump a pose exactly half a turn from home lands on. From home, one relative move of 176 to 184 degrees, count rising or
-# falling (M3 and M4 alternate, 18 trials); the count reached, then the zero command, its first count (about 25 ms later; the shaft has barely
-# moved) and the direction of the drive. The reached counts scatter by a few degrees around each target (the motor's stated accuracy is 3
-# degrees), so together they cover both sides of 1800 tenths.
+# falling (M3 and M4 alternate, 18 trials); the count reached, then the zero command, its first count (a reference read: the count at its request,
+# about 5 ms after the command) and the direction of the drive. Run 8: near half a turn that first count was not the pose (M19 follows up). The
+# reached counts scatter by a few degrees around each target (the motor's stated accuracy is 3 degrees), so together they cover both sides of 1800
+# tenths.
 
 _M17_DEGREES = (176, 177, 178, 179, 180, 181, 182, 183, 184)
 
@@ -1905,11 +1912,12 @@ async def m17_half_turn_edge(b):
     return "INFO", f"reached count -> side of the jump: {table} | {found}"
 
 
-# M18: how soon after the zero command a read shows the jump, and how far the shaft has turned by then. A program that keeps its own zero across
-# the zero command needs the count C just before it and the jump J right after it (old count = new count + C - J); the error is the angle turned
-# before the read. From home, the count C (6 values, two of them with whole turns), the zero command, then one read request 8, 4, 2 or 1 ms
-# later (no guard), fetched 4 ms after the request. Turned before the read = the expected jump (C wrapped into half a turn) minus the read, in size. Delays longest first
-# (M3 and M4 alternate); the reads are checked after every trial; the first kill ends the experiment.
+# M18: how soon after the zero command a read shows the jump, and how far the shaft has turned by then. A program that keeps its own zero across the
+# zero command needs the count C just before it and the jump J right after it (old count = new count + C - J); the error is the angle turned before
+# the read. From home, the count C (6 values, two of them with whole turns), the zero command, then one read request 8, 4, 2 or 1 ms later (no guard),
+# fetched 4 ms after the request. Turned before the read = the expected jump (C wrapped into half a turn) minus the read, in size. Delays longest
+# first (M3 and M4 alternate); the reads are checked after every trial; the first kill ends the experiment. Run 8: the read did not change from 1 to 8
+# ms, so the shaft had not moved yet; the 0 to 6.7 degree difference is between the jump and the wrapped count itself, not motion (bench log, M18).
 
 _M18_DELAYS_US = (8000, 4000, 2000, 1000)
 _M18_COUNTS = (600, -600, 1500, -1500, 7800, -8100)
@@ -1957,6 +1965,137 @@ async def m18_jump_read(b):
     return "INFO", "reads alive in every row; " + " | ".join(lines)
 
 
+# M19: the zero command near half a turn, read densely. In M17 (run 8) the first count after the zero command from 176 to 184 degrees was not
+# the pose: about -102 or -162 degrees (once +157) where about -184 to +184 was expected; the later counts fitted a drive from the pose. M19 tells
+# two readings apart: (a) only the first values are wrong, the count is right from a few ms on, and the shaft drives home from its pose; (b) the
+# values are right, so the shaft ends away from the home. From home one relative move of 170 (control), 176, 178, 180, 182 or 184 degrees, count
+# rising or falling, on M3 and on M4 (24 trials); the zero command; a read 2 ms later without the guard (as M18), then reads back to back for
+# 200 ms (fetch 4 ms after each request, about 7 ms apart; each value is the count at its request). When the shaft rests, a second zero command
+# and one read 2 ms after it: in (a) it finds the shaft at home (a count near 0), in (b) it jumps again. Reading (a) also shows in the trace: a
+# later count further from home than the first read. The reads after the zero command are the kind M18 kept alive in 24 of 24 trials; the reads
+# are checked after every trial.
+
+_M19_DEGREES = (170, 176, 178, 180, 182, 184)
+_M19_TRACE_MS = 200
+
+
+def _ms_since(t0_ns):
+    return (time.monotonic_ns() - t0_ns) // 1000000
+
+
+def _quick_read(w, port, t0_ns, guard=True):
+    """One angle read: request, fetch 4 ms later. Returns ``(ms since t0 at the request, count or error text)``."""
+    at = _ms_since(t0_ns)
+    error = w.write(f_read(port, 0x46), guard=guard)
+    _wait_us(4000)
+    value, _, read_error = w.fetch(4)
+    return at, error or read_error or value
+
+
+async def m19_half_turn_trace(b):
+    w = b.w
+    b.begin(len(_M19_DEGREES) * 4)
+    lines = []
+    off_pose = 0
+    further = 0
+    second_home = 0
+    trials = 0
+    for degrees in _M19_DEGREES:
+        for sign in (1, -1):
+            for port in (_M3, _M4):
+                await b.settle_motors(200)
+                await _home(b, port)
+                reached = await _away(b, port, sign * degrees * 10)
+                wrapped = _wrap_half(reached)
+                sides = (wrapped, wrapped - 3600 if wrapped > 0 else wrapped + 3600)
+                # ---- the sequence under test: no await from the zero command to the end of the trace ----
+                w.write(f_zero(port))
+                t0 = time.monotonic_ns()
+                _wait_us(2000)
+                trace = [_quick_read(w, port, t0, guard=False)]
+                while trace[-1][0] < _M19_TRACE_MS:
+                    trace.append(_quick_read(w, port, t0))
+                # -------------------------------------------------------------------------------------------
+                rest = await _follow(b, port, 3000)
+                w.write(f_zero(port))
+                t1 = time.monotonic_ns()
+                _wait_us(2000)
+                _, second = _quick_read(w, port, t1, guard=False)
+                after = [count for _, count in await _samples(b, port, 100, 600)]
+                counts = [count for _, count in trace if isinstance(count, int)]
+                trials += 1
+                if counts:
+                    first = counts[0]
+                    if min(abs(first - side) for side in sides) > 100:
+                        off_pose += 1
+                    if any(abs(count) > abs(first) + 50 for count in counts[1:]):
+                        further += 1
+                if isinstance(second, int) and abs(second) <= 30:
+                    second_home += 1
+                text = " ".join(f"{t}:{count}" for t, count in trace)
+                lines.append(f"motor {port}, {sign * degrees} degrees: reached {reached} (wrapped {wrapped}); ms:count after the zero command "
+                             f"{text}; at rest {rest}; a second zero command at rest: {second} after 2 ms, then {after}")
+                b.say(lines[-1])
+                await _trial_end(b, port, f"after the trial from {reached}, motor {port}")
+                b.advance()
+    w.write(f_limit(100))
+    return "INFO", (f"first read more than 10 degrees from the pose (either side) in {off_pose} of {trials}; a later count further from home "
+                    f"than the first read in {further} of {trials}; the second zero command at rest read within 3 degrees of 0 in {second_home} "
+                    f"of {trials} | " + " | ".join(lines))
+
+
+# M20: how soon after the drive home a command acts. A move 100 ms into the drive home is lost (M15, runs 7 and 8), and the library's
+# ``go_home`` ends its wait as soon as the count is within 3 degrees of 0, while the motor may still be in its drive. From +150 or -150 degrees
+# (M3 and M4, both signs) the zero command, then the count about every 7 ms until it is within 3 degrees of 0 (as ``go_home`` waits), then a
+# pause of 0, 50, 100, 200, 400 or 800 ms, a relative move of 90 degrees (count rising, 30 percent), and the count 1.2 s later. Acted: the count
+# rose by at least 60 degrees. 24 trials; every frame keeps the guards of ``Wire``, so no risk to the reads.
+
+_M20_PAUSES_MS = (0, 50, 100, 200, 400, 800)
+_M20_START = 1500
+
+
+async def m20_command_after_home(b):
+    w = b.w
+    b.begin(len(_M20_PAUSES_MS) * 4)
+    lines = []
+    summary = []
+    for pause in _M20_PAUSES_MS:
+        acted = 0
+        for sign in (1, -1):
+            for port in (_M3, _M4):
+                await b.settle_motors(200)
+                await _home(b, port)
+                start = await _away(b, port, sign * _M20_START)
+                w.write(f_limit(30))
+                w.write(f_zero(port))
+                t0 = time.monotonic_ns()
+                arrived = None
+                while _ms_since(t0) < 2000:
+                    at, count = _quick_read(w, port, t0)
+                    if isinstance(count, int) and abs(count) <= 30:
+                        arrived = (at, count)
+                        break
+                    await asyncio.sleep_ms(0)
+                if arrived is None:
+                    lines.append(f"pause {pause} ms, motor {port}, from {start}: the count never came within 3 degrees of 0 in 2 s")
+                else:
+                    await asyncio.sleep_ms(pause)
+                    w.write(f_turn(port, 90, 1))
+                    await asyncio.sleep_ms(1200)
+                    end, _ = b.angle(port)
+                    moved = end - arrived[1]
+                    if moved >= 600:
+                        acted += 1
+                    lines.append(f"pause {pause} ms, motor {port}, from {start}: within 3 degrees of 0 after {arrived[0]} ms (count {arrived[1]}); "
+                                 f"the move {'acted' if moved >= 600 else 'was lost'}: count {arrived[1]} -> {end}")
+                b.say(lines[-1])
+                await _trial_end(b, port, f"after the move {pause} ms after the drive home, motor {port}")
+                b.advance()
+        summary.append(f"{pause} ms: acted {acted} of 4")
+    w.write(f_limit(100))
+    return "INFO", ", ".join(summary) + " | " + " | ".join(lines)
+
+
 EXPERIMENTS = (
     ("settle sweep: how short can the wait be", m0_settle_sweep),
     ("reply buffer: one for all motors or one per motor", m1_reply_buffer),
@@ -1977,6 +2116,8 @@ EXPERIMENTS = (
     ("a stop during a relative move, in degrees, turns and seconds", m16_stop_during_turn),
     ("the zero command from about half a turn: which side does the jump take", m17_half_turn_edge),
     ("a read right after the zero command: how soon does it show the jump (can kill the reads)", m18_jump_read),
+    ("the zero command near half a turn, read every 7 ms, then a second zero command (low risk to the reads)", m19_half_turn_trace),
+    ("a move 0 to 800 ms after the drive home arrives: when does it act", m20_command_after_home),
 )
 _NO_PREPARE = (11, 12)  # experiments that must not turn the motors first
 

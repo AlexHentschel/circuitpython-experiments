@@ -4,6 +4,24 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: 314 entries dated 2026-09-20 to 2026-12-10 (all entries older than 2026-12-11) moved verbatim, in their original order, to `SESSION_LOG.archive.md` on 2026-12-16 (memory-maintenance cycle 2026-12-16), so this file reads in one call. Search there for older dates.
 
+## 2026-12-20 — run 8 (M15 to M18): readiness tests answered; run-7 kill was a false alarm; M19, M20 prepared
+
+- [project:circuitpython-exp16-planetx] `evidence-supported`, one Nezha: M16 PASS 24/24 (stop halts `0x70` in degrees, turns, seconds; coast 7-11°
+  at 30 %, 23-41° at 100 %, more on M3). M15: moves during the drive home lost 4/4 each over runs 7-8; start parks the shaft 4-16° past home,
+  not turning, until a stop lets the drive finish; reads alive. Run 7's "dead reads" = the end-of-trial turn lost in that resumed drive (old
+  `alive` saw count 0). M17: split at about +176° (+175.9 plus side, +176.1 minus); near half a turn the drive is clockwise; the first count
+  after `0x1D` there is NOT the pose (-102/-162/+157° clusters, 18/18; later counts fit a drive from the pose: reading (a), unverified, H9).
+  M18: reads 1-8 ms after `0x1D` alive 24/24 and constant across delays (no motion); jump vs wrapped count differs 0-6.7° (a real frame offset,
+  not motion), so J - C at the normal pause is exact to <0.3° except near half a turn.
+- Recorded: log `Notes/hardware/logs/2026-12-20_01-48_code_stage4d_run8.txt`; bench log (runs table reordered, M15-M20 results, H9, H10,
+  run 9 plan); hardware note digest, C15, C17, C18 (rewritten), C19 (1 s explained), not-tested and open questions; open items section 2
+  (all three answered, round actions); fix plan 5.7 (hold later commands of the motor until the drive ends; J fallback near half a turn),
+  D-ZR10 (AI, under the details grant); async plan B14 and table; `motor.py` comments/docstrings (stop coast, go_home loses moves, split);
+  test model loses commands during the drive and splits at +1760 (1443 passed).
+- Bench `code_stage4d.py` (uncommitted): M19 (dense trace near half a turn + second zero at rest) and M20 (move 0-800 ms after arrival);
+  host smoke `scratchpad/smoke/smoke_m19.py` with a post-arrival tail passes both ways. The final `RESULTS` line's `M15=ERROR` came from bus
+  errors while the Nezha was off (Alex did not copy them); the bench did not restart across that power cycle (prepare turned 200°, not 3 turns).
+
 ## 2026-12-20 — run 7 (M15 partial): commands during the drive home are lost; start then likely killed the reads
 
 - Hypothesis (unverified, told Alex): MakeCode's 1 s pause after "set servo to zero" exists because commands during the drive home are lost;

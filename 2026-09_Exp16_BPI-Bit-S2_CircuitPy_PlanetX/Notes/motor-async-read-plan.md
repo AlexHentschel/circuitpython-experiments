@@ -14,7 +14,7 @@ and conclusions such as C8 are from there).
 |---|---|
 | Last updated | 2026-12-20 |
 | Reference code | the working tree of 2026-12-19 (`lib/planetx/motor.py`, `lib/planetx/i2c.py`, `lib/planetx/ports.py`): the interim fix with blocking reads. Look functions up by name |
-| Phase | analysis finished; **asynchronous reads are decided** (Alex, 2026-12-19: later projects orchestrate several motors) and are built in the first refactoring round, whose work plan is `Notes/motor-zero-read-fix-plan.md`. Board runs 1 to 6 of `code_stage4d.py` (2026-12-19; experiment log `Notes/hardware/EF05071_bench-log.md`) settled the design: settle 4 ms, no gap bound, commands act inside a window, a pause of about 4 ms after a command (B11, S14; about 3 ms is not safe enough, M14). The read design needs no further bench run; two board tests of the motor commands remain before the library counts as ready (`Notes/motor-zero-read-open-items.md`, section 2) |
+| Phase | analysis finished; **asynchronous reads are decided** (Alex, 2026-12-19: later projects orchestrate several motors) and are built in the first refactoring round, whose work plan is `Notes/motor-zero-read-fix-plan.md`. Board runs 1 to 6 of `code_stage4d.py` (2026-12-19; experiment log `Notes/hardware/EF05071_bench-log.md`) settled the design: settle 4 ms, no gap bound, commands act inside a window, a pause of about 4 ms after a command (B11, S14; about 3 ms is not safe enough, M14). The read design needs no further bench run; run 8 answered the readiness tests of the motor commands (`Notes/motor-zero-read-open-items.md`, section 2), and run 9 (M19, M20) settles two details of `go_home` |
 | Verdict | No conceptual blocker found. The case for async rests on **recovered CPU capacity**, not stop latency (section 2.3). The asynchronous read and the fix of the zero-read bug are **one mechanism** (section 4): a motor-controller object with a pause stamp, a frame counter and a reader lock |
 | Next action | the refactoring round (fix plan, section 6); then Alex runs `code_stage4c.py` on the refactored library and a power-cycled Nezha, then the readiness tests |
 | Board rule | The AI never writes to the board. Bench experiments M2, M7, M8, M9 and M14 can kill the reads (the Nezha then needs a power cycle by Alex) and run last |
@@ -134,7 +134,7 @@ reads of a student's own poll-inspect-act loop, which R1 cannot touch. R0 shrink
 | B11 | **A retry too soon after a command that hit the pending read of the same motor kills the reads**: request M3; 2 ms later a stop or start of M3; a second request for M3 1.9 to 2 ms after that command killed in 3 of 3 lives (lost reply fetched or not), and 2.6 ms once in 41 trials (M14, blocks of 6 per motor, two lives); 3.05 to 8 ms passed 214 of 214. The same sequence with a stop or start of M4 passed at 2 ms (20 trials). Many earlier same-motor pairs with a 0.5 to 3 ms pause did not kill | C13, S4-M7, S4-M14 | The retry path of section 4.2 is not safe with a pause below about 3 ms; the pause decides, not the unfetched request; about 4 ms keeps 1.3 ms of margin over the longest seen kill (S14) |
 | B12 | A reply is consumed by its fetch: a second fetch without a new request returns 0, and so does a fetch with no request at all. Unread requests (1, or 20 in a row) do not disturb the next read; polling every 25 ms does not change a move (spread 3 tenths over 9 runs); an empty port reads 0 with no error | C12, S4-M1, S4-M3, S4-M4, S4-M6 | G2 (ii) passes. A zero angle can also mean a missing motor, so the library cannot detect one by reading |
 | B13 | Two absolute moves of one motor 1 ms apart killed the reads; 2 ms after an absolute move every frame kind passed (48 trials) | C14, S4-M8 | The hold of about 4 ms after `0x5D` stays (fix plan R1) |
-| B14 | The zero command drives the shaft home in about 0.5 s; reads 0 to 8 ms after it stay alive and return the moving count; it drops the counted turns, and a stop does not halt the drive | C15, C18, S4-M9, S4-M13 | No special read pause after `0x1D`; a read soon after it sees motion; `go_home` waits on the signed count |
+| B14 | The zero command drives the shaft home in about 0.5 s; reads 0 to 8 ms after it stay alive and show the jump before the shaft moves (wrong near half a turn); it drops the counted turns; a stop does not halt the drive, and a move of the same motor sent during it is lost | C15, C17, C18, S4-M9, S4-M13, S4-M15, S4-M17, S4-M18 | No special read pause after `0x1D`; `go_home` waits on the signed count and holds later commands of its motor until the drive ends (fix plan, 5.7) |
 | B6 | Different-motor pairs (command for p, then read of the other motor or a command for the other motor, 559 pairs) caused no sticky state; two one-off zero replies in the read of the other motor right after a move and one in a window test, each fine on the re-read 20 ms later | C2, C3, S3-5, S3-7, S3-17 | The cool-down is per controller, not per motor. A zero angle is retried once as a second line of defence (section 4.3, D5) |
 | B7 | A speed-limit frame (`0x77`, port 0) followed by a read (300 pairs) or a move (100 pairs) caused nothing; a move then a stop for the same motor (12 pairs) caused nothing | C2, S3-9, S3-10, S3-20 | The limit frame needs no special case in the sequence; the fix still stamps it for uniformity (fix plan D-ZR5) |
 | B8 | `supervisor.ticks_ms()` costs 4.5 µs, no allocation, steps of 0.79 to 1.95 ms; `time.monotonic_ns()` 13.9 µs; `await asyncio.sleep_ms(0)` about 0.5 ms alone and 1.5 to 3.4 ms next to three busy tasks (at least 6.1 ms next to a task that blocks 5 ms); `sleep_ms(1)` 0.67 to 2.0 ms | Statistics | A gap of `sleep_ms(4)` lasts about 3.7 ms or more (it can wake up to about 0.3 ms early); the cool-down yield loop costs about 1 ms alone and nothing when other tasks run |
@@ -272,10 +272,11 @@ sooner.
 
 ## 5. Experiments (board, human-run; the AI writes the scripts and reads the logs)
 
-The experiments are implemented in `code_stage4d.py` (M0 to M18, bare I2C except M5); M0 to M14 ran six times on 2026-12-19, M15 to M18 are not run
-yet. Their method (rig, deployment, run order, dead-read checks, wear and kill-order rules), the procedure and result of each experiment, the code
-version of each run and the raw logs are in the experiment log `Notes/hardware/EF05071_bench-log.md`; the digested facts are B9 to B14 above and the
-hardware note's C11 to C18. What each experiment decided for this design:
+The experiments are implemented in `code_stage4d.py` (M0 to M20, bare I2C except M5); M0 to M14 ran in runs 1 to 6 on 2026-12-19, M15 to M18 in runs 7
+and 8 on 2026-12-20, M19 and M20 are not run yet. Their method (rig, deployment, run order, dead-read checks, wear and kill-order rules), the
+procedure and result of each experiment, the code version of each run and the raw logs are in the experiment log
+`Notes/hardware/EF05071_bench-log.md`; the digested facts are B9 to B14 above and the hardware note's C11 to C18. What each experiment decided for
+this design:
 
 | ID | Decided | Outcome |
 |---|---|---|
@@ -289,8 +290,9 @@ hardware note's C11 to C18. What each experiment decided for this design:
 | M8 | the hold after `0x5D` | about 4 ms, as the vendor's code |
 | M9, M11 to M13 | what `0x1D` does, its pause | no extra pause; it drives home, drops the turns, ignores a stop (`go_home`) |
 | M10, M13 | `go_to`'s wait and the path bytes | nearest pose, no unwinding; path bytes as MakeCode |
-| M15 to M17 | the readiness tests of the motor commands (open items, section 2) | not run yet |
-| M18 | how precisely `go_home` can keep the student zero (fix plan, section 5.7) | not run yet |
+| M15, M16 | commands during the drive home, a stop during `turn` (open items, section 2) | moves during the drive home are lost, so `go_home` holds later commands of its motor (fix plan, 5.7); a stop halts `turn` in every unit |
+| M17, M18 | the half-turn edge, and how precisely `go_home` can keep the student zero (fix plan, 5.7) | split at about +176 degrees; J at the normal pause is exact to below 0.3 degrees, except near half a turn, where the first count is wrong |
+| M19, M20 | near half a turn: are only the first counts wrong; how soon after the drive home a move acts | not run yet (run 9) |
 
 ## 6. Gates and early exit
 
@@ -302,7 +304,7 @@ hardware note's C11 to C18. What each experiment decided for this design:
 | G4 | After M5 | **Baseline measured** (blocking reads of 7.0 ms; loop capacity left, ticker lateness mean/max): idle 100 %, 0.7/8.9 ms; 1 poller every 23 ms 70 %, 2.7/20.6 ms; 2 pollers 39 %, 5.2/21.6 ms; 4 pollers 7 %, 11.3/26.7 ms; 1 poller every 5 ms (a student loop) 25 %, 2.5/20.2 ms. The asynchronous reads are compared against it |
 
 Sequence: the interim fix with blocking reads is in the library now and prevents the bug. The first refactoring round (fix plan, section 6)
-replaces it with the motor-controller object and the asynchronous read. M0 to M18 are bare I2C (except M5) and may run before, during or after
+replaces it with the motor-controller object and the asynchronous read. M0 to M20 are bare I2C (except M5) and may run before, during or after
 the round; their results tune it (G1, D6 and G2 are done; M14 kept the pause of S14).
 
 ## 7. Decisions
