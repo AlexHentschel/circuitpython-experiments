@@ -56,13 +56,13 @@ project owner calls the effect the **zero-read bug**.
 - **Two absolute moves of the same motor 1 ms apart** killed the reads (C14); 2 ms after an absolute move every frame kind was safe.
 - **The zero command `0x1D` drives the shaft the short way to a fixed home stored in the motor** (the same pose across power cycles and ports,
   different for each motor, not the power-on pose) at up to about 700 degrees per second, in about 0.5 s, and the count is 0 there; reads right after
-  it stay alive, the counted turns are dropped, a stop does not halt the drive home, and a move of the same motor sent during the drive is lost (C15,
-  C18). The library's `go_home()` is this command as an awaited move.
+  it stay alive and the counted turns are dropped. A stop does not halt the drive home, and a move of the same motor sent during it or up to 200 ms
+  after arrival is lost (C15, C18). The library's `go_home()` is this command as an awaited move.
 - **An absolute move goes to the nearest pose with that angle**; it never unwinds a count of several turns. Path byte 2 forces the rising
   direction, 3 the falling one (C16).
 - **The angle count** accumulates every turn (no wrap), grows CLOCKWISE, starts at 0 at the pose the shaft has when the Nezha is switched on, and is
-  normalized only by the zero command, into about -184 to +176 degrees: the split lies about 4 degrees short of the half turn, and near it the first
-  count after the command is wrong (C17).
+  normalized only by the zero command. Its jump is only about the distance from home: a few degrees short, capped near +157 and -162 degrees, with a
+  split a few degrees below +180 (C17).
 - **A stop** halts a running `start`, an absolute move and a relative move (`turn`, in every unit), with 7 to 41 degrees of coasting, but not the zero
   command's drive home (C18).
 - **Read timing** (C11). The reply is ready about 2 ms after the request (3 ms while a motor turns); a fetch before that returns 0 or a wrong
@@ -186,22 +186,23 @@ Each line states what the evidence supports, with the run IDs of the catalogue.
     warning at its 4 ms wait after `0x5D` ("otherwise there is a BUG"). A relative move then a stop of the same motor with no pause did not kill
     (S3-20).
 15. **C15. The zero command `0x1D` drives the shaft until the count is 0, and needs no pause before a read** (S4-M9). After the command the count
-    jumped to the signed distance from home (1149 and 1354 tenths after about 10 ms), the shaft turned at up to about 640 degrees per second (faster
-    than the 30 percent limit) and rested at count 0 after about 0.5 s; the count stayed 0. A second frame 8, 4, 2, 1 or 0 ms after the command (angle
-    read of M4, a move of M4, a stop of M3, an angle read of M3; 40 trials) left the reads alive, and the reads and the move of M4 acted (the stop of
-    M3 did not halt the drive home, see below); an angle read of M3 right after the command returned the moving count (-389 to +61 tenths). **Home is
-    a fixed pose of each motor, reached the short way** (S4-M11, three Nezha lives, two motors): the zero command right after a power cycle (count 0)
-    moved the shaft in 6 of 6 motor-lives, so home is not the power-on pose; the motor's pose left before a power cycle predicted the next jump in 4
-    of 4 cases within 0.8 to 9 degrees; jumps were -132 to +155 degrees and the shaft always took the short way (a count of -100 degrees went back up
-    100, not down 260). Confirmed by eye (S4-M12): a pointer on the shaft returned to the same mark after every power cycle (offsets of 135 and 60
-    degrees), also with the motors unplugged and the BPI-Bit-S2 pulled out during the power cycle; two motors swapped between ports kept their own,
-    different homes, so **the home is stored in the motor**, not in the controller. The count after power-on is measured from the arbitrary power-on
-    pose; it starts at 0 after every Nezha power cycle (every life of S4). **The zero command drops the counted turns**: from -10372 tenths (S4-M9)
-    and from plus and minus 18722 tenths (S4-M13, two lives: the count jumped to 668 to 713 tenths either way, the 72 degrees beyond the last whole
-    turn, and ran down to 0) it ended at 0 after less than a turn of motion, 5 of 5. **A stop does not halt the drive home**: a stop of the same motor
-    0 to 8 ms after the command (S4-M9, 10 trials) and 100 ms after it (S4-M13, from 150 degrees, 2 of 2: 25 degrees from home 100 ms after the stop,
-    then 0) left the shaft going home. A move of the same motor sent during the drive home is lost (C18). Near half a turn from home the drive
-    goes clockwise, the long way from +176 to +180 degrees (C17). The library's `go_home()` sends the command and waits until the count is 0.
+    jumped to about the signed distance from home (1149 and 1354 tenths after about 10 ms; the jump is a few degrees short and capped, C17); the shaft
+    rests about 40 ms (S4-M19), then turned at up to about 640 degrees per second (faster than the 30 percent limit) and rested at count 0 after about
+    0.5 s; the count stayed 0. A second frame 8, 4, 2, 1 or 0 ms after the command (angle read of M4, a move of M4, a stop of M3, an angle read of M3;
+    40 trials) left the reads alive, and the reads and the move of M4 acted (the stop of M3 did not halt the drive home, see below); an angle read of
+    M3 right after the command returned the moving count (-389 to +61 tenths). **Home is a fixed pose of each motor, reached the short way** (S4-M11,
+    three Nezha lives, two motors): the zero command right after a power cycle (count 0) moved the shaft in 6 of 6 motor-lives, so home is not the
+    power-on pose; the motor's pose left before a power cycle predicted the next jump in 4 of 4 cases within 0.8 to 9 degrees; jumps were -132 to +155
+    degrees and the shaft always took the short way (a count of -100 degrees went back up 100, not down 260). Confirmed by eye (S4-M12): a pointer on
+    the shaft returned to the same mark after every power cycle (offsets of 135 and 60 degrees), also with the motors unplugged and the BPI-Bit-S2
+    pulled out during the power cycle; two motors swapped between ports kept their own, different homes, so **the home is stored in the motor**, not
+    in the controller. The count after power-on is measured from the arbitrary power-on pose; it starts at 0 after every Nezha power cycle (every life
+    of S4). **The zero command drops the counted turns**: from -10372 tenths (S4-M9) and from plus and minus 18722 tenths (S4-M13, two lives: the
+    count jumped to 668 to 713 tenths either way, the 72 degrees beyond the last whole turn, and ran down to 0) it ended at 0 after less than a turn
+    of motion, 5 of 5. **A stop does not halt the drive home**: a stop of the same motor 0 to 8 ms after the command (S4-M9, 10 trials) and 100 ms
+    after it (S4-M13, from 150 degrees, 2 of 2: 25 degrees from home 100 ms after the stop, then 0) left the shaft going home. A move of the same
+    motor sent during the drive home is lost (C18). Near half a turn from home the drive can go the long way, clockwise (C17). Moves sent up to 200 ms
+    after the count reaches 0 are lost as well (C18). The library's `go_home()` sends the command and waits until the count is 0.
 16. **C16. An absolute move `0x5D` goes to the nearest pose with that angle and never unwinds the count** (S4-M10, one trial per row, speed limit 60
     percent). From counts of 2 turns, of 5 turns and 9 to 10 degrees and of minus 5 turns and 10 degrees, a move to 0 with path byte 1 (MakeCode:
     shortest) turned at most 10 degrees, to the nearest multiple of 3600 tenths. Path byte 2 (MakeCode: clockwise) went on to the next 0 with the
@@ -212,25 +213,24 @@ Each line states what the evidence supports, with the run IDs of the catalogue.
     that never wraps into one turn: M3 parked at 189018 tenths (52.5 turns) read back as such (S4-M1). It grows when the shaft turns CLOCKWISE (path
     byte 2, S4-M10) and falls COUNTERCLOCKWISE. It is 0 at the start of every Nezha life, whatever the pose (every life of S4), so until the first
     zero command it counts from the power-on pose, not from the motor's home; a restart of only the MCU board keeps the count. The zero command makes
-    it jump to the signed distance from home, dropping the whole turns, and then run down to 0 (C15). **The split of that jump is not at 180 degrees**
-    (S4-M17, 18 trials, two motors): poses from about +176 degrees up jumped to the minus side, and the shaft then drove home clockwise, the long way
-    (up to about 184 degrees); +175.9 degrees still jumped to the plus side, +176.1 to the minus side, and every pose from -180 to -176 degrees to the
-    minus side. So the normalized interval is about -184 to +176 degrees, and near half a turn the drive home is clockwise. **Near half a turn the
-    first count after the command is not the pose**: a read about 5 ms after it gave -102.1 to -102.9 degrees (13 of 18), -162.4 (4) or +157.0 (1),
-    nearly the same whatever the pose; the counts 125 ms later fit a drive from the pose (81 to 111 degrees turned in every trial), so most likely
-    only the first values are wrong (`unverified`; bench log, H9, checked by S4-M19). Away from half a turn the jump shows at once: a read 1 to 8 ms
-    after the command gives the same value (S4-M18, 24 trials; M3 from 150 degrees: 143.7, 143.6, 143.6, 143.5), so the shaft has not moved yet. That
-    value differs from the count before the command, wrapped, by 0 to 6.7 degrees (median about 2), although that count was measured from home: after
-    a move, the count and the motor's own angle from home disagree by a few degrees (cause not known; the motor's stated accuracy is 3 degrees; S4-M11
-    saw 0.7 to 5 degrees). No known read tells the distance to home before the zero command (the known reads are angle `0x46`, speed `0x47` and
-    version `0x88`). The library wraps with Python's `%` instead, into 0 to 3599 tenths (0 to 359.9 degrees), also for a negative count. **So the
-    count has only two possible origins**, per motor: the power-on pose until the first zero command, then the motor's home until the next Nezha power
-    cycle. No other known command sets the count (moves, starts, stops and the speed limit change it only by the angle turned, S4-M10). After a zero
-    command the power-on frame is lost to the controller; a program can keep it only by reading the count C just before the command and the jump J
-    right after it: old count = new count + C - J, so the power-on pose lies J - C from home. Since the shaft does not move measurably within 8 ms of
-    the command, this is exact up to that motion (below about 0.3 degrees in S4-M18), with J as read, the few-degree difference above included; near
-    half a turn the first read is wrong and the formula fails. Not tested: whether plugging a motor into a running Nezha starts its count at 0 as
-    well.
+    the count jump to about the shaft's signed distance from home, dropping the whole turns; the shaft rests for about 40 ms, then drives home while
+    the count runs to 0 (C15). **The jump is not the exact distance** (S4-M11, M12, M18, M19): it falls 0 to 7 degrees short up to 150 degrees from
+    home and 11 degrees short once at 135 (M12, while the pointer still returned onto the home mark by eye), and it is **capped**: never beyond about
+    +157 or -162 degrees (+157.0 to +157.2 and -162.4 on both motors; -160.9 once), so from 170 degrees it is 7 to 13 degrees short and from 176 to
+    184 degrees 14 to 22 short. On the minus side near half a turn the first 17 to 40 ms often read about -102 degrees before the cap (12 of 18 such
+    trials in S4-M19, 13 of 18 in S4-M17). Once the shaft drives, the count is right, and the shaft ends where a second zero command finds it at home
+    (S4-M19, 24 of 24). **The split between the two sides is a few degrees below +180**: M3 took the minus side from +175.9 degrees up, M4 the plus
+    side up to +177.7 and the minus side from +176.7 (S4-M17, M19), so it differs per motor and is not sharp; from there to +180 the shaft drives home
+    clockwise, the long way (up to about 184 degrees). No known read tells the distance to home before the zero command (the known reads are angle
+    `0x46`, speed `0x47` and version `0x88`). The library wraps with Python's `%` instead, into 0 to 3599 tenths (0 to 359.9 degrees), also for a
+    negative count. **So the count has only two possible origins**, per motor: the power-on pose until the first zero command, then the motor's home
+    until the next Nezha power cycle. No other known command sets the count (moves, starts, stops and the speed limit change it only by the angle
+    turned, S4-M10). A program that keeps its own frame across a zero command needs the shaft's distance from home at the command. If the count
+    already counts from home (an earlier zero command in this Nezha life), that is the count C before the command, wrapped to the side the jump takes
+    (the sign of the first read): exact. If the count still counts from the power-on pose, only the jump J tells it, with the error above: a few
+    degrees up to 150 degrees from home, up to about 22 degrees beyond, and near half a turn the -102 phase must be skipped (take the read of largest
+    size before the count starts moving). Not tested: whether plugging a motor into a running Nezha starts its count at 0 as well; which of the two
+    values, the count or the jump, is the true angle (by eye with a dial; M12 favours the count).
 18. **C18. A stop halts a running start, an absolute move and a relative move, but not the drive home of the zero command; a move sent during the
     drive home is lost** (S4). A stop of a motor running after `0x60` (S4-M2: stop M3 and stop M4, 0 to 3 ms after a read request, 15 trials each)
     halted it. A stop of M3 2 to 8 ms after an absolute move cut that move short (S4-M8, 6 trials). A stop 300 ms into a relative move `0x70` halted
@@ -240,8 +240,10 @@ Each line states what the evidence supports, with the run IDs of the catalogue.
     were lost, not queued (S4-M15, two lives, 4 of 4 each): the shaft went home and stayed. A second zero command then had no visible effect (2 of 2).
     A start sent then made the shaft pass home in the drive's direction and stop 3.6 to 15.6 degrees beyond it, not turning (3 of 3); a stop
     afterwards let the drive finish at count 0 (2 of 2), and a relative move after that acted. The reads stayed alive (run 8); the dead reads reported
-    after this case in run 7 were most likely a move lost in the drive that the stop had let finish (bench log, M15). Not measured: how soon after the
-    count reaches 0 a command acts again (bench log, H10, S4-M20). A move of the other motor during the drive home acts (S4-M9).
+    after this case in run 7 were most likely a move lost in the drive that the stop had let finish (bench log, M15). **Moves sent shortly after the
+    drive are lost too** (S4-M20, from 150 degrees): the count came within 3 degrees of 0 after 267 to 290 ms; a relative move 0 to 200 ms later was
+    lost (16 of 16), 400 or 800 ms later it acted (8 of 8). So the motor ignores moves until between about 0.5 and 0.7 s after the command; the
+    vendor's 1 s wait covers that. A move of the other motor during the drive home acts (S4-M9).
 19. **C19. The vendor's MakeCode blocks expose both origins of the count, without saying so** (source reading of `pxt-nezha2` `main.ts`, commit
     `1f37a92026cc`, 2026-08-05; `evidence-supported` as a reading, the wiki's block help not checked). "absolute angular value" is the raw count
     wrapped into 0 to 359.9 degrees, and "rotate ... at angle" sends the absolute move `0x5D` with the target in the raw frame; both count from the
@@ -404,9 +406,10 @@ The rules, the design and the work order are in `Notes/motor-zero-read-fix-plan.
    window. Asynchronous reads (the refactoring round): about 4 ms after every command (`ticks_ms() + 6`: more than 3.9 ms), because a command can land
    inside a pending read and then 2.6 ms killed and 3.05 ms and more passed (C13); it is also the vendor's wait before every read (C10). After an
    absolute move `0x5D` no frame at all for about 4 ms (C14: 1 ms killed, 2 ms passed). The zero command `0x1D` needs no extra pause (C15), but it
-   starts a move home of about 0.5 s during which every move of that motor is lost (C18), so `go_home` must hold later commands for that motor until
-   the drive ends. Commands themselves do not wait (a stop starts at once), except for the hold after an absolute move and the hold during the drive
-   home. A pause per motor would also fit the data (no lasting failure across motors, C2) but saves little; it is deferred.
+   starts a move home of about 0.5 s during which, and for up to 400 ms after which, every move of that motor is lost (C18), so `go_home` must hold
+   later commands for that motor until about 1 s after the command. Commands themselves do not wait (a stop starts at once), except for the hold after
+   an absolute move and the hold during the drive home. A pause per motor would also fit the data (no lasting failure across motors, C2) but saves
+   little; it is deferred.
 2. **Read exclusivity for asynchronous reads.** Every frame to the controller is counted; a read compares the count at its request and at its fetch
    and discards a reply that another frame may have wiped (C8), then retries after the pause, at most 3 interferences per read. A zero angle is read
    once more as a second line of defence (C3).
@@ -425,10 +428,10 @@ board tests that must pass before the library counts as ready are in `Notes/moto
 - The per-pair kill rate for the same motor is about "at least one in two" from 3 first-pair kills; the exact pause needed is a smooth curve, not a
   threshold.
 - Not tested: a speed read (`0x47`) as the read after a command (all same-motor pairs used the angle read); a stop or read of the same motor 1 ms or
-  less after an absolute move (C14); a pause between 2.66 and 3.05 ms after a command inside a pending read (C13); a command right after the drive
-  home ends (C18); whether the shaft reaches home from near half a turn, where the first count is wrong (C17); a command to one motor and the
-  read of the same motor with a pause below 100 us; pauses after a command for pairs other than the full pattern; 400 kHz; supply voltage and motor
-  load (no load throughout); long idle periods; the second life of the same Nezha after many power cycles.
+  less after an absolute move (C14); a pause between 2.66 and 3.05 ms after a command inside a pending read (C13); the exact end of the time after the
+  drive home in which moves are lost (200 to 400 ms after arrival, C18); which of the count and the jump is the true angle (C17); a command to one
+  motor and the read of the same motor with a pause below 100 us; pauses after a command for pairs other than the full pattern; 400 kHz; supply
+  voltage and motor load (no load throughout); long idle periods; the second life of the same Nezha after many power cycles.
 - The `GS` bus loss (C9) is not reproduced; its cause is unknown (a sustained command stream, a power dip or chance).
 - Whether the dead state stops other features (go-to, limits) was not examined; only turns and reads were tried.
 
@@ -455,9 +458,9 @@ board tests that must pass before the library counts as ready are in `Notes/moto
   speed in the table is 750 degrees per second. Experiment 1 in `code_stage4c.py` measures it.
 - (Answered [board], S4-M15, S4-M16) A stop halts a relative move (`turn`) in every unit; a move sent during the drive home of `go_home` is lost, and
   a start parks the shaft just past home until a stop (C18).
-- (Partly answered [board], S4-M17) The jump's split lies at about +176 degrees, not at 180, and near it the drive home is clockwise (C17). Open:
-  whether the first count after the command near half a turn is the only wrong value (S4-M19), and how soon after the drive home a command acts
-  (S4-M20).
+- (Answered [board], S4-M17, S4-M19, S4-M20) The jump's split lies a few degrees below +180 degrees, per motor and not sharp; the jump is capped near
+  +157 and -162 degrees and is not the pose beyond that; the shaft still reaches home; moves are ignored until 200 to 400 ms after the drive arrives
+  (C17, C18).
 - (Answered [board]) The speed read-back (opcode `0x47`) is in degrees per second: it plateaued near 300 at a speed limit of 30 percent
   (about 10 degrees per second per percent), in the bare-I2C runs of 2026-12-11.
 - Whether two `PlanetXSmartMotor` objects can move at the same time on the one shared bus. The library opens one `busio.I2C` for all of them

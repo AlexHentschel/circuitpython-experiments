@@ -193,3 +193,10 @@ Bullet-per-entry. Keep each entry to 2–4 lines (about 900 B); fuller text goes
   - **Trigger**: rewrapping or reformatting Markdown with a script rather than per-line edits.
   - **Action on trigger**: wrap only the single lines that are too long (or detect list items with a regex `^\s*(\d+\.|[-*])\s`), then check with `git diff --word-diff` before moving on. Second incident → a `CODING_PRINCIPLES.md`/`WORKING_STYLE.md § Document Authoring` card.
   - **First observed**: 2026-12-19 (exp16 run-5/6 records). **Scope**: `[universal]`.
+
+- **A new reading of a measured offset ignored an earlier by-eye result that contradicted it**
+  - **Observation**: exp16, 2026-12-20: from M18 (the jump after `0x1D` differs from the wrapped count by up to 6.7 degrees, constant over 1 to 8 ms) I recorded the difference as a real offset between frames, so that J - C would be exact. Run 9 (M19) showed the jump capped near +157/-162 degrees, and M12 (run 4, by eye) had already shown the pointer returning onto the home mark while the jump was 11 degrees short; so the difference is an error of the jump. Corrected in every note the same night.
+  - **Trigger**: interpreting a board measurement that has more than one physical reading (a value differs from a prediction, and either the value or the prediction could be wrong).
+  - **Action on trigger**: before writing the reading into notes, search the bench log for earlier runs that bear on it (especially by-eye or independent checks) and state which reading each supports; mark the reading `unverified` until one of them decides it.
+  - **First observed**: 2026-12-20 (exp16 run 9). **Scope**: `[project:circuitpython-exp16-planetx]`, candidate `[universal]`.
+

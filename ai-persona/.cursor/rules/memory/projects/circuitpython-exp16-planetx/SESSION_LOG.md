@@ -4,6 +4,29 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: 314 entries dated 2026-09-20 to 2026-12-10 (all entries older than 2026-12-11) moved verbatim, in their original order, to `SESSION_LOG.archive.md` on 2026-12-16 (memory-maintenance cycle 2026-12-16), so this file reads in one call. Search there for older dates.
 
+## 2026-12-20 — refactoring round handed off to a new chat (phase transition)
+
+- Bench work is done (runs 1 to 9); the first refactoring round of exp16 `Notes/motor-zero-read-fix-plan.md` (section 6, steps 1 to 7; step 8 is
+  Alex's board run) starts in a fresh chat from a `/handoff-exec-prompt` block. Plan state at handoff: decisions D-ZR1 to D-ZR10 (D-ZR10 decided
+  by the AI under Alex's details grant, open for his end review); host tests 1443 passed; the run-7 to run-9 note and comment updates were
+  uncommitted at handoff (Alex commits). The planning chat does not execute the round.
+
+## 2026-12-20 — run 9 (M19, M20): moves lost until 200-400 ms after arrival; the jump is capped, not the pose
+
+- [project:circuitpython-exp16-planetx] `evidence-supported`, one Nezha: M20: arrival (count within 3°) 267-290 ms after `0x1D` from 150°; a move
+  0-200 ms after arrival lost 16/16, from 400 ms acted 8/8, so `go_home` returns and holds later commands until 1 s after the command (D-ZR10).
+  M19: shaft rests ~40 ms; value during the rest capped at +157.0..+157.2 / -162.4 (once -160.9), on the minus side near half a turn often first
+  ~-102 for 17-40 ms; then the count runs right to 0; a second `0x1D` at rest finds home 24/24 (H9 reading a holds). Split per motor, not sharp
+  (M3 minus from +175.9; M4 plus up to +177.7, minus from +176.7).
+- Correction of the run-8 entry: the 0-6.7° M18 difference is an error of the jump, not a real frame offset (M12 by eye + M19 cap). Rule for
+  `go_home` (fix plan 5.7): d = C wrapped to the jump's side when the count already counts from home (exact), else d = J (largest early read;
+  error a few degrees, up to ~22° beyond 155°). MONITORING entry written.
+- Updated: log `Notes/hardware/logs/2026-12-20_02-48_code_stage4d_run9.txt`, bench log (row 9, M17/M18 readings, M19/M20, H9/H10, section 5:
+  no further bench run; optional dial test), hardware note digest, C15, C17, C18, consequences, not-tested, open questions; open items section 2
+  (all answered, round actions); fix plan 5.7, step 3, step 8, D-ZR10, risks; async plan B14 and table; `motor.py` comments and `go_home` docstring
+  (wait about 0.5 s before the next move); bench M18 comment. Tests 1443 passed. Alex's question "is go_home more restrictive": answered yes, with
+  the first-read point narrowed to far from home.
+
 ## 2026-12-20 — run 8 (M15 to M18): readiness tests answered; run-7 kill was a false alarm; M19, M20 prepared
 
 - [project:circuitpython-exp16-planetx] `evidence-supported`, one Nezha: M16 PASS 24/24 (stop halts `0x70` in degrees, turns, seconds; coast 7-11°

@@ -66,12 +66,13 @@ unknown (a CircuitPython background task is a guess). Every pause in a log is th
 | 6 | 2026-12-19 23:12, `logs/2026-12-19_23-12_code_stage4d_run6.txt` (with the operator's notes; the first `RESULTS` line still shows run 5's `M14=ERROR`, since the BPI-Bit-S2 kept running) | commit `10e9140`, same as run 5 | two lives: power cycle (BPI-Bit-S2 kept running), M13; power cycle (BPI-Bit-S2 kept running), M14 | M13, M14 (seed 23, every row passed) |
 | 7 | 2026-12-20 01:43, `logs/2026-12-20_01-43_code_stage4d_run7.txt` (with the operator's notes) | commit `489529c` (the first with M15 to M18) | one life: power cycle (BPI-Bit-S2 kept running), M15 (ended after its 7th trial with a dead-reads report, most likely a false alarm: section 3, M15) | M15 (incomplete) |
 | 8 | 2026-12-20 01:48, `logs/2026-12-20_01-48_code_stage4d_run8.txt` (with the operator's notes; the bench kept running across the power cycle, so the last `RESULTS` line still lists M15 to M17, and its `M15=ERROR` comes from bus errors while the Nezha was off, not copied into the log) | commit `fc4df6e` | two lives: power cycle (BPI-Bit-S2 kept running), M16, M17, M15; power cycle (BPI-Bit-S2 kept running), M18 | M16 (PASS), M17, M15, M18; reads alive throughout |
+| 9 | 2026-12-20 02:48, `logs/2026-12-20_02-48_code_stage4d_run9.txt` (with the operator's notes) | commit `a9c25fa` (the first with M19 and M20) | one life: power cycle with the BPI-Bit-S2 unplugged, M20, M19 | M20, M19; reads alive throughout |
 
 Bench changes between runs 2 and 3 (in commit `4bf5c03`): M7 rewritten to separate the two suspected causes of its death (section 3, M7); M10's
 positioning fixed; M11 added (section 3). M0 to M6, M8 and M9 unchanged. Between runs 3 and 4 (commit `7fe38c2`): M12 added. Between runs 4 and 5
 (commit `10e9140`): M12 counts a round only when its first read worked; M13 and M14 added. After run 6 (commit `489529c`): M15 to M18 added. After run
 7 (commit `fc4df6e`): `alive` reports both motors, their speeds and the version reply when it finds a zero; M15 runs the start case last and probes
-every step after each trial. After run 8 (uncommitted): M19 and M20 added.
+every step after each trial. After run 8 (commit `a9c25fa`): M19 and M20 added.
 
 ## 3. Results per experiment
 
@@ -357,7 +358,7 @@ than about 2.9 ms, 0.3 ms above the seen kill and in the unmeasured span from 2.
 it. The gain of `+ 5` is at most about 1 ms of latency on a read that follows a command, no loop time; a kill is silent to the program and costs a
 power cycle. The library keeps `+ 6`. Hardware note C13.
 
-### M15 to M20 (M15 to M18 designed after run 6 and run in runs 7 and 8; M19 and M20 designed after run 8)
+### M15 to M20 (M15 to M18 designed after run 6, run in runs 7 and 8; M19 and M20 designed after run 8, run in run 9)
 
 Shared rules: a trial that needs a count from home starts with a zero command; the motor under test alternates between M3 and M4 (M19 and M20 run each
 case on both); every trial ends with the motor turned about 90 degrees away from home, so `alive` can tell dead reads from a count of 0. Host runs
@@ -414,12 +415,11 @@ while after arrival) gave the expected reading in every case.
 
   Two findings. (1) **The split is not at 180 degrees.** Every pose from a wrapped +176.1 degrees up and every pose from -180 degrees on jumped to the
   minus side, and the shaft then drove home with the count rising (clockwise); from +176 to +180 degrees that is the long way, up to about 184
-  degrees. Only +175.9 degrees (M4) jumped to the plus side. So the split lies between +175.9 and +176.1 degrees (M4: between +175.9 and +176.7; M3:
-  at +176.1 or below), about 4 degrees short of the half turn. (2) **Near half a turn the first count is not the pose.** It took one of three values,
-  -102.1 to -102.9 degrees (13 trials), -162.4 (4) or +157.0 (1), nearly the same whatever the pose. If the shaft started at the pose, it had turned
-  81 to 111 degrees about 125 ms after the command in every trial, a consistent drive; if the first counts were the pose, it would have turned 14 to
-  78 degrees, which does not fit one motor profile. So most likely only the first values are wrong (H9; M19 decides). Away from half a turn the first
-  read after the command is right (M18, M9, M11).
+  degrees. Only +175.9 degrees (M4) jumped to the plus side. M19 refines this: M3 took the minus side already from +175.9, while M4 took the plus side
+  at +175.9, +176.1 and +177.7 and the minus side at +176.7 and +177.8, so the split lies a few degrees below +180, differs per motor and is not
+  sharp. (2) **Near half a turn the first count is not the pose.** It took one of three values, -102.1 to -102.9 degrees (13 trials), -162.4 (4) or
+  +157.0 (1), nearly the same whatever the pose. M19 shows why: the jump is capped near +157 and -162 degrees, and on the minus side a first phase
+  near -102 can come before the cap (bench log, M19).
 
 - **M18, a read right after the zero command** (fix plan 5.7: how precisely `go_home` can keep the student zero). From home a count of 600, -600,
   1500, -1500, 7800 or -8100 tenths (always M3, M4, M3, M4, M3, M4); the zero command; one read request 8, 4, 2 or 1 ms later without the guard,
@@ -436,27 +436,42 @@ while after arrival) gave the expected reading in every case.
   | about 7800 | M3 | 600 to 602 | 584, 584, 584, 584 |
   | -8100 | M4 | -900 | -867, -868, -899, -900 |
 
-  The read does not change from 1 to 8 ms (M3 from 150 degrees: 143.7, 143.6, 143.6, 143.5), so the shaft has not moved measurably by then. The
-  difference to the wrapped count, 0 to 6.7 degrees (median 1.6 to 3.3 per delay), mostly towards home and on M4 in two values about 3.2 degrees
-  apart, is therefore not motion: the jump differs from the count before it, although that count was measured from home. For `go_home` this means the
-  shift J - C read at the library's normal pause (about 4 ms) keeps the student frame exact up to the motion before the read, below about 0.3 degrees
-  here; M11's "0.7 to 5 degrees short" was this difference too. The whole turns were dropped again (7800 and -8100).
+  The read does not change from 1 to 8 ms (M3 from 150 degrees: 143.7, 143.6, 143.6, 143.5): the shaft has not moved yet (M19: it rests for about 40
+  ms). The difference to the wrapped count, 0 to 6.7 degrees (median 1.6 to 3.3 per delay), mostly towards home and on M4 in two values about 3.2
+  degrees apart, is therefore an error of the jump itself, not motion and not a shift of home: in M12 the jump fell 11 degrees short of the count
+  (about 124 instead of 135 degrees) while the pointer returned onto the home mark by eye, and M19 shows the jump capped near +157 and -162 degrees.
+  So J, the first read after the command, tells the shaft's distance from home only to within a few degrees (11 seen), and not at all beyond the cap;
+  the count before the command, wrapped, is the better value whenever it already counts from home. M11's "0.7 to 5 degrees short" was this error too.
+  The whole turns were dropped again (7800 and -8100).
 
 - **M19, the zero command near half a turn, read densely** (H9). From home one relative move of 170 (control), 176, 178, 180, 182 or 184 degrees,
   count rising or falling, on M3 and on M4 (24 trials); the zero command; a read 2 ms later without the guard, then reads back to back for 200 ms
   (fetch 4 ms after each request, about 7 ms apart); when the shaft rests, a second zero command and one read 2 ms after it, then the count every 100
-  ms. Reading (a): a later count further from home than the first read, and the second zero command finds the shaft at home (a count near 0); reading
-  (b): counts run monotonically to 0, and the second zero command jumps again. The reads after the zero command are the kind M18 kept alive in 24 of
-  24; alive check after every trial. Not run yet.
+  ms. Alive check after every trial. **Run 9: the reads stayed alive in 24 of 24.** Every trace has the same three parts:
+
+  | Part | Run 9 |
+  |---|---|
+  | Rest | The count does not move for the first 40 to 55 ms after the command: the shaft waits before it drives |
+  | Value during the rest | Capped: +157.0 to +157.2 degrees on the plus side (6 trials, also from +170), -162.4 on the minus side (17 trials, also M4 from -170), -160.9 once (M3 from -170). Never the pose: 7 to 13 degrees short from 170, 14 to 22 short from 176 to 184 |
+  | Early phase on the minus side | In 12 of the 18 minus-side trials, all from 176 degrees or more, the first 17 to 40 ms read about -102 degrees (-102.0 to -102.9, single values from -106.6 to -126.3), then the cap -162.4 |
+  | Drive | Then the count runs smoothly to 0, with the count rising on the minus side and falling on the plus side |
+  | Second zero command at rest | -0.1 to +0.4 degrees after 2 ms, 24 of 24, and the shaft stays: the drive ended where the motor's own angle says home |
+
+  Sides: M3 took the minus side from +175.9 degrees up (the long way), and the plus side from +170.2; M4 the plus side at +175.9, +176.1 and +177.7,
+  the minus side from -176.1 and at the wrapped -180 and -177.8. Reading: H9 (a) holds: only the first values are wrong, the count is right once the
+  shaft drives, and the shaft reaches home. The first read after the command is not the pose beyond about 155 degrees from home, and near half a turn
+  it can be 80 degrees off.
 
 - **M20, a move right after the drive home** (H10). From +150 or -150 degrees, on M3 and M4, the zero command, then the count about every 7 ms until
   it is within 3 degrees of 0 (where the library's `go_home` stops waiting), then a pause of 0, 50, 100, 200, 400 or 800 ms and a 90 degree relative
-  move at 30 percent; the count 1.2 s later. Acted: the count rose by 60 degrees or more. 24 trials, every frame with the guards, no risk to the
-  reads. Not run yet.
+  move at 30 percent; the count 1.2 s later. Acted: the count rose by 60 degrees or more. 24 trials. **Run 9:** the count came within 3 degrees of 0
+  after 267 to 290 ms. A move 0, 50, 100 or 200 ms later was **lost** (16 of 16: the count went on to 0 and stayed); 400 or 800 ms later it **acted**
+  (8 of 8). So the motor ignores moves for 200 to 400 ms after it arrives, that is until between about 0.5 and 0.7 s after the command (from 150
+  degrees). The vendor's 1 s wait after the zero command covers that.
 
 ## 4. Hypotheses
 
-Every hypothesis of the read design is settled; what remains open there is explanation only. H9 and H10 (run 9) decide details of `go_home`.
+Every hypothesis the bench tested is settled; what remains open is explanation only.
 
 | ID | Hypothesis | Outcome |
 |---|---|---|
@@ -468,21 +483,21 @@ Every hypothesis of the read design is settled; what remains open there is expla
 | H6 (not needed) | The reply's loss at 500 us depends on the motor turning or the fetch delay | M2 (turning, fetch at 6 ms) against C8 (at rest, fetch at 4 ms); untested, because the design discards any reply whose window saw a frame |
 | H7 (not planned) | The hold after `0x5D` (`_LONG_PAUSE_MS = 5` in `lib/planetx/motor.py`, used by `go_to`) can shrink to about 2 ms | M8: 2 ms passed, 2 trials per frame kind; a stop or read of the same motor at 1 to 2 ms untested. Would save about 2 ms per `go_to`; deciding it needs 50 or more trials per frame kind at 2 and 3 ms |
 | H8 (not adopted, runs 5 and 6) | The pause after a command that hit a pending read of the same motor can be about 3 ms instead of about 4 ms | M14: 3 ms passed 114 of 114, but 2.62 ms killed once; `+ 5` would sit 0.3 ms above that kill, `+ 6` sits 1.3 ms above it, for at most 1 ms of latency |
-| H9 (open, M19) | Near half a turn the first counts after the zero command are wrong and the count is right a few ms later, so the shaft still drives home from its pose (reading a), rather than the counts being right and the shaft ending away from home (reading b) | M17: under (a) the shaft had turned 81 to 111 degrees 125 ms after the command in all 18 trials, under (b) 14 to 78. Decides whether `go_home` can take J from its first read near half a turn |
-| H10 (open, M20) | A command sent as soon as the count is within 3 degrees of 0 after the zero command (where `go_home` stops waiting) is lost like one sent during the drive | M15: moves 100 ms into the drive were lost; nothing sent between arrival and the next 600 ms has been tried. Decides how long `go_home` must hold later commands |
+| H9 (holds, run 9) | Near half a turn the first counts after the zero command are wrong and the count is right a few ms later, so the shaft still drives home from its pose (reading a), rather than the counts being right and the shaft ending away from home (reading b) | M19: the shaft rests about 40 ms with a capped value (+157 or -162 degrees, on the minus side often after a phase near -102), then the count runs to 0; a second zero command at rest finds the shaft at home in 24 of 24. Consequence: `go_home` cannot take J from the first read beyond about 155 degrees |
+| H10 (holds, run 9) | A command sent as soon as the count is within 3 degrees of 0 after the zero command (where `go_home` stops waiting) is lost like one sent during the drive | M20: lost 0 to 200 ms after arrival (16 of 16), acted from 400 ms (8 of 8); arrival 267 to 290 ms after the command. `go_home` holds later commands until 1 s after the command |
 
 ## 5. Open questions and next runs
 
-1. Runs 1 to 6 answered every question of the read design; no further run of this bench is planned for it. The next run on the library is
-   `code_stage4c.py`, after the refactoring round.
+1. Runs 1 to 6 answered every question of the read design, and runs 7 to 9 every question about the motor commands that the library depends on; no
+   further run of this bench is planned. The next run on the library is `code_stage4c.py`, after the refactoring round.
 2. **Board tests needed before the motor library counts as ready** (Alex, 2026-12-20: several motors controlled at once by concurrent tasks is a
-   planned student use), tracked in `Notes/motor-zero-read-open-items.md`, section 2. Run 8 answered all three: (a) moves during the drive home are
-   lost, and a start parks the shaft just past home until a stop (M15); (b) a stop halts a relative move in every unit (M16, PASS); (c) the split of
-   the jump lies at about +176 degrees, not 180, and near half a turn the first count after the command is wrong (M17). Two follow-ups decide details
-   of `go_home`: H9 (M19) and H10 (M20).
-3. **Run 9**: M20, then M19, in one Nezha life (power cycle first). M20 cannot kill the reads; M19 reads 2 ms after the zero command as M18 did (24 of
-   24 alive). About 4 minutes. It can run before or during the refactoring round: the round's `go_home` holds commands until the drive ends either
-   way, and run 9 sets for how long and whether J needs a fallback near half a turn.
+   planned student use), tracked in `Notes/motor-zero-read-open-items.md`, section 2. All answered: moves during the drive home and up to 200 ms after
+   it are lost, and a start parks the shaft just past home until a stop (M15, M20); a stop halts a relative move in every unit (M16, PASS); the split
+   of the jump lies a few degrees below +180, per motor and not sharp, and the first counts after the command are not the pose beyond about 155
+   degrees (M17, M19).
+3. Optional, by eye, only if an exact description of the jump's error is wanted: a pointer on M3 and a printed dial; from home a turn of +170 degrees
+   by the count, a reading of the dial (is the count the true angle?), then the zero command (does the pointer return onto the home mark?). M12
+   already saw the pointer return while the jump was 11 degrees short; this would confirm it at 170 degrees. Not needed for the library.
 4. Not planned (diminishing returns): closing the gap between the 2.62 ms kill and the 3.05 ms passes (each kill costs a power cycle, the gain is
-   below 1 ms of latency); M8's remaining 1 ms and 0 ms cells; H6; H7; the cause of the 0 to 6.7 degree difference between the jump and the wrapped
-   count (M18).
+   below 1 ms of latency); M8's remaining 1 ms and 0 ms cells; H6; H7; the cause of the jump's error and of the early phase near -102 degrees; the
+   exact end of the ignored time after the drive home (between 200 and 400 ms after arrival).

@@ -1917,7 +1917,7 @@ async def m17_half_turn_edge(b):
 # the read. From home, the count C (6 values, two of them with whole turns), the zero command, then one read request 8, 4, 2 or 1 ms later (no guard),
 # fetched 4 ms after the request. Turned before the read = the expected jump (C wrapped into half a turn) minus the read, in size. Delays longest
 # first (M3 and M4 alternate); the reads are checked after every trial; the first kill ends the experiment. Run 8: the read did not change from 1 to 8
-# ms, so the shaft had not moved yet; the 0 to 6.7 degree difference is between the jump and the wrapped count itself, not motion (bench log, M18).
+# ms, so the shaft had not moved yet; the 0 to 6.7 degree difference is an error of the jump itself (bench log, M18 and M19).
 
 _M18_DELAYS_US = (8000, 4000, 2000, 1000)
 _M18_COUNTS = (600, -600, 1500, -1500, 7800, -8100)

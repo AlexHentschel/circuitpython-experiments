@@ -14,7 +14,7 @@ runs S1-n, S2-n, S3-n).
 | Last updated | 2026-12-20 |
 | Library now | An interim fix with blocking reads (committed, host-tested; on the board only its blocking read ran, bench M5): `I2CDevice.command` and a pause in `I2CDevice.write_then_read` (`lib/planetx/i2c.py`), shared through `I2CBus._device_states` (`lib/planetx/ports.py`), tests `tests/test_planetx_zero_read_gate.py`. It prevents the bug; the round replaces its shape (section 5) |
 | Round | Decided, not started: motor-specific controller object, asynchronous waits and reads, review items T1 to T8 (section 6) |
-| Board | The raw-frame bench `code_stage4d.py` ran eight times (experiment log `Notes/hardware/EF05071_bench-log.md`) and settled every board question of the read design; run 8 answered the three readiness tests (open items, section 2), and run 9 (M19, M20) settles two details of `go_home` (5.7). `code_stage4c.py` has not run on the library yet. Alex copies files and sends logs; the AI writes nothing to the board (section 6, step 8) |
+| Board | The raw-frame bench `code_stage4d.py` ran nine times (experiment log `Notes/hardware/EF05071_bench-log.md`) and settled every board question of this round, the readiness tests included (open items, section 2). `code_stage4c.py` has not run on the library yet. Alex copies files and sends logs; the AI writes nothing to the board (section 6, step 8) |
 | Evidence | `evidence-supported`: one Nezha (firmware V 1.0.3), one MCU board, small counts. Nothing is `verified` |
 
 ## How to use this document
@@ -23,7 +23,7 @@ runs S1-n, S2-n, S3-n).
 2. Read sections 1 to 6 here, then section 4 of the async plan (the read algorithm and why it is correct).
 3. Read the live `lib/planetx/motor.py`, `lib/planetx/i2c.py`, `lib/planetx/ports.py`; look functions up by name, not by line number.
 4. Host tests: the virtual environment's own `pytest` binary on `tests` (`<venv>/bin/pytest -q tests`; `python -m pytest` fails because the
-   repository's `code.py` shadows the standard library's `code`). 1444 passed on 2026-12-18.
+   repository's `code.py` shadows the standard library's `code`). 1443 passed on 2026-12-20.
 
 ## 1. Goal and scope
 
@@ -176,28 +176,33 @@ the background:
 
 - `go_zero()` turns to the zero of the student frame (`set_zero`), as `go_to(0)` does today: the nearest pose with student angle 0, within one
   turn (an absolute move, C16; it does not unwind counted turns either).
-- `go_home()` drives the shaft home and waits as today, but **does not move the student's zero**. It reads the count C just before the zero command
-  and the jump J with the first read after it (the library's normal pause, about 4 ms), and shifts `_zero_offset` by J - C (the motor frame now counts
-  from home: old count = new count + C - J, C17). A fixed pose keeps its student angle across `go_home` up to the motion before that read, which M18
-  found below about 0.3 degrees (the read is the same at 1 to 8 ms after the command), so no earlier read is needed. **Near half a turn J is wrong**
-  (M17: every first read from 176 to 184 degrees was 14 to 82 degrees off the pose): `go_home` checks J against the reads of its own wait, and if a
-  later count is further from home than J, it takes J as half a turn (-1800 or +1800 tenths) on the side the count comes from; run 9 (M19) confirms
-  that rule or replaces it.
-- **`go_home` holds later commands for that motor until the drive has ended** (C18: a move sent during the drive is lost, a start parks the shaft past
-  home). Every command of that motor from any task (`turn`, `go_to`, `start`, `stop`, `set_zero`'s stop) waits in the controller object until the
-  drive ends, then goes out in order; `go_home`'s token still expires at the first of them, as today. The other motor is not held (M9). End of the
-  drive: the count has stayed within 3 degrees of 0 for about 200 ms, or 1 s has passed since the command (the vendor waits 1 s); run 9 (M20) shows
-  how soon after arrival a move acts and may shorten the 200 ms. A stop during the drive is held too: the motor ignores it anyway (C15).
+- `go_home()` drives the shaft home and waits as today, but **does not move the student's zero**: it shifts `_zero_offset` by d - C, where C is the
+  count just before the zero command and d the shaft's signed distance from home at the command (the motor frame then counts from home: old count =
+  new count + C - d). The jump J the motor shows right after the command is only about d: a few degrees short up to 150 degrees from home, capped near
+  +157 and -162 degrees, and on the minus side near half a turn first about -102 degrees (C17; M18, M19). So: (1) J = the read of largest size among
+  reads every few ms from the command until the count starts to move (the shaft rests about 40 ms); its sign is the side the motor takes. (2) If this
+  object has already run `go_home` (the count counts from home), d = C wrapped to that side (into 0 to 3599 tenths or -3599 to 0), which is exact; if
+  that d and J differ by more than about 30 degrees, the Nezha was power-cycled in between and (3) applies. (3) Otherwise (the first `go_home`, the
+  count counts from the power-on pose) d = J: the student zero then moves by J's error, a few degrees, up to about 22 degrees from more than 155
+  degrees away from home (recognizable: J at the cap or in the -102 phase). No read before the command can avoid this: before the first zero command
+  no read tells where home is (C17). The docstring says so and gives the remedy: call `set_zero()` after the first `go_home()` when an exact zero
+  matters.
+- **`go_home` returns, and holds later commands for that motor, until 1 s after the zero command** (and the count within 3 degrees of 0). A move sent
+  during the drive or up to 200 ms after it is lost, from 400 ms after it acts (C18; M15, M20), and the vendor waits 1 s too. Every command of that
+  motor from any task (`turn`, `go_to`, `start`, `stop`, `set_zero`'s stop) waits in the controller object until then and goes out in order;
+  `go_home`'s token still expires at the first of them, as today. The other motor is not held (M9). A stop is held too: the motor ignores it during
+  the drive anyway (C15).
 - New `home_position()`: the home's angle in the student frame, in whole degrees 0 to 359 (`(-_zero_offset) % 3600` rounded, since the motor
   frame counts from home after `go_home`); `None` until `go_home()` has run on this object, because before that the motor frame counts from the
   power-on pose and no read tells where home is (C17). It sends nothing and does not wait, so it is a plain method. Caveat for the docstring: after
   a Nezha power cycle while the program runs, the motor frame counts from the new power-on pose again and the value is stale; the library cannot
   detect that (a count of 0 is a legitimate reading).
 - `set_zero()` is unchanged; `home_position()` follows it (the home stays where it is, its student angle changes).
-- Host tests: `go_home` keeps `await motor.angle()` of a pose unchanged (the model jumps the count as the board does); `home_position()` is `None`
-  before `go_home` and the student angle of the home afterwards, also after a `set_zero`; a stop during `go_home` still expires the token and leaves
-  the student zero shifted correctly; a `turn` from another task during the drive is held and then acts (the model loses commands during the drive, as
-  the board does); near half a turn the model gives a wrong first count and `go_home` still keeps the student zero within the fallback's error.
+- Host tests: a second `go_home` keeps `await motor.angle()` of a pose unchanged exactly, the first within the model's jump error (the model jumps the
+  count with a cap and an early -102 phase, as the board does); `home_position()` is `None` before `go_home` and the student angle of the home
+  afterwards, also after a `set_zero`; a stop during `go_home` still expires the token and leaves the student zero shifted correctly; a `turn` from
+  another task during the drive or right after it is held and then acts (the model loses commands until 400 ms after arrival); `await go_home()` then
+  `await turn(...)` turns.
 - Not in this round: a move that unwinds counted turns (Alex's conveyor example). Today a `turn` by the counted amount does it.
 
 ## 6. Work order
@@ -206,8 +211,9 @@ the background:
    identical, so all tests keep passing.
 2. **Asynchronous reads** (5.2, 5.3): the public reads become coroutines; `turn` and `go_to` await them; `set_zero()` uses the private blocking read.
    Update every docstring and example that calls a read.
-3. **Home and the student frame** (5.7): `go_home` keeps the student zero (with the check of J near half a turn), holds later commands for its motor
-   until the drive ends, new `home_position()`, docstrings, host tests; the controller model loses commands during the drive home.
+3. **Home and the student frame** (5.7): `go_home` keeps the student zero (d from the count or from J), returns and holds later commands for its motor
+   until 1 s after the command, new `home_position()`, docstrings, host tests; the controller model loses commands until 400 ms after the drive home
+   and jumps with the board's cap.
 4. **Review items T1 to T4** (5.5).
 5. **Benches**: `code_stage4d.py` experiment M5 polls the library's `angle()` and must `await` it; `code_stage4c.py` calls the library throughout and
    is checked against the new API.
@@ -215,9 +221,8 @@ the background:
    varied amounts, 50 rounds or more; it counts retries and fails on a wrong-motor value or the zero-read state.
 7. **Documents**: this plan's status, the async plan's status and decisions, the hardware note's status of the fix, `motor-review-todo.md` (remove the
    done items).
-8. **Board, by Alex**: `code_stage4d.py` run 9 (M20, M19; runs 1 to 8 done; independent of this round, and its results tune step 3), then on a
-   power-cycled Nezha `code_stage4c.py` E0 to E9 on the refactored library, then the stress script. Results go into the hardware note and the async
-   plan.
+8. **Board, by Alex**: no further `code_stage4d.py` run is planned (runs 1 to 9 done); on a power-cycled Nezha `code_stage4c.py` E0 to E9 on the
+   refactored library, then the stress script. Results go into the hardware note and the async plan.
 
 ## 7. Decisions
 
@@ -232,13 +237,13 @@ the background:
 | D-ZR7 | Asynchronous reads are built in this round, before the board run; M2 found that every command acts inside a read's window, so the fallback of 5.4 is not needed | Alex, 2026-12-19; board 2026-12-19 |
 | D-ZR8 | Pause rules live in a motor-specific object, `I2CDevice` stays generic; every wait in a coroutine yields | Alex (review T6 to T8), 2026-12-19 |
 | D-ZR9 | The home stays in the background: `go_zero` uses the student frame, `go_home` does not move the student zero, `home_position()` gives the home in the student frame (5.7) | Alex, 2026-12-20 |
-| D-ZR10 | `go_home` holds every later command for its motor until the drive home has ended, and checks J near half a turn (5.7); board runs 7 and 8 (M15, M17); run 9 tunes the end of the drive and the check | AI, 2026-12-20, under Alex's grant to decide details (review at the end) |
+| D-ZR10 | `go_home` returns and holds every later command for its motor until 1 s after the zero command; it keeps the student zero with d from the count when the count already counts from home, else from the jump J (5.7); board runs 7 to 9 (M15, M17 to M20) | AI, 2026-12-20, under Alex's grant to decide details (review at the end) |
 
 ## 8. Risks and unknowns
 
 - One Nezha and one MCU board carry every count; a second Nezha would make the evidence much stronger.
 - Not tested on the board: a speed read (`0x47`) right after a command; 400 kHz; load on the shaft; long idle periods; a stream of commands faster
-  than the pause (F11); how soon after the drive home a command acts (M20), and whether only the first counts near half a turn are wrong (M19).
+  than the pause (F11); whether the count or the jump is the true angle (C17; M12 by eye favours the count).
 - A task that commands a motor every few milliseconds exhausts the read budget of every motor (R2, R4): the read raises instead of hanging.
 
 ## 9. Evidence index
