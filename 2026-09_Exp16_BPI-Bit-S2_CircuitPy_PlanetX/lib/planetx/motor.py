@@ -1,6 +1,6 @@
 """PlanetX Smart Motor on a Nezha Pro motor connector (M1-M4).
 
-The motor turns on its own after you send a command. ``turn`` and ``go_to``
+The motor turns on its own after you send a command. ``turn``, ``go_to`` and ``go_home``
 wait until that motion finishes, and other tasks keep running during the wait.
 ``stop`` holds the motor shaft immediately where it is.
 
@@ -68,10 +68,9 @@ SECONDS = const(3)
 # ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── #
 # Internally we work in UNITS of TENTHS of a DEGREE (0.1°).
 # We have to convert between two different reference frames:
-#  - The motor has its own zero point, which is the position the shaft had when the motor was powered on initially.
-#    This cannot be changed (at least we don't know how to) without disconnecting the motor from the power supply.
-#    TODO: ``encoder_zero()`` (opcode 0x1D) might change this zero point. The test bench (E8 in ``code_stage4c.py``) measures it.
-#    If it does, correct this sentence.
+#  - The motor has its own zero point (count 0). After power-on it is the position the shaft had then. ``go_home()`` (opcode 0x1D) drives the
+#    shaft the short way to the motor's home, a pose fixed inside each motor that survives power cycles, and makes that pose count 0
+#    (board runs of ``code_stage4d.py``, ``Notes/hardware/EF05071_smart-brick-motor.md`` C15).
 #  - The student has their own zero point. Its location in the motor's reference frame is `_zero_offset`. This is a reference frame
 #    the student can explicitly reset (with `set_zero()`).
 #
@@ -107,10 +106,9 @@ _FULL_TURN = const(3600)  # tenths of a degree in one full turn. All angles insi
 _HALF_TURN = const(1800)
 _MAX_AMOUNT = const(65535)  # the frame holds the amount of a relative move in two bytes (``[5]`` high, ``[7]`` low), so 0xFFFF is the largest
 _ARRIVED = const(30)  # tenths of a degree (3°): the motor's stated accuracy is about 3°
-# The pause after the absolute move ``0x5D`` and after the zero command ``0x1D`` (``I2CDevice.command``: more than 3.9 ms). The vendor's MakeCode
-# code waits 4 ms after ``0x5D`` before any next frame ("otherwise there is a BUG") and 1 s after ``0x1D``. No board run has tested either command
-# yet; every other command gets the 1 ms pause that the board measurements support. TODO: revisit after experiments M8 and M9 of
-# ``code_stage4d.py`` (``Notes/motor-zero-read-open-items.md``).
+# The hold after the absolute move ``0x5D`` (``I2CDevice.command``: no frame at all for more than 3.9 ms). The vendor's MakeCode code waits 4 ms
+# there ("otherwise there is a BUG"); on the board two absolute moves of one motor 1 ms apart killed the reads and 2 ms apart did not (hardware
+# note, C14). The zero command ``0x1D`` needs no such pause (C15); every other command gets the short pause.
 _LONG_PAUSE_MS = const(5)
 # Same two bits as ``leds.Token``. This class stays here; the motor is not an LED strip.
 _EXPIRED_MASK = const(1)
@@ -125,7 +123,7 @@ class Token:
     ``start`` leaves it false, because the shaft is still turning.
 
     ``is_expired`` becomes true when a later ``stop``, ``start``, ``turn``,
-    ``go_to``, ``go_zero``, or ``set_zero`` takes the motor. That can still
+    ``go_to``, ``go_zero``, ``go_home``, or ``set_zero`` takes the motor. That can still
     happen after the command has finished. Check both right after ``await``.
     ```
         token = await motor.turn(340, CLOCKWISE)
@@ -138,9 +136,9 @@ class Token:
     """Trailing two bits of ``_state``: bit 0 EXPIRED, bit 1 COMPLETED.
     Binary: _state ≡ … 0 0 0 [COMPLETED] [EXPIRED].
     Convention:
-    - A waited command (``turn``, ``go_to``, ``go_zero``) sets COMPLETED on its own token
+    - A waited command (``turn``, ``go_to``, ``go_zero``, ``go_home``) sets COMPLETED on its own token
       by calling ``_complete_unless_expired``, and only while EXPIRED is still clear.
-      The command counts as completed when the shaft arrives (``go_to``, ``go_zero``), has turned the requested amount
+      The command counts as completed when the shaft arrives (``go_to``, ``go_zero``, ``go_home``), has turned the requested amount
       (``turn`` in ``DEGREES`` or ``TURNS``), or the requested seconds have elapsed (``turn`` in ``SECONDS``).
       Waiting for the motor to arrive at a specified position has no timeout deadline; it only ends when the motor arrives
       or another operation takes over the motor.
@@ -208,9 +206,10 @@ def _fill(buf: bytearray, motor: int, arg_a: int, opcode: int, high: int, mode: 
     - ``0x47`` asks how fast the shaft is turning. Set ``[3] = [5] = [7] = 0`` and ``[6] = 0xF5``. The angular velocity is returned as 2 little-endian
       bytes, in units of degrees per second. ``angular_velocity`` returns that count. ``speed`` converts it to rotations per second with ``floor(raw / 3.6) * 0.01``,
       since 360 degrees per second is 1 rotation per second.
-    - ``0x1D`` is the motor's own set-to-zero command. Set ``[3] = [5] = [7] = 0`` and ``[6] = 0xF5``.
-      TODO: rewrite / update this point, and the class sentence that zero is the power-on pose until ``set_zero``, after ``encoder_zero`` is tested on a marked shaft.
-      The open question is whether the shaft stays put and the pose it is in becomes 0, or the shaft turns back to the power-on pose and then reads 0.
+    - ``0x1D`` drives the shaft to the motor's home and sets the angle count to 0 there (``go_home``). Set ``[3] = [5] = [7] = 0`` and ``[6] = 0xF5``.
+      Board runs: the home is a pose fixed inside each motor (two motors have it in different places, and it survives power cycles), not the
+      power-on pose; the shaft takes the short way, at up to about 700 degrees per second whatever the speed limit, and arrives in about 0.5 s.
+      The count jumps at once to the signed distance from home (-180 to +180 degrees, the turns counted so far are dropped) and runs down to 0.
       ``Nezha_V2.py`` names the call ``servoPostionReset`` and describes a reset of the position to the initial state. That function only sends ``0x1D``.
     - ``0x5E`` starts the shaft and leaves it turning. ``[3]`` is the direction (specified above). Set ``[5] = [7] = 0`` and ``[6] = 0xF5``.
       But compared to opcode ``0x60``, it does not specify a speed. The older MakeCode file uses this opcode while
@@ -227,8 +226,8 @@ def _fill(buf: bytearray, motor: int, arg_a: int, opcode: int, high: int, mode: 
     - ``0x5D`` byte ``[6]`` chooses the path. MakeCode, and our current implementation, use: ``1`` for the shortest path, ``2`` for clockwise, ``3`` for counterclockwise.
       ``Nezha_V2.py`` ``modePostion``: ``1`` is clockwise, ``2`` is counterclockwise, ``3`` is the shortest path.
       The motor and the board are the same for both stacks, so the same path must be the same bytes. The stacks disagree, so one mapping is likely a bug.
-      Assume ``Nezha_V2.py`` ``modePostion`` is the bug for now.
-      TODO: on a marked shaft, confirm these numbers match the MakeCode meanings.
+      The board agrees with MakeCode for ``1`` (shortest, to the nearest pose) and ``2`` (count rising, ``CLOCKWISE``), ``code_stage4d.py`` M10.
+      TODO: show that ``3`` forces the falling direction (it turned that way once, but that was also the short way).
     - ``0x77`` sets the speed a later command ``0x70`` or ``0x5D`` uses, as a percent of top speed times 9, in ``[5]`` and ``[7]``.
       ``0x60`` provides the speed as a percent of top speed, 0 … 100, in ``[5]`` as part of the motor command triggering the move. MakeCode ``main.ts`` writes both layouts
       and does not say why they differ. ``Nezha_V2.py`` never sends ``0x77``.
@@ -255,8 +254,8 @@ def _encode_path_to_byte(direction: SHORTEST | CLOCKWISE | COUNTERCLOCKWISE) -> 
 
     This function uses the convention from MakeCode. Caution, MicroPython ``Nezha_V2.py`` ``modePostion`` assigns different
     bytes to that same opcode: clockwise=1, counterclockwise=2, shortest=3. Its clockwise byte is MakeCode's shortest.
-    The motor and the board are the same, so one mapping is likely a bug. Assume ``modePostion`` is the bug for now.
-    TODO: on a marked shaft, confirm these numbers match the MakeCode meanings.
+    The motor and the board are the same, so one mapping is likely a bug. The board agrees with MakeCode for 1 and 2 (``code_stage4d.py`` M10).
+    TODO: show that 3 forces the ``COUNTERCLOCKWISE`` direction when that is the long way.
     A relative move is opcode ``0x70``. Its direction bytes are 1 for ``CLOCKWISE`` and 2 for ``COUNTERCLOCKWISE``.
     """
     if direction == SHORTEST:
@@ -362,8 +361,8 @@ class PlanetXSmartMotor:
     the shaft pointing towards you. You are then at the shaft end, where the gear or wheel sits (see ``planetx.motor`` for the picture).
 
     The zero mark is initially the position the shaft has when the motor is powered on. Calling ``set_zero()`` changes the zero position to wherever
-    the shaft is now, without turning the shaft. It also stops a move that is running, like ``stop``.
-    TODO: after the marked-shaft test of ``encoder_zero`` (opcode ``0x1D``), update this sentence if that command changes which pose reads 0.
+    the shaft is now, without turning the shaft. It also stops a move that is running, like ``stop``. ``go_home()`` drives the shaft to the
+    motor's home, a pose built into the motor that stays the same when the power goes off, and makes that pose the zero mark.
     ``go_to`` specifies the destination as an angle that is relative to this zero position. ``turn`` is a step from wherever the
     shaft is now.
     ```
@@ -487,8 +486,8 @@ class PlanetXSmartMotor:
 
     async def _wait_student(self, token: Token, target: int) -> None:
         """Poll the angle until it is close to ``target`` (a student angle in tenths of a degree) or ``token`` expires."""
-        # TODO: this compares the angle within one turn. If the absolute move unwinds the whole count instead of going to the nearest pose
-        # (``code_stage4d.py`` experiment 10 tests it), the wait would end at the first pass while the shaft still turns.
+        # This compares the angle within one turn, which is right: the absolute move goes to the nearest pose with that angle and never unwinds
+        # a count of several turns (``code_stage4d.py`` M10, hardware note C16).
         # TODO: re-evaluate: is this consistent given the motor's intrinsic angular error / uncertainty?
         while not token.is_expired:
             if self._close(self._to_student_reference(self._motor_angle_tenths()), target):
@@ -512,6 +511,17 @@ class PlanetXSmartMotor:
             accum += step
             prev = now
             if accum + _ARRIVED >= amount:
+                return
+            await asyncio.sleep_ms(self._poll_ms)
+
+    async def _wait_home(self, token: Token) -> None:
+        """Poll the motor's own count until it is within ``_ARRIVED`` of 0, or ``token`` expires."""
+        # The count itself, not wrapped into one turn: the zero command makes it jump at once to the signed distance from home (-1800 to +1800
+        # tenths) and run down to 0, so a count of a whole number of turns before the jump cannot end this wait by mistake. On the board, a read
+        # right after the command already saw the jumped count (``code_stage4d.py`` M9).
+        while not token.is_expired:
+            self._read_into(0x46, self._read4)
+            if abs(_firmware_tenths_from(self._read4)) <= _ARRIVED:
                 return
             await asyncio.sleep_ms(self._poll_ms)
 
@@ -540,8 +550,8 @@ class PlanetXSmartMotor:
             motor.encoder_tenths()  # 3600 + 555: one full turn and 55.5 degrees on from the zero pose
             motor.encoder_tenths()  # -10: one degree back from the zero pose
 
-        The zero of this count is the pose the shaft had when the motor was powered on. ``encoder_zero()`` sets the count back to 0
-        (read its caution). ``set_zero()`` and ``go_zero()`` do not change this count, because they only move the zero mark of ``angle()``.
+        The zero of this count is the pose the shaft had when the motor was powered on, until ``go_home()``, which makes the motor's home 0.
+        ``set_zero()`` and ``go_zero()`` do not change this count, because they only move the zero mark of ``angle()``.
         Does not stop or replace a move that is already running. Raises ``RuntimeError`` after ``deinit()``.
 
         Checked on two motors: ``CLOCKWISE`` makes the count rise, and the count keeps growing past 3600 (it reached 8188) instead of
@@ -631,29 +641,6 @@ class PlanetXSmartMotor:
         else:
             self._zero_offset = zero_offset
 
-    def encoder_zero(self) -> None:
-        """Send the motor's own "set to zero" command.
-
-        Caution: in MakeCode, this zeroing turned the shaft back to the pose it had
-        when the motor was powered on. Afterwards the motor reports 0 because the shaft
-        is back at that pose. That is different from declaring the pose the shaft is in
-        now as the new zero. ``set_zero`` does that, and does not drive the shaft.
-        Use ``set_zero`` and ``go_zero`` to remember a pose and come back later.
-
-        TODO: test this on a marked shaft before trusting which of those two things happens.
-        Watch the shaft, then read ``angle()``.
-
-        TODO: improve method name to be more descriptive of what it does.
-
-        This command can change the number ``angle()`` returns.
-        """
-        # Opcode 0x1D. The zero offset is reset to 0, so a motor angle of 0 is student 0.
-        # Do not describe the shaft motion here until the marked-shaft test is done. See the docstring TODO.
-        self._acquire()
-        _fill(self._buf, self._index, 0, 0x1D, 0, 0xF5, 0)
-        self._send(pause_ms=_LONG_PAUSE_MS)  # reads wait about 4 ms; other commands do not wait
-        self._zero_offset = 0
-
     def start(self, speed: int, direction: int) -> Token:
         """Start turning and return immediately.
 
@@ -741,3 +728,23 @@ class PlanetXSmartMotor:
         Same direction and speed choices as ``go_to``.
         """
         return await self.go_to(0, direction, speed=speed)
+
+    async def go_home(self) -> Token:
+        """Drive the shaft to the motor's home, and wait. Afterwards the home is the zero mark: ``angle()`` reads 0 there.
+
+        Every smart motor has a home of its own: a pose built into the motor. It stays the same when the power goes off, and two motors
+        usually have it in different places. So ``go_home`` gives a zero mark you can find again after a restart, while ``set_zero`` gives
+        one you choose. The shaft takes the short way, at most half a turn, at the motor's own fast speed (about two turns per second; the
+        speed of earlier moves does not apply), and gets there in about half a second.
+        ``was_completed`` and ``is_expired`` mean the same as on ``turn``: a ``stop`` or another move while the shaft is on its way expires the token.
+        Afterwards ``encoder_tenths()`` counts from the home as well.
+        """
+        # Opcode 0x1D; what it does: ``_fill``. The library's zero mark goes to the home too, so student angle 0 is the home.
+        # TODO: check on the board that a stop halts the drive home (``code_stage4d.py`` M13); the token expires either way.
+        token = self._acquire()
+        _fill(self._buf, self._index, 0, 0x1D, 0, 0xF5, 0)
+        self._send()
+        self._zero_offset = 0
+        await self._wait_home(token)
+        token._complete_unless_expired()
+        return token

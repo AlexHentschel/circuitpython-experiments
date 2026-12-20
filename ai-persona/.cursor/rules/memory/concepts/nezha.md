@@ -85,12 +85,19 @@ Run 3 (same day): the pause decides that last kill, not the unfetched reply (1.8
 any command should wait about 4 ms when commands can land inside a read. `0x1D` drives the shaft the short way to a fixed home of each motor that
 survives power cycles (not the power-on pose). An absolute move goes to the nearest pose with that angle and never unwinds the count (C13, C15,
 C16 in the hardware note).
+Run 4 by eye: the home is stored in each motor (motors swapped between ports keep their own, different homes); a Nezha power-off
+reads as a press of the PlanetX stop button on J3.
 
 ### The opcodes do not identify a catalog motor-driver IC — chip `unverified`; frame mismatch `evidence-supported` (2026-12-02)
 
 **Claim.** No published source names the IC at I2C `0x10`. The opcode set (absolute angle, encoder tenths, speed, firmware version `0x88`) is motion-controller firmware, not a TB6612 / DRV8833 / L298 / PCA9685 register map. Controllers that share only the address `0x10` or a `0xFF` header (Nezha V1, Rhino RMCS-220x, Mini-SSC, DFRobot SDB, M5Stack RoverC-Pro) use different frames. WRO's connector table labels M1–M4 UART and the blue jacks IIC. The H-bridge is then likely on the far side of that UART, in or behind the PlanetX Smart Brick Motor (EF05071). That split is not confirmed by a schematic.
 
 **SKU conflict, same day.** Elecfreaks wiki title says EF05070; that page's spec table says EF02055. WRO says EF05070. Do not pick one until the board label is read. EF05071 no-load speed is 125 rpm (750 deg/s). MakeCode's 100% code is 900. Those numbers are both published and are not the same.
+
+**Motor-port electrical spec, 2026-12-19 (`evidence-supported` by the WRO Nezha Pro spec table, one secondary source; not measured).** "Motor
+Output Working Voltage 6.4~8.4V" (rated 7.4 V, 2-cell battery 900 mAh), motor port 1 A rated / 2 A max, "RJ11 Connection Output Voltage 3.3V";
+motor EF05071 runs on 5.0–9.0 V. So a motor-jack conductor very likely carries battery voltage: meter every conductor before connecting a GPIO.
+Pin order and signal level unknown. Reverse-engineering plan (gitignored): exp16 `ai-notes/2026-12-19_motor-uart-sniffing/`.
 
 **Act.** Do not add a chip register map to `lib/planetx/motor.py`. Keep the MakeCode frame. Source table: exp16 `ai-notes/digests/nezha-v2-motor-controller-identity.md`.
 

@@ -30,7 +30,7 @@ runs S1-n, S2-n, S3-n).
 **Goal.** No path of the library can put the Nezha motor controller into the zero-read state or silently use a wrong reply, and no motor wait
 stalls the other tasks. The zero-read state cannot be repaired by software (only a Nezha power cycle clears it), so prevention is the
 deliverable. The student library does not try to detect the state (Alex, 2026-12-19): a zero angle is a legitimate reading (after power-up, after
-`encoder_zero`), and a timeout would fight other code that takes the motor. Detection stays a development tool (the probe's canary).
+`go_home`), and a timeout would fight other code that takes the motor. Detection stays a development tool (the probe's canary).
 
 **Motivation for asynchronous waits.** The LightTower tutorial needs one motor, but later projects orchestrate several motors cooperatively in
 parallel; every blocking wait in a motor read takes loop time from all other tasks (the async plan, section 2.3).
@@ -79,7 +79,7 @@ Each rule is testable on the host with the controller model (section 5.6).
   counts once per re-check) and the wait for the reply (a frame after the request counts once); the 4th raises `RuntimeError` naming the cause
   ("other code keeps sending commands"). Alex, 2026-12-19; the alternative, a time limit of about 50 ms per read, is a local change.
 - **R5. Every wait yields, except in plain methods.** Waits inside a coroutine use `await asyncio.sleep_ms(...)`. Plain methods (`stop`, `start`,
-  `set_zero`, `encoder_zero`, `deinit`) stay plain student calls: a command itself never waits, except for a running hold after an absolute move,
+  `set_zero`, `deinit`) stay plain student calls (`go_home` is an awaited move like `go_to`): a command itself never waits, except for a running hold after an absolute move,
   which a plain method waits out with a blocking sleep of at most about 5 ms. The one blocking read is private, inside `set_zero()` without an
   argument. The bus lock is never held across an `await` (convention of `ports._lock`).
 - **R6. Commands never wait for reads.** `stop()` starts at once; a read that it interrupts is detected (R3) and retried after the pause (R1).
@@ -99,7 +99,7 @@ All covered by R1 through the controller object (section 5). Listed so that test
 | `turn` (seconds) | speed limit, move; no read |
 | `go_to` | optional speed limit, absolute move (holds every frame about 4 ms), first poll of `_wait_student` |
 | `set_zero()` without argument | stop, then the private blocking read of the angle |
-| a student's `start`, `stop`, `encoder_zero`, then a read | command, then `await motor.angle()` (or another read) |
+| a student's `start`, `stop`, then a read | command, then `await motor.angle()` (or another read) |
 
 ## 5. Design (decided 2026-12-19; Alex reviews the implementation once at the end)
 
@@ -140,7 +140,7 @@ Methods (names indicative):
 - Reads are coroutines: `await motor.angle()`, `await motor.encoder_tenths()`, `await motor.speed()`, `await motor.angular_velocity()` (Alex,
   2026-12-19: tokens and values come from awaited calls in this design). One way to read; no synchronous public read.
 - `turn`, `go_to`, `go_zero` stay coroutines and poll through the asynchronous read.
-- `stop`, `start`, `set_zero`, `encoder_zero`, `deinit` stay plain methods (R5).
+- `stop`, `start`, `set_zero`, `deinit` stay plain methods (R5); `go_home` is an awaited move.
 - No new error for dead reads, no timeout in `turn` or `go_to` (section 1).
 
 ### 5.4 Fallback if the board says commands in a read's window do not act
@@ -154,8 +154,8 @@ about 5 ms, like the hold after an absolute move. The student API does not chang
 T1 (`_send` receives the frame it sends), T2 (one wrap on the way to the `go_to` frame), T3 (comment on `(tenths + 5) // 10`), T4 (comment on
 the two angle bytes; `wire_degrees` becomes `motor_target`), T5 to T8 (sections 5.1 to 5.3). Board answers that resolve TODOs in
 `lib/planetx/motor.py`: an absolute move goes to the nearest pose and never unwinds (C16), so `go_to`'s within-one-turn wait stays and its
-multi-turn TODO closes; path byte 2 turns with the count rising (C16). `encoder_zero` drives the shaft the short way to a fixed home of the motor in
-about 0.5 s (C15); its name, docstring and whether it becomes a move with a token wait for Alex (open items, section 2).
+multi-turn TODO closes; path byte 2 turns with the count rising (C16). The zero command is `go_home()` (Alex, 2026-12-19): an awaited move with a
+token that ends when the count reaches 0 (C15); it is in the interim library already, with its host tests.
 
 ### 5.6 Host tests: the controller model
 
@@ -178,7 +178,7 @@ plain command; reads after reads add no wait; the wrap of the tick counter.
    with varied amounts, 50 rounds or more; it counts retries and fails on a wrong-motor value or the zero-read state.
 6. **Documents**: this plan's status, the async plan's status and decisions, the hardware note's status of the fix, `motor-review-todo.md`
    (remove the done items).
-7. **Board, by Alex**: `code_stage4d.py` (M0 to M10; independent of this round, can run before it), then on a power-cycled Nezha
+7. **Board, by Alex**: `code_stage4d.py` (M0 to M14; runs 1 to 4 done, M13 and M14 pending; independent of this round), then on a power-cycled Nezha
    `code_stage4c.py` E0 to E9 on the refactored library, then the stress script. Results go into the hardware note and the async plan; the
    revisits of the open-items file follow.
 

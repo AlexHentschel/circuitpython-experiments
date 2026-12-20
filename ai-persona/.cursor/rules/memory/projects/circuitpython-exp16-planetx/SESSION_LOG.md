@@ -4,6 +4,37 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: 314 entries dated 2026-09-20 to 2026-12-10 (all entries older than 2026-12-11) moved verbatim, in their original order, to `SESSION_LOG.archive.md` on 2026-12-16 (memory-maintenance cycle 2026-12-16), so this file reads in one call. Search there for older dates.
 
+## 2026-12-19 — motor-port link reverse engineering: evidence, research, plan (no hardware touched)
+
+- Alex asked whether the Nezha ↔ PlanetX motor link (WRO: UART on M1–M4) can be sniffed and decoded. Notes (gitignored): exp16
+  `ai-notes/2026-12-19_motor-uart-sniffing/INDEX.md` (evidence E1–E11, hypotheses H-U1–H-U5, web digest, plan v1.0 with gates and estimates).
+- Findings: no published motor-side protocol, teardown or chip (EN + CN searches); breakout motor output 6.4–8.4 V (WRO spec) → a jack conductor
+  likely carries battery voltage. **Safety rule (Alex): he meters every jack conductor before any MCU pin is connected.**
+- Recommended: Phase 0 meter → Pico/Pico 2 as logic analyzer (μLA + PulseView) with I2C + motor lines captured together, stimuli from the
+  BPI-Bit-S2 → one capture session answers whether the zero-read bug sits in the breakout firmware; go/no-go before direct drive. Awaiting Alex.
+
+## 2026-12-19 — records synced (Alex: "make sure all records are up to date")
+
+- Repo: async plan status/S14 note, fix plan step 7, open items (board status + to-do 4: M14 decides +5 vs +6), hardware note S4 range, bench
+  log (intro C1–C16, section order, M14 stub, next-run item), bench header pointer. Persona: `ZERO_READ_BUG.md` read table + state, `CONTEXT.md`
+  resumption point. Uncommitted since `7fe38c2`.
+
+## 2026-12-19 — bench M14 (pause of ~3 ms) added; `go_home` name confirmed by Alex
+
+- `code_stage4d.py` M14: rows 3.5/3.0/2.5 ms (30/60/30 trials), blocks of 6 trials per motor (Alex: alternating every trial could hide a
+  build-up), stop/start alternate, random 90–270° wear moves at each motor switch (seed printed, `_M14_SEED`). Smoke: safe fake passes; a
+  fake killing below 2.8 ms reports row 2500, trial 1. Plan + decision rule in bench log next-runs item 3. Next: Alex runs M13 then M14.
+
+## 2026-12-19 — run 4 (M12) confirms the fixed home; `encoder_zero` → awaited `go_home()`; M13 added
+
+- M12 log (commit `7fe38c2`): pointer returned home every round; Alex: motors swapped keep their own homes (home stored in the motor); Nezha
+  power-off reads as stop button D. Bench bug fixed: M12 counted rounds on I2C errors.
+- Alex decided: zero command = move with token, ends when count reaches 0. Implemented `go_home()` in `lib/planetx/motor.py` (`_wait_home` on
+  the unwrapped count; plain pause after 0x1D; `_zero_offset` = 0), docstrings/TODOs updated (0x1D, path bytes 1/2, multi-turn), tests: model
+  drives home at 7 tenths/ms, 4 new tests (1443 pass), `code_stage4c.py` E8 uses go_home. Name proposals given; `go_home` used pending Alex.
+- M13 (no risk): 0x1D after ±5.2 turns (count 0 vs 18000), path byte 3 long-way cases, stop during homing. H8 (3 ms pause, M2 12 trials) logged.
+- Notes: bench log run 4 + M12/M13/H8; hardware note C15; open items section 2 = board to-dos; fix plan, review todo, async plan names.
+
 ## 2026-12-19 — bench M12 (zero command by eye) added at Alex's request
 
 - Alex remembers MakeCode's zero going to the power-on pose, against M11. `code_stage4d.py` M12: pointer on M3, 4 rounds over Nezha power cycles

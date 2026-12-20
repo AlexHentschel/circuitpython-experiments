@@ -611,6 +611,14 @@ Card: `WORKING_STYLE.md` § Document Authoring · `[user]` · status `experiment
   of findings, hypothesis, results, open questions, methodology for reproducability etc. Consider copying" the two logs. Applied: exp16
   `Notes/hardware/EF05071_bench-log.md` plus `Notes/hardware/logs/`.
 
+### In a hardware stress test, run blocks of trials on one device before switching, not strict alternation
+
+Card: `WORKING_STYLE.md` § Document Authoring · `[user]` · status `experimental`.
+
+- 2026-12-19 (exp16, `code_stage4d.py` M14): I planned the 3 ms pause test with the motor alternating every trial for wear balance. Alex: "How
+  about we do 6 experiments on motor A and then the next 6 on motor B. This is to avoid that alternation mitigates a zero-bug we would otherwise
+  notice." Applied: blocks of 6, random wear moves at each switch.
+
 ## Problem-Specific (current task — rotate frequently)
 
 **Reinforcement 2026-12-16 (count 1 → 2)**: reviewing cycle 2026-12-16, where both catalogs were left at 4.5% and 6.7% headroom under

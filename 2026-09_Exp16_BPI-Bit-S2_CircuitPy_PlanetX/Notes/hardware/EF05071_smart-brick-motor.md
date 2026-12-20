@@ -53,8 +53,9 @@ effect the **zero-read bug**.
   later, then a new request for M3: 1.9 to 2 ms after the command the reads died (3 of 3 Nezha lives); 3.7 ms and more was safe (40 trials),
   whether the lost reply was fetched or not. This is the retry of an interrupted asynchronous read.
 - **Two absolute moves of the same motor 1 ms apart** killed the reads (C14); 2 ms after an absolute move every frame kind was safe.
-- **The zero command `0x1D` drives the shaft the short way to a fixed home of the motor** (the same pose across power cycles, not the power-on
-  pose) at up to about 700 degrees per second, in about 0.5 s, and the count is 0 there; reads right after it stay alive (C15).
+- **The zero command `0x1D` drives the shaft the short way to a fixed home stored in the motor** (the same pose across power cycles and ports,
+  different for each motor, not the power-on pose) at up to about 700 degrees per second, in about 0.5 s, and the count is 0 there; reads right
+  after it stay alive (C15). The library's `go_home()` is this command as an awaited move.
 - **An absolute move goes to the nearest pose with that angle**; it never unwinds a count of several turns (C16).
 - **Read timing** (C11). The reply is ready about 2 ms after the request (3 ms while a motor turns); a fetch before that returns 0 or a wrong
   value. Once ready, the reply stays valid for at least 100 ms and holds the angle at the time of the request. A blocking read with the vendor's
@@ -176,8 +177,12 @@ Each line states what the evidence supports, with the run IDs of the catalogue.
     the command returned the moving count (-389 to +61 tenths). **Home is a fixed pose of each motor, reached the short way** (S4-M11, three
     Nezha lives, two motors): the zero command right after a power cycle (count 0) moved the shaft in 6 of 6 motor-lives, so home is not the
     power-on pose; the motor's pose left before a power cycle predicted the next jump in 4 of 4 cases within 0.8 to 9 degrees; jumps were -132 to
-    +155 degrees and the shaft always took the short way (a count of -100 degrees went back up 100, not down 260). The count after power-on is
-    measured from the arbitrary power-on pose.
+    +155 degrees and the shaft always took the short way (a count of -100 degrees went back up 100, not down 260). Confirmed by eye (S4-M12): a
+    pointer on the shaft returned to the same mark after every power cycle (offsets of 135 and 60 degrees), also with the motors unplugged and the
+    BPI-Bit-S2 pulled out during the power cycle; two motors swapped between ports kept their own, different homes, so **the home is stored in the
+    motor**, not in the controller. The count after power-on is measured from the arbitrary power-on pose; it starts at 0 after every Nezha power
+    cycle (every life of S4). From a count of -10372 tenths the zero command ended at 0 after less than a turn of motion, so it drops the counted
+    turns (one trial; S4-M13 repeats it from plus and minus 5.2 turns). The library's `go_home()` sends it and waits until the count is 0.
 16. **C16. An absolute move `0x5D` goes to the nearest pose with that angle and never unwinds the count** (S4-M10, one trial per row, speed limit
     60 percent). From counts of 2 turns, of 5 turns and 9 to 10 degrees and of minus 5 turns and 10 degrees, a move to 0 with path byte 1 (MakeCode:
     shortest) turned at most 10 degrees, to the nearest multiple of 3600 tenths. Path byte 2 (MakeCode: clockwise) went on to the next 0 with the
@@ -275,7 +280,7 @@ after 20 ms (sticky or transient) and vary the move amount and direction (from S
 | S3-19 | L10 | `pat START_R 0 0 25 0` (run last in L10) | **died at pair 1**; L10 ends |
 | S3-20 | L11 | `rot` both, `pat PAIR_MS 0 0 12 0`, then `reset` | survived; no zero; `reset` ok |
 
-Series S4 (2026-12-19, the raw-frame bench `code_stage4d.py`, experiments M0 to M10): method, every run with its code version and Nezha
+Series S4 (2026-12-19, the raw-frame bench `code_stage4d.py`, experiments M0 to M14): method, every run with its code version and Nezha
 lives, and the results of each experiment are in the experiment log `Notes/hardware/EF05071_bench-log.md`; raw serial logs in `Notes/hardware/logs/`.
 Run IDs S4-M<n> in the conclusions refer to its section 3.
 
@@ -379,8 +384,8 @@ has run on the board; the check is `code_stage4c.py` (E0 to E9) on a power-cycle
   one global setting.
 - How the speed percent relates to degrees per second. The `0x77` frame carries percent times 9, so 100 percent is 900, while the no-load
   speed in the table is 750 degrees per second. Experiment 1 in `code_stage4c.py` measures it.
-- (Answered [board], C15) What `encoder_zero` does to the shaft: it drives it the short way to a fixed home of the motor in about 0.5 s, and the
-  count is 0 there.
+- (Answered [board], C15) What the zero command (`go_home`) does to the shaft: it drives it the short way to a fixed
+  home stored in the motor in about 0.5 s, and the count is 0 there. Open: whether a stop halts that drive (bench M13).
 - (Answered [board]) The speed read-back (opcode `0x47`) is in degrees per second: it plateaued near 300 at a speed limit of 30 percent
   (about 10 degrees per second per percent), in the bare-I2C runs of 2026-12-11.
 - Whether two `PlanetXSmartMotor` objects work at the same time on the one shared bus. The library opens one `busio.I2C` for all of them (`Nezha2.I2C`); host tests

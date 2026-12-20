@@ -1,7 +1,7 @@
 """On-device bench, Stage 4d: how a motor read behaves on the Nezha V2 controller, as input for an asynchronous read.
 
 ``.vscode/cpfiles.txt`` copies this file to ``/code.py`` when its line is the active one (``code_stage4d.py -> /code.py``). Comment any other
-``-> /code.py`` line first. Background and decision gates: ``Notes/motor-async-read-plan.md`` (the experiments here are its M0 to M9).
+``-> /code.py`` line first. Background and decision gates: ``Notes/motor-async-read-plan.md``; every run, result and raw log: ``Notes/hardware/EF05071_bench-log.md``.
 
 Wiring: smart motors on M3 and M4, the PlanetX button module on J3, the rainbow ring on J2 (optional, ``_USE_RING``). Same setup as
 ``code_stage4c.py``. Motors turn freely at 30 percent (and for a short time at 60 percent): keep the shafts and anything attached to them clear.
@@ -46,13 +46,19 @@ kill the reads is at the end, so that a kill costs as little as possible (see "R
                                8, 4, 2, 1 or 0 ms after it (version, read or command, other motor and same motor): does each command still
                                act, is the reply right, do the reads survive?                                                         open items: 4.1
   9  after the zero command     What the zero command (0x1D) does to the shaft and the count; then a second frame 8, 4, 2, 1 or 0 ms after it
-                               (read, stop, move; other motor and same motor). The vendor waits 1 s after it; the library 4 ms.     open items: 4.2
+                               (read, stop, move; other motor and same motor). The vendor waits 1 s after it.                    bench log: M9
  11  where the zero command     Run it as the FIRST experiment after a Nezha power cycle (count 0), once per power cycle, several times. Is
      goes ("home")              the zero command's home the pose at power-on or a fixed pose of the motor? Not in the run order: after it the
                                bench stays on 11, so: Nezha off and on, C, again.                                     bench log: H5
  12  zero command, by eye       The same question for a human to watch: a pointer on M3's shaft, four rounds, one per Nezha power cycle (keep
                                the board on USB and do not press Ctrl-D, so the bench remembers the round). Each round: the zero command (does
                                the pointer swing home?), then a turn of 135, -90 or 60 degrees away from home that stays through the power cycle.
+ 13  zero command details       (a) After 5.2 turns (+1872 and -1872 degrees): does the zero command drop the turns (count 0, shaft turns
+                               72 degrees) or keep them (count 18000)? (b) Does path byte 3 force the falling direction when that is the
+                               long way? (c) Does a stop halt the drive home? No risk to the reads.                  bench log: M13
+ 14  pause of about 3 ms        Can the pause after a command shrink from about 4 ms to about 3 ms? The M7 sequence (a stop or start of the
+                               motor being read, inside its read) with pauses of 3.5, 3.0 and 2.5 ms, 30, 60 and 30 trials, longest first.
+                               Can kill the reads (then Nezha off and on); not in the run order.                     bench log: H8, M14
 
 Reads that die
 --------------
@@ -177,7 +183,7 @@ def f_abs(port, degrees, path=1):
 
 
 def f_zero(port):
-    """The motor's own zero command (``encoder_zero`` in the library). What it does to the shaft is what M9 finds out."""
+    """The zero command (``go_home`` in the library): it drives the shaft the short way to the home stored in the motor (M9, M11 to M13)."""
     return _frame(port, 0, 0x1D, 0, 0xF5, 0)
 
 
@@ -1437,10 +1443,10 @@ _m12_state = {"round": 0, "offset": None}
 async def m12_zero_by_eye(b):
     w = b.w
     st = _m12_state
-    st["round"] += 1
-    k = st["round"]
+    k = st["round"] + 1
     b.begin(3)
-    c0, _ = b.angle(_M3)
+    c0, _ = b.angle(_M3)  # raises when the Nezha is off; the round then does not count
+    st["round"] = k
     if k == 1:
         b.say("round 1. Put a pointer on M3's shaft if there is none. Watch it now: the zero command comes in 3 s")
     else:
@@ -1476,6 +1482,157 @@ async def m12_zero_by_eye(b):
     return "INFO", f"round {k}: zero command at count {c0}, first count {first}, " + ("moved" if moved else "stayed") + f"; left at HOME {offset:+d} degrees"
 
 
+# ----------------------------------------------------------------------------------------------------------------------------------
+# M13: three details of the zero command and the absolute move
+# ----------------------------------------------------------------------------------------------------------------------------------
+# (a) From home, M3 turns +1872 degrees (5 turns and 72 degrees), then the zero command: the short way home is 72 degrees back. Does the count end
+#     at 0 (the turns are dropped) or at 18000 (only the angle within the turn is reset)? The same from -1872 degrees.
+# (b) Path byte 3 (MakeCode: counterclockwise) where falling is the long way: from count 900 to the angle 180 (falling: 270 degrees down to -1800;
+#     shortest: 90 degrees up to 1800), and from count 300 to the angle 90 (falling: 300 degrees down to -2700; shortest: 60 up to 900).
+# (c) From +150 degrees the zero command, a stop 100 ms later, then the count every 100 ms for 1 s: does the shaft stop on its way or go on home?
+# Every frame keeps the bench's guards, so no step can kill the reads. M3 ends away from 0 (the end check reads 0 as dead reads).
+
+
+async def _m13_home(b):
+    """Zero command and follow until the shaft rests; returns the count at the end."""
+    b.w.write(f_zero(_M3))
+    _, end, _, _, _ = await _m10_follow(b, 5000)
+    return end
+
+
+async def m13_zero_details(b):
+    w = b.w
+    b.begin(5)
+    lines = []
+    await b.settle_motors(300)
+    await _m13_home(b)
+    for sign in (1, -1):
+        start = await _m10_move_to_count(b, sign * 18720)
+        samples, _, _ = await _m11_zero_and_follow(b, _M3)
+        _, end, _, _, _ = await _m10_follow(b, 3000)
+        kind = "turns dropped (count 0)" if abs(end) <= 30 else f"turns kept (count {end})" if abs(abs(end) - 18000) <= 30 else f"neither (count {end})"
+        lines.append(f"(a) from {start} tenths: zero command, first samples {samples[:3]}, end count {end}: {kind}")
+        b.say(lines[-1])
+        b.advance()
+        await _m13_home(b)
+    for start_count, target in ((900, 180), (300, 90)):
+        start = await _m10_move_to_count(b, start_count)
+        w.write(f_limit(60))
+        w.write(f_abs(_M3, target, 3))
+        first, end, largest, smallest, ms = await _m10_follow(b, 8000)
+        falling = end < start
+        lines.append(f"(b) path byte 3 from {start} to the angle {target}: end {end} (range {smallest} to {largest}): "
+                     + ("went DOWN the long way: 3 forces the falling direction" if falling else "went UP the short way: 3 does not force a direction"))
+        b.say(lines[-1])
+        b.advance()
+        await _m13_home(b)
+    start = await _m10_move_to_count(b, 1500)
+    w.write(f_zero(_M3))
+    await asyncio.sleep_ms(100)
+    w.write(f_stop(_M3))
+    counts = []
+    for _ in range(10):
+        await asyncio.sleep_ms(100)
+        counts.append(b.angle(_M3)[0])
+    lines.append(f"(c) zero command from {start}, stop after 100 ms, then the count every 100 ms: {counts}: "
+                 + ("the stop halted the drive home" if abs(counts[-1]) > 100 and abs(counts[-1] - counts[0]) <= 20 else
+                    "the shaft went on home" if abs(counts[-1]) <= 30 else "unclear"))
+    b.say(lines[-1])
+    b.advance()
+    w.write(f_limit(100))
+    await b.rotate(_M3, 120, 1)  # end away from 0
+    return "INFO", " | ".join(lines)
+
+
+# ----------------------------------------------------------------------------------------------------------------------------------
+# M14: can the pause after a command shrink to about 3 ms (bench log H8)
+# ----------------------------------------------------------------------------------------------------------------------------------
+# Per trial, the sequence that killed in M7: motor p turns at 30 percent; request for p; 2 ms; a stop of p or a start of p at 60 percent (they
+# alternate); the pause under test, a busy wait measured from the end of the command; request for p; 4 ms; fetch. The reply must lie between the
+# reference reads before and after, and both motors must still read nonzero. Rows longest first; the first kill ends the experiment.
+# Blocks of _M14_BLOCK trials on one motor, then the same on the other, so a state that builds up over trials on one motor is not hidden by
+# switching motors every trial. After each block both motors turn a pseudo-random 90 to 270 degrees in a random direction, to spread the wear;
+# the seed is printed, and setting _M14_SEED to it repeats the run. A trial counts for its row only when its measured pause is within
+# _M14_TOLERANCE_US of the target; a longer one (the busy waits on this board sometimes run long) is counted apart.
+
+_M14_ROWS = ((3500, 30), (3000, 60), (2500, 30))  # (pause after the command in us, trials)
+_M14_BLOCK = 6
+_M14_TOLERANCE_US = 200
+_M14_SEED = None  # None: from the clock
+
+
+def _m14_random(state):
+    """Next value of a small linear congruential generator (all numbers stay below 2**17, so no long integers)."""
+    return (state * 75 + 74) % 65537
+
+
+async def m14_pause_3ms(b):
+    w = b.w
+    b.begin(sum(trials for _, trials in _M14_ROWS) // _M14_BLOCK)
+    seed = _M14_SEED if _M14_SEED is not None else (time.monotonic_ns() // 1000) % 65537
+    state = seed
+    b.say(f"seed {seed}")
+    lines = []
+    number = 0
+    try:
+        for pause_us, trials in _M14_ROWS:
+            right = zero = other = errors = too_long = 0
+            pauses = []
+            for trial in range(1, trials + 1):
+                port = _M3 if ((trial - 1) // _M14_BLOCK) % 2 == 0 else _M4
+                stop_it = number % 2 == 0
+                direction = 1 + (number // 2) % 2
+                number += 1
+                w.cooldown_us = _COOLDOWN_US
+                await b.settle_motors(250)
+                w.write(f_limit(30))
+                w.write(f_start(port, 30, direction))
+                await asyncio.sleep_ms(600)
+                before, _ = b.angle(port)
+                w.cooldown_us = _MIN_COOLDOWN_US  # the guard must not stretch the pause under test; the busy wait below sets it
+                # ---- the sequence under test: no await ----
+                request_error = w.write(f_read(port, 0x46))
+                _wait_us(_M7_DELAY_US)
+                gap_error = w.write(f_stop(port) if stop_it else f_start(port, 60, direction))
+                t_command = time.monotonic_ns()
+                _wait_us(pause_us)
+                real_pause = (time.monotonic_ns() - t_command) // 1000
+                value, raw, read_error, _, _ = w.ask(port, 0x46, 4000)
+                # --------------------------------------------
+                w.cooldown_us = _COOLDOWN_US
+                after, _ = b.angle(port)
+                b.alive(f"in row {pause_us} us, trial {trial}, motor {port}, {'stop' if stop_it else 'start'} (real pause {real_pause} us; second reply {value})")
+                if abs(real_pause - pause_us) > _M14_TOLERANCE_US:
+                    too_long += 1
+                else:
+                    pauses.append(real_pause)
+                    if request_error or gap_error or read_error:
+                        errors += 1
+                    elif _in_bracket(value, before, after):
+                        right += 1
+                    elif value == 0:
+                        zero += 1
+                    else:
+                        other += 1
+                if trial % _M14_BLOCK == 0:
+                    await b.settle_motors(200)
+                    for wear_port in (_M3, _M4):
+                        state = _m14_random(state)
+                        degrees = 90 + state % 181
+                        state = _m14_random(state)
+                        await b.rotate(wear_port, degrees, 1 + state % 2)
+                    b.advance()
+            counted = len(pauses)
+            span = f"real pause min {min(pauses)} us, median {_median(pauses)} us, max {max(pauses)} us" if pauses else "no trial in tolerance"
+            lines.append(f"{pause_us} us: counted {counted} of {trials} (too long {too_long}): right {right}, zero {zero}, other {other}, "
+                         f"error {errors}; {span}")
+            b.say(lines[-1])
+    finally:
+        w.cooldown_us = _COOLDOWN_US
+        w.write(f_limit(100))
+    return "INFO", f"seed {seed}; reads alive in every row; " + " | ".join(lines)
+
+
 EXPERIMENTS = (
     ("settle sweep: how short can the wait be", m0_settle_sweep),
     ("reply buffer: one for all motors or one per motor", m1_reply_buffer),
@@ -1490,6 +1647,8 @@ EXPERIMENTS = (
     ("absolute move after many turns: unwind or nearest", m10_absolute_after_many_turns),
     ("where the zero command goes: power-on pose or a fixed home (first after a power cycle)", m11_zero_home),
     ("zero command by eye: a pointer on M3, four rounds, one per Nezha power cycle", m12_zero_by_eye),
+    ("zero command details: turns dropped or kept, path byte 3, stop on the way home", m13_zero_details),
+    ("pause of about 3 ms after a command inside a read (can kill the reads)", m14_pause_3ms),
 )
 _NO_PREPARE = (11, 12)  # experiments that must not turn the motors first
 

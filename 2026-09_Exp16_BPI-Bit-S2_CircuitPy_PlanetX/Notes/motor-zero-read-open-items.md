@@ -1,13 +1,12 @@
 # Motor reads: deferred options and the revisits that wait for board results
 
 Companion of `Notes/motor-zero-read-fix-plan.md` (work plan of the first refactoring round, with its decisions) and `Notes/motor-async-read-plan.md`
-(analysis and board experiments, with its decisions). This file keeps only what is still open: one deferred design option and the decision
-that waits for Alex. Remove an item when it is resolved and record the resolution in the plan it belongs to.
+(analysis and board experiments, with its decisions). This file keeps only what is still open: one deferred design option and the board to-dos. Remove an item when it is resolved and record the resolution in the plan it belongs to.
 
 | Item | State |
 |---|---|
 | Last updated | 2026-12-19 |
-| Board | `code_stage4d.py`: runs 1 to 3 on 2026-12-19, complete (experiment log `Notes/hardware/EF05071_bench-log.md`, with the code version of each run); next: `code_stage4c.py` on the refactored library (fix plan, section 6, step 7) |
+| Board | `code_stage4d.py`: runs 1 to 4 on 2026-12-19 (experiment log `Notes/hardware/EF05071_bench-log.md`, with the code version of each run); pending: M13 and M14 in one copy; then `code_stage4c.py` on the refactored library (fix plan, section 6, step 7) |
 
 ## 1. Deferred: a pause per motor
 
@@ -42,13 +41,14 @@ would take about 300 checked reads of the other motor right after a move, at pau
 benefit is small. Recommendation: stay with the whole-controller pause; switch (a local change in the motor-controller object, fix plan R2) only if
 a program with several motors shows reads waiting after other motors' commands, and measure it then with the stress script of the fix plan.
 
-## 2. Open decision after the board runs of `code_stage4d.py`
+## 2. Board to-dos
 
-1. **What the zero command (`0x1D`, `encoder_zero`) should be in the library.** On the board it drives the shaft the short way to a fixed home
-   of the motor (the same pose across power cycles, not the power-on pose), at up to about 700 degrees per second, and the count is 0 there after
-   about 0.5 s (hardware note, C15); the vendor waits 1 s after it. Today `encoder_zero` returns at once and a read soon after it sees the moving
-   count. A fixed home is useful: it is the one pose a program can find again after a power cycle. **To do, Alex decides: keep it a plain command
-   with a docstring that says it moves the shaft, or make it a move with a token like `go_to` (its wait: the count reaches 0); and its name.**
-
-Settled by evidence, no revisit: the vendor also waits 4 ms between two reads, but on the board reads with no gap were harmless (hundreds, idle and
-with a motor turning); the vendor reads the firmware version with no wait at all, and the library never sends that request.
+1. **Path byte 3 of the absolute move** (`COUNTERCLOCKWISE` in `go_to`): it turned with the count falling once, but that was also the short way
+   (hardware note, C16). `code_stage4d.py` M13 (b) tries two cases where falling is the long way. **To do: correct `_encode_path_to_byte` and its
+   TODO if 3 does not force the direction.**
+2. **A stop during `go_home`** (M13 (c)): the token expires either way; whether the shaft stops on its way is not known. **To do: say it in the
+   `go_home` docstring once known.**
+3. **The zero command after several turns** (M13 (a)): one board run says the turns are dropped (count 0, not a multiple of 3600; hardware note
+   C15). M13 confirms it from 5.2 turns in both directions. **To do: if the turns are kept, correct `_wait_home` and the docstrings.**
+4. **The pause after a command** (async plan S14, bench log H8): M14 tests 3.5, 3.0 and 2.5 ms after a command that lands inside a pending read of
+   the same motor. **To do: if all three rows pass, the round uses `ticks_ms() + 5` instead of `+ 6`; otherwise `+ 6` stays.**

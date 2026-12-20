@@ -8,17 +8,18 @@ Status: `evidence-supported` (one Nezha V 1.0.3, one BPI-Bit-S2; first Nezha V 1
 
 | Question | Read | Size / note |
 |---|---|---|
-| Facts, conclusions C1 to C9, exact reproduction, every run with its command and outcome, statistics, hypotheses, library design | repo `Notes/hardware/EF05071_smart-brick-motor.md`, section "Board findings: the zero-read bug" | authoritative, self-contained, committed (after Alex stages it) |
+| Facts, conclusions C1 to C16, exact reproduction, every run with its command and outcome, statistics, hypotheses, library design | repo `Notes/hardware/EF05071_smart-brick-motor.md`, section "Board findings: the zero-read bug" | authoritative, self-contained, committed (after Alex stages it) |
 | The fix and the first refactoring round: facts, rules, design (motor-controller object, asynchronous reads), work order, decisions D-ZR1 to D-ZR8 | repo `Notes/motor-zero-read-fix-plan.md`; deferred options and board revisits: `Notes/motor-zero-read-open-items.md`; review items T1 to T8: `Notes/motor-review-todo.md` | rewritten 2026-12-19 as the work plan |
 | Run the experiments again | repo `scripts/nezha_zero_read_probe/` (`README.md`, `pacing_probe.py`, `probe_ctl.py`, `probe_host_dry_run.py`, `pause_tools_bench.py`) | needs the board and a Nezha power cycle per kill |
 | Short domain statement | `concepts/nezha.md`, sections "Back-to-back I2C frames ..." and its 2026-12-16 refinement | a summary; the repo note has the counts |
 | Claims with scope and date | `CONCLUSIONS.md` rows dated 2026-12-15 and 2026-12-16 (pacing row, pair tests, waiting-tools measurements) | long rows; do not read them first |
 | What was done in which order, grants, board state | `SESSION_LOG.md` bullets "Board experiments run by the AI" and "Second series, 2026-12-15" | narrative; skip unless you need the order of events |
-| Async read plan that the fix must fit | repo `Notes/motor-async-read-plan.md` (and `code_stage4d.py`, experiments M0 to M6, not yet run on the board) | work in progress by another session |
+| Async read plan that the fix must fit | repo `Notes/motor-async-read-plan.md` | settled by the board runs |
+| Board runs of the raw-frame bench `code_stage4d.py` (M0 to M14): method, code versions, results, hypotheses H1 to H8, next runs | repo `Notes/hardware/EF05071_bench-log.md`; raw logs in `Notes/hardware/logs/` | runs 1 to 4 on 2026-12-19; M13, M14 pending |
 | Could a micro:bit with MakeCode reproduce it? why do vendor blocks not trigger it? | repo `scripts/nezha_zero_read_probe/MAKECODE.md` and hardware note C10 | vendor `readAngle`/`readSpeed` wait 4 ms BEFORE the request; the recipe sends raw I2C frames without it; not yet run on a micro:bit |
 | Original local scripts | exp16 `ai-notes/2026-12-11_bare_i2c_reference/` (gitignored) | superseded by the committed copies; the first-series scripts are covered by the probe's `sweep` command |
 
-Not worth reading: the serial logs (not kept; the repo note holds the digested outcome of each run), CONTEXT.md (over budget, does not describe this work yet; backlog entry in `MAINTENANCE_BACKLOG.md`).
+Not worth reading: the serial logs of series S1 to S3 (not kept; the repo note holds the digested outcome of each run), CONTEXT.md (over budget, does not describe this work yet; backlog entry in `MAINTENANCE_BACKLOG.md`).
 
 ## Working rules that applied (Alex, 2026-12-15 and 2026-12-16)
 
@@ -29,4 +30,4 @@ Not worth reading: the serial logs (not kept; the repo note holds the digested o
 
 ## State at 2026-12-16 and next
 
-State 2026-12-19: an interim fix with blocking reads is in `lib/planetx/` (host-tested, uncommitted, not on the board). Next: the refactoring round of `Notes/motor-zero-read-fix-plan.md` section 6 (all design questions decided); Alex runs `code_stage4d.py`, then `code_stage4c.py` on the refactored library.
+State 2026-12-19 (late): the interim fix with blocking reads plus `go_home()` (the zero command as an awaited move) is in `lib/planetx/` (host-tested; the interim fix is committed, `go_home` is not). Board runs 1 to 4 of `code_stage4d.py` are recorded in the bench log. Next: Alex runs M13 and M14 (one copy); then the refactoring round of `Notes/motor-zero-read-fix-plan.md` section 6 (pause `ticks_ms() + 6`, or `+ 5` if M14 passes); then `code_stage4c.py` on the refactored library.

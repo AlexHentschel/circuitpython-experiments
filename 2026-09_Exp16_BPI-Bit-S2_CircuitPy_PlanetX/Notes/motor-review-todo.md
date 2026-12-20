@@ -22,7 +22,7 @@ markers; if one has gone, the others still locate it:
 - **Todo**: pass the frame explicitly, as in `self._send(self._buf, pause_ms=_LONG_PAUSE_MS, hold=True)`. Using the shared buffer is an
   optimization (no allocation per command), not a requirement of the design, and the call should show which bytes go out. The docstring of
   `_send` says "the control frame in the shared buffer"; it changes with the signature.
-- **Touches**: every caller of `_send`: `stop`, `set_zero`, `encoder_zero`, `start`, `turn` (both frames), `go_to`, `_send_limit`.
+- **Touches**: every caller of `_send`: `stop`, `set_zero`, `go_home`, `start`, `turn` (both frames), `go_to`, `_send_limit`.
   `_read_into` already passes the buffer explicitly (`write_then_read(self._buf, dest, ...)`), which is the shape to follow.
 - **Value**: clarity. The allocation stays as it is: callers keep filling and passing the pre-allocated buffer.
 
@@ -122,8 +122,8 @@ markers; if one has gone, the others still locate it:
 - **Why (Alex)**: the stack is asynchronous; a synchronous sleep here stalls every other task (display, buttons, ring).
 - **Todo**: design the code around `await asyncio.sleep_ms(...)` for every wait inside a coroutine.
 - **Decided** (fix plan, rules R3 to R6 and section 5.3): exclusivity between request and reply comes from the frame counter with retry (at most
-  3 interferences per read), not from holding the bus lock. Reads become coroutines (`await motor.angle()`). `stop`, `start`, `set_zero`,
-  `encoder_zero` and `deinit` stay plain student calls; a command never waits, except for the hold after an absolute move, which a plain method
+  3 interferences per read), not from holding the bus lock. Reads become coroutines (`await motor.angle()`). `stop`, `start`, `set_zero`
+  and `deinit` stay plain student calls (`go_home` is an awaited move); a command never waits, except for the hold after an absolute move, which a plain method
   waits out with a blocking sleep of at most about 5 ms; `set_zero()` without argument keeps one private blocking read.
 - **Touches**: the same tests and notes as T6; `code_stage4c.py` (library bench) and the M5 experiment of `code_stage4d.py` call the library.
 

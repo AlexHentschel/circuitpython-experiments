@@ -15,7 +15,7 @@ at the same time, and which of the commands we send are shared by all motors or 
     the limit is shared by every motor. ``start`` carries its own speed inside its frame and is expected to be independent.
   * Does the firmware accept a motor number instead of 0 in the speed-limit frame, and does port 0 work as "all motors" for start and stop?
   * Do the open comments in ``planetx/motor.py`` hold on the board: which way ``CLOCKWISE`` turns, the path byte of ``go_to``,
-    the units of ``turn``, what ``encoder_zero`` does, and what the speed read-back (opcode ``0x47``) counts?
+    the units of ``turn``, that ``go_home`` finishes at the motor's home, and what the speed read-back (opcode ``0x47``) counts?
 
 Controls
 --------
@@ -43,7 +43,7 @@ The experiments (digits on the matrix)
   6  raw frames: port 0 as "all motors" for start and stop         (can one frame start or stop all motors?)
   7  stop one motor while the other runs, then ``go_to`` on both   (are the tokens and the commands independent?)
   8  one motor: ``go_to`` path byte, ``turn`` in TURNS and SECONDS, (the TODOs in ``motor.py``)
-     ``encoder_zero``, sign of the raw angle count
+     ``go_home``, sign of the raw angle count
   9  both motors: independent ``turn`` sequences for about 12 s    (a student-like soak with different amounts, speeds and directions)
 
 Run them in order: 0 and 1 show that the setup works, 2 to 4 are the main question, 5 and 6 matter if 3 or 4 report a shared speed limit.
@@ -838,7 +838,7 @@ async def exp7_independence(rig):
 
 
 async def exp8_single_motor_open_questions(rig):
-    """Motor 1 alone: ``go_to`` path byte, ``turn`` in TURNS and SECONDS, ``encoder_zero``, sign of the raw angle count.
+    """Motor 1 alone: ``go_to`` path byte, ``turn`` in TURNS and SECONDS, ``go_home``, sign of the raw angle count.
 
     Each answers a TODO in ``planetx/motor.py``. The last step answers which direction makes the motor's angle count negative.
     """
@@ -889,26 +889,21 @@ async def exp8_single_motor_open_questions(rig):
     rig.say(f"SECONDS: took {seconds:.2f} s, travelled {_sn(travel)} deg (about {2 * 30 * rig.k:.0f} expected); {'ok' if _ok(result) else _problem(result)}")
     if not _ok(result) or not 1.85 <= seconds <= 2.6 or travel < 0.5 * 2 * 30 * rig.k:
         fails.append(f"turn(2, unit=SECONDS) took {seconds:.2f} s and travelled {_sn(travel)} deg ({'ok' if _ok(result) else _problem(result)})")
-    rig.advance("encoder_zero after moving to 120 deg: does the shaft move?")
+    rig.advance("go_home after moving to 120 deg: the token completes, and the count and angle() read 0")
     result = await _timed_goto(rig, 0, 120, SHORTEST, 60)
     await asyncio.sleep_ms(300)
     if not _ok(result):
-        fails.append(f"go_to(120) before encoder_zero: {_problem(result)}")
-    # The firmware's own angle, not ``angle()``: ``encoder_zero`` also clears the library's zero mark, which would shift the readings.
-    before = _normalized_degrees_from_tenths(motor._motor_angle_tenths())
-    motor.encoder_zero()
-    series = []
-    for _ in range(20):
-        series.append(motor.angle())
-        await asyncio.sleep_ms(100)
-    rig.say(f"firmware angle before encoder_zero {before}; readings every 100 ms after it: {series}")
-    if abs(_wrap(series[0])) <= 3 and all(abs(_wrap(x)) <= 3 for x in series):
-        zero_note = f"encoder_zero reads 0 at once and stays there: it declares the current pose as 0 (reading {before} became 0)"
-    elif abs(_wrap(series[0] - before)) <= 5 and abs(_wrap(series[-1])) <= 3:
-        zero_note = f"encoder_zero turns the shaft back toward its zero (reading {before} fell to 0 over time)"
-    else:
-        zero_note = f"encoder_zero is unclear: reading {before} became {series[0]} and then {series[-1]}"
+        fails.append(f"go_to(120) before go_home: {_problem(result)}")
+    before = motor.encoder_tenths()
+    t0 = time.monotonic()
+    token = await motor.go_home()
+    seconds = time.monotonic() - t0
+    await asyncio.sleep_ms(300)
+    count, now = motor.encoder_tenths(), motor.angle()
+    zero_note = f"go_home from count {before}: took {seconds:.2f} s, completed {token.was_completed}, count {count}, angle() {now}"
     rig.say(zero_note)
+    if not token.was_completed or abs(count) > 30 or now not in (0, 1, 2, 3, 357, 358, 359) or seconds > 2:
+        fails.append(f"go_home: completed {token.was_completed}, count {count}, angle() {now}, {seconds:.2f} s")
     # The count is now close to 0, so a short COUNTERCLOCKWISE turn shows which way the count goes below zero, and how the motor sends a negative
     # count: as a 32-bit two's complement number (``0xFFFFFED4`` is -300) or in some other form. ``planetx/motor.py`` assumes the first.
     rig.advance("raw angle count: turn(30, COUNTERCLOCKWISE) from the zero: expect a negative count of about -300 tenths of a degree")
@@ -935,7 +930,7 @@ async def exp8_single_motor_open_questions(rig):
             fails.append(sign_note)
         await _timed_turn(rig, 0, 30, CLOCKWISE, 30)
     rig.say(sign_note)
-    verdict, summary = _verdict(fails, checks, "go_to path bytes, TURNS, SECONDS and the raw count sign behave as documented")
+    verdict, summary = _verdict(fails, checks, "go_to path bytes, TURNS, SECONDS, go_home and the raw count sign behave as documented")
     return verdict, f"{summary}; {zero_note}; {sign_note}"
 
 
@@ -993,7 +988,7 @@ EXPERIMENTS = (
     ("raw frames: speed limit with a motor number", exp5_raw_per_motor_limit),
     ("raw frames: port 0 as all motors", exp6_raw_port_zero),
     ("stop one motor, go_to on both", exp7_independence),
-    ("one motor: go_to path byte, TURNS, SECONDS, encoder_zero, raw count sign", exp8_single_motor_open_questions),
+    ("one motor: go_to path byte, TURNS, SECONDS, go_home, raw count sign", exp8_single_motor_open_questions),
     ("independent turn sequences on both motors", exp9_independent_sequences),
 )
 

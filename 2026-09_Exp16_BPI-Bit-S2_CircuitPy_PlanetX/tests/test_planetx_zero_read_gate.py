@@ -21,6 +21,7 @@ from planetx.motor import _fill
 _CONTROLLER = 0x10
 _KILL_MS = 1.0  # a request for motor p less than this after a command for motor p kills the reads (board: 0 to 250 us killed, 500 us passed)
 _READS = (0x46, 0x47)
+_HOME_TENTHS_PER_MS = 7.0  # the zero command drives the shaft home at about 700 degrees per second (board, ``code_stage4d.py`` M9 and M11)
 
 
 class NezhaModel:
@@ -43,6 +44,17 @@ class NezhaModel:
         self.last_absolute_move = None
         self.gaps_after_absolute_move = []  # (opcode, ms) of every frame after the last absolute move 0x5D
         self.fail_next_write = False
+        self.homing = {}  # port -> (time the zero command arrived, signed distance from home in tenths) while the shaft drives home
+
+    def count(self, port):
+        """The angle count of ``port`` now; a shaft on its way home moves toward 0 at ``_HOME_TENTHS_PER_MS``."""
+        if port in self.homing:
+            start, distance = self.homing[port]
+            left = max(0.0, abs(distance) - (self.now - start) * _HOME_TENTHS_PER_MS)
+            self.angles[port] = int(left) if distance > 0 else -int(left)
+            if left == 0:
+                del self.homing[port]
+        return self.angles[port]
 
     # --- the busio.I2C surface the library uses ---
 
@@ -80,14 +92,19 @@ class NezhaModel:
             self.last_absolute_move = self.now
         if port:
             self.last_command[port] = self.now
+            self.count(port)  # a shaft on its way home stops where it is now when another command for it comes
+            self.homing.pop(port, None)
         value = (high << 8) | low
         if opcode == 0x70:  # relative move: mode 2 degrees, 1 turns; direction byte 1 clockwise (count rises), 2 counterclockwise
             tenths = value * (3600 if frame[6] == 1 else 10)
             self.angles[port] += tenths if arg == 1 else -tenths
         elif opcode == 0x5D:  # absolute move: arrive at once
             self.angles[port] = value * 10
-        elif opcode == 0x1D:
-            self.angles[port] = 0
+        elif opcode == 0x1D:  # the count jumps to the signed distance from home, the short way, and runs down to 0 (home is count 0 here)
+            distance = (self.angles[port] + 1800) % 3600 - 1800
+            self.angles[port] = distance
+            if distance:
+                self.homing[port] = (self.now, distance)
 
     def readfrom_into(self, address, buf):
         assert self.locked, "read without the lock"
@@ -95,7 +112,7 @@ class NezhaModel:
             buf[:] = bytes(len(buf))
             return
         opcode, port = self.pending
-        value = 0 if self.dead else (self.angles[port] if opcode == 0x46 else 0)
+        value = 0 if self.dead else (self.count(port) if opcode == 0x46 else 0)
         buf[:] = (value & 0xFFFFFFFF).to_bytes(4, "little")[: len(buf)]
 
     # --- the clock ---
@@ -168,10 +185,10 @@ def test_set_zero_without_argument_waits_after_its_stop(nezha):
     assert motor.angle() == 0
 
 
-@pytest.mark.parametrize("command", ["start", "stop", "encoder_zero"])
+@pytest.mark.parametrize("command", ["start", "stop"])
 @pytest.mark.parametrize("read", ["angle", "encoder_tenths", "speed", "angular_velocity"])
 def test_a_student_command_then_a_read_stays_healthy(nezha, command, read):
-    """A student's ``motor.start(...)`` (or ``stop``, ``encoder_zero``) followed by any read of the same motor."""
+    """A student's ``motor.start(...)`` (or ``stop``) followed by any read of the same motor."""
     motor = PlanetXSmartMotor(port=Nezha2.M4)
     if command == "start":
         motor.start(30, CLOCKWISE)
@@ -306,12 +323,50 @@ async def test_go_to_reads_its_first_angle_about_4_ms_after_the_absolute_move(ne
     healthy(nezha)
 
 
-def test_the_zero_command_delays_reads_about_4_ms_but_not_commands(nezha):
-    """After ``0x1D`` a read waits the long pause; a command does not wait; and the short pause of that command does not shorten it."""
+async def test_go_home_waits_until_the_shaft_is_home_and_makes_it_the_zero_mark(nezha):
+    """``go_home`` sends the zero command, waits while the count runs down to 0, and leaves ``angle()`` and the count at 0 there."""
     motor = PlanetXSmartMotor(port=Nezha2.M4)
-    motor.encoder_zero()
-    motor.stop()  # goes out at once: no hold
-    assert nezha.sleeps == []
+    nezha.angles[4] = 2 * 3600 + 1200  # two turns and 120 degrees from home: the short way is 120 degrees back
+    motor.set_zero(45)
+    token = await motor.go_home()
+    assert token.was_completed and not token.is_expired
+    assert abs(motor.encoder_tenths()) <= 30
+    assert motor.angle() == 0
+    assert nezha.now >= 1200 / 7.0  # it waited for the drive home
+    healthy(nezha)
+
+
+async def test_go_home_from_home_ends_at_once(nezha):
+    motor = PlanetXSmartMotor(port=Nezha2.M4)
+    nezha.angles[4] = 3 * 3600  # a whole number of turns: already at home
+    token = await motor.go_home()
+    assert token.was_completed
+    healthy(nezha)
+
+
+async def test_a_stop_during_go_home_expires_its_token(nezha):
+    """Another task stops the motor while the shaft drives home: the wait ends, the token is expired and not completed."""
+    motor = PlanetXSmartMotor(port=Nezha2.M4)
+    nezha.angles[4] = -1500
+
+    async def stop_soon():
+        await asyncio.sleep_ms(60)
+        motor.stop()
+
+    stopper = asyncio.create_task(stop_soon())
+    token = await motor.go_home()
+    await stopper
+    assert token.is_expired and not token.was_completed
+    assert abs(motor.encoder_tenths()) > 30  # the model stops the shaft on its way
+    healthy(nezha)
+
+
+def test_the_zero_command_takes_the_short_pause(nezha):
+    """After ``0x1D`` a read waits only the short pause (the board needs no longer one, hardware note C15)."""
+    motor = PlanetXSmartMotor(port=Nezha2.M4)
+    motor._acquire()
+    _fill(motor._buf, 4, 0, 0x1D, 0, 0xF5, 0)
+    motor._send()  # the frame and the call that ``go_home`` uses
     motor.encoder_tenths()
-    assert nezha.sleeps == [0.006, 0.004]  # 5 ms plus one tick of margin, then the settle wait
+    assert nezha.sleeps == [0.002, 0.004]  # the short pause, then the settle wait
     healthy(nezha)
