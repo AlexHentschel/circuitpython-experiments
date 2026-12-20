@@ -66,7 +66,7 @@ async def run_motor(motor: PlanetXSmartMotor) -> None:
     await motor.turn(10, CLOCKWISE, speed=20)
     await motor.turn(10, COUNTERCLOCKWISE, speed=20)
     motor.stop()
-    print("motor angle", motor.angle())
+    print("motor angle", await motor.angle())
 
 
 async def main() -> None:

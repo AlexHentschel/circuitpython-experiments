@@ -83,12 +83,16 @@ def sleep_ms_shim():
 
 @pytest.fixture(autouse=True)
 def _free_the_nezha2_motor_ports():
-    """A test that creates a real ``PlanetXSmartMotor`` claims its port. Free all four ports around every test."""
+    """A test that creates a real ``PlanetXSmartMotor`` claims its port and creates the motor controller object of the bus.
+    Free all four ports and drop the controller objects around every test."""
+    import planetx.motor
     from planetx import Nezha2
 
     ports = (Nezha2.M1, Nezha2.M2, Nezha2.M3, Nezha2.M4)
     for port in ports:
         port.in_use = False
+    planetx.motor._controllers.clear()  # a motor controller object keeps its pause stamps; each test starts without one
     yield
     for port in ports:
         port.in_use = False
+    planetx.motor._controllers.clear()

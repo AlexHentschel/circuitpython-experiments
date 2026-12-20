@@ -172,7 +172,7 @@ def _short(direction):
 def _raw_frame(motor, port_byte, arg_a, opcode, high, mode, low):
     """Send one 8-byte frame as it is, through ``motor``'s bus. ``port_byte`` is byte [2]: 1 to 4 for a motor, 0 for the whole board."""
     _fill(motor._buf, port_byte, arg_a, opcode, high, mode, low)
-    motor._send()
+    motor._send(motor._buf)
 
 
 def _raw_limit(motor, port_byte, speed):
@@ -242,8 +242,8 @@ class Monitor:
         while True:
             for i in range(count):
                 try:
-                    angle = self.motors[i].angle()
-                    raw = self.motors[i].angular_velocity()
+                    angle = await self.motors[i].angle()
+                    raw = await self.motors[i].angular_velocity()
                 except Exception as error:  # noqa: BLE001
                     self.errors[i] += 1
                     self.last_error[i] = f"{type(error).__name__}: {error}"
@@ -530,7 +530,8 @@ async def exp0_rest_and_presence(rig):
             continue
         drift = max(p[1] for p in points) - min(p[1] for p in points)
         raw_max = max(abs(_signed16(p[2])) for p in points)
-        rig.say(f"{name}: angle {rig.motors[i].angle()} deg, drift {drift:.0f} deg, raw speed count max {raw_max}, speed() {rig.motors[i].speed():.2f} rps")
+        angle_now, speed_now = await rig.motors[i].angle(), await rig.motors[i].speed()
+        rig.say(f"{name}: angle {angle_now} deg, drift {drift:.0f} deg, raw speed count max {raw_max}, speed() {speed_now:.2f} rps")
         if drift > 3:
             problems.append(f"{name} drifts {drift:.0f} deg at rest")
         if raw_max != 0:
@@ -538,13 +539,13 @@ async def exp0_rest_and_presence(rig):
     for i, name in enumerate(rig.names):
         motor = rig.motors[i]
         rig.advance(f"{name}: turn(20, CLOCKWISE, speed=30), then turn(20, COUNTERCLOCKWISE, speed=30)")
-        before = motor.angle()
+        before = await motor.angle()
         out = await _timed_turn(rig, i, 20, CLOCKWISE, 30)
         await asyncio.sleep_ms(250)
-        middle = motor.angle()
+        middle = await motor.angle()
         back = await _timed_turn(rig, i, 20, COUNTERCLOCKWISE, 30)
         await asyncio.sleep_ms(250)
-        after = motor.angle()
+        after = await motor.angle()
         moved_out, moved_back = _wrap(middle - before), _wrap(after - middle)
         rig.say(
             f"{name}: angle {before} -> {middle} -> {after} deg (moved {_sn(moved_out)}, then {_sn(moved_back)}); out {out['t1'] - out['t0']} ms, back {back['t1'] - back['t0']} ms"
@@ -824,7 +825,7 @@ async def exp7_independence(rig):
     rig.advance(f"gather: {na}.go_to(170, speed=30) with {nb}.go_to(190, speed=80)")
     ra, rb = await asyncio.gather(_timed_goto(rig, 0, 170, SHORTEST, 30), _timed_goto(rig, 1, 190, SHORTEST, 80))
     await asyncio.sleep_ms(400)
-    final_a, final_b = a.angle(), b.angle()
+    final_a, final_b = await a.angle(), await b.angle()
     time_a, time_b = ra["t1"] - ra["t0"], rb["t1"] - rb["t0"]
     rig.say(f"{na}: ended at {final_a} deg (target 170) after {time_a} ms; {nb}: ended at {final_b} deg (target 190) after {time_b} ms")
     if not _ok(ra) or not _ok(rb):
@@ -889,27 +890,29 @@ async def exp8_single_motor_open_questions(rig):
     rig.say(f"SECONDS: took {seconds:.2f} s, travelled {_sn(travel)} deg (about {2 * 30 * rig.k:.0f} expected); {'ok' if _ok(result) else _problem(result)}")
     if not _ok(result) or not 1.85 <= seconds <= 2.6 or travel < 0.5 * 2 * 30 * rig.k:
         fails.append(f"turn(2, unit=SECONDS) took {seconds:.2f} s and travelled {_sn(travel)} deg ({'ok' if _ok(result) else _problem(result)})")
-    rig.advance("go_home after moving to 120 deg: the token completes, and the count and angle() read 0")
+    rig.advance("go_home after moving to 120 deg: the token completes after about 1 s, the count reads 0, angle() reads home_position()")
     result = await _timed_goto(rig, 0, 120, SHORTEST, 60)
     await asyncio.sleep_ms(300)
     if not _ok(result):
         fails.append(f"go_to(120) before go_home: {_problem(result)}")
-    before = motor.encoder_tenths()
+    before = await motor.encoder_tenths()
+    student_before = await motor.angle()
     t0 = time.monotonic()
     token = await motor.go_home()
     seconds = time.monotonic() - t0
     await asyncio.sleep_ms(300)
-    count, now = motor.encoder_tenths(), motor.angle()
-    zero_note = f"go_home from count {before}: took {seconds:.2f} s, completed {token.was_completed}, count {count}, angle() {now}"
+    count, now, home = await motor.encoder_tenths(), await motor.angle(), motor.home_position()
+    zero_note = f"go_home from count {before} (angle() {student_before}): took {seconds:.2f} s, completed {token.was_completed}, count {count}, angle() {now}, home_position() {home}"
     rig.say(zero_note)
-    if not token.was_completed or abs(count) > 30 or now not in (0, 1, 2, 3, 357, 358, 359) or seconds > 2:
-        fails.append(f"go_home: completed {token.was_completed}, count {count}, angle() {now}, {seconds:.2f} s")
+    # The student zero stays where it was, so the shaft at home reads the angle of the home, which ``home_position()`` gives (within the 3 degrees of the motor).
+    if not token.was_completed or abs(count) > 30 or home is None or abs(_wrap(now - home)) > 3 or not 0.95 <= seconds <= 2.5:
+        fails.append(f"go_home: completed {token.was_completed}, count {count}, angle() {now}, home_position() {home}, {seconds:.2f} s")
     # The count is now close to 0, so a short COUNTERCLOCKWISE turn shows which way the count goes below zero, and how the motor sends a negative
     # count: as a 32-bit two's complement number (``0xFFFFFED4`` is -300) or in some other form. ``planetx/motor.py`` assumes the first.
     rig.advance("raw angle count: turn(30, COUNTERCLOCKWISE) from the zero: expect a negative count of about -300 tenths of a degree")
     result = await _timed_turn(rig, 0, 30, COUNTERCLOCKWISE, 30)
     await asyncio.sleep_ms(300)
-    motor._read_into(0x46, motor._read4)
+    await motor._read_into(0x46, motor._read4)
     reply = bytes(motor._read4)
     unsigned = int.from_bytes(reply, "little")
     signed = unsigned - (1 << 32) if unsigned >= (1 << 31) else unsigned

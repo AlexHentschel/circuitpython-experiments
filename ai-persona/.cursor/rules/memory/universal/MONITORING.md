@@ -1,6 +1,6 @@
 # Monitoring
 
-Last updated: 2026-12-16. Retired entries and the full text of compacted entries: `MONITORING_ARCHIVE.md`.
+Last updated: 2026-12-20. Retired entries and the full text of compacted entries: `MONITORING_ARCHIVE.md`.
 
 ## Purpose
 
@@ -200,3 +200,8 @@ Bullet-per-entry. Keep each entry to 2–4 lines (about 900 B); fuller text goes
   - **Action on trigger**: before writing the reading into notes, search the bench log for earlier runs that bear on it (especially by-eye or independent checks) and state which reading each supports; mark the reading `unverified` until one of them decides it.
   - **First observed**: 2026-12-20 (exp16 run 9). **Scope**: `[project:circuitpython-exp16-planetx]`, candidate `[universal]`.
 
+- **A mutation loop over a working file hung, and its script went on mutating the file after I killed the test run**
+  - **Observation**: exp16, 2026-12-20: a bash loop applied one mutant at a time to `lib/planetx/motor.py` and ran pytest. One mutant made a test wait for ever; the tool moved the command to the background, I killed only pytest, and the script went on with the next mutants and restores while I ran my own checks on the same file. The results of two mutants were polluted until a quiet re-run.
+  - **Trigger**: a script that edits a source file in place and runs a suite that can hang (a mutant of a wait or retry loop).
+  - **Action on trigger**: keep a good copy outside the tree, wrap every run in `timeout`, give the waiting tests a time limit so a mutant fails instead of hanging, and when a run goes to the background wait for the whole script (or kill its shell), then `diff` against the good copy before the next step. Second incident → a `WORKING_STYLE.md § Domain-Specific` card.
+  - **First observed**: 2026-12-20 (exp16 refactoring round). **Scope**: `[user]`.

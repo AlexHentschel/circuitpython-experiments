@@ -4,7 +4,7 @@ Work plan for the session that refactors the motor driver. A reader with no chat
 Companions: `Notes/motor-async-read-plan.md` (the analysis of asynchronous reads: costs, options, the read algorithm with its correctness
 argument, the board experiments and their gates), `Notes/motor-zero-read-open-items.md` (questions still open and the revisits that wait for
 board results), `Notes/motor-review-todo.md` (review items T1 to T8 of `motor.py`; this plan takes them all into the round), and the evidence in
-`Notes/hardware/EF05071_smart-brick-motor.md`, section "Board findings: the zero-read bug" (called "the hardware note"; conclusions C1 to C19,
+`Notes/hardware/EF05071_smart-brick-motor.md`, section "Board findings: the zero-read bug" (called "the hardware note"; conclusions C1 to C20,
 runs S1-n, S2-n, S3-n).
 
 ## Status
@@ -12,9 +12,9 @@ runs S1-n, S2-n, S3-n).
 | Item | State |
 |---|---|
 | Last updated | 2026-12-20 |
-| Library now | An interim fix with blocking reads (committed, host-tested; on the board only its blocking read ran, bench M5): `I2CDevice.command` and a pause in `I2CDevice.write_then_read` (`lib/planetx/i2c.py`), shared through `I2CBus._device_states` (`lib/planetx/ports.py`), tests `tests/test_planetx_zero_read_gate.py`. It prevents the bug; the round replaces its shape (section 5) |
-| Round | Decided, not started: motor-specific controller object, asynchronous waits and reads, review items T1 to T8 (section 6) |
-| Board | The raw-frame bench `code_stage4d.py` ran nine times (experiment log `Notes/hardware/EF05071_bench-log.md`) and settled every board question of this round, the readiness tests included (open items, section 2). `code_stage4c.py` has not run on the library yet. Alex copies files and sends logs; the AI writes nothing to the board (section 6, step 8) |
+| Library now | The refactored library (host-tested against a model of the controller, 1471 tests; not yet on the board): `_MotorController` in `lib/planetx/motor.py` holds the pause stamps, the frame counter, the reader lock and the hold of `go_home`; `I2CDevice` (`lib/planetx/i2c.py`) is generic again; the reads of `PlanetXSmartMotor` are coroutines; `go_home` keeps the student zero and `home_position()` exists. Tests: `tests/test_planetx_zero_read_gate.py` (the model, the rules, the stress script on a virtual clock) |
+| Round | Steps 1 to 7 of the work order (section 6) are done (2026-12-20). Step 8, the board run, is Alex's: `code_stage4c.py` E0 to E9, then `code_stage4e.py`, on a power-cycled Nezha |
+| Board | The raw-frame bench `code_stage4d.py` ran nine times (experiment log `Notes/hardware/EF05071_bench-log.md`) and settled every board question of this round, the readiness tests included (open items, section 2). `code_stage4c.py` (adapted to the asynchronous reads and the new `go_home`) and the stress script `code_stage4e.py` have not run on the library yet. Alex copies files and sends logs; the AI writes nothing to the board (section 6, step 8) |
 | Evidence | `evidence-supported`: one Nezha (firmware V 1.0.3), one MCU board, small counts. Nothing is `verified` |
 
 ## How to use this document
@@ -65,8 +65,7 @@ Each rule is testable on the host with the controller model (section 5.6).
 
 - **R1. Pause after commands.** After every command frame (`0x70`, `0x5D`, `0x60`, `0x5F`, `0x1D`, `0x77`), no read request goes to the controller
   for about 4 ms (stamp `ticks_ms() + 6`: more than 3.9 ms; async plan S14): a command that lands inside a pending read of the same motor needs
-  more than 2.6 ms before the next request (hardware note, C13). The interim library with blocking reads uses `+ 2`, which is enough there because
-  a blocking read never has a command inside its window. After an absolute move (`0x5D`) no frame at all goes out for
+  more than 2.6 ms before the next request (hardware note, C13). After an absolute move (`0x5D`) no frame at all goes out for
   about 4 ms (stamp `+6`: more than 3.9 ms), as in the vendor's code: two absolute moves of one motor 1 ms apart killed the reads on the board, 2 ms
   apart did not (hardware note, C14). The zero command (`0x1D`) gets the plain pause: reads 0 to 8 ms after it stayed alive (C15). A new stamp never shortens a running pause. Commands after
   commands and reads after reads need no pause (F5).
@@ -107,8 +106,7 @@ All covered by R1 through the controller object (section 5). Listed so that test
 ### 5.1 `I2CDevice` stays generic
 
 `lib/planetx/i2c.py` returns to the committed shape: `write`, `readinto`, `write_then_read(out, into, settle_s=...)`, no pause logic, no shared
-state; `I2CBus._device_states` goes away (review items T5 to T7). The interim `command`, `_DeviceState`, `_remaining` and the clock import leave
-the module.
+state; `I2CBus._device_states` is gone (review items T5 to T7).
 
 ### 5.2 One motor-controller object per controller, in `motor.py`
 
@@ -126,15 +124,16 @@ for the reply stays shared (a frame for any motor during that wait can wipe the 
 controller; `go_to` holds every frame for 4 ms anyway. A pause per motor, if a program ever needs it, is one stamp per motor beside the
 whole-controller stamp (open items, section 1).
 
-Methods (names indicative):
+Methods:
 
-- `command(frame, *, pause_ms=1, hold=False)`: plain. Waits out a running hold (blocking, at most about 5 ms), writes the frame, counts it,
-  stamps the pause.
-- `async read(frame, dest, settle_ms)`: the read of the async plan, section 4.2: reader lock; wait out the pause with `await asyncio.sleep_ms(0)`
-  re-checks; mark the count; request; `await asyncio.sleep_ms(settle_ms)` (4 ms, async plan S13); compare the count; fetch; budget R4; one retry of a zero angle (angle
-  only, a second zero is accepted).
-- `read_blocking(frame, dest, settle_s)`: private use by `set_zero()` only; waits the pause and the settle with blocking sleeps, counts its
-  request (an asynchronous reader in its window sees the frame and retries).
+- `command(frame, *, hold=False)`: plain. Keeps a copy of a frame for a motor held by `go_home` (see 5.7); otherwise waits out a running hold
+  (blocking, 6 ticks at most), writes the frame, counts it, stamps the pause (`_PAUSE_TICKS`, 6 ticks).
+- `async read(frame, dest, settle_ms, retry_zero)`: the read of the async plan, section 4.2: reader lock; wait out the pause with
+  `await asyncio.sleep_ms(0)` re-checks; mark the count; request; `await asyncio.sleep_ms(settle_ms)` (4 ms, async plan S13); compare the count;
+  fetch; budget R4 (`retries` counts every discarded read); one retry of a zero angle (angle only, a second zero is accepted).
+- `read_blocking(frame, dest, settle_ms, retry_zero)`: private use by `set_zero()` only; waits the pause and the settle with blocking sleeps, counts
+  its request (an asynchronous reader in its window sees the frame and retries); also reads a zero angle once more.
+- `hold_commands_for(motor)`, `release_commands(motor)`, `async wait_released(motor)`: the hold of `go_home` (5.7).
 
 ### 5.3 Student API after the round
 
@@ -157,7 +156,7 @@ angle bytes; `wire_degrees` becomes `motor_target`), T5 to T8 (sections 5.1 to 5
 absolute move goes to the nearest pose and never unwinds (C16), so `go_to`'s within-one-turn wait stays and its multi-turn TODO closes; path byte 2
 turns with the count rising and 3 with it falling (C16), so the path-byte TODOs close. The zero command is `go_home()` (Alex, 2026-12-19): an awaited
 move with a token that ends when the count reaches 0 (C15); a stop expires the token but does not halt the shaft on its way home (C15, said in the
-docstrings of `go_home` and `stop`); it is in the interim library already, with its host tests.
+docstrings of `go_home` and `stop`); it is in the library, with host tests.
 
 ### 5.6 Host tests: the controller model
 
@@ -189,8 +188,11 @@ the background:
   matters.
 - **`go_home` returns, and holds later commands for that motor, until 1 s after the zero command** (and the count within 3 degrees of 0). A move sent
   during the drive or up to 200 ms after it is lost, from 400 ms after it acts (C18; M15, M20), and the vendor waits 1 s too. Every command of that
-  motor from any task (`turn`, `go_to`, `start`, `stop`, `set_zero`'s stop) waits in the controller object until then and goes out in order;
-  `go_home`'s token still expires at the first of them, as today. The other motor is not held (M9). A stop is held too: the motor ignores it during
+  motor from any task (`turn`, `go_to`, `start`, `stop`, `set_zero`'s stop) waits in the controller object until then and goes out in order:
+  `turn`, `go_to` and a second `go_home` of that motor wait with `await` before they send anything; a plain method (`start`, `stop`, `set_zero`'s
+  stop, `deinit`'s stop) cannot wait, so the controller keeps a copy of its frame and `go_home` sends the copies in order when it returns (it also
+  does when `go_home` is cancelled). `go_home`'s token still expires at the first of them, as today, and `go_home` returns 1 s after its command
+  also then, because it is the one that sends the held frames. The other motor is not held (M9). A stop is held too: the motor ignores it during
   the drive anyway (C15).
 - New `home_position()`: the home's angle in the student frame, in whole degrees 0 to 359 (`(-_zero_offset) % 3600` rounded, since the motor
   frame counts from home after `go_home`); `None` until `go_home()` has run on this object, because before that the motor frame counts from the
@@ -208,19 +210,20 @@ the background:
 ## 6. Work order
 
 1. **Controller object and generic `I2CDevice`** (sections 5.1, 5.2), with the model tests moved to it; the existing behaviour (pauses, hold) stays
-   identical, so all tests keep passing.
+   identical, so all tests keep passing. Done.
 2. **Asynchronous reads** (5.2, 5.3): the public reads become coroutines; `turn` and `go_to` await them; `set_zero()` uses the private blocking read.
-   Update every docstring and example that calls a read.
+   Update every docstring and example that calls a read. Done.
 3. **Home and the student frame** (5.7): `go_home` keeps the student zero (d from the count or from J), returns and holds later commands for its motor
    until 1 s after the command, new `home_position()`, docstrings, host tests; the controller model loses commands until 400 ms after the drive home
-   and jumps with the board's cap.
-4. **Review items T1 to T4** (5.5).
+   and jumps with the board's cap. Done.
+4. **Review items T1 to T4** (5.5). Done.
 5. **Benches**: `code_stage4d.py` experiment M5 polls the library's `angle()` and must `await` it; `code_stage4c.py` calls the library throughout and
-   is checked against the new API.
+   is checked against the new API. Done (`code_stage4.py` awaits its angle read too).
 6. **Stress script** (host-checked, board later): two motors, a poller task per motor, a task that sends `stop()` at random times, `turn` loops with
-   varied amounts, 50 rounds or more; it counts retries and fails on a wrong-motor value or the zero-read state.
+   varied amounts, 50 rounds or more; it counts retries and fails on a wrong-motor value or the zero-read state. Done: `code_stage4e.py`; its host
+   check runs on a virtual-time event loop in `tests/test_planetx_zero_read_gate.py`.
 7. **Documents**: this plan's status, the async plan's status and decisions, the hardware note's status of the fix, `motor-review-todo.md` (remove the
-   done items).
+   done items). Done.
 8. **Board, by Alex**: no further `code_stage4d.py` run is planned (runs 1 to 9 done); on a power-cycled Nezha `code_stage4c.py` E0 to E9 on the
    refactored library, then the stress script. Results go into the hardware note and the async plan.
 
@@ -229,7 +232,7 @@ the background:
 | ID | Decision | Date |
 |---|---|---|
 | D-ZR1 | One pause for the whole controller; a pause per motor stays a local change (R2) | Alex, 2026-12-18 |
-| D-ZR2 | Pause `ticks_ms() + 6` after commands (async plan S14; the interim library has `+ 2`); about 4 ms after `0x5D` (all frames), confirmed by M8 (C14); after `0x1D` the plain pause, since M9 found the 4 ms not needed (C15) | Alex, 2026-12-18 and 2026-12-19; board 2026-12-19 |
+| D-ZR2 | Pause `ticks_ms() + 6` after commands (async plan S14); about 4 ms after `0x5D` (all frames), confirmed by M8 (C14); after `0x1D` the plain pause, since M9 found the 4 ms not needed (C15) | Alex, 2026-12-18 and 2026-12-19; board 2026-12-19 |
 | D-ZR3 | No detection of the zero-read state in the student library (section 1) | Alex, 2026-12-19 |
 | D-ZR4 | `set_zero()` without argument stays plain, with a private blocking read | Alex, 2026-12-19 |
 | D-ZR5 | The speed-limit frame starts a pause like every command | 2026-12-16 |
@@ -238,6 +241,14 @@ the background:
 | D-ZR8 | Pause rules live in a motor-specific object, `I2CDevice` stays generic; every wait in a coroutine yields | Alex (review T6 to T8), 2026-12-19 |
 | D-ZR9 | The home stays in the background: `go_zero` uses the student frame, `go_home` does not move the student zero, `home_position()` gives the home in the student frame (5.7) | Alex, 2026-12-20 |
 | D-ZR10 | `go_home` returns and holds every later command for its motor until 1 s after the zero command; it keeps the student zero with d from the count when the count already counts from home, else from the jump J (5.7); board runs 7 to 9 (M15, M17 to M20) | AI, 2026-12-20, under Alex's grant to decide details (review at the end) |
+| D-ZR11 | The two tests of the per-motor pause seam (`test_with_a_channel_per_motor_*`) are removed with the seam: the controller object has no channels (R2: a pause per motor is a local change when needed, without a general channel mechanism) | AI, 2026-12-20 |
+| D-ZR12 | A read sends one of two request frames that belong to the motor object and never change (`_angle_request`, `_speed_request`): a read waits at an `await` (the lock, the pause, the gap) while other code of the same motor refills the command buffer `_buf` | AI, 2026-12-20 |
+| D-ZR13 | `turn`, `go_to` and `go_home` return their token without sending their move when another task took the motor while they waited (for the first read, or for the hold of `go_home`); a stop from another task thus wins | AI, 2026-12-20 |
+| D-ZR14 | The blocking read of `set_zero()` also reads a zero angle once more (a stray zero would silently become the new zero mark); its docstring says it blocks the loop for about 10 to 20 ms | AI, 2026-12-20 |
+| D-ZR15 | Held commands (5.7): plain methods keep a copy of the frame in the controller and `go_home` sends the copies in order when it returns (also when cancelled); `turn`, `go_to` and a second `go_home` wait with `await`. `go_home` returns 1 s after its command also when its token expired, because it sends the copies. The wait is a poll of 10 ms | AI, 2026-12-20 |
+| D-ZR16 | `go_home` reads the count once before the command (the count C of 5.7) and then reads the jump for at most 80 ms, stopping when a read is smaller than the largest by more than 5 degrees (the count runs down); the side test of 5.7 (2) uses 30 degrees | AI, 2026-12-20 |
+| D-ZR17 | Review item T2: `_to_motor_reference` is removed; `go_to` wraps once, in `_normalized_degrees_from_tenths`; `set_zero(degrees)` wraps its own offset. `go_to`'s `target` is not wrapped, because `_close` wraps the difference | AI, 2026-12-20 |
+| D-ZR18 | The controller counts discarded reads in `retries` (for tests and the stress script). The stress script is `code_stage4e.py`; it is not in `.vscode/cpfiles.txt` (Alex adds the line) | AI, 2026-12-20 |
 
 ## 8. Risks and unknowns
 
@@ -248,6 +259,6 @@ the background:
 
 ## 9. Evidence index
 
-Hardware note, section "Board findings: the zero-read bug": digest, conclusions C1 to C19, run catalogue S1-1 to S1-5, S2-1 to S2-13, S3-1 to S3-20,
+Hardware note, section "Board findings: the zero-read bug": digest, conclusions C1 to C20, run catalogue S1-1 to S1-5, S2-1 to S2-13, S3-1 to S3-20,
 series S4 (the bench log), statistics, hypotheses (`unverified`). Tools: `scripts/nezha_zero_read_probe/` (`pacing_probe.py`, `pause_tools_bench.py`,
 `probe_ctl.py`, `probe_host_dry_run.py`, `README.md`, `MAKECODE.md`). Vendor sources: the async plan, section 9.

@@ -990,7 +990,7 @@ async def _poller(motor, interval_ms, stats, key):
         while True:
             t0 = time.monotonic_ns()
             try:
-                motor.angle()
+                await motor.angle()
             except Exception as error:  # noqa: BLE001
                 errors += 1
                 last_error = _err(error)

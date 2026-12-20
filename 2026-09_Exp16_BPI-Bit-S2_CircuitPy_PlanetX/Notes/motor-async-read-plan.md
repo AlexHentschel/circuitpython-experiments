@@ -13,10 +13,10 @@ and conclusions such as C8 are from there).
 | Item | State |
 |---|---|
 | Last updated | 2026-12-20 |
-| Reference code | the working tree of 2026-12-19 (`lib/planetx/motor.py`, `lib/planetx/i2c.py`, `lib/planetx/ports.py`): the interim fix with blocking reads. Look functions up by name |
-| Phase | analysis finished; **asynchronous reads are decided** (Alex, 2026-12-19: later projects orchestrate several motors) and are built in the first refactoring round, whose work plan is `Notes/motor-zero-read-fix-plan.md`. Board runs 1 to 6 of `code_stage4d.py` (2026-12-19; experiment log `Notes/hardware/EF05071_bench-log.md`) settled the design: settle 4 ms, no gap bound, commands act inside a window, a pause of about 4 ms after a command (B11, S14; about 3 ms is not safe enough, M14). The read design needs no further bench run; runs 7 to 9 answered the readiness tests of the motor commands (`Notes/motor-zero-read-open-items.md`, section 2) |
+| Reference code | `lib/planetx/motor.py`: `_MotorController` (the pause stamps, the frame counter, `read`, `read_blocking`, the hold of `go_home`) and `PlanetXSmartMotor`; `lib/planetx/i2c.py` is the generic `I2CDevice`. Look functions up by name |
+| Phase | analysis finished; **asynchronous reads are built** (host-tested, 2026-12-20; Alex, 2026-12-19: later projects orchestrate several motors) in the first refactoring round, whose work plan is `Notes/motor-zero-read-fix-plan.md`. Board runs 1 to 6 of `code_stage4d.py` (2026-12-19; experiment log `Notes/hardware/EF05071_bench-log.md`) settled the design: settle 4 ms, no gap bound, commands act inside a window, a pause of about 4 ms after a command (B11, S14; about 3 ms is not safe enough, M14). The read design needs no further bench run; runs 7 to 9 answered the readiness tests of the motor commands (`Notes/motor-zero-read-open-items.md`, section 2) |
 | Verdict | No conceptual blocker found. The case for async rests on **recovered CPU capacity**, not stop latency (section 2.3). The asynchronous read and the fix of the zero-read bug are **one mechanism** (section 4): a motor-controller object with a pause stamp, a frame counter and a reader lock |
-| Next action | the refactoring round (fix plan, section 6); then Alex runs `code_stage4c.py` on the refactored library and a power-cycled Nezha, then the readiness tests |
+| Next action | Alex runs `code_stage4c.py` and then the stress script `code_stage4e.py` on the refactored library and a power-cycled Nezha (fix plan, section 6, step 8); results go into the hardware note and this plan |
 | Board rule | The AI never writes to the board. Bench experiments M2, M7, M8, M9 and M14 can kill the reads (the Nezha then needs a power cycle by Alex) and run last |
 | Early-exit rule | Stop and re-evaluate if a gate in section 6 fails |
 
@@ -25,10 +25,10 @@ and conclusions such as C8 are from there).
 1. Read section 1 (the question), section 2 (facts with evidence tags, 2.4 for the zero-read findings) and section 7 (decisions).
 2. Read `Notes/motor-zero-read-fix-plan.md`, sections 2 (facts F1 to F13), 3 (rules R1 to R8), 5 (design) and 6 (work order). Section 4 here is
    the read algorithm that design uses.
-3. Read `lib/planetx/motor.py` (`_read_into`, `_motor_angle_tenths`, `_wait_delta`, `_wait_student`, `stop`, `_acquire`) and `lib/planetx/i2c.py`
-   (`write_then_read`, `_lock` in `ports.py`).
-4. The asynchronous read is built in the first refactoring round (fix plan, decision D-ZR7). The experiments need no library change (bare
-   `busio` frames through `Nezha2.I2C.bus`), except M5, which polls the library's read.
+3. Read `lib/planetx/motor.py` (`_MotorController`, `_read_into`, `_motor_angle_tenths`, `_wait_delta`, `_wait_student`, `stop`, `_acquire`) and
+   `lib/planetx/i2c.py` (`write_then_read`, `_lock` in `ports.py`).
+4. The asynchronous read is built (fix plan, decision D-ZR7). The experiments need no library change (bare `busio` frames through
+   `Nezha2.I2C.bus`), except M5, which polls the library's read (`await motor.angle()`).
 5. Board results go into the experiment log `Notes/hardware/EF05071_bench-log.md` (with the raw log) and, digested, into the hardware note; the
    facts this design uses go into section 2.4 and section 4.6; every decision goes into section 7.
 6. Every script that sends raw frames must keep at least 3 ms between a command frame and the next read request, and about 4 ms if a command can
@@ -36,8 +36,9 @@ and conclusions such as C8 are from there).
 
 ## 1. The question
 
-`PlanetXSmartMotor` reads (`angle()`, `encoder_tenths()`, `speed()`, `angular_velocity()`) send a request frame, then **block the whole event loop
-for 4 ms** (`time.sleep(0.004)` inside `I2CDevice.write_then_read`), then read the reply. Concerns raised by Alex (2026-12-15):
+Before the first refactoring round, `PlanetXSmartMotor` reads (`angle()`, `encoder_tenths()`, `speed()`, `angular_velocity()`) sent a request frame,
+then **blocked the whole event loop for 4 ms** (`time.sleep(0.004)` inside `I2CDevice.write_then_read`), then read the reply. Concerns raised by
+Alex (2026-12-15):
 
 - 4 ms is long: other tasks could run, and a stop command cannot start during it.
 - A poll, inspect, act pattern (`while motor.angle() < 90: ...`) is natural for students and would pay that cost often.
@@ -49,7 +50,7 @@ for 4 ms** (`time.sleep(0.004)` inside `I2CDevice.write_then_read`), then read t
 
 Tags: `[code]` read from the library, `[vendor]` vendor source, `[board]` measured on the board, `[calc]` computed here, `[unverified]` open.
 
-### 2.1 How a read works today
+### 2.1 How a read worked before the first refactoring round
 
 - `[code]` A read is one `write_then_read`: lock the bus, write the 8-byte request (`FF F9 port 00 46|47 00 F5 00`), `time.sleep(0.004)`, read 4
   (angle) or 2 (speed) bytes, unlock. No `await` inside, so no other task can send a frame between request and reply.
@@ -187,7 +188,7 @@ blocking read's request counts as a frame, so an asynchronous reader that sits i
 ### 4.2 The read
 
 ```
-async def _read(self, opcode, dest):                 # pseudo-code, not implemented
+async def _read(self, opcode, dest):                 # pseudo-code of ``_MotorController.read`` in ``lib/planetx/motor.py``
     async with gate.readers:                         # readers of one controller serialize; commands never take this lock
         for attempt in range(_READ_TRIES):           # 3, then RuntimeError (R4: the caller always gets a number or an exception)
             while gate.read_wait_ms():               # after any command, wait out the pause; re-check after every yield
@@ -300,11 +301,11 @@ this design:
 | G1 | After M0: the smallest reliable wait between request and reply | **Done**: 3 ms while turning, 2 ms at rest (B9); the settle stays 4 ms (S13) |
 | G2 | After M3, M2, M7: (i) every command in the window takes effect at every delay, for the other and the same motor; (ii) an unread reply does not break later requests; (iii) the retry after a 1 to 2 ms pause returns the right value and the reads stay alive. **(i) and (ii) passed; (iii) failed at 2 to 2.6 ms and passed at 3.05 ms and more (B11)**; the design takes about 4 ms (S14) | If (i) fails: the fallback of the fix plan's section 5.4 (a plain command waits, blocking, until a pending read has fetched; the student API stays). If (ii) or (iii) fails: a longer pause before the retry, then measure again |
 | G3 | After M1 | **Passed on existing evidence** (B3): one buffer, the reader lock is part of the design. M1 (b) and (c) only confirm |
-| G4 | After M5 | **Baseline measured** (blocking reads of 7.0 ms; loop capacity left, ticker lateness mean/max): idle 100 %, 0.7/8.9 ms; 1 poller every 23 ms 70 %, 2.7/20.6 ms; 2 pollers 39 %, 5.2/21.6 ms; 4 pollers 7 %, 11.3/26.7 ms; 1 poller every 5 ms (a student loop) 25 %, 2.5/20.2 ms. The asynchronous reads are compared against it |
+| G4 | After M5 | **Baseline measured** (blocking reads of 7.0 ms; loop capacity left, ticker lateness mean/max): idle 100 %, 0.7/8.9 ms; 1 poller every 23 ms 70 %, 2.7/20.6 ms; 2 pollers 39 %, 5.2/21.6 ms; 4 pollers 7 %, 11.3/26.7 ms; 1 poller every 5 ms (a student loop) 25 %, 2.5/20.2 ms. The asynchronous reads are compared against it: M5 of `code_stage4d.py` on the refactored library gives that comparison (optional, one more run) |
 
-Sequence: the interim fix with blocking reads is in the library now and prevents the bug. The first refactoring round (fix plan, section 6)
-replaces it with the motor-controller object and the asynchronous read. M0 to M20 are bare I2C (except M5) and may run before, during or after
-the round; their results tune it (G1, D6 and G2 are done; M14 kept the pause of S14).
+Sequence: the first refactoring round (fix plan, section 6) replaced the interim fix with blocking reads by the motor-controller object and the
+asynchronous read (host-tested; not yet on the board). M0 to M20 are bare I2C (except M5); their results tuned the round (G1, D6 and G2 are
+done; M14 kept the pause of S14).
 
 ## 7. Decisions
 
@@ -331,6 +332,7 @@ the round; their results tune it (G1, D6 and G2 are done; M14 kept the pause of 
 | S12 (D6) | No upper bound on the gap between request and fetch | 2026-12-19 | M0: valid for at least 100 ms, and the value is the angle at the request (B5) |
 | S13 | Settle time 4 ms, `await asyncio.sleep_ms(4)`; the private blocking read keeps `time.sleep(0.004)` | 2026-12-19 | M0: 3 ms needed while turning (B9); `sleep_ms(4)` lasts about 3.7 ms at the least (B8) |
 | S14 | Pause after every command `ticks_ms() + 6` (more than 3.9 ms) before the next read request, for the whole controller; no special case for a command inside a pending read | 2026-12-19 | B11: more than 2.6 ms needed after a command that hit a pending read, 3.05 ms and more passed; one rule is simpler than a second stamp, the wait yields, and it is the vendor's 4 ms before every read. `+ 5` (more than about 2.9 ms) was tested by M14 and not adopted: about 3 ms passed 114 of 114, but `+ 5` sits only 0.3 ms above a seen kill (2.62 ms), for at most 1 ms of latency (bench log, H8) |
+| S15 | Built as designed, with the details of the fix plan's decisions D-ZR12 to D-ZR18: fixed request frames per motor, a returned token when another task took the motor during a wait, the zero-angle retry also in the blocking read, the held commands of `go_home`, a retry counter | 2026-12-20 | AI, under Alex's grant to decide details |
 | Board | Alex copies `code_stage4d.py` once (one more copy after a fix of the script), then `code_stage4c.py` to a power-cycled Nezha; the AI writes nothing to the board | 2026-12-18, 2026-12-19 | |
 
 ## 8. Out of scope and rejected
@@ -347,7 +349,7 @@ the round; their results tune it (G1, D6 and G2 are done; M14 kept the pause of 
 - Vendor MicroPython `Nezha_V2.py` (https://github.com/elecfreaks/EF_Produce_MicroPython/blob/master/Nezha_V2.py): `readServoAbsolutePostion` (4 ms), `readServoAbsoluteSpeed` (3 ms).
 - Library: `lib/planetx/motor.py`, `lib/planetx/i2c.py`, `lib/planetx/ports.py`, `lib/buttons.py`; the wrap decisions and costs of the ring strip
   `Notes/modulo-and-wrap-decisions.md`.
-- Board facts: `Notes/hardware/EF05071_smart-brick-motor.md` (section "Board findings: the zero-read bug", runs S1 to S3, conclusions C1 to C19;
+- Board facts: `Notes/hardware/EF05071_smart-brick-motor.md` (section "Board findings: the zero-read bug", runs S1 to S3, conclusions C1 to C20;
   series S4 in `Notes/hardware/EF05071_bench-log.md`); the probe scripts `scripts/nezha_zero_read_probe/` (`pacing_probe.py` kinds `WIN_*`, `UNREAD`,
   `PAIR_*`); the bare-I2C runs of 2026-12-11 (two Nezhas, firmware 1.0.2 and 1.0.3, motors on M3 and M4, speed limit 30 percent).
 - Fix of the zero-read bug: `Notes/motor-zero-read-fix-plan.md`.

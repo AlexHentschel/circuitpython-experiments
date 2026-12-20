@@ -1,7 +1,7 @@
 # Experiment log: the Nezha V2 motor-read bench (`code_stage4d.py`)
 
 The run-by-run record of the raw-frame bench `code_stage4d.py`: method, every run with its code version and Nezha state, the results of each
-experiment, the hypotheses they support or refute, and the open questions. The digested conclusions (C1 to C19) and the earlier probe series S1 to
+experiment, the hypotheses they support or refute, and the open questions. The digested conclusions (C1 to C20) and the earlier probe series S1 to
 S3 are in `Notes/hardware/EF05071_smart-brick-motor.md`. What the results change in the library: `Notes/motor-async-read-plan.md` (section 2.4,
 facts B1 to B14; gates in section 6) and `Notes/motor-zero-read-open-items.md`. Raw serial logs: `Notes/hardware/logs/`.
 
@@ -30,12 +30,12 @@ copies the files; the AI never writes to the board. Serial console: `pyserial-mi
 numbers). Each experiment prints lines tagged `[M<n>]` and ends with `RESULT M<n> <verdict>: <summary>`. Before the first experiment after a start,
 each motor turns 1187 degrees (or 200 degrees later, if it reads 0), so that every angle is nonzero and a zero then means dead reads.
 
-**Dead reads.** After every trial of the risky experiments (M2, M7, M8, M9, M14, M18) and at the end of every experiment, the bench reads both motors;
-two zero angles 20 ms apart end the experiment with `ERROR the reads died ...`. Recovery: Nezha off and on, Ctrl-D in the console, select the next
-experiment. An experiment that starts on dead reads fails in its set-up turn ("motor 3 did not report its 200 degree turn") and gives no result.
+**Dead reads.** After every trial of the risky experiments (M2, M7, M8, M9, M14, M18, M19) and at the end of every experiment, the bench reads both
+motors; two zero angles 20 ms apart end the experiment with `ERROR the reads died ...`. Recovery: Nezha off and on, Ctrl-D in the console, select the
+next experiment. An experiment that starts on dead reads fails in its set-up turn ("motor 3 did not report its 200 degree turn") and gives no result.
 
 **Kill order and wear.** The bench's run order (M0, M1, M3, M4, M5, M6, M10, M2, M7, M8, M9) puts the experiments that cannot kill the reads first and
-the killers last; M11 to M18 are selected by hand (M11 and M12 as the first experiment of a Nezha life; M14 and M18 last, since they can kill).
+the killers last; M11 to M20 are selected by hand (M11 and M12 as the first experiment of a Nezha life; M14, M18 and M19 last, since they can kill).
 Movements vary: directions alternate between trials, M14 adds random 90 to 270 degree moves, no series of identical small forth-and-back moves, fewer
 than about 100 trials of one kind per life. M14 runs its trials in blocks of 6 per motor rather than alternating every trial, so that a state that
 builds up on one motor is not hidden (Alex).
@@ -501,3 +501,8 @@ Every hypothesis the bench tested is settled; what remains open is explanation o
 4. Not planned (diminishing returns): closing the gap between the 2.62 ms kill and the 3.05 ms passes (each kill costs a power cycle, the gain is
    below 1 ms of latency); M8's remaining 1 ms and 0 ms cells; H6; H7; the cause of the jump's error and of the early phase near -102 degrees; the
    exact end of the ignored time after the drive home (between 200 and 400 ms after arrival).
+5. Candidates from the comparison with the vendor drivers (hardware note C20), none needed for the library: (a) only if `code_stage4c.py` shows
+   both motors at one speed, whether a speed limit sent for one motor changes the other one while it moves (no risk); (b) M20 from +180 and -180
+   degrees, moves 400 to 700 ms after arrival, for the margin of the 1 s hold at the worst start pose (no risk); (c) only if `code_stage4e.py`
+   shows trouble, two commands of the same motor with no pause (start then start, relative move then start, stop then relative move), about 50
+   pairs each (can kill the reads); (d) the power-on speed limit, from an absolute move as the first command of a Nezha life (no risk).

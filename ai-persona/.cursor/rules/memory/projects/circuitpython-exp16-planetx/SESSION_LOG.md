@@ -4,6 +4,21 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: 314 entries dated 2026-09-20 to 2026-12-10 (all entries older than 2026-12-11) moved verbatim, in their original order, to `SESSION_LOG.archive.md` on 2026-12-16 (memory-maintenance cycle 2026-12-16), so this file reads in one call. Search there for older dates.
 
+## 2026-12-20 — first refactoring round implemented (steps 1 to 7); board run (step 8) is Alex's
+
+- [project:circuitpython-exp16-planetx] repo changes on `alex/PlanetX-motor`, uncommitted after Alex's commit `d485f8f`: `lib/planetx/motor.py`
+  (`_MotorController`: pause stamps, frame counter, reader lock, hold of `go_home`; asynchronous reads; `go_home` keeps the student zero and returns
+  1 s after its command; `home_position()`; review items T1 to T4), generic `i2c.py`, `ports.py`, `code_stage4e.py` (new stress script), benches
+  `code_stage4.py` / `4c` / `4d` adapted to `await`, tests (1471 passed; `tests/test_planetx_zero_read_gate.py` has the controller model, a
+  virtual-time loop and the stress run), notes updated (fix plan status and decisions D-ZR11 to D-ZR18, async plan, hardware note, open items,
+  review todo T1 to T8 removed). Host-tested only; nothing of it has run on the board.
+- Decisions by the AI under Alex's grant, all in the fix plan's decisions table: the two seam tests of a pause per motor were removed with the
+  seam (D-ZR11, the one plan-adjacent test removal: check it); fixed request frames per motor (D-ZR12); a `turn` / `go_to` / `go_home` that lost the
+  motor while waiting returns its token without sending (D-ZR13); held commands of `go_home` are kept as copies and sent by `go_home` (D-ZR15).
+- Watch on the board: `_wait_delta` counts travel modulo one turn per poll, so a poll cycle that grows under contention (several readers share one
+  reply buffer) could undercount at 100 percent speed; `code_stage4e.py` stays at 70 percent or less on purpose.
+- Mutation checks of the new tests ran on a copy of `motor.py`; see `universal/MONITORING.md` (mutation loop incident).
+
 ## 2026-12-20 — refactoring round handed off to a new chat (phase transition)
 
 - Bench work is done (runs 1 to 9); the first refactoring round of exp16 `Notes/motor-zero-read-fix-plan.md` (section 6, steps 1 to 7; step 8 is

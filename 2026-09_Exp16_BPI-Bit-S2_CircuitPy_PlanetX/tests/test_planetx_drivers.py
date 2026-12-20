@@ -100,18 +100,20 @@ class FakeBus:
 
 
 @pytest.fixture
-def motor_on(monkeypatch):
+def motor_on(monkeypatch, sleep_ms_shim):
     """``motor_on(bus, port=Nezha2.M4, *, settle_s=0.004, poll_s=0.02)`` builds a real ``PlanetXSmartMotor`` whose I2C bus is ``bus``.
 
-    Tests pass ``settle_s=0`` and ``poll_s=0`` so the waits do not run. ``bus`` is what ``busio.I2C(...)`` returns, so the motor goes through
-    the same ``Nezha2.I2C`` bus and ``I2CDevice`` as on the board. ``tests/conftest.py`` frees the motor ports after each test.
+    Tests pass ``settle_s=0`` and ``poll_s=0`` so the waits do not run (a wait of 0 still yields once). ``bus`` is what ``busio.I2C(...)`` returns,
+    so the motor goes through the same ``Nezha2.I2C`` bus and motor controller object as on the board. The fixture installs ``asyncio.sleep_ms``
+    (``sleep_ms_shim``), which the motor's reads and polls need on the host. ``tests/conftest.py`` frees the motor ports and drops the motor
+    controller objects after each test.
     """
 
     def make(bus, port=Nezha2.M4, *, settle_s=0.004, poll_s=0.02):
         monkeypatch.setattr("planetx.ports.busio", types.SimpleNamespace(I2C=lambda scl, sda, *, frequency: bus))
         monkeypatch.setattr(Nezha2.I2C, "_bus", None)
         motor = PlanetXSmartMotor(port=port)
-        motor._settle_s = settle_s
+        motor._settle_ms = round(settle_s * 1000)
         motor._poll_ms = int(poll_s * 1000)
         return motor
 
@@ -587,13 +589,14 @@ async def test_turn_counts_only_travel_in_the_asked_direction(direction, first_r
     """A turn of 100° in one direction is not finished after 90° in that direction.
 
     - Covers: ``turn`` waiting with the wrong direction's arithmetic, which reads 90° one way as 270° the other way.
-    - How: the encoder moves 90° the asked way, then the first wait sleep calls ``stop``. ``was_completed`` stays false.
+    - How: the encoder moves 90° the asked way, then the first wait between two polls calls ``stop``. ``was_completed`` stays false.
     """
     bus = FakeBus(reads=[_tenths(first_read), _tenths(second_read)])
-    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0.007)
 
     async def sleep_ms(ms):
-        motor.stop()
+        if ms == 7:  # the wait between two polls; the waits inside the reads (0 ms) stay untouched
+            motor.stop()
         await asyncio.sleep(0)
 
     previous = getattr(asyncio, "sleep_ms", None)
@@ -717,7 +720,7 @@ def _raw_tenths(tenths):
     return tenths.to_bytes(4, "little", signed=True)
 
 
-def test_angles_inside_the_motor_keep_tenths_and_round_only_in_angle(motor_on):
+async def test_angles_inside_the_motor_keep_tenths_and_round_only_in_angle(motor_on):
     """``set_zero()`` keeps the exact motor angle, so ``angle()`` rounds once, from tenths, and never from a rounded zero.
 
     - Covers: rounding the motor angle or the zero offset to whole degrees before they are subtracted.
@@ -728,7 +731,7 @@ def test_angles_inside_the_motor_keep_tenths_and_round_only_in_angle(motor_on):
     bus = FakeBus(reads=[_raw_tenths(count) for count in reads])
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
     motor.set_zero()
-    assert [motor.angle() for _ in range(4)] == [1, 50, 0, 0]
+    assert [await motor.angle() for _ in range(4)] == [1, 50, 0, 0]
 
 
 @pytest.mark.asyncio
@@ -754,10 +757,10 @@ async def test_turn_adds_up_steps_of_a_fraction_of_a_degree(motor_on, sleep_ms_s
     """``turn`` counts the distance in tenths, so steps of 0.4° add up.
 
     - Covers: rounding each reading to whole degrees before the steps are summed.
-    - How: ``turn(10, CLOCKWISE)`` reads the start (0) and then every 0.4°. It is done when the sum plus the 3° accuracy reaches 10°, which is
-      at 7.2° (the 18th step): 19 reads.
+    - How: ``turn(10, CLOCKWISE)`` reads the start (0.4°; a start of exactly 0 would be read twice) and then every 0.4°. It is done when the sum
+      plus the 3° accuracy reaches 10°, which is at 7.2° (the 18th step): 19 reads.
     """
-    reads = [_raw_tenths(4 * k) for k in range(0, 40)]
+    reads = [_raw_tenths(4 * k) for k in range(1, 41)]
     bus = FakeBus(reads=reads)
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
     token = await motor.turn(10, CLOCKWISE)
@@ -843,13 +846,14 @@ async def test_stop_during_turn_leaves_was_completed_false(motor_on):
     """``stop`` during ``turn`` expires that token and does not mark it finished.
 
     - Covers: a cut-off move reporting ``was_completed``.
-    - How: the first wait sleep calls ``stop``. The shaft read stays at 0°.
+    - How: the first wait between two polls calls ``stop``. The shaft read stays at 0° (a zero angle is read twice, so two replies are queued).
     """
     bus = FakeBus(reads=[_tenths(0), _tenths(0)])
-    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0.007)
 
     async def sleep_ms(ms):
-        motor.stop()
+        if ms == 7:  # the wait between two polls; the waits inside the reads (0 ms) stay untouched
+            motor.stop()
         await asyncio.sleep(0)
 
     previous = getattr(asyncio, "sleep_ms", None)
@@ -871,17 +875,18 @@ async def test_a_clock_jump_does_not_finish_a_position_turn(monkeypatch, motor_o
     """A position ``turn`` does not finish because the clock jumped. It ends when another command takes the motor.
 
     - Covers: a host deadline that marks the token completed without arrival.
-    - How: the clock jumps 10 s on the first sleep, and that sleep calls ``stop``. The encoder stays at 0°.
+    - How: the clock jumps 10 s on the first wait between two polls, and that wait calls ``stop``. The encoder stays at 0°.
     """
     now = {"t": 0.0}
     monkeypatch.setattr("planetx.motor.time.monotonic", lambda: now["t"])
 
     bus = FakeBus()
-    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0.007)
 
     async def sleep_ms(ms):
-        now["t"] += 10
-        motor.stop()
+        if ms == 7:  # the wait between two polls; the waits inside the reads (0 ms) stay untouched
+            now["t"] += 10
+            motor.stop()
         await asyncio.sleep(0)
 
     previous = getattr(asyncio, "sleep_ms", None)
@@ -897,7 +902,7 @@ async def test_a_clock_jump_does_not_finish_a_position_turn(monkeypatch, motor_o
     assert token.is_expired is True
 
 
-def test_speed_reads_two_bytes_and_angle_reads_four(motor_on):
+async def test_speed_reads_two_bytes_and_angle_reads_four(motor_on):
     """``speed`` reads the 2-byte reply. ``angle`` reads the 4-byte reply.
 
     - Covers: both reads using a 4-byte buffer.
@@ -905,13 +910,13 @@ def test_speed_reads_two_bytes_and_angle_reads_four(motor_on):
     """
     bus = FakeBus(reads=[(360).to_bytes(2, "little"), (360).to_bytes(2, "little"), _tenths(12)])
     motor = motor_on(bus, Nezha2.M4, settle_s=0)
-    assert motor.angular_velocity() == 360
-    assert motor.speed() == pytest.approx(1.0)
-    assert motor.angle() == 12
+    assert await motor.angular_velocity() == 360
+    assert await motor.speed() == pytest.approx(1.0)
+    assert await motor.angle() == 12
     assert bus.read_sizes == [2, 2, 4]
 
 
-def test_encoder_tenths_is_the_signed_unwrapped_count_and_set_zero_does_not_change_it(motor_on):
+async def test_encoder_tenths_is_the_signed_unwrapped_count_and_set_zero_does_not_change_it(motor_on):
     """``encoder_tenths`` returns the motor's own count, with its sign and whole turns, at full resolution.
 
     - Covers: wrapping or rounding the public count like ``angle()``; ``set_zero`` shifting it; reading with the wrong buffer size.
@@ -921,18 +926,18 @@ def test_encoder_tenths_is_the_signed_unwrapped_count_and_set_zero_does_not_chan
     counts = [-10, 3 * 3600 + 555, -2 * 3600 - 7]
     bus = FakeBus(reads=[count.to_bytes(4, "little", signed=True) for count in counts])
     motor = motor_on(bus, Nezha2.M4, settle_s=0)
-    assert [motor.encoder_tenths() for _ in counts] == counts
+    assert [await motor.encoder_tenths() for _ in counts] == counts
     assert bus.read_sizes == [4, 4, 4]
     assert [frame[4] for frame in bus.writes] == [0x46, 0x46, 0x46]
 
     bus = FakeBus(reads=[_tenths(100), (3 * 3600 + 555).to_bytes(4, "little", signed=True), _tenths(100)])
     motor = motor_on(bus, Nezha2.M3, settle_s=0)  # a second motor in this test needs its own port
     motor.set_zero()  # reads 100 degrees and makes that the zero mark of ``angle()``
-    assert motor.encoder_tenths() == 3 * 3600 + 555
-    assert motor.angle() == 0
+    assert await motor.encoder_tenths() == 3 * 3600 + 555
+    assert await motor.angle() == 0
 
 
-def test_angular_velocity_keeps_degrees_per_second(motor_on):
+async def test_angular_velocity_keeps_degrees_per_second(motor_on):
     """``angular_velocity`` is the raw degree count. ``speed`` steps by 0.01 rotation per second.
 
     - Covers: returning the coarse rotations value from ``angular_velocity``.
@@ -940,8 +945,8 @@ def test_angular_velocity_keeps_degrees_per_second(motor_on):
     """
     bus = FakeBus(reads=[(100).to_bytes(2, "little"), (100).to_bytes(2, "little")])
     motor = motor_on(bus, Nezha2.M4, settle_s=0)
-    assert motor.angular_velocity() == 100
-    assert motor.speed() == pytest.approx(0.27)
+    assert await motor.angular_velocity() == 100
+    assert await motor.speed() == pytest.approx(0.27)
 
 
 def test_firmware_tenths_round_and_speed_formula():

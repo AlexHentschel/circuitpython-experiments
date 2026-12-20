@@ -147,9 +147,6 @@ class I2CBus:
         self.sda = sda
         self.frequency = frequency  # Hz
         self._bus = None
-        # Address -> the state that every ``I2CDevice`` for that address on this bus shares (``planetx.i2c``: the pause after a command).
-        # It lives here because this object is the one thing all those devices have in common; it outlives ``deinit()``, as the device does.
-        self._device_states = {}
 
     @property
     def pins(self) -> tuple[Pin, Pin]:
