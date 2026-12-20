@@ -224,8 +224,10 @@ Each line states what the evidence supports, with the run IDs of the catalogue.
 18. **C18. A stop halts a running start and an absolute move, but not the drive home of the zero command** (S4). A stop of a motor running
     after `0x60` (S4-M2: stop M3 and stop M4, 0 to 3 ms after a read request, 15 trials each) halted it. A stop of M3 2 to 8 ms after an
     absolute move cut that move short (S4-M8, 6 trials). A stop 0 to 8 ms (S4-M9, 10 trials) or 100 ms (S4-M13, 2 of 2) after the zero command
-    did not halt the drive home: the shaft arrived. Not checked on the board: a stop during a relative move `0x70` (the library's `turn`, in
-    degrees, turns or seconds), and whether any other command (a move, a start) acts during the drive home.
+    did not halt the drive home: the shaft arrived. A relative move and an absolute move sent 100 ms into the drive home were lost (S4-M15, 2 of
+    2 each): the shaft went home and stayed. A start sent then ended the drive 3.6 degrees past home without turning the shaft, and right after
+    it the reads were most likely dead (S4-M15, 1 of 1; not yet repeated). Not checked on the board: a stop during a relative move `0x70` (the
+    library's `turn`, in degrees, turns or seconds).
 19. **C19. The vendor's MakeCode blocks expose both origins of the count, without saying so** (source reading of `pxt-nezha2` `main.ts`, commit
     `1f37a92026cc`, 2026-08-05; `evidence-supported` as a reading, the wiki's block help not checked). "absolute angular value" is the raw count
     wrapped into 0 to 359.9 degrees, and "rotate ... at angle" sends the absolute move `0x5D` with the target in the raw frame; both count from

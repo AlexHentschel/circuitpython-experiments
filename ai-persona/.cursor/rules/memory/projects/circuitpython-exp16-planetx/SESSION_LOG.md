@@ -4,6 +4,19 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: 314 entries dated 2026-09-20 to 2026-12-10 (all entries older than 2026-12-11) moved verbatim, in their original order, to `SESSION_LOG.archive.md` on 2026-12-16 (memory-maintenance cycle 2026-12-16), so this file reads in one call. Search there for older dates.
 
+## 2026-12-20 — run 7 (M15 partial): commands during the drive home are lost; start then likely killed the reads
+
+- Hypothesis (unverified, told Alex): MakeCode's 1 s pause after "set servo to zero" exists because commands during the drive home are lost;
+  its `basic.pause` still lets other fibers send. A session-only local job (05:00 2026-12-20, Alex chose local over cloud: GitHub not connected,
+  branch unpushed) investigates every unexplained MakeCode wait into `ai-notes/2026-12-20_makecode-oddities/NOTES.md`; if the session ended, redo
+  it on request.
+
+- [project:circuitpython-exp16-planetx] `evidence-supported`, small n: relative and absolute moves 100 ms into the drive home were lost (2/2
+  each); a start ended the drive 3.6° past home without turning, then reads at 0 (1/1, dead vs motor-at-0 not separable: old `alive` stopped at
+  motor 3). Library consequence pending: `go_home` must hold later commands until the drive ends, or they are lost.
+- Bench patched (uncommitted): `alive` reports both motors, speeds, version; M15 start case last, step probes after each trial. Log copied as
+  `Notes/hardware/logs/2026-12-20_01-43_code_stage4d_run7.txt`. Next: run 8 = M16, M17, M15, power cycle, M18.
+
 ## 2026-12-20 — home kept in the background (plan); bench M15 to M18 prepared
 
 - Alex decided (D-ZR9, fix plan 5.7): `go_zero` = student zero; `go_home` keeps the student zero (shift `_zero_offset` by J - C); new

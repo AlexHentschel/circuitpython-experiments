@@ -53,7 +53,10 @@ the reads; not run yet.
    acts during the drive, or is ignored like the stop. It decides what `go_home`, `turn`, `go_to` and `start` must promise when another task
    commands the motor while `go_home` waits; `lib/planetx/motor.py` keeps a TODO at `go_home`. M15: from +150 or -150 degrees the zero
    command, 100 ms later a 90 degree relative move, an absolute move to 90, a start or a second zero command (and a control without), then
-   the count every 100 ms for 2.5 s; 2 trials each (M3, M4).
+   the count every 100 ms for 2.5 s; 2 trials each (M3, M4). Run 7 (bench log, M15): a relative move and an absolute move during the drive were
+   **lost** (2 of 2 each); a start ended the drive 3.6 degrees past home without turning the shaft, and the reads were (most likely) dead right
+   after (1 of 1). The second zero command was not reached. If this holds, the library must not send any command for a motor while its drive
+   home runs: `go_home` would hold every later command for that motor until the drive ends (at most about 0.5 s), or the commands would be lost.
 2. **A stop during a relative move.** A stop halts a running `start` and an absolute move (C18), but was never checked during a relative move
    `0x70`, which is the library's `turn` in degrees, turns and seconds. A stop is the student's way to end a move early, so it must work there
    (Alex, 2026-12-20: to be measured). M16: for each unit (720 degrees, 3 turns, 3 s), both directions, at 30 and 100 percent, on M3 and on M4

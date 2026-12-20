@@ -63,11 +63,14 @@ unknown (a CircuitPython background task is a guess). Every pause in a log is th
 | 3 | 2026-12-19 20:40, `logs/2026-12-19_20-40_code_stage4d_run3.txt` (with the operator's notes) | commit `4bf5c03` | three lives: power cycle (BPI-Bit-S2 unplugged), M11; power cycle (BPI-Bit-S2 unplugged), M11; power cycle (BPI-Bit-S2 kept running), M11, M10, M7 (died in its last row) | M11 three times, M10, revised M7 |
 | 4 | 2026-12-19 21:24, `logs/2026-12-19_21-24_code_stage4d_run4.txt` (with the operator's notes; the note naming commit `4bf5c03` is carried over from run 3) | commit `7fe38c2` (the first with M12) | five lives with valid M12 rounds, plus attempts while the Nezha was off (I2C errors) | M12 |
 | 5 | 2026-12-19 23:04, `logs/2026-12-19_23-04_code_stage4d_run5.txt` (with the operator's notes) | commit `10e9140` (the first with M13 and M14) | one life: power cycle (BPI-Bit-S2 kept running), M13, M14 (died in its 2.5 ms row) | M13, M14 (seed 38417) |
+| 7 | 2026-12-20 01:43, `logs/2026-12-20_01-43_code_stage4d_run7.txt` (with the operator's notes) | commit `489529c` (the first with M15 to M18) | one life: power cycle (BPI-Bit-S2 kept running), M15 (reads died after its 7th trial) | M15 (incomplete) |
 | 6 | 2026-12-19 23:12, `logs/2026-12-19_23-12_code_stage4d_run6.txt` (with the operator's notes; the first `RESULTS` line still shows run 5's `M14=ERROR`, since the BPI-Bit-S2 kept running) | commit `10e9140`, same as run 5 | two lives: power cycle (BPI-Bit-S2 kept running), M13; power cycle (BPI-Bit-S2 kept running), M14 | M13, M14 (seed 23, every row passed) |
 
 Bench changes between runs 2 and 3 (in commit `4bf5c03`): M7 rewritten to separate the two suspected causes of its death (section 3, M7); M10's
 positioning fixed; M11 added (section 3). M0 to M6, M8 and M9 unchanged. Between runs 3 and 4 (commit `7fe38c2`): M12 added. Between runs 4 and 5
-(commit `10e9140`): M12 counts a round only when its first read worked; M13 and M14 added. After run 6: M15 to M18 added.
+(commit `10e9140`): M12 counts a round only when its first read worked; M13 and M14 added. After run 6 (commit `489529c`): M15 to M18 added. After run
+7 (uncommitted): `alive` reports both motors, their speeds and the version reply when it finds a zero; M15 runs the start case last and probes every
+step after each trial.
 
 ## 3. Results per experiment
 
@@ -353,7 +356,7 @@ than about 2.9 ms, 0.3 ms above the seen kill and in the unmeasured span from 2.
 it. The gain of `+ 5` is at most about 1 ms of latency on a read that follows a command, no loop time; a kill is silent to the program and costs a
 power cycle. The library keeps `+ 6`. Hardware note C13.
 
-### M15 to M18 (designed after run 6, not run yet)
+### M15 to M18 (designed after run 6; M15 partly run in run 7)
 
 Shared rules: a trial that needs a count from home starts with a zero command; the motor under test alternates between M3 and M4; every trial
 ends with the motor turned about 90 degrees away from home, so `alive` can tell dead reads from a count of 0. Host runs against a fake controller
@@ -363,6 +366,20 @@ ends with the motor turned about 90 degrees away from home, so `alive` can tell 
   move, an absolute move to the angle 90, a start at 30 percent, a second zero command, or nothing (control); then the count every 100 ms for
   2.5 s; 10 trials. Reading per trial: never home = took over during the drive; home, then away = acted after the drive; home and staying =
   ignored. No risk to the reads.
+  **Run 7** (7 of 10 trials, then dead reads):
+
+  | Case | Motor, start | Counts every 100 ms after the case (first ones) | Reading |
+  |---|---|---|---|
+  | control | M3 from 1500; M4 from -1497 | 221, 1, -1, -1, 0 ...; -248, -1, 0 ... | home after about 0.2 s |
+  | relative move of 90 degrees | M3 from 1500; M4 from -1500 | 231, 2, -1, -1, 0 ...; -268, -4, -1, -1, 0 ... | home and stayed: **the move was lost** (not queued), 2 of 2 |
+  | absolute move to 90 | M3 from 1502; M4 from -1500 | 236, 3, -1, -1, 0 ...; -269, -5, -1, 0 ... | home and stayed: **the move was lost**, 2 of 2 |
+  | start at 30 percent | M3 from 1497 | 200, -34, -37, -36, -36, ... -36 (2.5 s) | the drive home ended 3.6 degrees past home (count -36), and the shaft did **not** start turning |
+
+  Then the trial's end (a stop of both motors, a 90 degree relative move of M3, its follow reads, the alive check) found motor 3 at angle 0
+  twice. The log does not show whether motor 4 also read 0, nor the version reply, so dead reads and "motor 3 alone at count 0" cannot be told
+  apart (the bench now prints both). Every frame of that step kept `Wire`'s guards, so if the reads died, the trigger is new: most likely the
+  start during the drive home (1 of 1). The second zero command and the start on M4 did not run.
+
 - **M16, a stop during a relative move** (open items 2.2). 720 degrees, 3 turns or 3 s; 30 and 100 percent; both directions; M3 and M4 (24
   trials). Stop 300 ms after the move frame, then the count every 50 ms for 1 s. PASS only if every move was halted. No risk to the reads.
 - **M17, the half-turn edge** (open items 2.3). From home one relative move of 176 to 184 degrees, either way (18 trials); the count reached, the
@@ -398,7 +415,7 @@ Every hypothesis the bench tested is settled; what remains open is explanation o
    or is it ignored like the stop? (b) A stop during a relative move `0x70` (the library's `turn`) in degrees, turns and seconds: does it halt the
    shaft? (c) Which side the zero command's jump puts a pose exactly 180 degrees from home on, and so which way the shaft turns from there
    (Alex: needed for a precise description). Tracked in `Notes/motor-zero-read-open-items.md`, section 2; implemented as M15, M16 and M17.
-3. **Run 7** (one Nezha life, before the refactoring round; Alex commits first): M15, M16, M17 (no risk), then M18 (can kill the reads; it also
-   measures how precisely `go_home` can keep the student zero, fix plan 5.7). About 7 minutes in all.
+3. **Run 8** (before the refactoring round; Alex commits first): M16 and M17 (no risk), then M15 (its start case, now last, may kill the reads
+   again; its probes show at which step), then a Nezha power cycle and M18 (can kill the reads). About 8 minutes in all.
 4. Not planned (diminishing returns): closing the gap between the 2.62 ms kill and the 3.05 ms passes (each kill costs a power cycle, the gain is
    below 1 ms of latency); M8's remaining 1 ms and 0 ms cells; H6; H7.

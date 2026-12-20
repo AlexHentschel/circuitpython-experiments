@@ -358,14 +358,22 @@ class Bench:
         await asyncio.sleep_ms(ms)
 
     def alive(self, where):
-        """Raise ``DeadReads`` when a motor reads angle 0 twice, 20 ms apart. Valid only after ``prepare``: from then on every angle is nonzero."""
+        """Raise ``DeadReads`` when a motor reads angle 0 twice, 20 ms apart. Valid only after ``prepare``: from then on every angle is nonzero.
+        The message names every motor that reads 0 and adds both speeds and the version reply, so that dead reads (every value 0, the version
+        still answers) can be told from a single motor at count 0."""
+        zero = []
+        reads = []
         for port in (_M3, _M4):
             first, _ = self.angle(port)
-            if first == 0:
-                second, _ = self.angle(port)
-                if second == 0:
-                    raise DeadReads(f"the reads died {where}: motor {port} reads angle 0 twice in a row. Switch the Nezha off and on, press Ctrl-D "
-                                    f"in the serial console, then go on with the experiments that have not run yet")
+            second = self.angle(port)[0] if first == 0 else first
+            reads.append(f"motor {port} angle {first}, {second}, speed {self.speed(port)}")
+            if second == 0:
+                zero.append(port)
+        if zero:
+            _, raw, error, _, _ = self.w.ask(0, 0x88)
+            raise DeadReads(f"the reads died {where}: motor {' and '.join(str(p) for p in zero)} read angle 0 twice in a row ({'; '.join(reads)}; "
+                            f"version reply {_hex(raw) if not error else error}). Switch the Nezha off and on, press Ctrl-D in the serial console, "
+                            f"then go on with the experiments that have not run yet")
 
     async def rotate(self, port, degrees, direction):
         """Turn ``port`` by ``degrees`` at 30 percent and wait until the angle has changed that much (at most about 15 s)."""
@@ -1722,6 +1730,8 @@ async def _trial_end(b, port, where):
 
 
 # M15: a command for the same motor during the drive home. A stop is ignored there (M13); does a move, a start or a second zero command act?
+# Run 7: the relative and the absolute move were ignored; after the start the shaft stood 3.6 degrees short of home, and the reads were dead at
+# the next check. So the start case runs last, and after every trial a probe logs each step (now, after a stop, after a turn) on its own.
 # From +150 or -150 degrees (M3 and M4 alternate) the zero command; 100 ms later, while the shaft is still on its way, the command under test;
 # then the count every 100 ms for 2.5 s. Reading: never within 3 degrees of home = the command took over during the drive; home, then away =
 # it acted after the drive (queued); home and staying = ignored (for a second zero command, "ignored" and "restarted" look the same).
@@ -1730,8 +1740,8 @@ _M15_VARIANTS = (
     ("no second command (control)", None),
     ("relative move of 90 degrees, count rising", "turn"),
     ("absolute move to the angle 90", "abs"),
-    ("start at 30 percent, count rising", "start"),
     ("a second zero command", "zero"),
+    ("start at 30 percent, count rising", "start"),  # last: in run 7 the reads died right after this case
 )
 _M15_START = 1500  # tenths from home; the drive home from there takes about 0.25 s
 _M15_AT_MS = 100
@@ -1780,10 +1790,31 @@ async def m15_command_during_home(b):
                          f"{', still turning' if turning else ''}: {reading}")
             b.say(lines[-1])
             await _follow(b, port, 3000)
+            await _m15_probe(b, port, name)
             await _trial_end(b, port, f"after '{name}', motor {port}")
             b.advance()
     w.write(f_limit(100))
     return "INFO", " | ".join(lines)
+
+
+async def _m15_probe(b, port, name):
+    """After a trial, one step at a time, so that a log shows at which step the reads die: the values now, after a stop, after a 90 degree turn.
+    Every frame keeps the guards of ``Wire``."""
+    w = b.w
+    other = _M4 if port == _M3 else _M3
+    count, _ = b.angle(port)
+    b.say(f"probe after '{name}', motor {port}: now count {count}, speed {b.speed(port)}; other motor {b.angle(other)[0]}")
+    w.write(f_stop(port))
+    await asyncio.sleep_ms(300)
+    count, _ = b.angle(port)
+    b.say(f"probe: after a stop, count {count}, speed {b.speed(port)}")
+    w.write(f_limit(30))
+    w.write(f_turn(port, 90, 1))
+    await asyncio.sleep_ms(900)
+    after, _ = b.angle(port)
+    _, raw, error, _, _ = w.ask(0, 0x88)
+    b.say(f"probe: after a 90 degree turn, count {after} (moved {after - count}), other motor {b.angle(other)[0]}, "
+          f"version reply {_hex(raw) if not error else error}")
 
 
 # M16: a stop during a relative move (the library's ``turn``) in each unit: degrees (720), turns (3), seconds (3 s); at 30 and 100 percent, both
