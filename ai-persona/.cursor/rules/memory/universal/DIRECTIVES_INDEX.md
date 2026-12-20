@@ -38,7 +38,7 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 - Evaluate user suggestions critically with evidence… — does the evidence support the user's… — [universal] · 1 · est · L67
 - Announce memory edits concisely; don't present them verbatim… — Am I reasonably sure about the… — [user] · 1 · est · L68
 - When the human owns a framing, critique only… — did they paste or point at their own… — [user] · 3 · est · L69
-- Spend human time only where it changes the deliverable… — per open item, "would the answer… — [user] · 2 · exp · L70
+- Spend human time only where it changes the deliverable… — per open item, "would the answer… — [user] · 3 · exp · L70
 - Facts the human states while discussing a text are context for… — per stated fact, "does this reader… — [user] · 1 · exp · L71
 - Check a self-descriptive word before flagging or cutting it… — does a checkable fact stand behind… — [user] · 1 · exp · L72
 - Do not report routine ai-notes/ upkeep to the human… — Did the human ask for this file or… — [user] · 3 · est · L73
@@ -56,42 +56,44 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 - Vocabulary-migration sweep has two passes, not one — After the literal grep, what… — [universal] · 2 · exp · L87
 - Match explanation depth to reader context: don't explain what's… — per term: does the surrounding… — [user] · 3 · exp · L88
 - Describe current state, not the delta to an older version — If a fresh reader landed on this… — [user] · 2 · exp · L89
-- Before stating how the board behaves, read the matching… — Am I about to write 'I believe… — [user] · 0 · exp · L90
-- A local toolchain is this experiment's setup, not a library… — Would this sentence still be true if… — [user] · 3 · est · L91
+- Keep notes correct, consolidated and lean, also notes another… — after a decision or a finding, which… — [user] · 1 · exp · L90
+- Before stating how the board behaves, read the matching… — Am I about to write 'I believe… — [user] · 0 · exp · L91
+- A local toolchain is this experiment's setup, not a library… — Would this sentence still be true if… — [user] · 3 · est · L92
 
 ### Code Editing
 
-- Re-read the current file state before editing when… — could the user have touched the file… — [universal] · 10 · est · L97
-- Fix a slip in the user's edit. Do not restore what the edit… — What did this edit change on purpose… — [user] · 1 · exp · L98
-- Rewrite-vs-edit trade-off for early-phase library code — is the rewrite's gain large relative… — [project] · 1 · exp · L99
+- Re-read the current file state before editing when… — could the user have touched the file… — [universal] · 10 · est · L98
+- Fix a slip in the user's edit. Do not restore what the edit… — What did this edit change on purpose… — [user] · 1 · exp · L99
+- Rewrite-vs-edit trade-off for early-phase library code — is the rewrite's gain large relative… — [project] · 1 · exp · L100
 
 ### Domain-Specific (CircuitPython workspace)
 
-- When research teaches something broadly applicable about a… — does the knowledge hold beyond the… — [user] · 0 · exp · L105
-- esptool: probe freely, never mutate without per-instance… — Is this esptool invocation read-only… — [user] · 1 · est · L106
-- Firmware identity is per physical board (UID), not per product… — Did I just measure this USB device… — [user] · 1 · est · L107
-- Diagnostic/test scripts written for autonomous on-device… — will an autonomous… — [user] · 1 · exp · L108
-- Batch on-device deploy operations… — Am I about to propose (or run) a… — [user] · 1 · est · L109
-- Local-first, then mirror to the board… — am I about to write library/code… — [user] · 1 · est · L110
+- When research teaches something broadly applicable about a… — does the knowledge hold beyond the… — [user] · 0 · exp · L106
+- esptool: probe freely, never mutate without per-instance… — Is this esptool invocation read-only… — [user] · 1 · est · L107
+- Firmware identity is per physical board (UID), not per product… — Did I just measure this USB device… — [user] · 1 · est · L108
+- Diagnostic/test scripts written for autonomous on-device… — will an autonomous… — [user] · 1 · exp · L109
+- Batch on-device deploy operations… — Am I about to propose (or run) a… — [user] · 1 · est · L110
+- Local-first, then mirror to the board… — am I about to write library/code… — [user] · 1 · est · L111
 
 ### Workflow & Artifacts
 
-- When a confirmed on-device code.py is about to be superseded… — Is live code.py about to move past a… — [user] · 1 · exp · L116
-- working-docs/ folder for ephemeral refactor artifacts — Use a project-root working-docs/… — [project] · 1 · est · L117
-- Do not install packages into user-owned venvs or system Python — is this a write (pip… — [universal] · 1 · est · L118
-- Prefer the file-edit tools over shell for file mutations… — is this a file… — [user] · 1 · exp · L119
-- Do not mutate the user's working environment without explicit… — does this change his environment, or… — [user] · 1 · est · L120
-- A source.txt-pinned local vendor checkout is an offline… — am I reading a vendor tree/file Alex… — [user] · 1 · exp · L121
-- Wrap-up assumes ai-notes/ may vanish… — If ai-notes/<slug>/ were gone… — [user] · 1 · exp · L122
-- Persist task working notes on disk; treat the chat as a cache — would a later cold AI of this… — [user] · 4 · est · L123
-- Raw device-file I/O needs required_permissions: ["all"] in this… — does this call open() a raw device… — [user] · 1 · exp · L124
-- Internally iterate a non-trivial plan before presenting it — Will an agent execute this under… — [user] · 2 · est · L125
-- Commands I hand the human for a machine I cannot test: use only… — is each flag, column name and… — [user] · 2 · exp · L126
-- Every subagent plan names model, reasoning effort and a token… — am I proposing or launching… — [user] · 1 · est · L127
-- Name diminishing returns when they set in, and tell the human — is the next step likely to change… — [user] · 2 · est · L128
-- Before writing a method or rule the high-assurance persona… — does… — [user] · 1 · est · L129
-- Memory maintenance leaves room for the persona to learn before… — after the change, how many typical… — [user] · 1 · exp · L130
-- When a memory-structure change is foreseeable, try it now as a… — is the change likely needed later… — [user] · 2 · exp · L131
+- When a confirmed on-device code.py is about to be superseded… — Is live code.py about to move past a… — [user] · 1 · exp · L117
+- working-docs/ folder for ephemeral refactor artifacts — Use a project-root working-docs/… — [project] · 1 · est · L118
+- Do not install packages into user-owned venvs or system Python — is this a write (pip… — [universal] · 1 · est · L119
+- Prefer the file-edit tools over shell for file mutations… — is this a file… — [user] · 1 · exp · L120
+- Do not mutate the user's working environment without explicit… — does this change his environment, or… — [user] · 1 · est · L121
+- A source.txt-pinned local vendor checkout is an offline… — am I reading a vendor tree/file Alex… — [user] · 1 · exp · L122
+- Wrap-up assumes ai-notes/ may vanish… — If ai-notes/<slug>/ were gone… — [user] · 1 · exp · L123
+- Persist task working notes on disk; treat the chat as a cache — would a later cold AI of this… — [user] · 4 · est · L124
+- Raw device-file I/O needs required_permissions: ["all"] in this… — does this call open() a raw device… — [user] · 1 · exp · L125
+- Internally iterate a non-trivial plan before presenting it — Will an agent execute this under… — [user] · 2 · est · L126
+- Commands I hand the human for a machine I cannot test: use only… — is each flag, column name and… — [user] · 2 · exp · L127
+- Every subagent plan names model, reasoning effort and a token… — am I proposing or launching… — [user] · 1 · est · L128
+- Name diminishing returns when they set in, and tell the human — is the next step likely to change… — [user] · 2 · est · L129
+- Before writing a method or rule the high-assurance persona… — does… — [user] · 1 · est · L130
+- Memory maintenance leaves room for the persona to learn before… — after the change, how many typical… — [user] · 1 · exp · L131
+- When a memory-structure change is foreseeable, try it now as a… — is the change likely needed later… — [user] · 2 · exp · L132
+- Plans, open decisions and findings about a plan go into the repo… — does my reply hold a plan, questions… — [user] · 1 · exp · L133
 
 ## CODING_PRINCIPLES.md
 
@@ -104,7 +106,7 @@ Lines 1–10: header (file scope, card schema).
 - Before writing or rewriting code on the board's per-frame path… — Am I writing or restructuring a… — [user] · 2 · exp · L15
 - Student docstrings show correct sample code with a short… — Would a student copy-paste this… — [user] · 1 · exp · L16
 - Type hints name the accepted types; no bare object — Is this parameter object or an… — [user] · 0 · exp · L17
-- Teaching-library waits use asyncio.sleep_ms when the duration is… — Is this wait allowed to yield, and… — [project] · 2 · exp · L18
+- Teaching-library waits use asyncio.sleep_ms when the duration is… — Is this wait allowed to yield, and… — [project] · 3 · exp · L18
 - A similar component uses the existing API shape — is this the display's render / show… — [user] · 4 · est · L19
 - A chat clarification of a line also lands beside that line — Would a later reader ask the same… — [user] · 1 · exp · L20
 - A comment describes the code as it is — Does this sentence describe behavior… — [user] · 2 · exp · L21
@@ -159,3 +161,4 @@ Lines 1–10: header (file scope, card schema).
 - Library code carries no logic that exists only for tests… — Would this line, branch, getattr… — [user] · 1 · est · L70
 - A trivial wrapper does not repeat a check its callee already makes — Is this body a one-call composition… — [user] · 0 · exp · L71
 - Duplicated rules and checks live in one function… — Do two functions check or parse the… — [user] · 1 · exp · L72
+- Device-specific rules live in a device-specific class… — does this rule hold for every user… — [user] · 1 · exp · L73

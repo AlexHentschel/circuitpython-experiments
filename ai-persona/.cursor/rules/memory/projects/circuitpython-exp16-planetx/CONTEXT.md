@@ -83,6 +83,11 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 
 ## Resumption point
 
+**2026-12-19 — motor: first refactoring round planned and fully decided.** Start at exp16 `Notes/motor-zero-read-fix-plan.md` (work plan:
+motor-controller object, asynchronous reads, review items T1 to T8; decisions D-ZR1 to D-ZR8). An interim fix with blocking reads is in
+`lib/planetx/` (host-tested, uncommitted). Next: implement the round (section 6); Alex runs `code_stage4d.py`, then `code_stage4c.py` on the
+refactored library. No dead-reads detection in the student library (Alex).
+
 **2026-12-16 — motor zero-read bug found and characterized on the board; fix designed, not implemented.** Start at `ZERO_READ_BUG.md` (digest: what to read next, working rules, state). Next: Alex answers the decisions in exp16 `Notes/motor-zero-read-fix-plan.md` section 8; then the library change, host tests, and `code_stage4c.py` E0 to E9 on a power-cycled Nezha. Repo changes on `alex/PlanetX-motor` are uncommitted.
 
 **2026-12-11 — motor test bench and shared I2C bus written, not yet run on the board.** Next: Alex runs `code_stage4c.py` with two motors on M3 and M4 and sends the serial log (bus scan, then `RESULT E<n>` lines); that answers whether motors can run at different speeds at the same time. Library state, the agreed design and the deferred decisions: `SESSION_LOG.md § 2026-12-11`; claims: `CONCLUSIONS.md` rows dated 2026-12-11. Everything is uncommitted on `alex/PlanetX-motor`.

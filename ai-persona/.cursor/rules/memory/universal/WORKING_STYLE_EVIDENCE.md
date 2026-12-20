@@ -207,6 +207,8 @@ Card: `WORKING_STYLE.md` § Communication Style · `[user]` · status `experimen
 
 **Notes**: Document review session. Alex: "we are focusing on efficient use of human time; AI-work is cheap and relatively quick"; "let's be space conscious but not edit other parts to stay within a space limit [...] condensing and shortening I would leave for a later pass." Trigger: I had trimmed an existing bullet and my own new bullets to keep a page limit. **Reinforcement 2 (2026-12-07, exp16 `neopixel.py` docstrings):** I put "By default," removal in a recommended batch although the project notes carried it as an open wording item and the cost of the phrase is marginal. Alex: "It's very short and re-iterates on the concepts of default. I think the cost is marginal." He applied the proposals he judged impactful and dropped the rest. Before proposing a wording change, check the notes for a prior decision on that phrase, and omit changes a reader would not notice.
 
+- 2026-12-19 (exp16 motor plan): I asked whether students may write `await motor.angle()`; Alex: "yes, that should have been clear from my initial task description" (he had proposed a value plus a token, and tokens are this design's pattern for awaited calls). Added the check of the task statement before asking.
+
 ### Before writing or rewriting code on the board's per-frame path, read the measured-timing section in `concepts/circuitpython-runtime.md` and follow its "Act" line
 
 Moved 2026-12-09 (cycle 2026-12, placement re-check) to `CODING_PRINCIPLES.md`; evidence entry: `CODING_PRINCIPLES_EVIDENCE.md` § Moved in from WORKING_STYLE.md.
@@ -580,6 +582,25 @@ Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `experime
 **Direction (full text)**: **(experimental) When a memory-structure change is foreseeable, try it now as a reversible, measured experiment rather than deferring it.** **Goal**: learn while the data is small, without locking in a structure the data does not yet support. **Evaluate**: is the change likely needed later anyway (a limit keeps being raised)? Can it be derived from existing content (generated, not hand-sorted) and dropped at no cost? **Act**: prefer the derived, reversible form; run it on a copy with paired probes; adopt only on no regression; record the result either way.
 
 **Notes**: Alex, 2026-12-09, after the coding-principles size limit had been raised a second time: "I am anticipating that we will eventually handle this differently from just raising the limit. [...] We don't have to do it now, but could consider instead of kicking the can down the road and then having more information / learnings to organize. On the other hand we don;t want to pre-empt patterns in the data and build a data structure that later rurn out to ne be the most representative / effective for a clod AI. Nonethless, attemptoing as experimental might still teach us more while the data is small and managable than kicking the can down the road. It's your memory and up to your maintanance - decide autonomously." Applied 2026-12-10: a generated one-line index of both catalogs (`universal/DIRECTIVES_INDEX.md`) replaced the whole-catalog reads at session start on a copy; 36 paired probe runs (small model 16/16 on the old copy, 15.5/16 on the new one, the partial explained and full on re-run; larger model equal), 10% fewer tokens per session; kept `provisional` with a revert rule (`MONITORING.md` *Directive index missed a card*); the catalogs keep their 50 KB limits so going back stays possible. Finding: `concepts/ai-tooling.md` § *Generated directive index instead of whole-catalog reads*. Alex then approved the index's row in the always-on file overview (2026-12-10: "It is fine to add a new nindex."). Status `(experimental)`: one statement; promote after a second structure change handled this way.
+
+### Plans, open decisions and findings about a plan go into the repo beside the plan, not only into chat or `ai-notes/`
+
+Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `experimental`. Promoted 2026-12-18 from `MONITORING.md` *A requested plan
+stayed in chat and gitignored notes* (its action on the second incident).
+
+- 2026-12-10 (exp16 strip `render_pattern`): a plan given only in chat plus `ai-notes/`; Alex: "Please make sure this is written up as a plan."
+  Fixed by `Notes/strip-pattern-plan.md`.
+- 2026-12-18 (exp16 zero-read fix): findings about the fix plan and hardware note, and the questions for Alex, were given in chat only; Alex
+  (twice in one message): "these should be recorded alongside the plan (maybe separate file of Todos still open before we can execute the plan?)".
+  Fixed by `Notes/motor-zero-read-open-items.md`.
+
+### Keep notes correct, consolidated and lean, also notes another session wrote
+
+Card: `WORKING_STYLE.md` § Document Authoring · `[user]` · status `experimental`.
+
+- 2026-12-19 (exp16 motor notes): I had listed eight errors in another session's fix plan and hardware note for Alex instead of fixing them. Alex:
+  "yes, please. You are encouraged generally to keep notes correct, consolidated, reasonably complete (cold-AI discoverability, informing the
+  cold-AI's decision on further reading, semantic references, and reproducibility - all to a pragmatic degree), and low in bloat."
 
 ## Problem-Specific (current task — rotate frequently)
 

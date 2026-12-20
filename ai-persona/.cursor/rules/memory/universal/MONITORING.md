@@ -176,11 +176,11 @@ Bullet-per-entry. Keep each entry to 2–4 lines (about 900 B); fuller text goes
   - **First observed**: 2026-12-09 (cycle 2026-12, directive-index experiment).
   - **Scope**: `[user]`.
 
-- **A requested plan stayed in chat and gitignored notes; Alex asked for it "written up as a plan"**
-  - **Observation**: exp16 keeps design plans as `Notes/<topic>-plan.md` in the repo (`scroll-direction-plan.md`, `strip-pattern-plan.md`); a plan given only in chat plus `ai-notes/` prompted "Please make sure this is written up as a plan."
-  - **Trigger**: Alex asks for a plan or a scope/impact analysis of a code change in any experiment.
-  - **Action on trigger**: write it to that experiment's `Notes/<topic>-plan.md` (self-contained, current state, decisions table) in the same turn and summarize it in chat; decision history in `ai-notes/`. Second incident → `WORKING_STYLE.md § Workflow & Artifacts` row, remove this entry.
-  - **First observed**: 2026-12-10 (exp16 strip `render_pattern`). **Scope**: `[project:circuitpython-exp16-planetx]`, candidate `[user]`. **Full entry**: `MONITORING_ARCHIVE.md` § Live text of entries compacted 2026-12-16.
+- **A thin board observation presented to Alex as a known fact**
+  - **Observation**: exp16, 2026-12-18: I told Alex "the cost is known: about 0.6 % single zero replies" for reads after another motor's move. The basis was 3 events (2 of 279 plus 1 of 30), only at pause 0, with a cause not established; Alex asked whether I really meant it, and I corrected it to "likely, not established".
+  - **Trigger**: a message to Alex (or a persisted note) states a rate, a cost or a cause from a handful of board events, without its count and status.
+  - **Action on trigger**: give the counts, the conditions tested and the status in the same sentence ("3 events, pause 0 only, not established"). Second incident → a `WORKING_STYLE.md § Communication Style` card (sibling of *Evaluate user suggestions critically with evidence*).
+  - **First observed**: 2026-12-18 (exp16 motor pause per motor). **Scope**: `[user]`.
 
 - **A vendor's reference code for a misbehaving protocol was read after the board sweep, not before**
   - **Observation**: exp16 zero-read bug (2026-12-15/16): the gap sweep and pair tests on the board found that a pause after an I2C frame protects the Nezha's reads; the vendor MakeCode extension (`pxt-nezha2` `readAngle` / `readSpeed`, a 4 ms wait before each request) was read afterwards. Alex (2026-12-16): the investigation was exploratory and a mix of educated speculation and benchmarking is expected; reading the MakeCode workaround earlier could have steered the exploration ("a somewhat minor point").

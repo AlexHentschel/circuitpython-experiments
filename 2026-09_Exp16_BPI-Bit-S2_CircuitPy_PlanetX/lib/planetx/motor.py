@@ -107,6 +107,11 @@ _FULL_TURN = const(3600)  # tenths of a degree in one full turn. All angles insi
 _HALF_TURN = const(1800)
 _MAX_AMOUNT = const(65535)  # the frame holds the amount of a relative move in two bytes (``[5]`` high, ``[7]`` low), so 0xFFFF is the largest
 _ARRIVED = const(30)  # tenths of a degree (3°): the motor's stated accuracy is about 3°
+# The pause after the absolute move ``0x5D`` and after the zero command ``0x1D`` (``I2CDevice.command``: more than 3.9 ms). The vendor's MakeCode
+# code waits 4 ms after ``0x5D`` before any next frame ("otherwise there is a BUG") and 1 s after ``0x1D``. No board run has tested either command
+# yet; every other command gets the 1 ms pause that the board measurements support. TODO: revisit after experiments M8 and M9 of
+# ``code_stage4d.py`` (``Notes/motor-zero-read-open-items.md``).
+_LONG_PAUSE_MS = const(5)
 # Same two bits as ``leds.Token``. This class stays here; the motor is not an LED strip.
 _EXPIRED_MASK = const(1)
 _COMPLETED_MASK = const(2)
@@ -398,6 +403,9 @@ class PlanetXSmartMotor:
         # 23 is prime, so this poll does not stay in step with other periodic tasks (button poll 17 ms, strip and display waits 47 ms), which spreads the load.
         self._limit = 100  # The speed limit (percent) last sent with opcode 0x77; the power-on value is not known
         self._device = I2CDevice(port.motor_controller_address, port=port.i2c)  # opens the bus; a failure raises and leaves the port free
+        # The cool-down channel of this motor's frames (``I2CDevice.command``): 0 gives one pause for the whole controller, shared by all four
+        # motors. ``port.index`` here would give each motor its own pause (the speed-limit frame always uses 0, the whole controller).
+        self._channel = 0
         # The following marks the ``MotorPort`` object (the only one for this port, e.g. ``Nezha2.M3``) as taken. A second motor on it raises ``ValueError``
         # in the check at the top of ``__init__``, until ``deinit()`` frees the port:
         port.in_use = True
@@ -412,11 +420,15 @@ class PlanetXSmartMotor:
         self._token = Token()
         return self._token
 
-    def _send(self) -> None:
-        """Write the control frame in the shared buffer to the motor controller. Raises ``RuntimeError`` after ``deinit``."""
+    def _send(self, *, whole_controller: bool = False, pause_ms: int = 1, hold: bool = False) -> None:
+        """Write the control frame in the shared buffer to the motor controller. Raises ``RuntimeError`` after ``deinit``.
+
+        Every frame this class sends without a reply is a command: it starts the pause that the next read request waits out (the zero-read
+        bug, see ``I2CDevice.command``). ``whole_controller`` is for a frame to port 0 (the speed limit), which delays the reads of every motor.
+        ``pause_ms`` and ``hold`` are passed on: ``hold`` keeps every frame, also of the other motors, back until the pause has ended."""
         if self._closed:
             raise RuntimeError("PlanetXSmartMotor: this motor was deinitialized; create a new one")
-        self._device.write(self._buf)
+        self._device.command(self._buf, channel=0 if whole_controller else self._channel, pause_ms=pause_ms, hold=hold)
 
     def _read_into(self, opcode: int, dest: bytearray) -> None:
         """Send a read request ``opcode``, wait ``_settle_s`` (4 ms) for the motor to prepare its answer, then read the answer into ``dest``.
@@ -431,9 +443,13 @@ class PlanetXSmartMotor:
         _fill(self._buf, self._index, 0, opcode, 0, 0xF5, 0)
         # Request, settle pause and read run in one call that never yields (keep this a plain function), so no other command lands between
         # request and read: the answer would otherwise belong to that command's request, not ours.
+        # Maintainer, for the planned asynchronous read (``Notes/motor-async-read-plan.md`` section 4): bound the interference. Either at most
+        # 3 interferences per read, counted in both phases (a command that moves the pause forward, a command after the request), or a time
+        # limit of about 50 ms for the whole read; then ``RuntimeError``. This blocking read needs neither: nothing runs during its waits.
         # TODO: ``time.sleep`` quantizes to whole milliseconds. ``microcontroller.delay_us`` can wait less, and it busy-waits. Benchmark first.
-        # The only pause is the settle wait (``_settle_s``, default 4 ms), not an overly long wait.
-        self._device.write_then_read(self._buf, dest, settle_s=self._settle_s)
+        # Two waits, both blocking: first the rest of the pause after the last command (at most about 2 ms, also when another motor sent that
+        # command; ``I2CDevice.command``), then the settle wait (``_settle_s``, default 4 ms) between request and reply.
+        self._device.write_then_read(self._buf, dest, settle_s=self._settle_s, channel=self._channel)
 
     def _motor_angle_tenths(self) -> int:
         """Read the shaft angle in tenths of a degree, 0..3599, as the controller counts it (before ``_zero_offset`` is applied)."""
@@ -460,7 +476,7 @@ class PlanetXSmartMotor:
         self._limit = speed
         value = speed * 9
         _fill(self._buf, 0, 0, 0x77, (value >> 8) & 0xFF, 0, value & 0xFF)
-        self._send()
+        self._send(whole_controller=True)
 
     def _close(self, student: int, target: int) -> bool:
         """True if the angles ``student`` and ``target`` (tenths of a degree) are within ``_ARRIVED`` of each other, the short way around."""
@@ -471,6 +487,8 @@ class PlanetXSmartMotor:
 
     async def _wait_student(self, token: Token, target: int) -> None:
         """Poll the angle until it is close to ``target`` (a student angle in tenths of a degree) or ``token`` expires."""
+        # TODO: this compares the angle within one turn. If the absolute move unwinds the whole count instead of going to the nearest pose
+        # (``code_stage4d.py`` experiment 10 tests it), the wait would end at the first pass while the shaft still turns.
         # TODO: re-evaluate: is this consistent given the motor's intrinsic angular error / uncertainty?
         while not token.is_expired:
             if self._close(self._to_student_reference(self._motor_angle_tenths()), target):
@@ -625,13 +643,15 @@ class PlanetXSmartMotor:
         TODO: test this on a marked shaft before trusting which of those two things happens.
         Watch the shaft, then read ``angle()``.
 
+        TODO: improve method name to be more descriptive of what it does.
+
         This command can change the number ``angle()`` returns.
         """
         # Opcode 0x1D. The zero offset is reset to 0, so a motor angle of 0 is student 0.
         # Do not describe the shaft motion here until the marked-shaft test is done. See the docstring TODO.
         self._acquire()
         _fill(self._buf, self._index, 0, 0x1D, 0, 0xF5, 0)
-        self._send()
+        self._send(pause_ms=_LONG_PAUSE_MS)  # reads wait about 4 ms; other commands do not wait
         self._zero_offset = 0
 
     def start(self, speed: int, direction: int) -> Token:
@@ -696,22 +716,21 @@ class PlanetXSmartMotor:
     async def go_to(self, angle: int, direction: int = SHORTEST, *, speed: int | None = None) -> Token:
         """Turn to ``angle`` degrees from the zero mark, and wait.
 
-        ``direction`` defaults to the shortest way. Pass ``CLOCKWISE`` or
-        ``COUNTERCLOCKWISE`` to force a direction. ``speed`` (0–100, a percent of top speed) changes
-        how fast; leave it out to keep the previous speed.
+        ``direction`` defaults to the shortest way. Pass ``CLOCKWISE`` or ``COUNTERCLOCKWISE`` to force a direction.
+        ``speed`` (0–100, a percent of top speed) changes how fast; leave it out to keep the previous speed.
         ``was_completed`` and ``is_expired`` mean the same as on ``turn``.
         """
         if speed is not None:
             _check_speed(speed)
-        path = _encode_path_to_byte(direction)
-        target = (angle * 10) % _FULL_TURN
+        _direction = _encode_path_to_byte(direction)
+        target = (angle * 10) % _FULL_TURN  # internally, we work in units of 0.1°
         # The frame carries whole degrees, so this is the one place where the motor angle is rounded; the wait compares in tenths.
         wire_degrees = _normalized_degrees_from_tenths(self._to_motor_reference(angle * 10))
         token = self._acquire()
         if speed is not None:
             self._send_limit(speed)
-        _fill(self._buf, self._index, 0, 0x5D, (wire_degrees >> 8) & 0xFF, path, wire_degrees & 0xFF)
-        self._send()
+        _fill(self._buf, self._index, 0, 0x5D, (wire_degrees >> 8) & 0xFF, _direction, wire_degrees & 0xFF)
+        self._send(pause_ms=_LONG_PAUSE_MS, hold=True)  # no frame for about 4 ms, as in the vendor's code: a stop right after this waits too
         await self._wait_student(token, target)
         token._complete_unless_expired()
         return token

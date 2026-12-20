@@ -4,12 +4,102 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: 314 entries dated 2026-09-20 to 2026-12-10 (all entries older than 2026-12-11) moved verbatim, in their original order, to `SESSION_LOG.archive.md` on 2026-12-16 (memory-maintenance cycle 2026-12-16), so this file reads in one call. Search there for older dates.
 
+## 2026-12-19 — first refactoring round fully decided; notes consolidated (no code changed)
+
+- Alex: async reads decided (later projects orchestrate several motors); students write `await motor.angle()` (tokens imply awaited calls; "should
+  have been clear from my initial task"); no dead-reads detection in the student library (a zero is legitimate, timeouts fight other code);
+  3 interferences per read; I may correct the other session's notes and should keep notes correct, consolidated, low in bloat.
+- His parallel session's `Notes/motor-review-todo.md` (T1–T8): T6–T8 reverse my interim design: pause logic out of `I2CDevice` into a
+  motor-specific object, every wait in a coroutine yields. Decided autonomously: wrapper `_MotorController` in `motor.py`, module dict keyed by
+  bus and address; no channels; plain methods stay plain (hold after `0x5D` waited out blocking, at most about 5 ms); fallback if commands in a read
+  window do not act (bench M2): plain commands wait for the pending fetch.
+- `Notes/motor-zero-read-fix-plan.md` rewritten as the round's work plan (facts F1–F13 with F6 timing fixed, rules R1–R8, design, work order,
+  decisions D-ZR1–D-ZR8); async plan status/4.1/4.3/gates/decisions updated; open-items cut to the deferred per-motor pause and the board
+  revisits; hardware note's library status and consequences updated; todo T6–T8 carry the decisions.
+
+## 2026-12-19 — second board copy agreed (`code_stage4c.py` after `code_stage4d.py`)
+
+- Alex agreed: after the `code_stage4d.py` run he power-cycles the Nezha, copies `code_stage4c.py` (library bench, E0–E9) and sends its log; the
+  check of the fix. Its raw frames use `PlanetXSmartMotor._send`, so the fix covers them. Recorded in `Notes/motor-zero-read-open-items.md`
+  (sections 1 and 6) and the async plan's board row. Still open for Alex: LightTower motor usage (decides async), `await motor.angle()` for
+  students, editing the other session's fix plan / hardware note.
+
+## 2026-12-18 — per-motor pause analysed; experiment M10 (absolute move after many turns) added (host only, uncommitted)
+
+- Per-motor pause: only gain is the up-to-2 ms wait of a read right after another motor's stop / start / relative move; reply wait, `turn`
+  (sends the global speed limit) and `go_to` (4 ms hold) gain nothing; safety evidence already sufficient (559 cross-motor pairs, RW 300); likely cost,
+  not established: single zeros only next to the other motor's relative move (2/279 right after, 1/30 inside the window; 0 in ~1000 controls; ~1-in-20 luck; pause 0 only). Recommended: stay whole-controller; no board test needed. In `Notes/motor-zero-read-open-items.md` section 2.
+- Alex's question: does `go_zero` from 1810 degrees unwind 5 turns or turn 10 degrees? No source settles it (web search: vendor wiki only says
+  travel "360° * N"; frame carries 0..359 plus a path byte, which suggests nearest). New `code_stage4d.py` M10 (run order after M6; also shows the
+  path-byte directions); TODO beside `_wait_student` (its within-one-turn compare would end early if the firmware unwinds).
+
+## 2026-12-18 — long pauses after `0x5D` / `0x1D`, bench experiments M8 / M9, read bound decided (host only, uncommitted)
+
+- Alex: add the vendor's 4 ms after the absolute move and after the zero command, but test both and keep a revisit to-do. Library: `command(...,
+  pause_ms, hold)`; `_DeviceState.quiet_until` holds every frame (`go_to`: `pause_ms=5, hold=True`); `encoder_zero` `pause_ms=5`; a new stamp never
+  shortens a running pause; stamps start "passed" (fixes a false wait near the counter wrap). Tests 1444 passed.
+- `code_stage4d.py`: `Wire.write(guard=False)` for the frame under test; M8 (second frame 8..0 ms after `0x5D`, 8 kinds, checks both effects) and
+  M9 (what `0x1D` does, then second frames); run order 0 1 3 4 5 6 2 7 8 9. Host fake (scratch, motor sign bug of the fake fixed) ran every cell up
+  to the deliberate last kill; M0–M7 regression unchanged.
+- Read bound (Alex): no endless retries; 3 interferences shared by both phases, or about 50 ms per read; chosen when the asynchronous read is
+  written. Recorded in the open-items file, the async plan section 4.3, and a maintainer comment in `PlanetXSmartMotor._read_into`.
+
+## 2026-12-18 — zero-read fix with blocking reads implemented in `lib/planetx/` (host only, uncommitted); open-items file
+
+- Alex: fix the blocking reads now; start with one pause per controller but make per-motor simple; he copies the bench once (plus one fix copy).
+- `lib/planetx/i2c.py`: `I2CDevice.command(data, channel=0)` stamps a `_DeviceState` shared per address on the `I2CBus`
+  (`ports.py` `_device_states`); `write_then_read` sleeps the rest of the pause first. Clock `supervisor.ticks_ms`, host fallback
+  `time.monotonic_ns`; stamp `+2` ticks, mask 2**29. Channel 0 = whole device; a new channel inherits the whole-device stamp.
+  `motor.py`: every frame via `command`; `_channel = 0` (set `port.index` for per-motor; the speed limit always uses 0).
+- Tests `tests/test_planetx_zero_read_gate.py` (25, a `NezhaModel` on a virtual clock): on the unfixed library 19 fail and `turn` / `go_to`
+  hang (dead reads); suite 1441 passed. Not run on the board; dead-read detection (fix plan step 5) not built.
+- New repo file `Notes/motor-zero-read-open-items.md`: decisions, open questions (per-motor pause, async questions, the unbounded cool-down wait,
+  `0x5D` / `0x1D` from the vendor comparison), the known errors in the fix plan and hardware note, next steps. Fixed the misattributed vendor
+  BUG comment in the hardware note's hypotheses and in `../../concepts/nezha.md` (Alex asked).
+- Told Alex (open): one reply buffer means reads cannot share their 4 ms reply wait; a per-motor pause saves only the up-to-2 ms wait.
+
+## 2026-12-18 — read design explained to Alex: retry vs fail; gap found in the cool-down wait (nothing edited)
+
+- Explained: before the request a command only extends the cool-down wait (never a failure); after the request any frame on the controller
+  discards that attempt (retry, cool-down first); `RuntimeError` after 3 interrupted attempts; all scoped per controller, readers serialized.
+- Gap (`[project:circuitpython-exp16-planetx]`, design finding, unverified until implemented): the cool-down loop in the async plan's read
+  pseudo-code (`Notes/motor-async-read-plan.md` section 4.2, same in the fix plan 5.3) has no bound, so commands more often than every ~2 ms
+  starve a read forever instead of raising. Proposed to Alex: a time bound (e.g. 50 ms) with the same error; awaiting his answer.
+
+## 2026-12-18 — vendor MakeCode waits compared with our plan as sets of frame pairs (analysis only; board not touched)
+
+- Alex: assume the MakeCode blocks are debugged; compare where the vendor waits (M_E) with where our plan waits (M_cp). Notes, pinned vendor
+  source and script: exp16 `ai-notes/2026-12-18_makecode-wait-sets/`. Domain summary: `../../concepts/nezha.md` "Vendor wait map".
+- Result: agreement on command-then-read (per controller, any motor) and the 4 ms settle; vendor-only: 4 ms after `0x5D` before any frame (its BUG
+  comment; no board data, recommended to adopt and test) and read-after-read (over-cautious, board evidence); async-only: frames in the read window
+  (decided by the board run); ours-only: the version read. Lengths: ours about 1 ms vs vendor 4 ms, board-backed only for `0x70`/`0x5F`/`0x60`.
+- Fixed in `Notes/motor-async-read-plan.md` section 2.1: it placed the vendor's BUG comment at the read wait; it is at the `0x5D` wait. The hardware
+  note's hypotheses paragraph has the same misattribution (other session's file; reported).
+
+## 2026-12-18 — async-read merge verified; bench `code_stage4d.py` repaired (no `lib/` change, board not touched, uncommitted)
+
+- The 2026-12-16 merge (plan, bench) was already committed in `a43a148`; this session's edits on top are uncommitted. Host pytest 1416 passed.
+- `code_stage4d.py`: the stop button during M5 left its spinner, ticker and library pollers running for the rest of the session (host check: 3
+  tasks alive after stop) and could let a library read follow the stop frame; now `Bench.tasks`, cancelled by `Rig.on_stop` before the stop frames
+  and in M5's `finally`. M7 runs every case at 2 ms before any at 1 ms (killers last). Two wrong texts fixed (M0 "10 ms", `_MIN_COOLDOWN_US`
+  comment). Host fake-controller smoke (scratch, not kept): all eight pass; cool-down off still kills M4.
+- New finding about the other session's documents (reported, not edited): the hardware note's "Consequences for the library" still says per-motor
+  cool-down, speed-limit frame exempt, wait also before commands; the fix plan says per controller, limit frame included, reads only. Its host model
+  wipes a reply only for a command later than 1.5 ms after the request, while the board wiped at 1 ms (start of frame).
+
 ## 2026-12-18 — BPI-Bit-S2 pin table checked; board knowledge moved to concepts (no code changed, board not touched)
 
 - The pin table in `lib/planetx/ports.py` (comment block "Pin names used in this file") checked against CircuitPython's
   `bpi_bit_s2/pins.c` (main = tag 10.3.0) and `Notes/bpi_bit_v2_goldfinger.jpg`: all ten rows correct. The full board pin map now lives
   in `../../concepts/bpi-bit-s2.md` (Alex: the three-way `Pn` / `board.IOn` / GPIO naming "has caught me a few times already too").
   The `Pn` standard is `../../concepts/microbit-compat.md`; the PlanetX / Nezha V2 map is `../../concepts/planetx-nezha.md`.
+
+## 2026-12-16 — async-read plan merged with the zero-read fix plan; bench `code_stage4d.py` revised (no `lib/` change, board not touched, uncommitted)
+
+- `Notes/motor-async-read-plan.md` rewritten: board facts B1–B8 from the zero-read runs, one merged read design with the fix plan (per-controller cool-down stamp, frame counter, reader lock; the retry of an interrupted read needs the cool-down), gates and decisions re-checked (open: D1–D3, D5, D6).
+- `code_stage4d.py` (M0–M7, run order 0 1 3 4 5 6 2 7): `Wire` keeps 3 ms between a command and the next read request; `prepare()` and `alive()` guard against dead reads; M2 rewritten (delays 0–3 ms, effect checks); M7 new (interrupted read and retry). Host-smoked against a fake controller that models the bug; never run on the board.
+- Findings about the other session's fix plan (not edited, reported to Alex): it says M5 runs `turn` (it only polls `angle()`); M0 and M6 are not "fine" (command then read without a pause); its "later than 1.5 ms" timing is ambiguous (start vs end of the command frame); the zero-angle retry is missing from its pseudo-code; old M0–M6 numbering.
+- Alex asked for a handoff prompt for a cold session; Alex does not read the plan: replies to them must not cite plan sections or IDs, stay minimal, and flag diminishing returns.
 
 ## 2026-12-15 — motor reads: analysis of an asynchronous read (plan only, no code changed, board not touched)
 

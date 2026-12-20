@@ -9,7 +9,7 @@ Status: `evidence-supported` (one Nezha V 1.0.3, one BPI-Bit-S2; first Nezha V 1
 | Question | Read | Size / note |
 |---|---|---|
 | Facts, conclusions C1 to C9, exact reproduction, every run with its command and outcome, statistics, hypotheses, library design | repo `Notes/hardware/EF05071_smart-brick-motor.md`, section "Board findings: the zero-read bug" | authoritative, self-contained, committed (after Alex stages it) |
-| The fix: rules, design sketch, work order, decisions D-ZR1 to D-ZR6, what changes in the async-read plan | repo `Notes/motor-zero-read-fix-plan.md` (companion of `Notes/motor-async-read-plan.md`) | written 2026-12-16 for the session that refactors the driver; nothing implemented |
+| The fix and the first refactoring round: facts, rules, design (motor-controller object, asynchronous reads), work order, decisions D-ZR1 to D-ZR8 | repo `Notes/motor-zero-read-fix-plan.md`; deferred options and board revisits: `Notes/motor-zero-read-open-items.md`; review items T1 to T8: `Notes/motor-review-todo.md` | rewritten 2026-12-19 as the work plan |
 | Run the experiments again | repo `scripts/nezha_zero_read_probe/` (`README.md`, `pacing_probe.py`, `probe_ctl.py`, `probe_host_dry_run.py`, `pause_tools_bench.py`) | needs the board and a Nezha power cycle per kill |
 | Short domain statement | `concepts/nezha.md`, sections "Back-to-back I2C frames ..." and its 2026-12-16 refinement | a summary; the repo note has the counts |
 | Claims with scope and date | `CONCLUSIONS.md` rows dated 2026-12-15 and 2026-12-16 (pacing row, pair tests, waiting-tools measurements) | long rows; do not read them first |
@@ -29,4 +29,4 @@ Not worth reading: the serial logs (not kept; the repo note holds the digested o
 
 ## State at 2026-12-16 and next
 
-Nezha alive (L11); repo changes uncommitted (hardware note, `scripts/nezha_zero_read_probe/` new). Next: Alex answers the decisions of `Notes/motor-zero-read-fix-plan.md` section 8; then the library change (per-motor cool-down stamped with `ticks_ms() + 2`, read exclusivity by a counter and retry); then host tests, then `code_stage4c.py` E0 to E9 on a power-cycled Nezha; repeat key results on a second Nezha.
+State 2026-12-19: an interim fix with blocking reads is in `lib/planetx/` (host-tested, uncommitted, not on the board). Next: the refactoring round of `Notes/motor-zero-read-fix-plan.md` section 6 (all design questions decided); Alex runs `code_stage4d.py`, then `code_stage4c.py` on the refactored library.

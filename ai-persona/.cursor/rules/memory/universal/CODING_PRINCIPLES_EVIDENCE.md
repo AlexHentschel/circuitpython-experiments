@@ -44,6 +44,8 @@ Card: `CODING_PRINCIPLES.md` § Core Principles · `[project]` · status `experi
 
 **Notes**: Alex, exp16 `lib/display` and `lib/planetx` (2026-10-02). `Button.run` waits `sleep_ms(10)` (2026-10-19). Docstring examples that wait a whole second still use `asyncio.sleep`. Mechanism: `concepts/circuitpython-runtime.md` § `sleep` vs `sleep_ms` cost.
 
+- 2026-12-19 (exp16 motor, review item T8): my interim zero-read fix waited with `time.sleep` inside `I2CDevice.command` and `write_then_read`; Alex: the stack is asynchronous, a synchronous sleep stalls every other task; design every wait as asynchronous, with `stop` as the one allowed blocking exception.
+
 ### A similar component uses the existing API shape
 
 Card: `CODING_PRINCIPLES.md` § Core Principles · `[user]` · status `established`.
@@ -530,6 +532,15 @@ Card: `CODING_PRINCIPLES.md` § Core Principles · `[user]` · status `experimen
 **Direction (full text)**: **(experimental) Duplicated rules and checks live in one function; keep two copies only where the per-call loop itself differs.** **Goal**: one place to read and change a rule, with no extra cost on the hot path. **Evaluate**: "Do two functions check or parse the same rule? Is the shared step the same work for every caller (a check before the loop, run once per call), or does the loop that runs per cell or per frame differ between hot and cold callers?" **Act**: put the shared check in one helper and let each caller do its own part; show the merged form behaves the same (compare it with the old one over a small input domain). Keep two specialised copies only when the per-cell or per-frame loop differs. Do not leave duplicated checks as "no noticeable difference" without Alex's say-so.
 
 **Notes**: **Incident 2 (2026-12-10, exp16 `lib/planetx/neopixel.py`)**: `PixelSequence` had its own single-row check (`_one_row`) and `render_pattern` / `show_pattern` a second one (`_single_row`). The plan had left them apart as "no noticeable difference". Alex: "why do we have additional logic / complexity in the business code? Can we clean that up? Cleanup and consolidation is generally a benefit." Consolidated: `_single_row` uses `strip()`, `PixelSequence` drops the inner whitespace with `"".join(row.split())`, `_one_row` deleted (about 15 lines). Equivalent to the old check on all 597,871 strings of up to 6 characters over space, tab, CR, LF, `#`, `.`, form feed, vertical tab and a Unicode space. Cost accepted: `render_pattern` ignores odd whitespace at the two ends of the pattern (the strip's own scan loops still differ and are not shared, as on the matrix). **Incident 1 (2026-04-25, exp14 P2.1 audit, `_iter_pattern_rows`)**: 4-line body, but the cold parse-once and hot parse-per-frame callers needed different loops, so two specialised functions were right. Moved here from `MONITORING.md` (entry retired 2026-12-10, `MONITORING_ARCHIVE.md`). Difference between the two: in incident 1 the per-call loop differed; in incident 2 only a check before the loop was shared.
+
+### Device-specific rules live in a device-specific class; generalize a mechanism at two, better three uses
+
+Card: `CODING_PRINCIPLES.md` § Core Principles · `[user]` · status `experimental`.
+
+- 2026-12-19 (exp16 motor, review items T6 and T7): my interim fix put the Nezha controller's pause rules (cool-down after commands, hold after
+  an absolute move, per-channel stamps) into the generic `I2CDevice` and a `_DeviceState` with general wording. Alex: the abstraction pushes
+  motor-specific concepts and edge cases into `I2CDevice`; "a pattern is worth generalizing at two, better three uses, or when it is clear, clean and
+  self-consistent; this one is none of these." Decided: a private motor-controller class in `motor.py`, `I2CDevice` back to generic.
 
 ## Moved in from WORKING_STYLE.md
 

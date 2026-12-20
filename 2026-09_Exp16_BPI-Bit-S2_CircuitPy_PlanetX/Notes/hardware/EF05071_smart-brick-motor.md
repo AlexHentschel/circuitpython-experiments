@@ -49,8 +49,9 @@ effect the **zero-read bug**.
 - **A second, harmless effect.** A stop frame for the other motor that reached the controller more than about 1.5 ms after a read request, before the reply was fetched, turned that
   one reply into 0 without any lasting damage (other command types and the same motor were tested only for early arrival, which does nothing). A second read request replaces the pending
   reply (one reply buffer for all motors, the last request wins). Asynchronous reads have to guard against both.
-- **The library today** sends frames with no pause (`I2CDevice.write` and `write_then_read` in `lib/planetx/i2c.py`), and `turn` reads the angle right
-  after sending the move frame, so it triggers the bug. No fix is in the library yet; the proposed design is in "Consequences for the library".
+- **The library** (`lib/planetx/`) keeps a pause after every command before the next read request, so its own paths (`turn` reads the angle right
+  after the move frame, `set_zero()` reads right after its stop) no longer trigger the bug; host-tested against a model of this controller, not yet
+  run on the board. Status and design: "Consequences for the library".
 - **The vendor's MakeCode extension avoids the bug by construction** [vendor driver, source reading, not a board result]: `readAngle` and `readSpeed`
   wait 4 ms before the request frame as well as after it, and `moveToAbsAngle` waits 4 ms after its command, so no read comes closer than 4 ms behind
   a command. The library port kept only the wait after the request. To trigger the bug from a micro:bit, send raw I2C frames without that pre-wait:
@@ -256,30 +257,31 @@ resolution; `time.sleep(0.001)` 0.98 to 2.2 ms (mean 1.04), `time.sleep(0.0003)`
 3. **A protection feature** (blocking, temperature or voltage protection from the wiki specification) switches off the encoder service after an event.
    It does not explain the dependence on the pause, so it ranks last.
 
-The vendor MakeCode and MicroPython drivers wait 4 ms after a read request (3 ms for the speed in the MicroPython one); the MakeCode source warns that
-no other task may run between request and read ("there is a BUG"); C8 is a candidate for what that warning is about. The MakeCode extension
-additionally waits 4 ms before every read request (C10), which is the cool-down after commands that C1 and C4 call for; the MicroPython driver does
-not.
+The vendor MakeCode and MicroPython drivers wait 4 ms after a read request (3 ms for the speed in the MicroPython one); MakeCode busy-waits there, so
+no other task can send a frame between request and read, which also avoids the wiped reply of C8. The MakeCode warning that no other task may run
+("otherwise there is a BUG") sits at the 4 ms wait after the absolute move (`0x5D`), not at the read waits, so it is no evidence about C8; no run
+here sent `0x5D`. The MakeCode extension additionally waits 4 ms before every read request (C10), which is the cool-down after commands that C1 and
+C4 call for; the MicroPython driver does not.
 
-### Consequences for the library (design, not applied)
+### Consequences for the library
 
-The work order for the implementing session, with rules, design sketch, test model, decisions and the link to the asynchronous-read plan, is `Notes/motor-zero-read-fix-plan.md`.
+The rules, the design and the work order are in `Notes/motor-zero-read-fix-plan.md`; the read algorithm and the board experiments that tune it are in
+`Notes/motor-async-read-plan.md`. In short:
 
-`lib/planetx/motor.py` triggers the bug today: `turn` sends the move frame and `_wait_delta` reads the angle in the same synchronous block (a command
-then a read of the same motor); `set_zero(None)` sends the stop frame and then reads the angle; a student sequence `motor.start(...)` followed by
-`motor.angle()` does the same. Proposed design:
+1. **One pause for the whole controller.** After every command frame (the speed limit `0x77` included), no read request for about 1 to 2 ms
+   (`ticks_ms() + 2`: more than 0.79 ms with the measured tick steps). After an absolute move `0x5D` no frame at all for about 4 ms, after the zero
+   command `0x1D` no read request for about 4 ms, as in the vendor's MakeCode code (C10); both untested on the board. Commands themselves do not
+   wait (a stop starts at once), except for that hold after an absolute move. A pause per motor would also fit the data (no lasting failure across
+   motors, C2) but saves little; it is deferred.
+2. **Read exclusivity for asynchronous reads.** Every frame to the controller is counted; a read compares the count at its request and at its fetch
+   and discards a reply that another frame may have wiped (C8), then retries after the pause, at most 3 interferences per read. A zero angle is read
+   once more as a second line of defence (C3).
+3. **No detection of the dead state in the student library.** A zero angle is a legitimate reading (after a power cycle, after the zero command),
+   so prevention is the deliverable; the probe's canary is the development tool for "library or Nezha".
+4. A limit-then-read reorder in `turn` is not needed (`LIM_R`, 300 pairs, no zero).
 
-1. **Per-motor cool-down.** After every command frame except the speed limit (`0x77`), remember `ticks_ms() + 2` for that motor. Before the next read
-   or command for the same motor, wait out the remainder (`+2` gives more than 0.79 ms and at most 1.95 ms with the measured tick steps; `+1` could
-   return almost at once). Compare with `remaining = (stamp - ticks_ms()) & 0x1FFFFFFF` and wait only when `0 < remaining <= 2`: the stamp is never
-   more than 2 ms ahead, so a wrap or a stale stamp costs at most one extra wait. Asynchronous paths yield (`await asyncio.sleep_ms(0)` in a loop that
-   re-checks the deadline, which never returns early); synchronous paths (`stop`, `set_zero`, `deinit`, any blocking read) sleep. With other tasks
-   running, one yield lasts 1.5 to 3.4 ms, so the wait costs nothing; alone it costs about 1 ms.
-2. **Read exclusivity (needed once reads are asynchronous).** Count the command frames and read requests sent on the bus. A read compares the counter
-   at the request and at the fetch; if it changed, discard the value and retry. Treat a zero angle as "interrupted" as a second line of defence. Do
-   not hold the bus lock across an `await` (the library's convention).
-3. A first limit-then-read reorder in `turn` is not needed (`LIM_R`, 300 pairs, no zero).
-4. After implementing it, run the whole bench `code_stage4c.py` (E0 to E9) on a power-cycled Nezha; the first bench run has not happened with a fix.
+Status: an interim version with blocking reads is in the library (2026-12-18); the refactoring round replaces it with asynchronous reads. Neither
+has run on the board; the check is `code_stage4c.py` (E0 to E9) on a power-cycled Nezha.
 
 ### Uncertainty and what is not known
 
@@ -296,7 +298,7 @@ then a read of the same motor); `set_zero(None)` sends the stop frame and then r
 
 ### Next steps for whoever continues
 
-1. Implement the design above, add host tests, then run `code_stage4c.py` E0 to E9 on a power-cycled Nezha; that also tests, for the first time,
+1. Run `code_stage4c.py` E0 to E9 on a power-cycled Nezha with the fixed library (the fix plan's work order); that also tests, for the first time,
    motors at different speeds at the same time.
 2. Repeat the key results on a second Nezha (the first, V 1.0.2, and another V 1.0.3 if available): `PAIR_RS` once (expect a first-pair kill),
    `PAIR_RO` 100 pairs, `sweep 0 1000 20`.
