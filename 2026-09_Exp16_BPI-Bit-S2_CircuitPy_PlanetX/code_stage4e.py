@@ -23,6 +23,7 @@ whose count is never near 0). ``turn`` that does not end within ``_LIMIT_S`` sec
 
 Reading the serial log
 ----------------------
+The first line after the title gives the firmware version of the Nezha motor controller, for the record (``V 1.0.3``).
 The last line is ``RESULT STRESS PASS`` or ``RESULT STRESS FAIL`` with a summary. Above it, the counts: reads, turns that finished, turns cut
 short by a stop, stops sent, and ``retries`` (reads that another task disturbed, and that the library made again; a few hundred are normal).
 A read error is a read that raised ``RuntimeError`` because other code kept sending commands: it should not happen at this rate of stops.
@@ -34,6 +35,7 @@ import sys
 import time
 
 from planetx import CLOCKWISE, COUNTERCLOCKWISE, TURNS, Nezha2, PlanetXSmartMotor
+from planetx.motor import _fill
 
 _PORTS = (Nezha2.M3, Nezha2.M4)  # the first one is "motor 1" in the descriptions, the second "motor 2"
 _ROUNDS = 60  # turns per motor
@@ -171,9 +173,24 @@ async def run(motors, rounds=_ROUNDS):
     return rig
 
 
+async def _print_driver_version(motor):
+    """Print the firmware version of the Nezha motor controller (opcode ``0x88``, a 3-byte reply such as ``01 00 03``), for the record."""
+    request = bytearray(8)
+    _fill(request, 0, 0, 0x88, 0, 0, 0)
+    reply = bytearray(3)
+    try:
+        await motor._controller.read(request, reply, motor._settle_ms, False)
+    except Exception as error:  # noqa: BLE001
+        print(f"Nezha motor controller firmware version: not read ({type(error).__name__}: {error})")
+        return
+    raw = " ".join(f"{byte:02X}" for byte in reply)
+    print(f"Nezha motor controller firmware version: V {reply[0]}.{reply[1]}.{reply[2]} (raw {raw})")
+
+
 async def main():
     motors = [PlanetXSmartMotor(port=port) for port in _PORTS]
     print("Stage 4e: motor stress test on", ", ".join(port.name for port in _PORTS))
+    await _print_driver_version(motors[0])
     try:
         await run(motors)
     finally:

@@ -50,6 +50,7 @@ Run them in order: 0 and 1 show that the setup works, 2 to 4 are the main questi
 
 Reading the serial log
 ----------------------
+The first lines give the I2C addresses that answer and the firmware version of the Nezha motor controller, for the record (``V 1.0.3``).
 Every line starts with ``[E<n>]``. The last line of an experiment is ``RESULT E<n> <verdict>: <summary>``. ``deg/s`` is degrees per second
 measured from the angle readings (every 100 ms), after 0.7 s of settling. ``k`` is degrees per second per percent of speed. The firmware's
 own speed read-back (opcode ``0x47``, called ``raw`` in the log) is compared with that measured number.
@@ -1001,9 +1002,24 @@ EXPERIMENTS = (
 # ----------------------------------------------------------------------------------------------------------------------------------
 
 
+async def _print_driver_version(motor):
+    """Print the firmware version of the Nezha motor controller (opcode ``0x88``, a 3-byte reply such as ``01 00 03``), for the record."""
+    request = bytearray(8)
+    _fill(request, 0, 0, 0x88, 0, 0, 0)
+    reply = bytearray(3)
+    try:
+        await motor._controller.read(request, reply, motor._settle_ms, False)
+    except Exception as error:  # noqa: BLE001
+        print(f"Nezha motor controller firmware version: not read ({type(error).__name__}: {error})")
+        return
+    raw = " ".join(f"{byte:02X}" for byte in reply)
+    print(f"Nezha motor controller firmware version: V {reply[0]}.{reply[1]}.{reply[2]} (raw {raw})")
+
+
 async def main():
     motors = [PlanetXSmartMotor(port=port) for port in _MOTOR_PORTS]
     print("I2C devices that answer on the Nezha2 bus:", [hex(address) for address in Nezha2.I2C.scan()], "(0x10 is the motor controller)")
+    await _print_driver_version(motors[0])
     ring = RainbowRing(port=_RING_PORT) if _USE_RING else None
     d = display.display
     d.set_brightness(_BRIGHTNESS)

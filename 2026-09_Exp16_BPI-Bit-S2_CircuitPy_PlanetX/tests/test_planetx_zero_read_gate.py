@@ -34,7 +34,8 @@ _SAME_MOTOR_MS = 3.0  # a command that lands inside a pending read of motor p: t
 _WIPE_MS = 1.0  # a command this long after a request, before the fetch, turns that reply into 0 (board: 1 ms and later)
 _READY_MS = 2.0  # a fetch earlier than this after the request returns a wrong value (board: the reply is ready after 2 ms at rest, 3 ms turning)
 _WRONG_VALUE = 7777
-_READS = (0x46, 0x47)
+_READS = (0x46, 0x47, 0x88)
+_VERSION_REPLY = bytes((1, 0, 3))  # the firmware version reply of the board's Nezha: V 1.0.3
 _HOME_TENTHS_PER_MS = 7.0  # the zero command drives the shaft home at about 700 degrees per second (board, ``code_stage4d.py`` M9 and M11)
 _REST_MS = 40.0  # after the zero command the shaft rests this long before it drives home (board, M19)
 _EARLY_MS = 30.0  # on the minus side near half a turn the first reads of the rest show _EARLY_MINUS (board, M17 and M19: 17 to 40 ms)
@@ -164,10 +165,12 @@ class NezhaModel:
             self.gaps_after_absolute_move.append((opcode, self.now - self.last_absolute_move))
         if opcode in _READS:
             last = self.last_command.get(port)
+            if opcode == 0x88:  # the version request is harmless at any time (board, ``code_stage4d.py`` M8 and M14: it passed, also with reads dead)
+                last = None
             if last is not None and self.now - last < _KILL_MS:
                 self.dead = True
                 self.violations.append(f"request {opcode:#x} for motor {port} {self.now - last:.2f} ms after a command for it")
-            if self.now < self.sensitive_until.get(port, 0.0):
+            if opcode != 0x88 and self.now < self.sensitive_until.get(port, 0.0):
                 self.dead = True
                 self.violations.append(f"request {opcode:#x} for motor {port} too soon after a command inside a pending read of it")
             if self.last_any_command is not None:
@@ -232,6 +235,9 @@ class NezhaModel:
         self.pending = None  # a fetch consumes the reply
         gap = self.now - requested
         self.fetch_gaps.append(gap)
+        if opcode == 0x88:
+            buf[:] = _VERSION_REPLY[: len(buf)]
+            return
         if self.dead or self.pending_wiped:
             value = 0
         elif gap < _READY_MS:
@@ -944,3 +950,36 @@ def test_the_stress_script_passes_on_the_model(nezha, capsys):
     assert min(rig.reads) > 100
     healthy(nezha)
     assert nezha.unread_requests != []  # discarded replies were left behind, never fetched as another read's reply
+
+
+# --- the firmware version line of the two motor benches (``code_stage4c.py``, ``code_stage4e.py``) ---
+
+
+def _load_bench(name):
+    """A board script as a module. It starts nothing on the host (its ``asyncio.run`` is for CircuitPython only)."""
+    path = pathlib.Path(__file__).parent.parent / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_stress_script_prints_the_firmware_version(nezha, capsys):
+    """The version request (opcode 0x88, port 0) goes through the controller object, so it waits out the pause after a command like a read, and
+    the line shows the three bytes as ``V 1.0.3`` with the raw bytes."""
+    script = _load_bench("code_stage4e")
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    motor.stop()  # a command right before: the version request must wait for the pause
+    asyncio.run(script._print_driver_version(motor))
+    assert capsys.readouterr().out == "Nezha motor controller firmware version: V 1.0.3 (raw 01 00 03)\n"
+    assert [opcode for opcode, _, _ in nezha.frames] == [0x5F, 0x88]
+    healthy(nezha)
+
+
+def test_a_failed_version_read_is_printed_and_does_not_end_the_script(nezha, capsys):
+    """A bus error while reading the version prints one line and returns: the bench goes on without the version."""
+    script = _load_bench("code_stage4e")
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    nezha.fail_next_write = True
+    asyncio.run(script._print_driver_version(motor))
+    assert capsys.readouterr().out.startswith("Nezha motor controller firmware version: not read (OSError")

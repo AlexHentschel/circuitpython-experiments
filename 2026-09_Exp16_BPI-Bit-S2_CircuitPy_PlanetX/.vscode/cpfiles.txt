@@ -5,6 +5,7 @@
 
 readme.txt
 
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # CircuitPythonSync "easy switch mechanism"; insert following line:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 #    `foo.py -> /code.py`
@@ -18,6 +19,10 @@ readme.txt
 # `foo.py -> /code.py # some note` copies to a literal file named "code.py # some note"
 # on the board instead of "/code.py", silently leaving the real /code.py stale. Put the
 # description on its own comment line directly above the entry instead (see below).
+
+
+# Human-aimed demos
+# ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
 
 # Default idle demo: HEART icon cycling through named colors, 3s hold each
 # code.py
@@ -40,12 +45,6 @@ readme.txt
 # Ring on J2: pixel 0, last pixel, then the other public strip calls
 # code_stage4b.py -> /code.py
 
-# Motor testing, library bench E0-E9 (turn, go_to, stop, speeds; checks the zero-read fix)
-# code_stage4c.py -> /code.py
-
-# Motor testing, raw-frame bench M0-M10 (read timing, zero-read bug, absolute move, zero command)
-code_stage4d.py -> /code.py
-
 # Polished 5×5 font: button A shows the previous glyph, button B the next
 # code_stage5.py -> /code.py
 
@@ -54,6 +53,23 @@ code_stage4d.py -> /code.py
 # code_idle.py -> /code.py
 
 
+# Investigating edge cases 
+# ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+
+# Motor library bench E0-E9: two motors at different speeds at the same time; 
+# turn, go_to, go_home, stop; asynchronous reads. Button C starts an experiment, D stops it
+code_stage4c.py -> /code.py
+
+# Motor raw-frame bench M0-M20: sends raw I2C frames to the Nezha without the library; 
+# read timing, zero-read bug, absolute move, zero command. A run can need a Nezha power cycle
+# code_stage4d.py -> /code.py
+
+# Motor stress test: two motors, one reading task each, random stops, 60 turns per motor, about 1 minute;
+# ends with RESULT STRESS PASS or FAIL
+# code_stage4e.py -> /code.py
+
+
+# Benchmarks
 # ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
 
 # Benchmarks:
