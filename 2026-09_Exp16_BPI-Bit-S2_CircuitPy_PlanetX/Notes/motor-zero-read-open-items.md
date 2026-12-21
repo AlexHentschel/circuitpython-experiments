@@ -1,13 +1,13 @@
 # Motor reads: deferred options and the revisits that wait for board results
 
 Companion of `Notes/motor-zero-read-fix-plan.md` (work plan of the first refactoring round, with its decisions) and `Notes/motor-async-read-plan.md`
-(analysis and board experiments, with its decisions). This file keeps only what is still open: one deferred design option and the board tests that
-must pass before the library counts as ready. Remove an item when it is resolved and record the resolution in the plan it belongs to.
+(analysis and board experiments, with its decisions). This file keeps only what is still open: two deferred design options (sections 1 and 3) and the
+board tests that must pass before the library counts as ready. Remove an item when it is resolved and record the resolution in the plan it belongs to.
 
 | Item | State |
 |---|---|
-| Last updated | 2026-12-20 |
-| Board | `code_stage4d.py`: runs 1 to 9 on 2026-12-19 and 2026-12-20 (experiment log `Notes/hardware/EF05071_bench-log.md`, with the code version of each run); no further bench run is planned except the optional M5 comparison; next on the library: `code_stage4c.py` and `code_stage4e.py` on the refactored library (section 2) |
+| Last updated | 2026-12-21 |
+| Board | `code_stage4c.py` E0 to E9 ran once on the refactored library (2026-12-20, series S5 of the hardware note): no zero-read state, two library defects (section 2); `code_stage4d.py`: runs 1 to 9 on 2026-12-19 and 2026-12-20 (experiment log `Notes/hardware/EF05071_bench-log.md`, with the code version of each run); no further bench run is planned except the optional M5 comparison; the fixes ran in `code_stage4c.py` run 2 (all failed experiments passed); `code_stage4e.py` ran next (experiment log) |
 
 ## 1. Deferred: a pause per motor
 
@@ -50,13 +50,50 @@ to 9 (bench log, section 3), and the first refactoring round built the answers i
 the board run of the refactored library, by Alex on a power-cycled Nezha (fix plan, section 6, step 8):
 
 1. `code_stage4c.py` E0 to E9: the library itself, including motors at different speeds at the same time, the asynchronous reads, and `go_home`
-   (it now takes about 1 s, keeps the student zero, and `angle()` of the shaft at home reads `home_position()`).
+   (it now takes about 1 s, keeps the student zero, and `angle()` of the shaft at home reads `home_position()`). **Run once (2026-12-20, hardware
+   note series S5): E0, E1, E2, E4, E5 pass, E6 and E7 are informative, E3, E8 and E9 failed twice, for two library defects (below). `go_home` passed
+   (1.01 s, count 0, student zero consistent), the reads stayed right throughout. After the two fixes (below) it passed every experiment except E6
+   (informative) and E7 (`go_to`'s speed, defect C), E3, E8 and E9 twice each.**
 2. `code_stage4e.py`: the stress script (two motors, a poller each, random stops, 60 turns per motor). It fails on a wrong-motor value, a 0 from
    motor 2 (the zero-read state), a stalled turn or a read error, and it prints the retry count. The host model passes it with about 200 retries.
+   **Passed twice on the board (2026-12-20, about 300 stops and about 220 retries each, speeds up to 100 percent in the second run).**
 3. Optional: M5 of `code_stage4d.py` on the refactored library, to compare the loop capacity with the blocking baseline (async plan, G4).
-4. Not covered by either script: `turn` in degrees or turns at 100 percent speed while several tasks read at once (fix plan, section 8: a poll
-   cycle longer than one turn's time, about 400 ms, would undercount). Test it only if a program needs full speed with many readers.
+4. Not needed any more: `turn` no longer depends on the poll interval (it compares the motor's own count with its target; host test with polls
+   700 ms apart), and the second stress run included 100 percent.
+5. Before "ready": a board run of `code_stage4c.py` E7 and E8 for `go_to` as a relative move (defect C below); the probe `code_stage4g.py`
+   (experiment log section 6, item 3); a repeat of items 1 and 2 on the V 1.0.3 Nezha (all of this ran on the V 1.0.2 board).
+
+### Defects found by the first run, and their state
+
+The probes P1 to P4 (`code_stage4f.py`) and a second library run settled them on 2026-12-20 (experiment log
+`Notes/hardware/EF05071_speed-and-arrival-log.md`, runs 1 and 2; hardware note C21 to C23).
+
+| Defect | Cause on the board | State |
+|---|---|---|
+| A. Two `turn`s started together shared the last speed limit (E3) | The limit is one setting for the whole controller, also when a frame names a motor (P2), and a relative move takes the limit current at its frame and keeps it (P1); `turn` read its start angle between its limit and its move | **Fixed** (fix plan D-ZR19): read first, then limit and move back to back. Board: E3 passed twice |
+| B. A `turn` could end before the shaft moved (E8, E9) | The first reads of a turn lay 3 to 11 tenths behind the start in 7 of 18 turns (P4); the sum of steps modulo one turn counted each as almost a full turn | **Fixed** (D-ZR20, D-ZR21): wait on the raw count, within 3 degrees of start plus the amount (end error on the board 0.6 degrees at most), polls back to back near the end. Board: E8 and E9 passed twice |
+| C. Two `go_to`s at 30 and 80 percent ran at one speed (E7) | An absolute move ignores the speed limit and runs at about 1030 degrees per second (P3) | **Fixed in code, board check open** (D-ZR22): `go_to` is a relative move at its speed; `code_stage4c.py` E7 and E8 are the board check |
 
 Where a result goes: a pass or a failure of 1 and 2 into the hardware note (status of the library) and the async plan (status); a failure also
 reopens the part of the design that the failing check covers (fix plan, section 6, step 8). When all of 1 and 2 pass, this file keeps only
 section 1.
+
+## 3. Deferred: drop the zero-angle retry once the library is mature (Alex, 2026-12-21)
+
+**Question.** An angle read whose reply is all zero bytes is made once more, and the second reply is accepted (`_MotorController.read`,
+`retry_zero`; `read_blocking` does the same). Should this retry go, now that the library is hardened against the zero-read bug?
+
+**What the retry catches.** Before the hardening, the board gave single stray zero replies (2 in 559 pairs of a command for one motor and a read
+of the other; and a stop frame landing between a read request and its fetch wiped the reply). Today the pause after every command and the frame
+count around every read keep both causes out: a disturbed read is discarded and made again before its bytes are looked at. So the retry guards
+only against a cause that is not known yet.
+
+**What it costs.** A count of exactly 0 is a real value: after power-on, and at the end of `go_home` (its wait polls the count down to 0). Each such
+read costs one more read, about 7 to 10 ms. It also cannot tell a real 0 from the zero-read state: in that state the second reply is 0 too, and is
+accepted. So it never detects the bug; at most it hides a single stray zero.
+
+**Decision (for later).** Keep the retry until the library is mature; then drop it if the evidence allows. Evidence to collect first: a counter
+of "first reply zero, second reply not zero" (a stray zero that the retry caught), printed by `code_stage4e.py` beside `retries`. If several
+stress runs on both Nezhas show 0 such events, drop the retry and its counter (simpler code, and a real 0 costs one read). If any appear, keep it
+and look for the cause.
+

@@ -3,7 +3,7 @@
 ``.vscode/cpfiles.txt`` copies this file to ``/code.py`` when its line is the active one. Comment any other ``-> /code.py`` line first.
 Run it on a Nezha that has just been switched off and on, after ``code_stage4c.py`` has passed.
 
-Wiring: smart motors on M3 and M4 (``_PORTS``). Nothing else is needed. The motors turn freely in both directions at up to 70 percent of
+Wiring: smart motors on M3 and M4 (``_PORTS``). Nothing else is needed. The motors turn freely in both directions at up to 100 percent of
 their top speed, and motor 2 turns ten whole turns at the start. Keep the shafts and anything attached to them clear. The run takes about
 a minute. It writes only to the serial console, and it ends by itself.
 
@@ -40,7 +40,7 @@ from planetx.motor import _fill
 _PORTS = (Nezha2.M3, Nezha2.M4)  # the first one is "motor 1" in the descriptions, the second "motor 2"
 _ROUNDS = 60  # turns per motor
 _AMOUNTS = (10, 25, 45, 70, 90)  # degrees of one turn
-_SPEEDS = (20, 40, 70)  # percent of top speed
+_SPEEDS = (20, 40, 70, 100)  # percent of top speed
 _POLL_MS = (7, 23)  # the pause of the poller of motor 1 and of motor 2 between two reads
 _STOP_MS = (4, 140)  # the stopper waits a random time in this range between two stops
 _REST_MS = 250  # the driver waits this long before each turn: a stopped shaft coasts for up to about 40 degrees

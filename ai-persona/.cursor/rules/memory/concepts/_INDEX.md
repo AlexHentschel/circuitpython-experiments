@@ -108,6 +108,7 @@ One line per concept across all evidenced domains. This is the retrieval skeleto
 ### `nezha.md` — `[domain:nezha]` `[cross-experiment]`, decode `evidence-supported` / on-device `unverified` (seeded 2026-09-14)
 - **Nezha Pro connector names** — vendor diagram labels J1–J4 "GPIO Interface", the I2C ones "IIC Interface", M1–M4 "Motor Interface"; student docs say "GPIO interface ports". `evidence-supported` …
 - **Nezha V2 smart-motor I2C protocol (8-byte frame @ `0x10`, header `FF F9`)** — full opcode table in `nezha.md`.
+- **Speed limit `0x77` is one setting; absolute moves ignore it; how a turn ends (2026-12-20)** — limit and move back to back; compare the cumulative count, not steps modulo one turn.
 - **No catalog motor-driver IC identified (2026-12-02)** — opcodes are firmware (angle, encoder, version), not a TB6612-class register map.
 
 ### `sensors.md` — `[domain:sensors]` `[cross-experiment]`, formula `evidence-supported` / on-device `unverified` (seeded 2026-09-28)

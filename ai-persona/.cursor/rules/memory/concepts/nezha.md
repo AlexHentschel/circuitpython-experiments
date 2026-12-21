@@ -95,6 +95,25 @@ about the distance from home (a few degrees short, capped near +157 and -162 deg
 `0x60` runs, `0x5D` moves and `0x70` relative moves (with coasting), not the drive home; a move of the same motor sent during the drive home or up
 to 200 ms after arrival is lost (runs 8 and 9; hardware note C17, C18).
 
+### The Nezha V2 speed limit `0x77` is one controller setting; absolute moves ignore it; how a turn ends — `evidence-supported` (one Nezha V 1.0.2, 2026-12-20)
+
+Board probes (exp16 `code_stage4f.py`, P1 to P4; record: exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md`, run 1; hardware note C21 to C23):
+- **One setting for all motors**: a `0x77` frame addressed to port 3 or 4 sets the same limit as port 0 (last frame wins, 10 of 10 trials).
+- **A relative move `0x70` takes the limit current at its frame and keeps it**: a limit sent 0 to 200 ms after the move frame never changed it
+  (32 of 32). So code with several tasks must send limit and move back to back (no `await` between); a read between them lets another task's limit
+  overtake (exp16 library defect, fixed).
+- **An absolute move `0x5D` ignores the limit**: about 1030 degrees per second at 20, 50 and 100 percent; a relative move gives 191, 530, about 1050.
+  `start` `0x60` carries its own speed (about 11.3 degrees per second per percent). Alex: matches his memory of earlier experiments (2026-12-20).
+  Not tested: the value after power-on, survival across a power cycle, whether `0x60` or `go_home` changes the setting (probe exp16
+  `code_stage4g.py` planned, experiment log section 6 item 3).
+- **Around a turn**: at rest the count does not change; a relative move ends within 0.6 degrees of its target; the first reads of a turn can lie 3 to
+  11 tenths behind the start (7 of 18 turns: settling from the move before, noise at low speed), so an end-of-turn rule must not add steps modulo one
+  turn; compare the cumulative count with start plus the amount. The speed reply `0x47` lags the count by 200 to 300 ms at the end, and at 2 percent
+  a third of neighbour counts 14 ms apart are equal: neither is a good "arrived" signal.
+- **A relative move sent while the shaft still moves** (`[candidate]`, timing analysis only, 2026-12-21): the start count is taken about 4 to 6 ms
+  before the move frame arrives, so after a stop (coasting 7 to 41 degrees) or over a running move the motor ends up to about 6 degrees from
+  "read start + amount" at top speed; a wait for within 3 degrees of that never ends. Check: exp16 experiment log section 6, item 6.
+
 ### The opcodes do not identify a catalog motor-driver IC — chip `unverified`; frame mismatch `evidence-supported` (2026-12-02)
 
 **Claim.** No published source names the IC at I2C `0x10`. The opcode set (absolute angle, encoder tenths, speed, firmware version `0x88`) is motion-controller firmware, not a TB6612 / DRV8833 / L298 / PCA9685 register map. Controllers that share only the address `0x10` or a `0xFF` header (Nezha V1, Rhino RMCS-220x, Mini-SSC, DFRobot SDB, M5Stack RoverC-Pro) use different frames. WRO's connector table labels M1–M4 UART and the blue jacks IIC. The H-bridge is then likely on the far side of that UART, in or behind the PlanetX Smart Brick Motor (EF05071). That split is not confirmed by a schematic.

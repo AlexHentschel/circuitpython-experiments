@@ -57,3 +57,9 @@ ESP32-S2 and ESP32-S3 share the same native-USB-OTG peripheral family, and this 
 
 Evidence: bracketed repro 2026-09-13 (per-step read-only host inspection, pre-registered expected states); extension-source greps (no reformat path; `dot_clean` command + effect); incident timeline reconstructed from the parallel chat's transcript (`ea120a3b`) + Alex's reports 2026-09-13 (11:08 diagnosis request, 11:48 side notes).
 
+### concept: A file write does not start `code.py` while the board sits in its REPL  `evidence-supported` (exp16, 2026-12-20, one incident)
+
+Auto-reload runs a changed `code.py` only while a program runs or after "Code done running"; once the console is in the REPL (`>>>`), a write to
+`CIRCUITPY` starts nothing and a read-only capture sees no output at all. Seen when a host program typed a line into the console after a run ended
+(exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md`, run 2). Remedy: one Ctrl-D (`0x04`) on the serial port soft-reboots and runs `code.py`;
+check the capture for `soft reboot` within a few seconds of a deployment before waiting out a long capture.

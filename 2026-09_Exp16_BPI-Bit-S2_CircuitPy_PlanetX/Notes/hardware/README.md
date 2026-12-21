@@ -11,8 +11,9 @@ docstrings; these notes are the place to look up a hardware fact.
 | Rainbow LED ring (8 pixels) | EF05015 | `RainbowRing` in `lib/planetx/neopixel.py` | [EF05015_rainbow-ring.md](EF05015_rainbow-ring.md) |
 | Smart Brick Motor | EF05071 | `PlanetXSmartMotor` in `lib/planetx/motor.py` | [EF05071_smart-brick-motor.md](EF05071_smart-brick-motor.md) |
 
-Board experiments on the motor controller: [EF05071_bench-log.md](EF05071_bench-log.md) (the run-by-run log of `code_stage4d.py`), raw serial
-logs in [logs/](logs/).
+Board experiments on the motor controller: [EF05071_bench-log.md](EF05071_bench-log.md) (the run-by-run log of `code_stage4d.py`) and
+[EF05071_speed-and-arrival-log.md](EF05071_speed-and-arrival-log.md) (the probe `code_stage4f.py` on the speed limit and the end of a turn, and the
+library runs of `code_stage4c.py` and `code_stage4e.py` after it), raw serial logs in [logs/](logs/).
 
 ## Source tags
 

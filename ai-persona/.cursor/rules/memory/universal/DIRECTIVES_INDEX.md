@@ -164,3 +164,4 @@ Lines 1–10: header (file scope, card schema).
 - A trivial wrapper does not repeat a check its callee already makes — Is this body a one-call composition… — [user] · 0 · exp · L71
 - Duplicated rules and checks live in one function… — Do two functions check or parse the… — [user] · 1 · exp · L72
 - Device-specific rules live in a device-specific class… — does this rule hold for every user… — [user] · 1 · exp · L73
+- An evidence reference in code names the file it points into, not… — Does this comment cite a conclusion… — [user] · 1 · exp · L74

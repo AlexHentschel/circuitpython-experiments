@@ -694,21 +694,26 @@ def test_set_zero_raises_after_deinit(motor_on):
         motor.set_zero()
 
 
+def _move_of(bus):
+    """The last relative move ``0x70`` written: (direction byte, whole degrees)."""
+    frame = next(item for item in reversed(bus.writes) if item[4] == 0x70)
+    assert frame[6] == 2  # DEGREES
+    return frame[3], (frame[5] << 8) | frame[7]
+
+
 @pytest.mark.asyncio
 async def test_go_to_adds_the_zero_offset_to_the_motor_angle(motor_on):
-    """``go_to(10)`` after ``set_zero(45)`` commands motor angle 55.
+    """``go_to(10)`` after ``set_zero(45)`` goes to motor angle 55, by a relative move from the angle read first.
 
-    - Covers: sending the student angle straight to 0x5D.
-    - How: the 0x5D frame's split 16-bit value is 55; the wait read reports 55°.
+    - Covers: ignoring the zero offset; sending the absolute move ``0x5D``, which has no speed.
+    - How: the start read is 10°, so the move is 45° clockwise; the wait read reports 55°. No ``0x5D`` goes out.
     """
-    bus = FakeBus(reads=[_tenths(55)])
+    bus = FakeBus(reads=[_raw_tenths(100), _raw_tenths(550)])
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
     motor.set_zero(45)
     token = await motor.go_to(10)
-    frame = next(item for item in reversed(bus.writes) if item[4] == 0x5D)
-    assert frame[4] == 0x5D
-    assert frame[6] == _encode_path_to_byte(SHORTEST)
-    assert ((frame[5] << 8) | frame[7]) == 55
+    assert _move_of(bus) == (1, 45)
+    assert all(frame[4] != 0x5D for frame in bus.writes)
     assert token.was_completed is True
     assert token.is_expired is False
     motor.stop()
@@ -735,21 +740,79 @@ async def test_angles_inside_the_motor_keep_tenths_and_round_only_in_angle(motor
 
 
 @pytest.mark.asyncio
-async def test_go_to_rounds_only_in_the_frame_and_arrives_by_tenths(motor_on, sleep_ms_shim):
-    """``go_to`` sends whole degrees and judges arrival in tenths.
+async def test_go_to_rounds_only_the_distance_and_waits_on_the_count_not_wrapped(motor_on, sleep_ms_shim):
+    """``go_to`` sends the distance in whole degrees and waits on the motor's own count, several turns from its zero.
 
-    - Covers: sending a truncated or unrounded motor angle, or comparing the arrival in whole degrees.
-    - How: the zero offset is 55.5°. ``go_to(10)`` is motor angle 65.5°, so the frame carries 66. A first reading 4° short does not end the wait
-      (the accuracy is 3°); the reading 65.5° does. Two reads after the zero offset in total.
+    - Covers: rounding the zero offset or the start; wrapping the count into one turn for the wait.
+    - How: the zero offset is 55.5°, so ``go_to(10)`` is motor angle 65.5°. The start count is two turns and 10°, so the way is 55.5°
+      clockwise and the frame carries 56. A reading 4° short does not end the wait (the margin is 3°); the reading at start + 56° does.
     """
-    bus = FakeBus(reads=[_raw_tenths(555), _raw_tenths(615), _raw_tenths(655)])
+    start = 2 * 3600 + 100
+    bus = FakeBus(reads=[_raw_tenths(555), _raw_tenths(start), _raw_tenths(start + 520), _raw_tenths(start + 560)])
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
     motor.set_zero()
     token = await motor.go_to(10)
-    frame = next(item for item in reversed(bus.writes) if item[4] == 0x5D)
-    assert ((frame[5] << 8) | frame[7]) == 66
+    assert _move_of(bus) == (1, 56)
     assert token.was_completed is True
     assert bus.reads == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("start", "angle", "direction", "move"),
+    [
+        (100, 350, SHORTEST, (2, 20)),  # 10° to 350°: 20° counterclockwise is the short way
+        (100, 350, CLOCKWISE, (1, 340)),  # forced the long way round
+        (3500, 10, SHORTEST, (1, 20)),  # 350° to 10° across the zero
+        (3500, 10, COUNTERCLOCKWISE, (2, 340)),
+        (-900, 0, SHORTEST, (1, 90)),  # a negative count: -90° is 270°
+        (1000, 280, SHORTEST, (1, 180)),  # exactly half a turn goes clockwise
+    ],
+)
+async def test_go_to_picks_the_way_and_its_direction(motor_on, sleep_ms_shim, start, angle, direction, move):
+    """The way of ``go_to``: the short way, or the forced direction, also across the zero and from a negative count.
+
+    - Covers: a wrong sign or a wrong wrap in the distance.
+    - How: zero offset 0; the start read is ``start`` tenths; the wait read reports the end. The relative move carries ``move``.
+    """
+    sign = 1 if move[0] == 1 else -1
+    bus = FakeBus(reads=[_raw_tenths(start), _raw_tenths(start + sign * move[1] * 10)])
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    token = await motor.go_to(angle, direction)
+    assert _move_of(bus) == move
+    assert token.was_completed is True
+
+
+@pytest.mark.asyncio
+async def test_go_to_sends_its_speed_before_the_move_and_full_speed_by_default(motor_on, sleep_ms_shim):
+    """``go_to`` sends the target speed ``0x77`` right before its move: the given speed, or 100 percent when none is given.
+
+    - Covers: a ``go_to`` without its own speed running at the speed of an earlier command.
+    - How: ``go_to(90, speed=30)`` and then ``go_to(0)``; the frame before each ``0x70`` is ``0x77`` with 270 and then 900.
+    """
+    bus = FakeBus(reads=[_raw_tenths(10), _raw_tenths(900), _raw_tenths(900), _raw_tenths(0), _raw_tenths(0)])
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    await motor.go_to(90, speed=30)
+    await motor.go_to(0)
+    limits = [(bus.writes[k - 1][5] << 8) | bus.writes[k - 1][7] for k, frame in enumerate(bus.writes) if frame[4] == 0x70]
+    assert limits == [270, 900]
+    assert all(bus.writes[k - 1][4] == 0x77 for k, frame in enumerate(bus.writes) if frame[4] == 0x70)
+
+
+@pytest.mark.asyncio
+async def test_go_to_at_the_angle_already_sends_a_stop_and_completes(motor_on, sleep_ms_shim):
+    """A shaft within half a degree of the angle does not turn: ``go_to`` sends a stop and completes at once.
+
+    - Covers: a relative move of 0 degrees (its effect on the board is not known); a ``start`` that keeps running.
+    - How: ``start``, then ``go_to(45)`` with the shaft at 45.3°: a ``0x5F`` goes out, no ``0x70``, and the token completes.
+    """
+    bus = FakeBus(reads=[_raw_tenths(453)])
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    motor.start(10, CLOCKWISE)
+    token = await motor.go_to(45)
+    assert bus.writes[-1][4] == 0x5F
+    assert all(frame[4] != 0x70 for frame in bus.writes)
+    assert token.was_completed is True
 
 
 @pytest.mark.asyncio

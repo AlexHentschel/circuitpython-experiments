@@ -573,3 +573,12 @@ Card: `CODING_PRINCIPLES.md` (moved from `WORKING_STYLE.md`, 2026-12-09) § Doma
 **Notes**: Exp16 venv inventory: treated Blinka `keypad` as overnight-relevant. Alex correction.
 
 **Merged 2026-12-09** (cycle 2026-12) into *Cross-runtime citations require a grounding note*; reinforcement counts summed on that card (2 + 1 = 3).
+
+### (experimental) An evidence reference in code names the file it points into, not only an ID.
+
+Card: `CODING_PRINCIPLES.md` § Core Principles · `[user]` · status `experimental`.
+
+**Incident (2026-12-21, exp16 `lib/planetx/motor.py`):** the frame docs and comments cited "hardware note C23", "(C14)" and similar. Alex: "a
+reference for further reading (including the file, don't just reference "C23" or similar - apply same best practise elsewhere in `motor.py` as
+well)". All references in `motor.py` were rewritten to name `Notes/hardware/EF05071_smart-brick-motor.md` with the conclusion number.
+

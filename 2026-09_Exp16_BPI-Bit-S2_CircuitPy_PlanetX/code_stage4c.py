@@ -47,6 +47,8 @@ The experiments (digits on the matrix)
   9  both motors: independent ``turn`` sequences for about 12 s    (a student-like soak with different amounts, speeds and directions)
 
 Run them in order: 0 and 1 show that the setup works, 2 to 4 are the main question, 5 and 6 matter if 3 or 4 report a shared speed limit.
+Without buttons: copy ``code_stage4c_autorun.py`` to the board as ``/code.py`` and this file as ``/code_stage4c.py``; it runs the experiments
+that file names and ends.
 
 Reading the serial log
 ----------------------
@@ -101,6 +103,8 @@ _RING_PORT = Nezha2.J2
 _BUTTON_PORT = Nezha2.J3
 _USE_RING = True
 _BRIGHTNESS = 0.10
+# Experiment numbers to run one after the other without buttons, then end; empty: the buttons choose. ``code_stage4c_autorun.py`` sets it.
+AUTORUN = ()
 
 _SAMPLE_MS = 100  # how often the monitor reads every motor's angle and speed
 _SETTLE_MS = 700  # a speed is not measured until this long after the command
@@ -708,7 +712,10 @@ async def exp4_limit_leak(rig):
 
 
 async def exp5_raw_per_motor_limit(rig):
-    """Raw frames. Is the speed-limit frame (0x77) accepted with a motor number in byte [2], and does it then belong to that motor alone?"""
+    """Raw frames. Is the speed-limit frame (0x77) accepted with a motor number in byte [2], and does a later one leave a running move alone?
+
+    It does not show whether such a limit belongs to that motor alone: it does not (``code_stage4f.py`` P2, hardware note C23).
+    """
     if len(rig.motors) < 2:
         return "CHECK", "needs two motors"
     mon = rig.mon
@@ -736,7 +743,7 @@ async def exp5_raw_per_motor_limit(rig):
         return "CHECK", "not enough speed samples in one of the windows"
     ratio = abs(v_b) / abs(v_alone)
     if _close(v_during, v_alone, 0.15) and 2.2 <= ratio <= 4.0:
-        return "PASS", f"a motor number in the speed-limit frame is accepted and private: {na} {_sg(v_alone)} deg/s kept, {nb} {_sg(v_b)} deg/s ({ratio:.1f} times faster)"
+        return "PASS", f"a motor number in the speed-limit frame is accepted, and a running move keeps its speed: {na} {_sg(v_alone)} deg/s kept, {nb} {_sg(v_b)} deg/s ({ratio:.1f} times faster)"
     if _close(v_during, v_alone, 0.15) and _close(v_alone, v_b, 0.15):
         return "INFO", f"a speed-limit frame with a motor number is ignored: both motors ran at {_sg(v_alone)} deg/s, the 60% of port 0"
     if _close(abs(v_during), abs(v_b), 0.20):
@@ -1042,7 +1049,15 @@ async def main():
     for i, (title, _) in enumerate(EXPERIMENTS):
         print(f"  E{i}: {title}")
     rig.switch_experiment(0)  # keeps E0 selected, prints it and shows its number
+    if AUTORUN:
+        for index in AUTORUN:  # no buttons: each experiment in the order given, then the program ends
+            rig.index = index
+            rig.running = True
+            await rig.run_selected()
+        print("AUTORUN done: " + " ".join(f"E{i}" for i in AUTORUN))
+        return
     await asyncio.gather(buttons_ab.run(), buttons_cd.run())
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -4,6 +4,31 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: 314 entries dated 2026-09-20 to 2026-12-10 (all entries older than 2026-12-11) moved verbatim, in their original order, to `SESSION_LOG.archive.md` on 2026-12-16 (memory-maintenance cycle 2026-12-16), so this file reads in one call. Search there for older dates.
 
+## 2026-12-21 — `go_to` rebuilt as a relative move; polling 29 ms / 50 ms; power-on probe written (board disconnected)
+
+- [project:circuitpython-exp16-planetx] Alex decided (agreeing with the AI's case): `go_to` = start read, then target speed and relative move
+  `0x70` at `speed` (default 100), no kept angle, no `0x5D` path (D-ZR22); `_poll_ms` 29, back to back below `_NEAR_MS` = 50 ms (D-ZR21).
+  0x77/0x5D frame docs rewritten to the current state (port byte ignored; 0x5D has no speed). New probe `code_stage4g.py` (P5 target speed after
+  power-on, marker 37, runs A/B/C; P6 other frames) + `tests/test_code_stage4g.py`. Tests 1489. Not on the board yet.
+- Record: exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md` section 6 items 1 to 6 (item 5: Alex's "skip unchanged 0x77" outlook,
+  AI recommends deciding after P5 run C; item 6: moving-start hazard, remedy is Alex's call); fix plan D-ZR21, D-ZR22, risks.
+- Later the same day: `0x5D` hold logic removed from the library, its frame entry keeps a 4 ms warning; evidence refs in `motor.py` name the
+  file (D-ZR24). Zero-angle retry: deferred "drop when mature" item (open items section 3). Log section 6: item 5 rewritten (Alex: build the
+  0x77 skip regardless of run C; rules a to e), item 6 settle design (motion token, stop, two equal reads, superseded = expired). Tests 1488.
+
+## 2026-12-20 (night) — the AI ran the board (grant: 10 deployments, 4 used); `turn` fixed; stress passes
+
+- [project:circuitpython-exp16-planetx] Alex's first library run (`code_stage4c.py`, Nezha V 1.0.2, a different board from the V 1.0.3 one)
+  failed E3, E8, E9. Probe `code_stage4f.py` (new, autonomous, P1 to P4) showed: the speed limit is one controller setting, a relative move takes it
+  at its frame, an absolute move ignores it; turns start with readings up to 11 tenths behind the start. Fixes in `lib/planetx/motor.py`: `turn`
+  reads first, then limit and move back to back (D-ZR19); `_wait_turned` on the cumulative count with polls back to back near the end (Alex's
+  idea; D-ZR20, D-ZR21). Board: `code_stage4c.py` run 2 (new `code_stage4c_autorun.py`, `AUTORUN`) passed all but E6/E7; `code_stage4e.py`
+  passed twice (second with 100 percent). Tests 1478 (`tests/test_code_stage4f.py` new; model gained `move_limits`, `behind_after_move`).
+- Record: exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md` (ledger, runs, list V1 to V4 for Alex, open questions); hardware note S6, C22,
+  C23; raw logs `Notes/hardware/logs/2026-12-20_*`. Open for Alex: `go_to(speed=...)` no effect (D-ZR22), D-ZR19 to D-ZR23 review.
+- Board left with `code_stage4e.py` as `/code.py` and an extra `/code_stage4c.py`. A host program typed into the REPL after run 1, so the next
+  copy did not start `code.py` (one Ctrl-D fixed it; `concepts/tooling-on-device.md`).
+
 ## 2026-12-20 (late) — notes consolidated after commit `63b283f`; handoff to a fresh chat (phase transition)
 
 - [project:circuitpython-exp16-planetx] Alex committed the refactoring round as `63b283f` and deleted the two raw run-8/run-9 output files

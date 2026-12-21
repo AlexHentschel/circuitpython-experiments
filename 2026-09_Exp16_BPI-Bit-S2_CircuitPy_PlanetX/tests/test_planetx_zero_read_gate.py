@@ -24,7 +24,7 @@ import pytest
 
 import planetx.i2c as i2c_module
 import planetx.motor as motor_module
-from planetx import CLOCKWISE, COUNTERCLOCKWISE, I2CDevice, Nezha2, PlanetXSmartMotor
+from planetx import CLOCKWISE, COUNTERCLOCKWISE, TURNS, I2CDevice, Nezha2, PlanetXSmartMotor
 from planetx.motor import _fill
 from planetx.ports import I2CBus, MotorPort
 
@@ -101,6 +101,9 @@ class NezhaModel:
         self.homing = {}  # port -> (time the zero command arrived, the jump, the early reading or None) while the shaft rests and drives home
         self.lost_until = {}  # port -> time until which a command for that motor is lost
         self.lost_commands = []  # (opcode, port, time) of every command that reached the controller and was lost
+        self.move_limits = []  # (port, limit value) of every relative move: the limit it took when its frame arrived (board: C23)
+        self.behind_after_move = {}  # port -> tenths: the first angle reply after the next relative move of that port lies this far from the count
+        self._behind_pending = {}  # at that move frame (board: the first reads of a turn can lie a few tenths behind the start, C23)
 
     @property
     def now(self):
@@ -200,6 +203,9 @@ class NezhaModel:
                 return
         value = (high << 8) | low
         if opcode == 0x70:  # relative move: mode 2 degrees, 1 turns; direction byte 1 clockwise (count rises), 2 counterclockwise
+            self.move_limits.append((port, self.limit_value))
+            if port in self.behind_after_move:
+                self._behind_pending[port] = self.angles[port] + self.behind_after_move.pop(port)
             tenths = value * (3600 if frame[6] == 1 else 10)
             delta = tenths if arg == 1 else -tenths
             if self.timed:
@@ -243,7 +249,7 @@ class NezhaModel:
         elif gap < _READY_MS:
             value = _WRONG_VALUE
         elif opcode == 0x46:
-            value = self.count(port)
+            value = self._behind_pending.pop(port) if port in self._behind_pending else self.count(port)
         else:
             value = self.speeds.get(port, 0)
         buf[:] = (value & 0xFFFFFFFF).to_bytes(4, "little")[: len(buf)]
@@ -300,13 +306,73 @@ async def end(task):
 # --- the library paths that put a read right behind a command (they killed the reads before the fix) ---
 
 
-async def test_turn_waits_after_the_speed_limit_and_after_the_move(nezha):
-    """``turn`` sends the speed limit, reads the start angle, sends the move and polls at once: both reads wait out the pause."""
+async def test_turn_reads_first_then_sends_limit_and_move_back_to_back_and_waits_before_the_poll(nezha):
+    """``turn`` reads the start count, then sends the speed limit and the move with nothing between them, then polls: the poll waits out the
+    pause after the two commands."""
     motor = PlanetXSmartMotor(port=Nezha2.M4)
     token = await motor.turn(90, CLOCKWISE)
     assert token.was_completed
     healthy(nezha)
-    assert len(nezha.request_gaps) == 2  # the start angle after the limit frame, the first poll after the move frame
+    assert [opcode for opcode, _, _ in nezha.frames][:4] == [0x46, 0x77, 0x70, 0x46]
+    limit_time, move_time = nezha.frames[1][2], nezha.frames[2][2]
+    assert move_time == limit_time  # back to back: no other task could send a frame between them
+    assert len(nezha.request_gaps) == 1  # the first poll after the move frame; the start read follows no command
+
+
+async def test_two_turns_started_together_each_take_their_own_speed_limit(nezha):
+    """Board run S5-E3: with a read between the speed limit and the move, the other task's limit went out in between, and both moves ran at the
+    last limit. The limit is one setting of the controller, and a relative move takes the limit current at its frame (C23; the model does the
+    same), so each move must follow its own limit frame directly."""
+    nezha.timed = True
+    m3, m4 = PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)
+    t3, t4 = await bounded(asyncio.gather(m3.turn(90, CLOCKWISE, speed=30), m4.turn(120, COUNTERCLOCKWISE, speed=80)))
+    assert t3.was_completed and t4.was_completed
+    assert sorted(nezha.move_limits) == [(3, 270), (4, 720)]
+    healthy(nezha)
+
+
+async def test_a_reading_behind_the_start_does_not_end_a_turn(nezha):
+    """Board probe S6-P4: the first reads of a turn can lie a few tenths behind the start, against the direction of the move (the shaft still
+    settles from the move before). A sum of steps modulo one turn counted that as almost a full turn and ended a turn of 360 degrees at once
+    (S5-E8, E9). The wait must go on until the count reaches start + 3600."""
+    nezha.timed = True
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    start = nezha.angles[3]
+    nezha.behind_after_move[3] = -8
+    token = await bounded(motor.turn(360, CLOCKWISE, speed=60))
+    assert token.was_completed
+    assert abs(nezha.count(3) - (start + 3600)) <= 30
+    healthy(nezha)
+
+
+async def test_a_turn_of_whole_turns_ends_at_its_count_also_when_polls_are_more_than_a_turn_apart(nezha):
+    """Two turns are 7200 tenths of the count, not "back at the start angle": the wait compares the count with start + 7200, so a poll interval
+    longer than one turn of travel (here 700 ms at 900 degrees per second) neither ends the turn early nor loses a turn."""
+    nezha.timed = True
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    motor._poll_ms = 700
+    start = nezha.angles[3]
+    token = await bounded(motor.turn(2, CLOCKWISE, speed=100, unit=TURNS))
+    assert token.was_completed
+    assert abs(nezha.count(3) - (start + 7200)) <= 30
+    healthy(nezha)
+
+
+@pytest.mark.parametrize("poll_ms", [29, 41])
+async def test_turn_polls_at_its_interval_far_from_the_end_and_back_to_back_in_its_last_50_ms(nezha, poll_ms):
+    """Alex, 2026-12-20/21: poll every ``_poll_ms`` while the end is far, and at once when the estimated time to the end (from the last two
+    reads) is less than 50 ms, whatever ``_poll_ms`` is. Reads are counted by their request frames; the first one is the start read."""
+    nezha.timed = True
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    motor._poll_ms = poll_ms
+    await bounded(motor.turn(720, CLOCKWISE, speed=50))
+    polls = [t for opcode, port, t in nezha.frames if opcode == 0x46 and port == 3][1:]
+    pairs = list(zip(polls, polls[1:]))
+    assert pairs[0][1] - pairs[0][0] >= poll_ms
+    near = [a for a, b in pairs if b - a < poll_ms]
+    assert len(near) >= 2
+    assert all(polls[-1] - a <= 50 + poll_ms for a in near)  # back to back only in the last 50 ms (plus the poll that saw it coming)
+    healthy(nezha)
 
 
 async def test_turn_counterclockwise_on_another_port_stays_healthy(nezha):
@@ -316,8 +382,8 @@ async def test_turn_counterclockwise_on_another_port_stays_healthy(nezha):
     healthy(nezha)
 
 
-async def test_go_to_waits_after_the_absolute_move(nezha):
-    """``go_to`` sends the absolute move and polls the angle at once."""
+async def test_go_to_waits_after_its_move(nezha):
+    """``go_to`` sends its move and polls the angle until the shaft is there."""
     motor = PlanetXSmartMotor(port=Nezha2.M4)
     token = await motor.go_to(45, speed=50)
     assert token.was_completed
@@ -595,27 +661,31 @@ async def test_a_turn_does_not_send_its_move_when_another_task_took_the_motor_du
     healthy(nezha)
 
 
-# --- the longer pauses after the absolute move (0x5D) and the zero command (0x1D): about 4 ms, as in the vendor's code ---
+# --- go_to as a relative move, and the pause after the zero command (0x1D) ---
 
 
-async def test_the_absolute_move_holds_every_frame_about_4_ms(nezha):
-    """The vendor waits 4 ms after ``0x5D`` before any frame: a stop of another motor sent right after it waits, and so does a read."""
-    m3 = PlanetXSmartMotor(port=Nezha2.M3)
-    m4 = PlanetXSmartMotor(port=Nezha2.M4)
-    _fill(m4._buf, 4, 0, 0x5D, 0, 1, 90)
-    m4._send(m4._buf, hold=True)  # the frame and the call that ``go_to`` uses
-    m3.stop()
-    await m3.angle()
-    assert [opcode for opcode, _ in nezha.gaps_after_absolute_move] == [0x5F, 0x46]
-    assert all(gap > 3.9 for _, gap in nezha.gaps_after_absolute_move), nezha.gaps_after_absolute_move
+async def test_go_to_reads_first_then_sends_its_speed_and_move_back_to_back(nezha):
+    """``go_to`` is a relative move, like ``turn``: start read, then target speed and move with nothing between them, then the polls."""
+    nezha.angles[4] = 2 * 3600 + 300
+    motor = PlanetXSmartMotor(port=Nezha2.M4)
+    token = await motor.go_to(90, speed=40)
+    assert token.was_completed
+    assert [opcode for opcode, _, _ in nezha.frames][:4] == [0x46, 0x77, 0x70, 0x46]
+    assert nezha.frames[1][2] == nezha.frames[2][2]
+    assert nezha.move_limits == [(4, 360)]
+    assert nezha.count(4) == 2 * 3600 + 900  # 60 degrees on, without unwinding the two turns
+    assert 0x5D not in [opcode for opcode, _, _ in nezha.frames]
     healthy(nezha)
 
 
-async def test_go_to_reads_its_first_angle_about_4_ms_after_the_absolute_move(nezha):
-    motor = PlanetXSmartMotor(port=Nezha2.M4)
-    await motor.go_to(90)
-    assert nezha.gaps_after_absolute_move[0][0] == 0x46
-    assert nezha.gaps_after_absolute_move[0][1] > 3.9
+async def test_two_go_tos_started_together_each_take_their_own_speed(nezha):
+    """Board run S5-E7: two ``go_to`` calls at 30 and 80 percent ran at one speed, because the absolute move has none. Each relative move
+    follows its own target speed frame directly."""
+    nezha.timed = True
+    m3, m4 = PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)
+    t3, t4 = await bounded(asyncio.gather(m3.go_to(170, speed=30), m4.go_to(190, speed=80)))
+    assert t3.was_completed and t4.was_completed
+    assert sorted(nezha.move_limits) == [(3, 270), (4, 720)]
     healthy(nezha)
 
 
@@ -808,8 +878,8 @@ async def test_go_to_waits_for_the_end_of_the_hold_too(nezha):
     await motor.go_home()
     await bounded(task)
     zero_command = next(time for opcode, _, time in nezha.frames if opcode == 0x1D)
-    absolute = next(time for opcode, _, time in nezha.frames if opcode == 0x5D)
-    assert absolute - zero_command >= 1000
+    move = next(time for opcode, _, time in nezha.frames if opcode == 0x70)
+    assert move - zero_command >= 1000
     assert nezha.lost_commands == [] and results[0].was_completed
     healthy(nezha)
 

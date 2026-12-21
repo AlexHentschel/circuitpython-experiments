@@ -489,7 +489,8 @@ Every hypothesis the bench tested is settled; what remains open is explanation o
 ## 5. Open questions and next runs
 
 1. Runs 1 to 6 answered every question of the read design, and runs 7 to 9 every question about the motor commands that the library depends on; no
-   further run of this bench is planned. The library is refactored (commit `63b283f`); the next runs are `code_stage4c.py` and `code_stage4e.py` on it.
+   further run of this bench is planned. The library is refactored (commit `63b283f`); its board runs, and the probe `code_stage4f.py` on the speed limit and the end of a turn, are in
+   the experiment log `Notes/hardware/EF05071_speed-and-arrival-log.md`.
 2. **Board tests needed before the motor library counts as ready** (Alex, 2026-12-20: several motors controlled at once by concurrent tasks is a
    planned student use), tracked in `Notes/motor-zero-read-open-items.md`, section 2. All answered: moves during the drive home and up to 200 ms after
    it are lost, and a start parks the shaft just past home until a stop (M15, M20); a stop halts a relative move in every unit (M16, PASS); the split
@@ -501,7 +502,8 @@ Every hypothesis the bench tested is settled; what remains open is explanation o
 4. Not planned (diminishing returns): closing the gap between the 2.62 ms kill and the 3.05 ms passes (each kill costs a power cycle, the gain is
    below 1 ms of latency); M8's remaining 1 ms and 0 ms cells; H6; H7; the cause of the jump's error and of the early phase near -102 degrees; the
    exact end of the ignored time after the drive home (between 200 and 400 ms after arrival).
-5. Candidates from the comparison with the vendor drivers (hardware note C20), none needed for the library: (a) only if `code_stage4c.py` shows
+5. Candidates from the comparison with the vendor drivers (hardware note C20), none needed for the library ((a) and (d) are answered by the probe
+   `code_stage4f.py`, hardware note C23: a limit does not change a running move, and an absolute move ignores the limit): (a) only if `code_stage4c.py` shows
    both motors at one speed, whether a speed limit sent for one motor changes the other one while it moves (no risk); (b) M20 from +180 and -180
    degrees, moves 400 to 700 ms after arrival, for the margin of the 1 s hold at the worst start pose (no risk); (c) only if `code_stage4e.py`
    shows trouble, two commands of the same motor with no pause (start then start, relative move then start, stop then relative move), about 50

@@ -83,15 +83,10 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 
 ## Resumption point
 
-**2026-12-20 (late) — motor: refactoring committed (`63b283f`), notes consolidated; waiting for Alex's board run.** Start at exp16
-`Notes/motor-zero-read-fix-plan.md` (Status) and `Notes/motor-zero-read-open-items.md` section 2. Next: Alex copies `code_stage4c.py` (E0 to E9),
-then `code_stage4e.py`, to a power-cycled Nezha and sends logs; the AI analyses them into the hardware note, bench log and plans. Open for Alex's
-end review: D-ZR10, D-ZR11, D-ZR15; T9, T10 open; pause per motor deferred.
-
-**2026-12-20 (evening) — motor: refactoring round implemented and host-tested (1471 tests); board run next.** Start at exp16
-`Notes/motor-zero-read-fix-plan.md` (Status table, decisions D-ZR11 to D-ZR18). Next: Alex reviews the library once and commits; copies
-`code_stage4c.py`, then `code_stage4e.py` (new stress script; its `cpfiles.txt` line is Alex's) to a power-cycled Nezha; results go into the hardware
-note and the async plan. Open for the end review: D-ZR10 (`go_home` hold), D-ZR11 (two removed tests), D-ZR15 (held commands). T9, T10 stay open.
+**2026-12-21 — motor: `go_to` rebuilt as a relative move (host-tested, not on the board); next test set planned.** Start at exp16
+`Notes/hardware/EF05071_speed-and-arrival-log.md` (status table; ledger: 4 of Alex's 10 deployments used; section 6 items 1 to 6). Board
+disconnected. Next set: `code_stage4g.py` (target speed after power-on; run C needs Alex), `code_stage4c.py` E7/E8, the moving-start check
+(item 6). Alex decides: item 6 remedy, item 5 skip. Uncommitted: library, probes, logs.
 
 **2026-12-20 — motor: board runs 7 to 9 recorded; readiness tests answered; bench work done.** Start at `ZERO_READ_BUG.md`, then exp16
 `Notes/hardware/EF05071_bench-log.md` (runs 1 to 9, H1 to H10) and `Notes/motor-zero-read-fix-plan.md` section 5.7 (go_home: hold 1 s, keep the

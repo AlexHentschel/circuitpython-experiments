@@ -2,6 +2,18 @@
 
 Resumption-point entries moved out of `CONTEXT.md` on 2026-12-09 (cycle 2026-12) to keep the session-start digest within budget; verbatim, newest first. Older status-digest and entry-point text: § Moved from CONTEXT.md (2026-12-09). Current state: `CONTEXT.md` § Resumption point.
 
+## Moved from CONTEXT.md (2026-12-20, night)
+
+**2026-12-20 (late) — motor: refactoring committed (`63b283f`), notes consolidated; waiting for Alex's board run.** Start at exp16
+`Notes/motor-zero-read-fix-plan.md` (Status) and `Notes/motor-zero-read-open-items.md` section 2. Next: Alex copies `code_stage4c.py` (E0 to E9),
+then `code_stage4e.py`, to a power-cycled Nezha and sends logs; the AI analyses them into the hardware note, bench log and plans. Open for Alex's
+end review: D-ZR10, D-ZR11, D-ZR15; T9, T10 open; pause per motor deferred.
+
+**2026-12-20 (evening) — motor: refactoring round implemented and host-tested (1471 tests); board run next.** Start at exp16
+`Notes/motor-zero-read-fix-plan.md` (Status table, decisions D-ZR11 to D-ZR18). Next: Alex reviews the library once and commits; copies
+`code_stage4c.py`, then `code_stage4e.py` (new stress script; its `cpfiles.txt` line is Alex's) to a power-cycled Nezha; results go into the hardware
+note and the async plan. Open for the end review: D-ZR10 (`go_home` hold), D-ZR11 (two removed tests), D-ZR15 (held commands). T9, T10 stay open.
+
 ## Moved from CONTEXT.md (2026-12-16)
 
 Moved verbatim by the memory-maintenance cycle 2026-12-16, to keep `CONTEXT.md` under its 20 KB budget with headroom; newest first.

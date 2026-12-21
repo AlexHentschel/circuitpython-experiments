@@ -12,10 +12,10 @@ runs S1-n, S2-n, S3-n).
 | Item | State |
 |---|---|
 | Last updated | 2026-12-20 |
-| Library now | The refactored library (host-tested against a model of the controller, 1471 tests; not yet on the board): `_MotorController` in `lib/planetx/motor.py` holds the pause stamps, the frame counter, the reader lock and the hold of `go_home`; `I2CDevice` (`lib/planetx/i2c.py`) is generic again; the reads of `PlanetXSmartMotor` are coroutines; `go_home` keeps the student zero and `home_position()` exists. Tests: `tests/test_planetx_zero_read_gate.py` (the model, the rules, the stress script on a virtual clock) |
-| Round | **Concluded** (2026-12-20): steps 1 to 7 of the work order (section 6) are built, host-tested and committed. What remains is step 8, the board run, which is Alex's: `code_stage4c.py` E0 to E9, then `code_stage4e.py`, on a power-cycled Nezha (open items, section 2). Nothing else of this plan is open |
+| Library now | The refactored library (host-tested against a model of the controller, 1478 tests; on the board since 2026-12-20, Status "Round"): `_MotorController` in `lib/planetx/motor.py` holds the pause stamps, the frame counter, the reader lock and the hold of `go_home`; `I2CDevice` (`lib/planetx/i2c.py`) is generic again; the reads of `PlanetXSmartMotor` are coroutines; `go_home` keeps the student zero and `home_position()` exists. Tests: `tests/test_planetx_zero_read_gate.py` (the model, the rules, the stress script on a virtual clock) |
+| Round | Steps 1 to 7 of the work order (section 6) are built, host-tested and committed. Step 8, the board run, is done on one Nezha (V 1.0.2, 2026-12-20): the first `code_stage4c.py` run found two defects of `turn`; probes settled their cause, both are fixed (D-ZR19 to D-ZR21), and then `code_stage4c.py` and twice `code_stage4e.py` passed (experiment log `Notes/hardware/EF05071_speed-and-arrival-log.md`). `go_to` is now a relative move at its speed (D-ZR22), host-tested, not yet run on the board. Open: a board run of `code_stage4c.py` E7 and E8 for the new `go_to`; the probe `code_stage4g.py` (the target speed after power-on); a repeat on the V 1.0.3 Nezha |
 | Decisions | D-ZR1 to D-ZR9 are Alex's; D-ZR10 to D-ZR18 are details the AI decided under Alex's grant to decide details (section 7) |
-| Board | The raw-frame bench `code_stage4d.py` ran nine times (experiment log `Notes/hardware/EF05071_bench-log.md`) and settled every board question of this round, the readiness tests included (open items, section 2). `code_stage4c.py` (adapted to the asynchronous reads and the new `go_home`) and the stress script `code_stage4e.py` have not run on the library yet. Alex copies files and sends logs; the AI writes nothing to the board (section 6, step 8) |
+| Board | The raw-frame bench `code_stage4d.py` ran nine times (experiment log `Notes/hardware/EF05071_bench-log.md`) and settled every board question of this round, the readiness tests included (open items, section 2). `code_stage4c.py` ran twice on the library (hardware note, series S5 and S6), `code_stage4e.py` twice (S6); raw logs in `Notes/hardware/logs/`. Alex copies files and sends logs; the AI writes nothing to the board (section 6, step 8) |
 | Evidence | `evidence-supported`: one Nezha (firmware V 1.0.3), one MCU board, small counts. Nothing is `verified` |
 
 ## How to use this document
@@ -24,7 +24,7 @@ runs S1-n, S2-n, S3-n).
 2. Read sections 1 to 6 here, then section 4 of the async plan (the read algorithm and why it is correct).
 3. Read the live `lib/planetx/motor.py`, `lib/planetx/i2c.py`, `lib/planetx/ports.py`; look functions up by name, not by line number.
 4. Host tests: the virtual environment's own `pytest` binary on `tests` (`<venv>/bin/pytest -q tests`; `python -m pytest` fails because the
-   repository's `code.py` shadows the standard library's `code`). 1471 passed on 2026-12-20.
+   repository's `code.py` shadows the standard library's `code`). 1478 passed on 2026-12-20.
 
 ## 1. Goal and scope
 
@@ -96,7 +96,7 @@ All covered by R1 through the controller object (section 5). Listed so that test
 
 | Path in `lib/planetx/motor.py` | Sequence |
 |---|---|
-| `turn` (degrees, turns) | speed limit, read of the start angle, move, then the first poll of `_wait_delta` |
+| `turn` (degrees, turns) | read of the start count, then speed limit and move back to back, then the first poll of `_wait_turned` |
 | `turn` (seconds) | speed limit, move; no read |
 | `go_to` | optional speed limit, absolute move (holds every frame about 4 ms), first poll of `_wait_student` |
 | `set_zero()` without argument | stop, then the private blocking read of the angle |
@@ -252,6 +252,12 @@ the background:
 | D-ZR16 | `go_home` reads the count once before the command (the count C of 5.7) and then reads the jump for at most 80 ms, stopping when a read is smaller than the largest by more than 5 degrees (the count runs down); the side test of 5.7 (2) uses 30 degrees | AI, 2026-12-20 |
 | D-ZR17 | Review item T2: `_to_motor_reference` is removed; `go_to` wraps once, in `_normalized_degrees_from_tenths`; `set_zero(degrees)` wraps its own offset. `go_to`'s `target` is not wrapped, because `_close` wraps the difference | AI, 2026-12-20 |
 | D-ZR18 | The controller counts discarded reads in `retries` (for tests and the stress script). The stress script is `code_stage4e.py`; it is not in `.vscode/cpfiles.txt` (Alex adds the line) | AI, 2026-12-20 |
+| D-ZR19 | `turn` reads the start count first and then sends the speed limit and the move back to back, with no `await` between them (board: the limit is one setting for all motors, also when a frame names a motor, and a relative move takes the limit current at its frame; hardware note C21, C23) | AI, 2026-12-20, under Alex's grant to run the experiment |
+| D-ZR20 | `turn` in degrees or turns waits on the motor's own count, not wrapped: until it is within 3 degrees of start plus or minus the amount (`_wait_turned`, replacing the sum of steps modulo one turn; board: C22, C23). No speed reply and no "two equal reads" in the rule: the speed reply lags the count by 200 to 300 ms, and equal reads happen while turning at 2 percent | AI, 2026-12-20 |
+| D-ZR21 | The poll of `_wait_turned` follows Alex's proposal: every `_poll_ms` = 29 ms while the move is far from its end, at once when the time to the end, estimated from the last two reads, is below `_NEAR_MS` = 50 ms, a constant of its own that does not depend on `_poll_ms` | Alex (idea, 29 ms and 50 ms on 2026-12-21), AI, 2026-12-20 |
+| D-ZR22 | `go_to` is a relative move `0x70` by the distance from the angle read first (the short way, or the forced direction), at its `speed`, default 100 percent (no longer "the previous speed"); the absolute move `0x5D` ignores the speed (C23). One path for every speed; no angle kept in the object (a read costs about 10 ms; a kept angle goes stale without notice). A shaft within half a degree of the angle gets a stop and the call completes. The hold logic for `0x5D` is removed (D-ZR24) (experiment log section 6, item 1) | Alex, 2026-12-21 (AI's details) |
+| D-ZR23 | Board probes without buttons: `code_stage4f.py` (probe P1 to P4) and `code_stage4c_autorun.py` (runs `code_stage4c.py`'s experiments in a given order, via `code_stage4c.AUTORUN`; `code_stage4c.py` then runs its `main` only as `/code.py`) | AI, 2026-12-20 |
+| D-ZR24 | The hold logic for the absolute move `0x5D` is removed from `_MotorController` (`_hold_until`, `command(hold=...)`), since nothing sends `0x5D`; its frame entry in `lib/planetx/motor.py` keeps a warning: no frame of any kind for at least 4 ms after it (vendor; board C14). Evidence references in `motor.py` name the file (`Notes/hardware/EF05071_smart-brick-motor.md`, C<n>), not only the conclusion number | Alex, 2026-12-21 |
 
 ## 8. Risks and unknowns
 
@@ -259,9 +265,11 @@ the background:
 - Not tested on the board: a speed read (`0x47`) right after a command; 400 kHz; load on the shaft; long idle periods; a stream of commands faster
   than the pause (F11); whether the count or the jump is the true angle (C17; M12 by eye favours the count).
 - A task that commands a motor every few milliseconds exhausts the read budget of every motor (R2, R4): the read raises instead of hanging.
-- `turn` in degrees or turns adds up the travel between polls modulo one turn (`_wait_delta`). With several readers sharing the one reply buffer a
-  poll cycle can grow, and at 100 percent speed (about 900 degrees per second, C20) a cycle longer than 400 ms would undercount whole turns. The
-  host model cannot show this; the stress script stays at 70 percent or less, so it does not test it either.
+- A `turn` or `go_to` sent while the shaft still moves (right after a `stop`, which coasts 7 to 41 degrees, or replacing a running move) reads its
+  start some milliseconds before its move frame arrives; at high speed the move may then end more than 3 degrees from the wait's target, and the
+  wait would not end (experiment log section 6, item 6; untested).
+- `turn` ends when the count is within 3 degrees of its target, and the board ended relative moves within 0.6 degrees of it; a load that stops the
+  shaft short (untested) would make `turn` wait for ever, as there is no timeout by decision (section 1).
 - The student zero after the first `go_home` is off by the error of the jump: a few degrees, up to about 22 degrees from more than 155 degrees
   away from home (5.7). Later `go_home` calls keep it exact. The docstring of `go_home` names the remedy (`set_zero()` afterwards).
 

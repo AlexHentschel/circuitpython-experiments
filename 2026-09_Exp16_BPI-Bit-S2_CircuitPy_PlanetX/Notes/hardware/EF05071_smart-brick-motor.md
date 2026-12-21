@@ -70,8 +70,11 @@ project owner calls the effect the **zero-read bug**.
   4 ms wait costs 7.2 ms.
 - **The library** (`lib/planetx/`, refactored) keeps a pause after every command before the next read request, reads asynchronously with a guard
   against wiped replies, holds the commands of a motor during and after `go_home`, and holds every frame about 4 ms after an absolute move;
-  host-tested against a model of this controller. On the board only the earlier blocking read ran (S4-M5, up to four polling tasks, reads alive);
-  `code_stage4c.py` and `code_stage4e.py` have not run on it. Status and design: "Consequences for the library".
+  host-tested against a model of this controller. On the board (series S5 and S6, Nezha V 1.0.2): the first run found two defects of `turn` (C21,
+  C22), both fixed; then `code_stage4c.py` passed every experiment it judges by speed or travel, and the stress script `code_stage4e.py` passed
+  twice, with no zero-read state. Status and design: "Consequences for the library".
+- **The speed limit `0x77` is one setting of the controller**, also when a frame names a motor; a relative move takes it at its frame and keeps it;
+  an absolute move ignores it and runs at top speed, about 1030 degrees per second (C23).
 - **The vendor's MakeCode extension avoids the bug by construction** [vendor driver, source reading, not a board result]: `readAngle` and `readSpeed`
   wait 4 ms before the request frame as well as after it, and `moveToAbsAngle` waits 4 ms after its command, so no read comes closer than 4 ms behind
   a command. The library port kept only the wait after the request. To trigger the bug from a micro:bit, send raw I2C frames without that pre-wait:
@@ -96,6 +99,7 @@ project owner calls the effect the **zero-read bug**.
 | What does a stop halt, and what happens to a command during the drive home? | C18 |
 | What do the vendor's MakeCode blocks show students about the count? | C19 |
 | Do the vendor's waits and drivers fit the board findings? | C10, C20 |
+| Can two motors turn at different speeds at the same time? What does the library do wrong? | C21, C22, C23, series S5 and S6 |
 | How reliable is a given pause, how many moves until a failure? | Statistics |
 | Why does it happen? | Hypotheses (all `unverified`) |
 | What changes in `lib/planetx/`? | Consequences for the library |
@@ -272,6 +276,35 @@ Each line states what the evidence supports, with the run IDs of the catalogue.
     from the board (C16), and the angle assembled as an unsigned number, so a negative count c reads as `(c + 2**32) % 3600` tenths, 169.6 degrees
     off (negative counts follow every net counterclockwise turn, C17). Not checked on the board and not needed by the library: opcode `0x5E`, a speed
     read with the driver's 3 ms wait, a version read with no wait, the power-on speed limit.
+21. **C21. The speed limit `0x77` is one setting of the controller: the library's `turn` lets another task's limit overtake its own, so concurrent
+    turns share the last speed** (S5-E3, E4, E5, E7, E9; one Nezha, V 1.0.2; `evidence-supported` for `turn`, `unverified` for `go_to`). Two `turn`s
+    started together at 30 and 80 percent both ran at the speed of the limit frame sent last, in both orders, twice (E3). The cause is in the library:
+    `turn` sends the limit, then awaits its first read (at least the 4 ms pause), then sends the move; the other task's limit frame goes out in that
+    gap, so the first move starts under the second limit. The 1345 ms of a 360 degree turn at 100 percent in E9 (345 ms alone) is the same overtaking.
+    A limit frame does not change a move already running (E4: the second `turn` started two seconds after the first; E5, with the limit addressed to
+    port 4). A limit frame addressed to a motor number is accepted (E5); whether it then applies to that motor only is not tested, because E5 sent it
+    after the other motor's move had started. Two gathered `go_to`s of about 170 degrees at 30 and 80 percent ended in 258 and 276 ms (E7):
+    absolute moves ignore the limit altogether (C23). `start` carries its own speed and is independent (E2). Speeds: a `turn` gives about 9.3
+    degrees per second per percent (30 percent 275, 80 percent 760, 90 percent 859), `start` about 11.3 (226 at 20 percent, about 1050 at 100 percent;
+    the read-back `0x47` agrees); the vendor's move-time estimate uses 9 (C20). A `start` frame for port 0 moved only M4 and a `stop` frame for port 0
+    halted only M4 (E6, one trial each): port 0 does not mean "all motors" for these two (the library does not use it for them).
+22. **C22. A `turn` can end before the shaft has moved** (S5-E8, E9; cause `evidence-supported` by S6-P4, C23). Turns of 270 and 360 degrees ended after 35 to 51
+    ms (M3 270 degrees at 90 percent after a 720 degree counterclockwise turn, twice; M4 360 degrees at 90 percent after a 720 degree
+    counterclockwise turn), where 300 ms is the least the shaft needs; E8's `turn(1, TURNS)` after a `go_to` travelled only 116 and 174 degrees. The
+    next move then cut the running move short, which explains E9's totals (-966 instead of -360, +1033 instead of +1350). Probable cause, from the
+    code: `_wait_delta` adds each poll's step modulo one turn, so one reading even 0.1 degree behind the start, in the direction opposite to the
+    commanded one (the shaft still settling from the move before, or noise at rest: E0 ended 1 degree from where it began), adds 359.9 degrees and the
+    wait ends at once. S6-P4 saw such readings at the start of 7 of 18 turns (3 to 11 tenths behind, C23).
+23. **C23. The speed limit and the signals around a turn** (series S6: `code_stage4f.py` probes P1 to P4, Nezha V 1.0.2, one run, 2026-12-20;
+    experiment log `Notes/hardware/EF05071_speed-and-arrival-log.md`; `evidence-supported`). (1) **An absolute move `0x5D` ignores the speed limit**
+    and runs at about 1030 degrees per second at limits 20, 50 and 100 percent (12 moves, both motors); a relative move follows it (191, 530 to 535,
+    1030 to 1063 degrees per second). (2) **A relative move takes the limit when its frame arrives**: a limit sent 0 to 200 ms after the move frame
+    never changed the running move (32 of 32). (3) **A limit frame addressed to port 3 or 4 is not private**: it sets the one limit of the controller,
+    the last frame wins (10 of 10 trials of 5 variants). (4) Around a turn: at rest the count does not change; a turn ends 0.6 degrees or less from
+    its target (12 turns at rest, -3 to +6 tenths); the first reads of a turn lay 3 to 11 tenths behind the start in 7 of 18 turns (settling from the
+    turn before, noise of about 3 tenths at low speed); the speed reply `0x47` lags the count by about 200 to 300 ms at the end (filtered); at 2 percent
+    a third of neighbour counts 14 ms apart are equal. Not tested: the setting's value after power-on, whether it survives a power cycle, and whether
+    `start` or `go_home` changes it (the library sends it before every relative move; probe `code_stage4g.py` is planned).
 
 ### Rig and procedure (reproduction)
 
@@ -368,6 +401,28 @@ Series S4 (2026-12-19 and 2026-12-20, the raw-frame bench `code_stage4d.py`, exp
 lives, and the results of each experiment are in the experiment log `Notes/hardware/EF05071_bench-log.md`; raw serial logs in `Notes/hardware/logs/`.
 Run IDs S4-M<n> in the conclusions refer to its section 3.
 
+Series S6 (2026-12-20, run by the AI under Alex's deployment grant, Nezha V 1.0.2): the probe `code_stage4f.py` (P1 to P4), then `code_stage4c.py`
+(run 2, through `code_stage4c_autorun.py`) and `code_stage4e.py` (twice) on the fixed library. Every run, its code version and results are in the
+experiment log `Notes/hardware/EF05071_speed-and-arrival-log.md`; raw logs in `Notes/hardware/logs/`. Findings: C22, C23.
+
+Series S5 (2026-12-20 17:37, the library bench `code_stage4c.py`, experiments E0 to E9, first run on the refactored library; raw log
+`Notes/hardware/logs/2026-12-20_17-37_code_stage4c_run1.txt`). One power-cycled Nezha with firmware V 1.0.2, a different board from the V 1.0.3 Nezha of
+series S3 and S4 (owner, 2026-12-20; its first run in this work), motors on M3 and M4, the BPI-Bit-S2 kept running. E3, E8 and E9 ran twice and failed twice. Every angle
+and speed read stayed right through all experiments, concurrent turns of both motors included: no zero-read state.
+
+| Experiment | Verdict | What the board showed |
+|---|---|---|
+| S5-E0 | PASS | rest readings 0 on both motors; a 20 degree turn out and back ended 0 to 1 degree from the start |
+| S5-E1 | PASS | `start` at 20, 50 and 100 percent: 226 to 230, 559 to 583 and 1045 to 1065 degrees per second, clockwise up, speed read-back equal; 11.34 degrees per second per percent at 50 percent |
+| S5-E2 | PASS | `start` at different speeds on both motors at once: each kept its own (30 and 80 percent: +344.5 and +921.4; 40 percent opposite directions: +464.0 and -470.2) |
+| S5-E3 | FAIL (twice, the same) | two `turn`s started together with `gather`, 30 and 80 percent, both ran at the speed of the last limit frame: +769 and +753, and with the speeds swapped +276 and +278 (about 9.3 degrees per second per percent) |
+| S5-E4 | PASS | a later `turn` at 90 percent did not change a running `turn` at 30 percent: M3 +274 then +280 while M4 ran +859 (the second started two seconds later) |
+| S5-E5 | PASS | a speed-limit frame addressed to a motor number (port 3, port 4) is accepted; the running move of M3 stayed at +272 while M4 ran +842 |
+| S5-E6 | INFO | a `start` frame for port 0 moved only M4 (M3 +0.0, M4 +471); after both started, a `stop` frame for port 0 halted only M4 (one trial each) |
+| S5-E7 | CHECK | a stop of M3 left M4 running (tokens independent, as expected); two gathered `go_to`s of about 170 degrees at 30 and 80 percent took 258 and 276 ms, both near the speed of 80 percent (30 percent would take about 630 ms) |
+| S5-E8 | FAIL (twice) | only the one-turn check failed: `turn(1, TURNS)` travelled +116 and +174 degrees instead of 360 (the log's "ok" is the token). Passed: `go_to` with path bytes shortest, clockwise, counterclockwise (4 of 4 as expected), `turn` in SECONDS (2.02 and 2.03 s), `go_home` 1.01 s with count 0 and `angle()` equal to `home_position()` (223 and 1), raw count `D4 FE FF FF` = -300 decoded as 330 degrees |
+| S5-E9 | FAIL (twice) | independent turn sequences: every move ended, but M3 travelled -966 instead of -360 (run 1) and M4 +1033 instead of +1350 (run 2); durations of 35 to 51 ms for turns of 270 and 360 degrees, and 1345 ms for a 360 degree turn at 100 percent (about 345 ms alone) |
+
 ### Statistics
 
 Rounds to the first failure of the full library pattern, as a function of the pause after command frames (reads at gap 0; one failure observation per
@@ -435,13 +490,20 @@ The rules, the design and the work order are in `Notes/motor-zero-read-fix-plan.
 
 Status (2026-12-20): the refactoring round is implemented and host-tested against a model of the controller that follows these findings
 (`tests/test_planetx_zero_read_gate.py`): the controller object `_MotorController` in `lib/planetx/motor.py` holds the stamps, the frame counter, the
-reader lock and the hold of `go_home`; `I2CDevice` is generic again; the reads of `PlanetXSmartMotor` are coroutines. Not yet on the board: the
-asynchronous read, the hold of `go_home` and the student zero kept across `go_home`. Only the earlier blocking read has run (S4-M5). The checks are
-`code_stage4c.py` (E0 to E9) and the stress script `code_stage4e.py` on a power-cycled Nezha.
+reader lock and the hold of `go_home`; `I2CDevice` is generic again; the reads of `PlanetXSmartMotor` are coroutines.
+
+Status (2026-12-20, series S5 and S6, Nezha V 1.0.2): the asynchronous read, the hold of `go_home` and the student zero kept across `go_home` work on
+the board. The first run found two defects of `turn`, both fixed: `turn` now reads its start count first and then sends limit and move back to
+back (C21, C23), and it waits until the motor's own count, not wrapped, is within 3 degrees of start plus the amount, polling back to back near the
+end (C22, C23). After the fixes `code_stage4c.py` passed E0 to E9 except E6 (informative) and E7 (`go_to`'s speed, below), and the stress script
+passed twice (two pollers, two drivers, about 300 random stops in 28 s, about 220 disturbed reads made again, no read error, no zero-read state).
+Because an absolute move ignores the limit (C23), `go_to` is now built from a relative move at its speed (host-tested; its board check is
+`code_stage4c.py` E7 and E8). Not repeated on the V 1.0.3 Nezha.
 
 ### Uncertainty and what is not known
 
-- One Nezha (V 1.0.3) carries every count; the first Nezha (V 1.0.2) was not re-run. Whether the effect depends on the firmware version, or differs
+- One Nezha (V 1.0.3) carries every count of the experiments on the zero-read bug; the library bench (S5) ran on firmware V 1.0.2 and did not trigger
+  the effect with the library's pauses; the bug itself was not re-run on V 1.0.2. Whether the effect depends on the firmware version, or differs
   between boards of the same version, is unknown.
 - The per-pair kill rate for the same motor is about "at least one in two" from 3 first-pair kills; the exact pause needed is a smooth curve, not a
   threshold.
@@ -455,8 +517,8 @@ asynchronous read, the hold of `go_home` and the student zero kept across `go_ho
 
 ### Next steps for whoever continues
 
-1. Run `code_stage4c.py` E0 to E9 on a power-cycled Nezha with the refactored library; that also tests, for the first time, motors at different
-   speeds at the same time. Then run `code_stage4e.py` (the stress script: two motors, pollers, random stops, 60 turns each) on a power-cycled Nezha.
+1. Decide `go_to`'s speed (C23; experiment log `Notes/hardware/EF05071_speed-and-arrival-log.md`, section 6), and repeat the library runs of S6 on the
+   V 1.0.3 Nezha (same log, section 5).
 2. Repeat the key results on a second Nezha (the first, V 1.0.2, and another V 1.0.3 if available): `PAIR_RS` once (expect a first-pair kill),
    `PAIR_RO` 100 pairs, `sweep 0 1000 20`.
 3. Reproduce the bug from a micro:bit with raw MakeCode I2C blocks (`scripts/nezha_zero_read_probe/MAKECODE.md`): it would confirm that the bug does
@@ -468,11 +530,11 @@ asynchronous read, the hold of `go_home` and the student zero kept across `go_ho
 
 [unverified] unless marked answered; `code_stage4c.py` is the planned test bench.
 
-- Whether motors at different speeds can run at the same time. `turn` and `go_to` set the speed with opcode `0x77` on port 0, which MakeCode treats as
-  one global setting.
-- How the speed percent relates to degrees per second. The `0x77` frame carries percent times 9, so 100 percent is 900, while the no-load
-  speed in the table is 750 degrees per second. S4-M16 suggests about 9 degrees per second per percent, about 900 at 100 percent (C20).
-  Experiment 1 in `code_stage4c.py` measures it.
+- (Answered [board], S5, S6) Whether motors at different speeds can run at the same time: `start` yes (S5-E2); `turn` yes since the fix (S6 run 2,
+  E3), because the one limit of the controller is sent right before each move and a running move keeps it (C23); `go_to` no, every absolute move
+  runs at top speed (C23). A limit frame addressed to one motor sets the limit for all.
+- (Answered [board], S5, S6) How the speed percent relates to degrees per second: a relative move about 9.2 to 10.6 degrees per second per percent
+  (191 at 20, 530 at 50, about 1030 to 1060 at 100 percent), `start` about 11.3 (C21, C23); the no-load figure of 750 in the table is low.
 - (Answered [board], S4-M15, S4-M16) A stop halts a relative move (`turn`) in every unit; a move sent during the drive home of `go_home` is lost, and
   a start parks the shaft just past home until a stop (C18).
 - (Answered [board], S4-M17, S4-M19, S4-M20) The jump's split lies a few degrees below +180 degrees, per motor and not sharp; the jump is capped near
@@ -481,5 +543,6 @@ asynchronous read, the hold of `go_home` and the student zero kept across `go_ho
 - (Answered [board]) The speed read-back (opcode `0x47`) is in degrees per second: it plateaued near 300 at a speed limit of 30 percent
   (about 10 degrees per second per percent), in the bare-I2C runs of 2026-12-11.
 - Whether two `PlanetXSmartMotor` objects can move at the same time on the one shared bus. The library opens one `busio.I2C` for all of them
-  (`Nezha2.I2C`); host tests pass, and two objects (M3, M4) were read side by side on the board (S4-M5); moves of both at once have not run
-  (`code_stage4e.py` does it).
+  (`Nezha2.I2C`); host tests pass, and two objects (M3, M4) were read side by side on the board (S4-M5). (Answered [board], S5-E2 to E9) Moves of
+  both at once run: reads stayed right, also under the stress script with two pollers and random stops (S6, twice); the two defects of `turn`
+  (C21, C22) are fixed.
