@@ -24,7 +24,7 @@ import pytest
 
 import planetx.i2c as i2c_module
 import planetx.motor as motor_module
-from planetx import CLOCKWISE, COUNTERCLOCKWISE, TURNS, I2CDevice, Nezha2, PlanetXSmartMotor
+from planetx import CLOCKWISE, COUNTERCLOCKWISE, TURNS, I2CDevice, MotorError, Nezha2, PlanetXSmartMotor
 from planetx.motor import _fill
 from planetx.ports import I2CBus, MotorPort
 
@@ -104,6 +104,8 @@ class NezhaModel:
         self.move_limits = []  # (port, limit value) of every relative move: the limit it took when its frame arrived (board: C23)
         self.behind_after_move = {}  # port -> tenths: the first angle reply after the next relative move of that port lies this far from the count
         self._behind_pending = {}  # at that move frame (board: the first reads of a turn can lie a few tenths behind the start, C23)
+        self.hand_turned = set()  # ports whose shaft someone keeps turning by hand (the count moves at every look, also after a stop)
+        self.construct_at_rest = True  # see the ``nezha`` fixture: a new motor is ready at once, its construction stop leaves no trace
 
     @property
     def now(self):
@@ -125,6 +127,8 @@ class NezhaModel:
     def count(self, port):
         """The angle count of ``port`` now. After a zero command it shows the jump while the shaft rests, then runs down to 0 at
         ``_HOME_TENTHS_PER_MS`` (on the minus side near half a turn, the first reads show ``_EARLY_MINUS``)."""
+        if port in self.hand_turned:  # someone turns the shaft by hand: every look at the count finds it 5 tenths on
+            self.angles[port] += 5
         if port in self.moving:
             start, from_count, to_count, rate = self.moving[port]
             travelled = int((self.now - start) * rate)
@@ -282,11 +286,31 @@ def nezha(monkeypatch):
     monkeypatch.setattr(motor_module, "time", types.SimpleNamespace(sleep=model.sleep, monotonic=lambda: model.now / 1000))
     monkeypatch.setattr(i2c_module, "time", types.SimpleNamespace(sleep=model.sleep))
     monkeypatch.setattr(asyncio, "sleep_ms", model.sleep_ms, raising=False)
+    original_init = PlanetXSmartMotor.__init__
+
+    def init_at_rest(self, *, port):
+        """With ``model.construct_at_rest`` (the default), a new motor counts as standing still and its construction leaves no trace in the
+        model or in the cool-down: the tests below were written for a motor that is ready at once. Tests of the construction set it False."""
+        if not model.construct_at_rest:
+            original_init(self, port=port)
+            return
+        frames = len(model.frames)
+        saved = (dict(model.last_command), model.last_any_command, dict(model.sensitive_until))
+        before = motor_module._controllers.get((port.i2c, port.motor_controller_address))
+        read_after = None if before is None else before._read_after
+        original_init(self, port=port)
+        del model.frames[frames:]
+        model.last_command, model.last_any_command, model.sensitive_until = saved
+        self._controller._read_after = read_after if read_after is not None else (model.ticks_ms() - 1) & 0x1FFFFFFF
+        self._may_move = False
+
+    monkeypatch.setattr(PlanetXSmartMotor, "__init__", init_at_rest)
     return model
 
 
 def healthy(model):
-    """The model is alive, no rule was broken, and every read request came more than 3.9 ms after the last command (for any motor)."""
+    """The model is alive, no rule was broken, and every read request came more than 3.9 ms after the last command (for any motor): the
+    cool-down of the library."""
     assert model.violations == []
     assert not model.dead
     assert all(gap > 3.9 for _, gap in model.request_gaps), model.request_gaps
@@ -471,7 +495,7 @@ async def test_a_command_long_ago_costs_no_wait(nezha):
 
 
 async def test_the_pause_holds_across_the_wrap_of_the_tick_counter(nezha):
-    """``ticks_ms`` wraps at 2**29: a command one tick before the wrap stamps tick 5, and the read just before the wrap still waits it out."""
+    """``ticks_ms`` wraps at 2**29: a command one tick before the wrap stamps tick 2, and the read just before the wrap still waits it out."""
     nezha.now = float((1 << 29) - 1)
     motor = PlanetXSmartMotor(port=Nezha2.M4)
     motor.stop()
@@ -537,7 +561,7 @@ async def test_a_stop_from_another_task_during_a_read_is_detected_and_the_read_i
     assert [(opcode, port) for opcode, port, _ in nezha.frames] == [(0x46, 4), (0x5F, 4), (0x46, 4)]
     assert len(nezha.fetch_gaps) == 1  # the first reply was never fetched
     assert len(nezha.unread_requests) == 1
-    assert nezha.frames[2][2] - nezha.frames[1][2] > 3.9  # the second request waited out the pause after the stop
+    assert nezha.frames[2][2] - nezha.frames[1][2] > 3.9  # the cool-down after the stop
     healthy(nezha)
 
 
@@ -1053,3 +1077,350 @@ def test_a_failed_version_read_is_printed_and_does_not_end_the_script(nezha, cap
     nezha.fail_next_write = True
     asyncio.run(script._print_driver_version(motor))
     assert capsys.readouterr().out.startswith("Nezha motor controller firmware version: not read (OSError")
+
+
+# --- the stop at construction, the settle before a move, ``wait_for_halt``, the target speed skip, the stray-zero counter ---
+
+
+async def test_construction_stops_the_motor_and_the_first_move_settles_first(nezha):
+    """A new motor sends a stop at once (a motor left running by an older program stops before any command), and its first move stops it again
+    and reads until the shaft stands still before it reads its start."""
+    nezha.construct_at_rest = False
+    motor = PlanetXSmartMotor(port=Nezha2.M4)
+    assert [(opcode, port) for opcode, port, _ in nezha.frames] == [(0x5F, 4)]
+    token = await motor.turn(90, CLOCKWISE)
+    assert token.was_completed
+    opcodes = [opcode for opcode, port, _ in nezha.frames if port == 4]
+    assert opcodes[:2] == [0x5F, 0x5F] and opcodes.index(0x70) > 4  # the settle reads come between the stop and the move
+    assert motor._may_move is False
+    healthy(nezha)
+
+
+def test_construction_with_no_nezha_on_the_bus_raises_and_leaves_the_port_free(nezha):
+    nezha.construct_at_rest = False
+    nezha.fail_next_write = True
+    with pytest.raises(OSError):
+        PlanetXSmartMotor(port=Nezha2.M4)
+    assert Nezha2.M4.in_use is False
+    PlanetXSmartMotor(port=Nezha2.M4)  # the port can be used again
+
+
+async def test_a_turn_that_replaces_a_running_turn_stops_and_settles_and_ends(nezha):
+    """The hazard of a move sent while the shaft still turns: the start read lies a few ms before the move frame, so without the settle the
+    wait for "read start + amount" never ends (the model turns 9 tenths per ms at 100 percent). With it, the new turn stops the old one, waits
+    until the shaft stands still, and ends at its own amount from there."""
+    nezha.timed = True
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    first = asyncio.create_task(motor.turn(5, CLOCKWISE, unit=TURNS))
+    while 0x70 not in [opcode for opcode, _, _ in nezha.frames]:
+        await asyncio.sleep_ms(5)
+    for _ in range(30):  # 300 ms into the first turn, in small steps so that its polls run too
+        await asyncio.sleep_ms(10)
+    assert 3 in nezha.moving
+    token = await bounded(motor.turn(90, CLOCKWISE))
+    assert (await first).is_expired
+    assert token.was_completed
+    stop = max(time for opcode, port, time in nezha.frames if opcode == 0x5F and port == 3)
+    second = max(time for opcode, port, time in nezha.frames if opcode == 0x70 and port == 3)
+    assert second - stop >= 20  # the move went out only after the settle reads had seen the shaft still for 20 ms
+    assert motor._may_move is False
+    healthy(nezha)
+
+
+async def test_after_a_completed_turn_the_next_turn_does_not_settle(nezha):
+    """A move that arrived leaves the shaft standing at its target: the next move reads once, with no stop and no settle reads."""
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    await motor.turn(90, CLOCKWISE)
+    count = len(nezha.frames)
+    await motor.turn(45, COUNTERCLOCKWISE)
+    assert [opcode for opcode, _, _ in nezha.frames[count:]][:2] == [0x46, 0x70]  # one start read; the same speed, so no 0x77
+    healthy(nezha)
+
+
+async def test_a_shaft_that_never_stands_still_raises_motor_error_after_1_s(nezha):
+    """A shaft turned by hand after the stop: the settle gives up after about 1 s with ``MotorError`` (also a ``RuntimeError``)."""
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    motor.start(30, CLOCKWISE)
+    nezha.hand_turned.add(3)
+    started = nezha.now
+    with pytest.raises(MotorError, match="did not stand still"):
+        await motor.turn(90, CLOCKWISE)
+    assert 1000 <= nezha.now - started < 1100
+    assert issubclass(MotorError, RuntimeError)
+    assert 0x70 not in [opcode for opcode, _, _ in nezha.frames]
+    healthy(nezha)
+
+
+async def test_wait_for_halt_reports_still_and_times_out_while_the_shaft_moves(nezha):
+    """``wait_for_halt`` sends nothing: True once the shaft stands still, False after its timeout while the shaft is turned by hand."""
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    count = len(nezha.frames)
+    assert await motor.wait_for_halt() is True
+    nezha.hand_turned.add(3)
+    started = nezha.now
+    assert await motor.wait_for_halt(timeout=0.2) is False
+    assert 200 <= nezha.now - started < 260
+    assert {opcode for opcode, _, _ in nezha.frames[count:]} == {0x46}
+    healthy(nezha)
+
+
+async def test_the_target_speed_frame_is_skipped_while_the_controller_holds_that_value(nezha):
+    """``0x77`` goes out only when the value changes: two turns at 50 send one; a turn of the other motor at 50 sends none (one setting for
+    the controller); 80 sends one; a ``start``, a stop and ``go_home`` keep it (they do not change the setting); after a failed write the value
+    is sent again."""
+    m3, m4 = PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)
+
+    def limits():
+        return [opcode for opcode, _, _ in nezha.frames if opcode == 0x77]
+
+    await m3.turn(30, CLOCKWISE, speed=50)
+    await m3.turn(30, COUNTERCLOCKWISE, speed=50)
+    await m4.turn(30, CLOCKWISE, speed=50)
+    assert len(limits()) == 1
+    await m4.turn(30, COUNTERCLOCKWISE, speed=80)
+    assert len(limits()) == 2
+    m3.start(10, CLOCKWISE)
+    m3.stop()
+    await m3.go_home()
+    await m4.turn(30, CLOCKWISE, speed=80)
+    assert len(limits()) == 2
+    nezha.fail_next_write = True
+    with pytest.raises(OSError):
+        m4.stop()
+    await m4.turn(30, COUNTERCLOCKWISE, speed=80)
+    assert len(limits()) == 3
+    assert [limit for _, limit in nezha.move_limits] == [450, 450, 450, 720, 720, 720]
+    healthy(nezha)
+
+
+async def test_a_stray_zero_angle_that_the_retry_catches_is_counted(nezha):
+    """The zero retry: a first reply of 0 and a second nonzero one count as one stray zero; a real 0 (read twice) does not count."""
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    controller = motor._controller
+    replies = iter([0, 1234])
+    original = nezha.readfrom_into
+
+    def first_zero(address, buf):
+        original(address, buf)
+        value = next(replies, None)
+        if value is not None:
+            buf[:] = value.to_bytes(4, "little")
+    nezha.readfrom_into = first_zero
+    assert await motor.encoder_tenths() == 1234
+    assert controller.stray_zeros == 1
+    nezha.readfrom_into = original
+    nezha.angles[3] = 0
+    assert await motor.encoder_tenths() == 0
+    assert controller.stray_zeros == 1
+    healthy(nezha)
+
+
+
+def _bench_with_stub_display(nezha, monkeypatch):
+    """``code_stage4c.py``, loaded with stand-ins for the board-only modules: ``supervisor`` on the model's clock, and ``display`` and ``leds``
+    as modules in which any attribute, call or item is a harmless dummy. Skips the test when the bench does not import on the host."""
+    import sys
+
+    monkeypatch.setitem(sys.modules, "supervisor", types.SimpleNamespace(ticks_ms=nezha.ticks_ms))
+
+    class _Dummy:
+        def __getattr__(self, name):
+            return _Dummy()
+
+        def __call__(self, *args, **kwargs):
+            return _Dummy()
+
+        def __getitem__(self, key):
+            return _Dummy()
+
+    class _Anything(types.ModuleType):
+        def __getattr__(self, name):
+            return _Dummy()
+
+    for name in ("display", "leds"):
+        monkeypatch.setitem(sys.modules, name, _Anything(name))
+    try:
+        return _load_bench("code_stage4c")
+    except ImportError as error:  # a board-only module the host cannot provide
+        pytest.skip(f"code_stage4c.py does not import on the host: {error}")
+
+
+async def test_bench_experiment_10_passes_on_the_model(nezha, monkeypatch):
+    """``code_stage4c.py`` E10 runs on the model with a minimal rig: every move after a running move or a stop ends, and ``wait_for_halt``
+    reports still. The model stops a shaft at once (no coast), so this checks the script's flow and bounds, not the board's settle times."""
+    bench = _bench_with_stub_display(nezha, monkeypatch)
+    monkeypatch.setattr(bench, "time", types.SimpleNamespace(monotonic=lambda: nezha.now / 1000))
+    nezha.timed = True
+    motors = [PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)]
+    lines = []
+    rig = types.SimpleNamespace(
+        motors=motors, names=["M3", "M4"], mon=types.SimpleNamespace(now=lambda: int(nezha.now)),
+        begin=lambda steps: None, advance=lines.append, say=lines.append,
+    )
+    verdict, summary = await bounded(bench.exp10_move_while_the_shaft_still_turns(rig))
+    assert verdict == "PASS", (summary, lines)
+    healthy(nezha)
+
+
+async def test_bench_autorun_waits_for_button_c_before_a_watched_experiment(nezha, monkeypatch):
+    """``code_stage4c.py``: before an experiment of ``AUTORUN_WAIT_FOR`` the run scrolls "<number> - press C" until button C sets the flag,
+    then takes the display over, which ends the scroll."""
+    bench = _bench_with_stub_display(nezha, monkeypatch)
+
+    class _Display:  # a scroll with ``loop=True`` runs until another display call: here ``clear``
+        def __init__(self):
+            self.text = None
+            self.cleared = False
+
+        async def scroll_string(self, text, color, *, loop):
+            self.text = text
+            while not self.cleared:
+                await asyncio.sleep(0.01)
+
+        def clear(self):
+            self.cleared = True
+
+    rig = types.SimpleNamespace(d=_Display())
+    pressed = [True]  # a press from before the wait does not count
+    waiting = asyncio.ensure_future(bench._wait_for_button_c(rig, pressed, 10))
+    await asyncio.sleep(1.0)
+    assert not waiting.done()
+    assert rig.d.text == "10 - press C"
+    assert not rig.d.cleared
+    pressed[0] = True
+    await bounded(waiting)
+    assert rig.d.cleared
+
+
+async def test_bench_experiment_11_runs_on_the_model(nezha, monkeypatch, capsys):
+    """``code_stage4c.py`` E11 on the model: every motor and speed gives a driven and a stop trace, printed as ``TRACE`` lines, and an
+    informative verdict. The model's shaft stops at once, so the rule sees no coast; this checks the script's flow, not the board's data."""
+    bench = _bench_with_stub_display(nezha, monkeypatch)
+    monkeypatch.setattr(bench, "time", types.SimpleNamespace(monotonic_ns=lambda: int(nezha.now * 1_000_000)))
+    nezha.timed = True
+    motors = [PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)]
+    lines = []
+    rig = types.SimpleNamespace(
+        motors=motors, names=["M3", "M4"], mon=types.SimpleNamespace(stop=lambda: None),
+        begin=lambda steps: None, advance=lines.append, say=lines.append,
+    )
+    verdict, summary = await asyncio.wait_for(bench.exp11_low_speed_coast(rig), 60)
+    assert verdict == "INFO", (summary, lines)
+    printed = capsys.readouterr().out
+    for name in ("M3", "M4"):
+        for speed in bench._E11_SPEEDS:
+            assert f"TRACE E11 {name} {speed}% driven:" in printed
+            assert f"TRACE E11 {name} {speed}% stop:" in printed
+    healthy(nezha)
+
+
+def test_bench_experiment_11_rule_and_stats_on_made_up_traces(nezha, monkeypatch):
+    """The copy of the stillness rule in E11 and its numbers: a count that creeps 1 tenth every 7 ms is never still; a count that stops is
+    still 20 ms after its last move by more than 2 tenths."""
+    bench = _bench_with_stub_display(nezha, monkeypatch)
+    creep = [(t * 7000, t) for t in range(50)]
+    assert bench._e11_still_rule(creep) is None
+    stops = [(t * 7000, min(t, 10) * 5) for t in range(30)]  # +5 tenths per read until read 10, then flat
+    assert bench._e11_still_rule(stops) == (91000, 50)  # read 10 at 70 ms starts the quiet stretch; read 13 at 91 ms is 21 ms later
+    stats = bench._e11_stats(stops)
+    assert stats["travel"] == 50
+    assert stats["last_change_ms"] == 70
+    assert stats["settled_ms"] == 63
+    assert stats["longest_flat_ms"] == 133
+
+
+# --- a shaft that does not start to turn: no motor in the port, a held shaft, a speed too low ---
+
+
+@pytest.mark.parametrize("command", ["turn", "go_to"])
+async def test_a_move_whose_shaft_does_not_start_stops_the_motor_and_raises(nezha, command):
+    """The model loses every command for M3, so its count stays (as on an empty port, where the count reads 0): half a second after the
+    move frame the call sends a stop and raises ``MotorError`` naming the port, instead of waiting for ever."""
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    nezha.timed = True
+    nezha.lost_until[3] = 1e12
+    with pytest.raises(MotorError, match="M3 does not turn"):
+        if command == "turn":
+            await bounded(motor.turn(90, CLOCKWISE, speed=50))
+        else:
+            await bounded(motor.go_to(90, speed=50))
+    move = max(t for opcode, _, t in nezha.frames if opcode == 0x70)
+    assert 500 <= nezha.now - move < 560
+    assert nezha.frames[-1][:2] == (0x5F, 3)
+    healthy(nezha)
+
+
+async def test_a_slow_turn_that_starts_within_half_a_second_ends_normally(nezha):
+    """At the lowest speed, 8 percent, the model turns at 72 degrees per second, 1 degree in about 14 ms: the start check passes and the
+    turn of 60 degrees completes after about 0.8 s, past the half second of the check."""
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    nezha.timed = True
+    started = nezha.now
+    token = await bounded(motor.turn(60, CLOCKWISE, speed=8))
+    assert token.was_completed
+    assert nezha.now - started > 700
+    healthy(nezha)
+
+
+async def test_a_shaft_that_stops_in_the_middle_of_a_turn_is_waited_for_without_limit(nezha):
+    """The start check looks only at the start: once the count has moved, a shaft that halts (the model ends the move where the shaft is)
+    keeps the turn waiting, as decided (no timeout on a turn), also long after the half second of the check."""
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    nezha.timed = True
+    task = asyncio.create_task(motor.turn(360, CLOCKWISE, speed=50))
+    while 0x70 not in [opcode for opcode, _, _ in nezha.frames]:
+        await asyncio.sleep_ms(5)
+    for _ in range(20):  # 200 ms into the turn (about 90 of 360 degrees), in small steps so that its polls run too
+        await asyncio.sleep_ms(10)
+    nezha.moving.pop(3)  # the shaft halts where the last look left it
+    for _ in range(200):  # 2 s more
+        await asyncio.sleep_ms(10)
+    assert not task.done()
+    await end(task)
+    healthy(nezha)
+
+
+async def test_bench_experiment_12_passes_on_the_model(nezha, monkeypatch):
+    """``code_stage4c.py`` E12 on the model: the model has no empty port, so the test loses every command for M1 and M2 (their counts
+    stay); both calls on each raise ``MotorError`` within the bounds, and speed 7 raises ``ValueError`` on M3 and M4."""
+    bench = _bench_with_stub_display(nezha, monkeypatch)
+    nezha.timed = True
+    nezha.lost_until[1] = nezha.lost_until[2] = 1e12
+    motors = [PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)]
+    lines = []
+    rig = types.SimpleNamespace(motors=motors, names=["M3", "M4"], begin=lambda steps: None, advance=lines.append, say=lines.append)
+    verdict, summary = await asyncio.wait_for(bench.exp12_shaft_does_not_start(rig), 60)
+    assert verdict == "PASS", (summary, lines)
+    assert sum("MotorError" in line for line in lines) == 4, lines
+    assert sum("ValueError" in line for line in lines) == 4, lines
+    healthy(nezha)
+
+
+async def test_bench_experiment_13_runs_on_the_model(nezha, monkeypatch, capsys):
+    """``code_stage4c.py`` E13 on the model with 3 starts per speed: a ``DELAYS`` line per motor and speed, and a shaft whose commands the
+    model loses (M4 here) counts as not started in every round."""
+    bench = _bench_with_stub_display(nezha, monkeypatch)
+    monkeypatch.setattr(bench, "time", types.SimpleNamespace(monotonic_ns=lambda: int(nezha.now * 1_000_000)))
+    monkeypatch.setattr(bench, "_E13_STARTS", 3)
+    nezha.timed = True
+    motors = [PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)]
+    nezha.lost_until[4] = 1e12
+    lines = []
+    rig = types.SimpleNamespace(
+        motors=motors, names=["M3", "M4"], mon=types.SimpleNamespace(stop=lambda: None),
+        begin=lambda steps: None, advance=lines.append, say=lines.append,
+    )
+    verdict, summary = await asyncio.wait_for(bench.exp13_start_delay(rig), 120)
+    assert verdict == "INFO", (summary, lines)
+    printed = capsys.readouterr().out
+    for speed in bench._E13_SPEEDS:
+        assert f"DELAYS E13 M4 {speed}%: -,-,-" in printed, printed
+        assert f"DELAYS E13 M3 {speed}%: " in printed
+    assert "M4 5%: not started 3 of 3" in " ".join(lines)
+    healthy(nezha)
+
+
+def test_bench_experiment_13_summary(nezha, monkeypatch):
+    bench = _bench_with_stub_display(nezha, monkeypatch)
+    assert bench._e13_summary([40, None, 500, 60, 80]) == (1, 1, 80)
+    assert bench._e13_summary([None, None]) == (2, 0, None)

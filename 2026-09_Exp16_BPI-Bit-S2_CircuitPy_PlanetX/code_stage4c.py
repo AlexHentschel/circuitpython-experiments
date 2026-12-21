@@ -45,10 +45,20 @@ The experiments (digits on the matrix)
   8  one motor: ``go_to`` path byte, ``turn`` in TURNS and SECONDS, (the TODOs in ``motor.py``)
      ``go_home``, sign of the raw angle count
   9  both motors: independent ``turn`` sequences for about 12 s    (a student-like soak with different amounts, speeds and directions)
+ 10  a move while the shaft still turns: a ``turn`` that replaces  (does the library stop, wait until the shaft stands still, and
+     a running ``turn``, a ``turn`` right after ``stop()``, and      end the new move? how long does a coast after a stop take?)
+     ``wait_for_halt()`` after a stop at 30 and 100 percent
+ 11  low speeds: ``start`` at 1, 2, 4, 7 and 11 percent, the count  (how does the count look while the shaft creeps, and after a stop?
+     read back to back for 1 s while driven and 1 s after a stop    when would the library's stillness rule say "still"? raw traces)
+ 12  a move whose shaft does not start: ``turn`` and ``go_to`` on   (does the call stop the motor and raise ``MotorError`` after about
+     the empty ports M1 and M2; ``start`` and ``turn`` at speed 7     half a second, instead of waiting for ever? speed 7: ValueError?)
+ 13  start delay: 50 ``start``s per motor at 5, 6, 7 and 8 percent, (from which speed on does ``start`` turn a shaft reliably and at
+     both motors at once; the time until the shaft moved 1 degree   once? one lowest speed for the library)
 
 Run them in order: 0 and 1 show that the setup works, 2 to 4 are the main question, 5 and 6 matter if 3 or 4 report a shared speed limit.
 Without buttons: copy ``code_stage4c_autorun.py`` to the board as ``/code.py`` and this file as ``/code_stage4c.py``; it runs the experiments
-that file names and ends.
+that file names and ends. Before an experiment that file marks as watched, the run waits: the display scrolls "<number> - press C", and the
+experiment starts when button C (blue) is pressed.
 
 Reading the serial log
 ----------------------
@@ -81,6 +91,7 @@ from planetx import (
     SECONDS,
     SHORTEST,
     TURNS,
+    MotorError,
     Nezha2,
     PlanetXButtonSensor,
     PlanetXSmartMotor,
@@ -105,6 +116,9 @@ _USE_RING = True
 _BRIGHTNESS = 0.10
 # Experiment numbers to run one after the other without buttons, then end; empty: the buttons choose. ``code_stage4c_autorun.py`` sets it.
 AUTORUN = ()
+# Experiment numbers before which such a run waits for button C (blue), so that someone can watch the motors without watching for the moment
+# itself: the display scrolls "<number> - press C" until C is pressed. Empty: no wait. ``code_stage4c_autorun.py`` sets it.
+AUTORUN_WAIT_FOR = ()
 
 _SAMPLE_MS = 100  # how often the monitor reads every motor's angle and speed
 _SETTLE_MS = 700  # a speed is not measured until this long after the command
@@ -990,6 +1004,322 @@ async def exp9_independent_sequences(rig):
     return "PASS", "both motors ran their own sequences at the same time and travelled the requested total"
 
 
+async def exp10_move_while_the_shaft_still_turns(rig):
+    """A ``turn`` sent while the shaft still turns ends, because the library stops the shaft and waits until it stands still first.
+
+    Without that settle the start read lies a few ms before the move frame, the shaft moves on meanwhile (up to about 6 degrees at top speed),
+    and the wait for "read start + amount" never ends (``Notes/hardware/EF05071_speed-and-arrival-log.md``, section 6, item 6). Each motor:
+    (a) a ``turn`` of 90 degrees that replaces a running ``turn`` of 3 turns at 100 percent, 300 ms after it started; (b) a ``turn`` of 90
+    degrees right after ``stop()`` of such a ``turn``; (c) ``stop()`` after 0.5 s of ``start`` at 30 and 100 percent, then ``wait_for_halt()``,
+    timed: the coast that a student waits for. Every ``turn`` is bounded in time, so a hang shows as a failure."""
+    fails = []
+    settle_ms = []
+    rig.begin(4 * len(rig.motors))
+    for i, motor in enumerate(rig.motors):
+        name = rig.names[i]
+        sign = CLOCKWISE if i % 2 == 0 else COUNTERCLOCKWISE
+        for case in ("replace", "after stop"):
+            rig.advance(f"{name}: turn(3, TURNS, speed=100), after 300 ms {'stop(), then ' if case == 'after stop' else ''}turn(90, speed=50)")
+            first = asyncio.create_task(_timed_turn(rig, i, 3, sign, 100, TURNS))
+            await asyncio.sleep_ms(300)
+            if case == "after stop":
+                motor.stop()
+            result = await _timed_turn(rig, i, 90, -sign, 50)
+            await first
+            await asyncio.sleep_ms(300)
+            at_end = await motor.encoder_tenths()
+            await asyncio.sleep_ms(300)
+            later = await motor.encoder_tenths()
+            took = result["t1"] - result["t0"]
+            rig.say(f"{name} {case}: {'ok' if _ok(result) else _problem(result)}, the 90 degree turn took {took} ms, "
+                    f"drift after it {later - at_end} tenths")
+            if not _ok(result):
+                fails.append(f"{name} {case}: {_problem(result)}")
+            sign = -sign
+        for speed in (30, 100):
+            rig.advance(f"{name}: start({speed}), 0.5 s, stop(), wait_for_halt()")
+            motor.start(speed, sign)
+            await asyncio.sleep_ms(500)
+            motor.stop()
+            t0 = time.monotonic()
+            still = await motor.wait_for_halt(1.0)
+            waited = int((time.monotonic() - t0) * 1000)
+            settle_ms.append(waited)
+            rig.say(f"{name} stop at {speed}%: {'still' if still else 'NOT still'} after {waited} ms")
+            if not still:
+                fails.append(f"{name}: not still within 1 s after a stop at {speed}%")
+            sign = -sign
+    rig.say(f"settle times after a stop (includes the 20 ms quiet window): {settle_ms} ms")
+    if fails:
+        return "FAIL", "; ".join(fails)
+    return "PASS", f"every move after a running move or a stop ended; settle after a stop {min(settle_ms)} to {max(settle_ms)} ms"
+
+
+def _allow_low_speeds():
+    """Let ``start`` and ``turn`` take speeds 1 to 7 too, below the library's lowest speed (``_MIN_SPEED`` in ``lib/planetx/motor.py``), for
+    the low-speed experiments that measured where that limit lies. Returns the function that puts the library's check back."""
+    from planetx import motor
+
+    library_check = motor._check_speed
+
+    def check_0_to_100(speed, stop_allowed=False):
+        if type(speed) is not int or speed < 0 or speed > 100:
+            library_check(speed, stop_allowed)
+
+    motor._check_speed = check_0_to_100
+
+    def restore():
+        motor._check_speed = library_check
+
+    return restore
+
+
+_E11_SPEEDS = (1, 2, 4, 7, 11)  # percent
+_E11_SPIN_UP_MS = 500  # after ``start``, before the trace of the driven shaft
+_E11_TRACE_MS = 1000  # each trace: the driven shaft, then the shaft after the stop
+_E11_LATE_MS = 1000  # after the second trace, one more read: does the count still move?
+_E11_PER_LINE = 16  # samples per TRACE line
+
+
+async def _e11_trace(motor, duration_ms):
+    """Read the raw count back to back for ``duration_ms``: a list of (microseconds since the trace began, count in tenths of a degree)."""
+    samples = []
+    t0 = time.monotonic_ns()
+    while True:
+        count = await motor.encoder_tenths()
+        t = (time.monotonic_ns() - t0) // 1000
+        samples.append((t, count))
+        if t >= duration_ms * 1000:
+            return samples
+
+
+def _e11_still_rule(samples, tenths=2, quiet_ms=20):
+    """When the library's stillness rule (``_read_until_still`` in ``lib/planetx/motor.py``) would say "still" on this trace: ``(t, count)``
+    of that read, or ``None``. The rule: the count has stayed within ``tenths`` of the count at the start of the quiet stretch for at least
+    ``quiet_ms``; a read further away starts a new quiet stretch at itself."""
+    anchor_t, anchor_count = samples[0]
+    for t, count in samples[1:]:
+        if abs(count - anchor_count) > tenths:
+            anchor_t, anchor_count = t, count
+        elif t - anchor_t >= quiet_ms * 1000:
+            return t, count
+    return None
+
+
+def _e11_stats(samples):
+    """Numbers of one trace: travel (tenths), share of equal neighbour counts, the longest stretch with no change (ms), the time of the last
+    change (ms), the time from which the count stays within 2 tenths of its last value (ms)."""
+    first, last = samples[0][1], samples[-1][1]
+    equal = sum(1 for i in range(1, len(samples)) if samples[i][1] == samples[i - 1][1])
+    longest = 0
+    flat_since = samples[0][0]
+    last_change = 0
+    for i in range(1, len(samples)):
+        t, count = samples[i]
+        if count != samples[i - 1][1]:
+            flat_since = t
+            last_change = t
+        longest = max(longest, t - flat_since)
+    settled = 0
+    for t, count in samples:
+        if abs(count - last) > 2:
+            settled = t
+    return {
+        "travel": last - first,
+        "equal": equal / max(1, len(samples) - 1),
+        "longest_flat_ms": longest / 1000,
+        "last_change_ms": last_change / 1000,
+        "settled_ms": settled / 1000,
+    }
+
+
+def _e11_print_trace(rig, label, samples):
+    """``TRACE`` lines: ``ms:tenths`` per read, the count relative to the trace's first read."""
+    base = samples[0][1]
+    for i in range(0, len(samples), _E11_PER_LINE):
+        part = samples[i:i + _E11_PER_LINE]
+        print(f"TRACE E11 {label}: " + " ".join(f"{t / 1000:.1f}:{count - base}" for t, count in part))
+
+
+async def exp11_low_speed_coast(rig):
+    """Data for the stillness rule at low speed. Each motor and speed: ``start``, 0.5 s, a 1 s trace of the count read back to back while the
+    shaft is driven, ``stop()``, a 1 s trace while it coasts, and one more read 1 s later. Prints the raw traces (``TRACE`` lines) and, per
+    trace, what the library's rule would say. Informative only: the rule's thresholds are chosen from these data."""
+    rig.mon.stop()  # the background monitor's reads would interleave with the traces
+    restore = _allow_low_speeds()
+    try:
+        return await _e11_run(rig)
+    finally:
+        restore()
+
+
+async def _e11_run(rig):
+    rig.begin(len(rig.motors) * len(_E11_SPEEDS))
+    false_still = []
+    missed = []
+    for i, motor in enumerate(rig.motors):
+        name = rig.names[i]
+        sign = CLOCKWISE
+        for speed in _E11_SPEEDS:
+            rig.advance(f"{name}: start({speed}), traces while driven and after the stop")
+            motor.start(speed, sign)
+            await asyncio.sleep_ms(_E11_SPIN_UP_MS)
+            driven = await _e11_trace(motor, _E11_TRACE_MS)
+            motor.stop()
+            coast = await _e11_trace(motor, _E11_TRACE_MS)
+            await asyncio.sleep_ms(_E11_LATE_MS)
+            late = await motor.encoder_tenths()
+            d = _e11_stats(driven)
+            c = _e11_stats(coast)
+            rule_driven = _e11_still_rule(driven)
+            rule_coast = _e11_still_rule(coast)
+            label = f"{name} {speed}%"
+            rig.say(f"{label} driven: {len(driven)} reads, {d['travel'] / 10 / (_E11_TRACE_MS / 1000):+.1f} deg/s, equal neighbours "
+                    f"{d['equal'] * 100:.0f}%, longest flat {d['longest_flat_ms']:.0f} ms, rule: "
+                    + ("never still" if rule_driven is None else f"STILL at {rule_driven[0] / 1000:.0f} ms"))
+            _e11_print_trace(rig, f"{label} driven", driven)
+            if rule_coast is None:
+                rule_text = "never still"
+                missed_tenths = None
+            else:
+                missed_tenths = late - rule_coast[1]
+                rule_text = f"still at {rule_coast[0] / 1000:.0f} ms, the count moved {missed_tenths} tenths after that"
+            rig.say(f"{label} after the stop: coast {c['travel']} tenths, last change at {c['last_change_ms']:.0f} ms, within 2 tenths of "
+                    f"the end from {c['settled_ms']:.0f} ms, {late - coast[-1][1]} tenths more 1 s later; rule: {rule_text}")
+            _e11_print_trace(rig, f"{label} stop", coast)
+            if rule_driven is not None:
+                false_still.append(f"{label}")
+            if missed_tenths is not None and abs(missed_tenths) > 2:
+                missed.append(f"{label}: {missed_tenths} tenths")
+            sign = -sign
+    return "INFO", (f"the rule took a driven shaft for still at: {', '.join(false_still) or 'none'}; it missed more than 2 tenths after "
+                    f"a stop at: {', '.join(missed) or 'none'}")
+
+
+_E12_EMPTY_PORTS = (Nezha2.M1, Nezha2.M2)  # no motor plugged in on the rig
+
+
+async def _e12_timed(call):
+    """Await ``call``; returns (milliseconds, what happened: "MotorError: ...", "completed", or another error), bounded by 5 s."""
+    t0 = supervisor.ticks_ms()
+    try:
+        token = await asyncio.wait_for(call, 5)
+        outcome = "completed" if token.was_completed else f"was_completed={token.was_completed}, is_expired={token.is_expired}"
+    except MotorError as error:
+        outcome = f"MotorError: {error}"
+    except asyncio.TimeoutError:
+        outcome = "no end within 5 s"
+    except Exception as error:  # noqa: BLE001
+        outcome = f"{type(error).__name__}: {error}"
+    return _since(t0), outcome
+
+
+async def exp12_shaft_does_not_start(rig):
+    """A ``turn`` or ``go_to`` whose shaft does not start to turn stops the motor and raises ``MotorError`` after about half a second
+    (``_START_LIMIT_MS`` in ``lib/planetx/motor.py``): on the empty ports M1 and M2 (the count stays 0 there, hardware note C12). And a speed
+    below the lowest one (``_MIN_SPEED``, 8 percent) raises ``ValueError`` before anything is sent. PASS when both empty ports raise
+    ``MotorError`` within 0.4 to 1.5 s and ``start(7)`` and ``turn(30, speed=7)`` raise ``ValueError`` on both motors."""
+    fails = []
+    rig.begin(2 * len(_E12_EMPTY_PORTS) + len(rig.motors))
+    for port in _E12_EMPTY_PORTS:
+        motor = PlanetXSmartMotor(port=port)
+        try:
+            for label, call in (("turn(90, speed=50)", motor.turn(90, CLOCKWISE, speed=50)), ("go_to(180)", motor.go_to(180))):
+                rig.advance(f"empty port M{motor._index}: {label}")
+                took, outcome = await _e12_timed(call)
+                rig.say(f"empty port M{motor._index} {label}: {outcome} after {took} ms")
+                if not (outcome.startswith("MotorError") and 400 <= took <= 1500):
+                    fails.append(f"M{motor._index} {label}: {outcome} after {took} ms")
+        finally:
+            motor.deinit()
+    for i, motor in enumerate(rig.motors):
+        name = rig.names[i]
+        rig.advance(f"{name}: start(7) and turn(30, speed=7), below the lowest speed")
+        try:
+            motor.start(7, CLOCKWISE)
+            fails.append(f"{name} start(7): no ValueError")
+        except ValueError as error:
+            rig.say(f"{name} start(7): ValueError: {error}")
+        try:
+            await motor.turn(30, CLOCKWISE, speed=7)
+            fails.append(f"{name} turn(30, speed=7): no ValueError")
+        except ValueError as error:
+            rig.say(f"{name} turn(30, speed=7): ValueError: {error}")
+    if fails:
+        return "FAIL", "; ".join(fails)
+    return "PASS", "a move on an empty port stops and raises MotorError after about half a second; speed 7 raises ValueError"
+
+
+_E13_SPEEDS = (5, 6, 7, 8)  # percent (Alex: 4 percent and less are too unreliable to consider)
+_E13_STARTS = 50  # per motor and speed
+_E13_TIMEOUT_MS = 2000  # a shaft that has not moved by then counts as not started
+_E13_RUN_MS = 300  # how long a started shaft runs before the stop
+_E13_MOVED_TENTHS = 10  # moved: the count is more than 1 degree away from the count before the start
+_E13_LATE_MS = 300  # a start that took longer than this counts as late in the summary
+
+
+async def _e13_one_start(motor, speed, direction):
+    """``start`` the motor and read its count back to back until it has moved more than 1 degree or 2 s have passed; then stop it and wait
+    until it stands still. Returns the milliseconds from the start frame to the first read that saw the move, or ``None``: not started."""
+    before = await motor.encoder_tenths()
+    motor.start(speed, direction)
+    t0 = time.monotonic_ns()
+    delay = None
+    while True:
+        count = await motor.encoder_tenths()
+        elapsed = (time.monotonic_ns() - t0) // 1_000_000
+        if abs(count - before) > _E13_MOVED_TENTHS:
+            delay = elapsed
+            break
+        if elapsed >= _E13_TIMEOUT_MS:
+            break
+    if delay is not None:
+        await asyncio.sleep_ms(_E13_RUN_MS)
+    motor.stop()
+    await motor.wait_for_halt(1.0)
+    return delay
+
+
+def _e13_summary(delays):
+    """``(not started, late, median ms of the started ones)`` for a list of delays (``None`` = not started)."""
+    started = sorted(d for d in delays if d is not None)
+    late = sum(1 for d in started if d > _E13_LATE_MS)
+    median = started[len(started) // 2] if started else None
+    return len(delays) - len(started), late, median
+
+
+async def exp13_start_delay(rig):
+    """From which speed on does ``start`` turn a shaft reliably? Per speed, ``_E13_STARTS`` rounds; in each, both motors start at once (the
+    direction alternates between rounds), each is read back to back until its shaft moved 1 degree (the delay) or 2 s passed (not started),
+    runs 0.3 s, stops and comes to rest. Prints a ``DELAYS`` line per motor and speed (ms per start, ``-`` = not started) and a summary.
+    Informative: the lowest speed for the library is chosen from these data (experiment log section 6, item 11)."""
+    rig.mon.stop()  # the background monitor's reads would slow the back-to-back reads
+    restore = _allow_low_speeds()
+    try:
+        return await _e13_run(rig)
+    finally:
+        restore()
+
+
+async def _e13_run(rig):
+    rig.begin(len(_E13_SPEEDS))
+    lines = []
+    for speed in _E13_SPEEDS:
+        rig.advance(f"{_E13_STARTS} starts of both motors at {speed}%")
+        delays = [[] for _ in rig.motors]
+        for n in range(_E13_STARTS):
+            direction = CLOCKWISE if n % 2 == 0 else COUNTERCLOCKWISE
+            results = await asyncio.gather(*(_e13_one_start(motor, speed, direction) for motor in rig.motors))
+            for i, delay in enumerate(results):
+                delays[i].append(delay)
+        for i, name in enumerate(rig.names):
+            missing, late, median = _e13_summary(delays[i])
+            print(f"DELAYS E13 {name} {speed}%: " + ",".join("-" if d is None else str(d) for d in delays[i]))
+            rig.say(f"{name} {speed}%: not started {missing} of {_E13_STARTS}, late (over {_E13_LATE_MS} ms) {late}, median delay {median} ms")
+            lines.append(f"{name} {speed}% {missing}/{late}")
+    return "INFO", "not started / late per motor and speed: " + ", ".join(lines)
+
+
 EXPERIMENTS = (
     ("rest readings, one small turn per motor", exp0_rest_and_presence),
     ("start at 20/50/100 percent, one motor at a time", exp1_start_calibration),
@@ -1001,6 +1331,10 @@ EXPERIMENTS = (
     ("stop one motor, go_to on both", exp7_independence),
     ("one motor: go_to path byte, TURNS, SECONDS, go_home, raw count sign", exp8_single_motor_open_questions),
     ("independent turn sequences on both motors", exp9_independent_sequences),
+    ("a move while the shaft still turns; wait_for_halt", exp10_move_while_the_shaft_still_turns),
+    ("low speeds: the count while driven and after a stop", exp11_low_speed_coast),
+    ("a move whose shaft does not start: empty ports; speed 7", exp12_shaft_does_not_start),
+    ("start delay: 50 starts per motor at 5 to 8 percent", exp13_start_delay),
 )
 
 
@@ -1021,6 +1355,18 @@ async def _print_driver_version(motor):
         return
     raw = " ".join(f"{byte:02X}" for byte in reply)
     print(f"Nezha motor controller firmware version: V {reply[0]}.{reply[1]}.{reply[2]} (raw {raw})")
+
+
+async def _wait_for_button_c(rig, pressed, index):
+    """Before experiment ``index`` of an autorun: scroll ``"<index> - press C"`` until ``pressed[0]`` is True (button C sets it)."""
+    pressed[0] = False
+    print(f"WAIT: E{index} starts when button C (blue) is pressed")
+    scroll = asyncio.create_task(rig.d.scroll_string(f"{index} - press C", leds.CYAN, loop=True))
+    while not pressed[0]:
+        await asyncio.sleep_ms(50)
+    rig.d.clear()  # takes the display over, which ends the scroll
+    await scroll
+    print(f"button C pressed: E{index} starts")
 
 
 async def main():
@@ -1050,11 +1396,23 @@ async def main():
         print(f"  E{i}: {title}")
     rig.switch_experiment(0)  # keeps E0 selected, prints it and shows its number
     if AUTORUN:
-        for index in AUTORUN:  # no buttons: each experiment in the order given, then the program ends
+        # Each experiment in the order given, then the program ends. Button C only starts an experiment of ``AUTORUN_WAIT_FOR``; D stops the motors.
+        pressed = [False]
+
+        def on_c():
+            pressed[0] = True
+
+        go_button.on_pressed(on_c)
+        buttons = asyncio.create_task(buttons_cd.run()) if AUTORUN_WAIT_FOR else None
+        for index in AUTORUN:
+            if index in AUTORUN_WAIT_FOR:
+                await _wait_for_button_c(rig, pressed, index)
             rig.index = index
             rig.running = True
             await rig.run_selected()
         print("AUTORUN done: " + " ".join(f"E{i}" for i in AUTORUN))
+        if buttons is not None:
+            buttons.cancel()
         return
     await asyncio.gather(buttons_ab.run(), buttons_cd.run())
 

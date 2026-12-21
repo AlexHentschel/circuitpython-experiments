@@ -83,10 +83,9 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 
 ## Resumption point
 
-**2026-12-21 — motor: `go_to` rebuilt as a relative move (host-tested, not on the board); next test set planned.** Start at exp16
-`Notes/hardware/EF05071_speed-and-arrival-log.md` (status table; ledger: 4 of Alex's 10 deployments used; section 6 items 1 to 6). Board
-disconnected. Next set: `code_stage4g.py` (target speed after power-on; run C needs Alex), `code_stage4c.py` E7/E8, the moving-start check
-(item 6). Alex decides: item 6 remedy, item 5 skip. Uncommitted: library, probes, logs.
+**2026-12-21 — motor: settle, stop at construction, `wait_for_halt`, `MotorError`, 0x77 skip built (host-tested, not on the board).** Start at
+exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md` (status row: next four deployments of the six left; section 6 items 1 to 8), fix
+plan D-ZR21 to D-ZR30. Board disconnected; Alex committed `880150a`. Next: the four board runs (run C of `code_stage4g.py` needs Alex).
 
 **2026-12-20 — motor: board runs 7 to 9 recorded; readiness tests answered; bench work done.** Start at `ZERO_READ_BUG.md`, then exp16
 `Notes/hardware/EF05071_bench-log.md` (runs 1 to 9, H1 to H10) and `Notes/motor-zero-read-fix-plan.md` section 5.7 (go_home: hold 1 s, keep the

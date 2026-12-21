@@ -15,6 +15,48 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 - Later the same day: `0x5D` hold logic removed from the library, its frame entry keeps a 4 ms warning; evidence refs in `motor.py` name the
   file (D-ZR24). Zero-angle retry: deferred "drop when mature" item (open items section 3). Log section 6: item 5 rewritten (Alex: build the
   0x77 skip regardless of run C; rules a to e), item 6 settle design (motion token, stop, two equal reads, superseded = expired). Tests 1488.
+- Design round 2 (log section 6, items 5 to 8; V6): stop at construction, motion token starts expired; settle polls back to back, still =
+  <= 2 tenths over 20 ms, ~80 ms expected (estimate from M16 coast); cut-off 1 s -> AI recommends RuntimeError; `wait_for_halt(timeout)`
+  proposed, async `set_zero` and token property deferred; try/except benchmark planned; `code_stage4g.py` P6 gained a reads case.
+- Built (host-tested, 1499 tests; nothing on the board; Alex committed `880150a` before): read cool-down reframed and renamed
+  (`_COOLDOWN_TICKS`); stop at construction; settle (`_start_count`, `_read_until_still`); `wait_for_halt`; `MotorError`; 0x77 skip
+  (`_MotorController.target_speed`); `stray_zeros`; E10 in `code_stage4c.py`; `code_bench_try.py`; `code_stage4g.py` P7 (empty ports).
+  Test harness: `motor_on(at_rest=True)` and the `nezha` fixture's `construct_at_rest` hide the construction stop from older tests.
+  Decisions D-ZR25 to D-ZR30. Next: four deployments (log status row).
+- Board round (deployment 5, 09:57): run 5 of `code_stage4c.py`: first E0-E10 pass all PASS (E10 settle 123-180 ms); E10 repeat FAIL
+  (wait_for_halt still after 44-52 ms, M4 turns time out) -> suspected dead reads; paused for Alex's power-cycle. Log ledger row 5, raw log
+  `Notes/hardware/logs/2026-12-21_09-57_code_stage4c_run5.txt`. Note: a CIRCUITPY drive that does not mount needed a replug (serial worked).
+- Deployment 6 (stress) PASS, stray zeros 2 (the zero retry still does work). Deployment 7 (`code_stage4g.py`) runs A, B: P6 no frame but 0x77
+  changes the target speed (hardware note C23 (5)); P7 empty ports 0/0. Alex: optimize at once -> `_FORGETS_TARGET_SPEED` removed (D-ZR29),
+  1500 tests. New WORKING_STYLE card: announce watched runs beforehand. Next: run C, deployment 8 (watched E10), deployment 9 (bench).
+- Run C: power-on target speed = 100 percent (counts reset to 0) -> 0x77 doc entry in `motor.py`, hardware note C23 (7). Bench: button-C wait
+  (`AUTORUN_WAIT_FOR`, Alex's idea) and diagnostic `LONG_COOLDOWN_ALWAYS` (monkeypatches `_MotorController._stamp`, library unchanged).
+  Deployment 8: dead reads confirmed (E8 step 8, go_to = stop + back-to-back reads after a SECONDS turn); Alex watched: shafts still turn in the
+  dead state. Deployment 9 (6 ticks after every command): 26/26 PASS -> [project] short 3-tick cool-down likely causes the dead state
+  (evidence-supported, 1 run each way); open items defect D; D-ZR31 under review, Alex decides. 1502 tests. 9 of 10 deployments used.
+- Alex: 6 ticks, no 1.5/2.5 ms probe (diminishing returns); +10 deployments (limit 20, against rapid-fire deploys). Built D-ZR32 (one
+  `_COOLDOWN_TICKS` = 6, `_request_open` and bench switch removed; hardware note C24); 1500 tests. Deployments 10 (4c x2: 26/26 PASS),
+  11 (stress PASS, 0 stray zeros), 12 (`try` +0.6 us, raise 1.2 ms). Coast docs: "up to about 0.2 s" (settle 91-195 ms). Open list: log
+  section 6 item 9 (V1-V4, Nezha-off OSError, empty-port turn hangs = decision for Alex). 12 of 20 used.
+- E11 built (low-speed traces, Alex's speeds 1/2/4/7/11) + `scripts/analysis/e11_traces.py`; deployment 13: 20-ms quiet window false-still
+  at 1-2 % (6/20 driven) and 0.6 deg early once (1/20 stops) -> recommend `_STILL_MS` 50 (hardware note C25, log item 10). start(1) stalls
+  M3. MakeCode waits an estimated time (no hang on empty port) -> proposed start check (no 1 deg move in 0.5 s -> MotorError). 1502 tests.
+- Alex agreed the start check -> built (D-ZR33: `_STARTED_TENTHS` 10, `_START_LIMIT_MS` 500, stop then MotorError; `_wait_turned` takes
+  `start`), E12 in 4c; 1507 tests, mutation-checked. Deployment 14: empty ports raise after 578-613 ms; turn(30, speed=1) completes on M3
+  (0x70 at 1 % turns, start(1) did not); full order PASS. Still open with Alex: `_STILL_MS` 50 and the hands-on script. 14 of 20 used.
+- Alex asked for a manual low-speed bench (5 % cut-off in view): `code_stage4h.py` (20 settings start/turn(360) x 1-10 %, A/B select, C go,
+  D stop, RESULT lines) + `tests/test_code_stage4h.py`; 1509 tests. Deployment 15 failed on a nested f-string (runtime TypeError on
+  CircuitPython; recorded in concepts/circuitpython-runtime-language.md), 16 runs; serial captured from 12:07 for Alex's run. 16 of 20 used.
+- Run 16 (Alex by hand) analysed: start fails on M4 up to 5 % (14/21 at 1 %, 1/3 at 5 %, 0/4 at 6 %), M3 only at 1 %; turn never failed
+  1-4 %, ~9 deg/s per % but jerky at 1-2 %. Hardware note C26, log item 11 (cut-off: one or two minimums, raise vs clamp = Alex).
+- Alex: uniform lowest speed; E13 (50 starts/motor at 5-8 %, start delay) built + tested; motors swapped M3<->M4 by Alex. Deployment 17:
+  not started 36/100 at 5 %, 3/100 at 6, 0 at 7 and 8; mostly counterclockwise; weak motor followed the swap (motor, not port; C27).
+  AI recommends 8 %; value + raise-vs-clamp open for Alex. 1511 tests. 17 of 20 used.
+- Alex: 8 % for now, ValueError below. Built D-ZR34 (`_MIN_SPEED` 8, `_check_speed(speed, stop_allowed)`; start(0) still stops; turn/go_to
+  at 0 raise = AI detail); benches E11/E13/4h swap `motor._check_speed` for a 0..100 check (restored after); E12 checks speed 7. 1514 tests,
+  mutation-checked. Deployment 18: E12 PASS on the board. 18 of 20 used.
+- Alex chose the two-length read cool-down (D-ZR31; reads are frequent, and the wait before a request is when a read can be disturbed):
+  3 ticks after a plain command, 6 after a command while a read request is open (`_request_open`); built, 1500 tests; board check = stress run.
 
 ## 2026-12-20 (night) — the AI ran the board (grant: 10 deployments, 4 used); `turn` fixed; stress passes
 

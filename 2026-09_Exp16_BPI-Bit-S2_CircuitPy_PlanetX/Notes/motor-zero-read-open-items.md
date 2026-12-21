@@ -42,6 +42,10 @@ would take about 300 checked reads of the other motor right after a move, at pau
 benefit is small. Recommendation: stay with the whole-controller pause; switch (a local change in the motor-controller object, fix plan R2) only if
 a program with several motors shows reads waiting after other motors' commands, and measure it then with the stress script of the fix plan.
 
+**A shorter cool-down for plain commands: rejected on the board.** 3 ticks (more than 1.5 ms) after a plain command drove the controller into
+the zero-read state in 2 of 2 runs; the library has 6 ticks after every command (fix plan D-ZR32, hardware note C24). Not worth measuring
+shorter lengths (Alex, 2026-12-21): the gain is at most about 1.5 ms of latency on a read right after a command.
+
 ## 2. Board tests that remain before the motor library counts as ready
 
 Several motors controlled at once by concurrent tasks is a planned student use (Alex, 2026-12-20). The readiness questions (commands during and
@@ -60,8 +64,9 @@ the board run of the refactored library, by Alex on a power-cycled Nezha (fix pl
 3. Optional: M5 of `code_stage4d.py` on the refactored library, to compare the loop capacity with the blocking baseline (async plan, G4).
 4. Not needed any more: `turn` no longer depends on the poll interval (it compares the motor's own count with its target; host test with polls
    700 ms apart), and the second stress run included 100 percent.
-5. Before "ready": a board run of `code_stage4c.py` E7 and E8 for `go_to` as a relative move (defect C below); the probe `code_stage4g.py`
-   (experiment log section 6, item 3); a repeat of items 1 and 2 on the V 1.0.3 Nezha (all of this ran on the V 1.0.2 board).
+5. Before "ready": a repeat of items 1 and 2 on the V 1.0.3 Nezha (everything so far ran on the V 1.0.2 board). Done on V 1.0.2 (2026-12-21,
+   experiment log runs 10 and 11, with the library of 2026-12-21): `code_stage4c.py` E0 to E10 with E7 and E10 again, twice, all passing, and
+   the stress script with 0 stray zeros; the probe `code_stage4g.py` answered the target speed questions (run 7).
 
 ### Defects found by the first run, and their state
 
@@ -72,7 +77,8 @@ The probes P1 to P4 (`code_stage4f.py`) and a second library run settled them on
 |---|---|---|
 | A. Two `turn`s started together shared the last speed limit (E3) | The limit is one setting for the whole controller, also when a frame names a motor (P2), and a relative move takes the limit current at its frame and keeps it (P1); `turn` read its start angle between its limit and its move | **Fixed** (fix plan D-ZR19): read first, then limit and move back to back. Board: E3 passed twice |
 | B. A `turn` could end before the shaft moved (E8, E9) | The first reads of a turn lay 3 to 11 tenths behind the start in 7 of 18 turns (P4); the sum of steps modulo one turn counted each as almost a full turn | **Fixed** (D-ZR20, D-ZR21): wait on the raw count, within 3 degrees of start plus the amount (end error on the board 0.6 degrees at most), polls back to back near the end. Board: E8 and E9 passed twice |
-| C. Two `go_to`s at 30 and 80 percent ran at one speed (E7) | An absolute move ignores the speed limit and runs at about 1030 degrees per second (P3) | **Fixed in code, board check open** (D-ZR22): `go_to` is a relative move at its speed; `code_stage4c.py` E7 and E8 are the board check |
+| D. The library of 2026-12-21 drove the controller into the zero-read state (runs 5 and 8 of the experiment log, about 2 minutes into `code_stage4c.py`) | A read cool-down of 3 ticks (more than 1.5 ms) after a plain command is too short after a stop of a turning shaft (hardware note C24) | **Fixed in code** (D-ZR32): 6 ticks after every command; the same order passed twice with it through a bench switch (deployment 9) and with the library itself (deployment 10, 26 of 26), and the stress script passed with 0 stray zeros (deployment 11) |
+| C. Two `go_to`s at 30 and 80 percent ran at one speed (E7) | An absolute move ignores the speed limit and runs at about 1030 degrees per second (P3) | **Fixed** (D-ZR22): `go_to` is a relative move at its speed; `code_stage4c.py` E7 and E8 passed four times each (experiment log, runs 9 and 10) |
 
 Where a result goes: a pass or a failure of 1 and 2 into the hardware note (status of the library) and the async plan (status); a failure also
 reopens the part of the design that the failing check covers (fix plan, section 6, step 8). When all of 1 and 2 pass, this file keeps only

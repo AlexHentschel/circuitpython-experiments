@@ -66,7 +66,7 @@ def test_all_motors_and_devices_share_one_bus(fake_busio):
     """Two motors and a sensor-style device open ``busio.I2C`` once, on the shared pins at 100 kHz.
 
     - Covers: each object opening its own bus and claiming the same two pins twice.
-    - How: fake ``busio`` counts openings; two motors send a frame, a device writes and reads.
+    - How: fake ``busio`` counts openings; two motors send their stop at construction and a frame each, a device writes.
     """
     m3 = PlanetXSmartMotor(port=Nezha2.M3)
     m4 = PlanetXSmartMotor(port=Nezha2.M4)
@@ -76,7 +76,7 @@ def test_all_motors_and_devices_share_one_bus(fake_busio):
     sensor.write(b"\x01")
     assert [bus.args for bus in fake_busio] == [("scl", "sda", 100000)]
     writes = [e for e in fake_busio[0].events if isinstance(e, tuple)]
-    assert [(e[0], e[1]) for e in writes] == [("write", 0x10), ("write", 0x10), ("write", 0x3C)]
+    assert [(e[0], e[1]) for e in writes] == [("write", 0x10)] * 4 + [("write", 0x3C)]
 
 
 def test_every_motor_port_sits_on_the_nezha_bus():
@@ -183,6 +183,7 @@ def test_a_bus_locked_by_other_code_raises_instead_of_waiting(fake_busio):
     device = I2CDevice(0x3C, port=Nezha2.I2C)
     motor = PlanetXSmartMotor(port=Nezha2.M4)
     bus = fake_busio[0]
+    bus.events.clear()  # the stop that the motor sent at construction
     bus.try_lock = lambda: False
     for call in (lambda: device.write(b"\x00"), lambda: device.readinto(bytearray(2)), lambda: motor.start(10, CLOCKWISE), Nezha2.I2C.scan):
         with pytest.raises(RuntimeError, match="locked by other code"):

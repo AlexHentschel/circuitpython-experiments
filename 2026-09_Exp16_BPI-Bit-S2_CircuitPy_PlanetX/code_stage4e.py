@@ -25,7 +25,9 @@ Reading the serial log
 ----------------------
 The first line after the title gives the firmware version of the Nezha motor controller, for the record (``V 1.0.3``).
 The last line is ``RESULT STRESS PASS`` or ``RESULT STRESS FAIL`` with a summary. Above it, the counts: reads, turns that finished, turns cut
-short by a stop, stops sent, and ``retries`` (reads that another task disturbed, and that the library made again; a few hundred are normal).
+short by a stop, stops sent, ``retries`` (reads that another task disturbed, and that the library made again; a few hundred are normal), and
+``stray zeros`` (angle reads whose first reply was 0 and the repeat was not: what the library's zero retry caught; the retry may be dropped if
+several runs show 0, ``Notes/motor-zero-read-open-items.md``, section 3).
 A read error is a read that raised ``RuntimeError`` because other code kept sending commands: it should not happen at this rate of stops.
 """
 
@@ -160,10 +162,11 @@ async def run(motors, rounds=_ROUNDS):
         await asyncio.sleep_ms(_REST_MS)
         rig.check(i, await motor.encoder_tenths(), "final read")
     retries = motors[0]._controller.retries
+    stray_zeros = motors[0]._controller.stray_zeros
     seconds = time.monotonic() - started
     summary = (
         f"reads {rig.reads}, turns finished {rig.finished}, cut short {rig.cut}, stops {rig.stops}, retries {retries}, "
-        f"read errors {rig.read_errors}, {seconds:.0f} s"
+        f"stray zeros {stray_zeros}, read errors {rig.read_errors}, {seconds:.0f} s"
     )
     print(summary)
     if rig.failures or rig.read_errors:

@@ -303,8 +303,49 @@ Each line states what the evidence supports, with the run IDs of the catalogue.
     the last frame wins (10 of 10 trials of 5 variants). (4) Around a turn: at rest the count does not change; a turn ends 0.6 degrees or less from
     its target (12 turns at rest, -3 to +6 tenths); the first reads of a turn lay 3 to 11 tenths behind the start in 7 of 18 turns (settling from the
     turn before, noise of about 3 tenths at low speed); the speed reply `0x47` lags the count by about 200 to 300 ms at the end (filtered); at 2 percent
-    a third of neighbour counts 14 ms apart are equal. Not tested: the setting's value after power-on, whether it survives a power cycle, and whether
-    `start` or `go_home` changes it (the library sends it before every relative move; probe `code_stage4g.py` is planned).
+    a third of neighbour counts 14 ms apart are equal. (5) **No other frame changes the setting** (`code_stage4g.py` P6, deployment 7 of the
+    experiment log, runs A and B, 2026-12-21): after a limit of 30 percent, a `start` at 80 percent and its stop, a stop alone, `go_home` (`0x1D`),
+    an absolute move `0x5D`, and angle, speed and version reads were each followed by a relative move at 29 percent, on both motors (24 of 24). A
+    restart of the program with the Nezha on keeps the setting (run B: 36 percent after 37 was left). (6) An empty port (M1, M2) reads 0 for angle
+    and speed before and 0.5 s after a stop and a relative move of 90 degrees, with no error (P7; agrees with C12). (7) **After a power cycle the
+    setting is 100 percent** (run C: 99 and 101 percent after 37 had been left; the angle counts also start at 0).
+24. **C24. A read cool-down of 1.5 ms after a plain command is too short; 3.9 ms holds** (experiment log `Notes/hardware/EF05071_speed-and-arrival-log.md`,
+    deployments 5, 8 and 9, Nezha V 1.0.2, 2026-12-21; `evidence-supported`, one run each way). With a cool-down of 3 ticks (more than 1.5 ms) after
+    a command sent while no read request was open, `code_stage4c.py` (E0 to E10, E7, E10) drove the controller into the zero-read state within one
+    pass in 2 of 2 runs, both times right after a stop of a turning shaft followed by reads (a `go_to` right after a timed `turn`; `wait_for_halt`
+    after a stop at 100 percent). With 6 ticks (more than 3.9 ms) after every command the same library passed that order twice, 26 of 26
+    experiments, reads alive. Not measured: the pause a plain command for a turning motor needs (C4's 0.5 ms comes from commands sent at rest; the
+    nearest measured case, a command inside a pending read, needs more than 2.6 ms, C13). The stress script passed once with the short cool-down
+    (314 stops among polls). In the zero-read state the controller still acts on commands: both shafts turned on relative moves, starts and stops
+    while every reply was 0 (Alex watched).
+25. **C25. The count at low speed and after a stop from it** (`code_stage4c.py` E11, experiment log deployment 13, Nezha V 1.0.2, 2026-12-21; 40
+    traces of 1 s read back to back, about every 8 ms; `evidence-supported`; analysis `scripts/analysis/e11_traces.py`). (1) Low speeds run faster
+    than proportional: 1 and 2 percent gave 23 to 34 degrees per second, 4 percent 44 to 57, 7 percent 82 to 88, 11 percent 118 to 130; at 1
+    percent M3 did not turn at all with `start` (2 of 2) while M4 did; a relative move at target speed 1 percent turned both at about 10.5
+    degrees per second (`turn(30, speed=1)` in 2.86 s, run 14). (2) The count moves in steps of about 2 to 3 and 5 to 6 tenths, with noise of 2 to 3
+    tenths: at 1 and 2 percent it stayed within 2 tenths of one read for up to 24 ms while the shaft was driven (within 3 tenths, 32 ms); at 4
+    percent and more for at most 17 ms. (3) After a stop at 11 percent or less the shaft coasts 1.1 degrees or less; the last step of the count
+    came at most 61 ms into the trace (which begins about 13 ms after the stop frame), once 31 ms after the previous change. (4) No change 1 s
+    after the trace in 40 of 40.
+26. **C26. `start` and a relative move at 1 to 10 percent, by hand** (`code_stage4h.py`, experiment log deployment 16, Alex at the bench, Nezha
+    V 1.0.2, 2026-12-21; `evidence-supported`; a shaft counts as not turned when its count moved less than 1 degree). (1) `start` (`0x60`): M4
+    did not turn in 14 of 21 runs at 1 percent, 8 of 13 at 2, 7 of 13 at 3, 2 of 11 at 4, 1 of 3 at 5 and 0 of 4 at 6; M3 failed only at 1
+    percent (5 of 21). Speeds when it turned: 1 percent 20 to 35 degrees per second, 2 percent 21 to 47, 3 percent 33 to 57, 4 percent 39 to
+    68, 5 percent 54 to 77, 6 percent 66 to 87, 10 percent 109 to 124 (faster than proportional at the low end, and M4 slower than M3). (2) A
+    relative move after target speed `0x77`: both shafts turned in every run (19 runs per motor over 1, 2, 3, 4 and 10 percent), at 9 to 10, 15 to
+    18, 26 to 27, 32 to 36 and 78 to 86 degrees per second; by eye the shaft moves in small jumps with short pauses at 1 and 2 percent (Alex).
+    (3) The count of not turned runs misses late starts: a run counts as turned once its count moved 1 degree before D. Some `start` runs
+    started late: at 2 percent M3 turned 794 degrees in 24.3 s (33 degrees per second against 47 in its fastest run: about 7 s late), at 1
+    percent M3 106 degrees in 28.2 s (about 25 s late). Alex saw M3 not turn at 2 percent, possibly in runs after the capture ended
+    (about 12:31; not recorded), and M3 not turning much more rarely than M4. A late
+    start shorter than about 1 s cannot be told from a slower run with these data (one travel and one time per run).
+27. **C27. The start delay of `start` at 5 to 8 percent** (`code_stage4c.py` E13, experiment log deployment 17, Nezha V 1.0.2, 2026-12-21;
+    `evidence-supported`; after Alex swapped the motors between M3 and M4, so the motor that was on M4 in C25 and C26 is on M3 here). 50
+    rounds per speed, both motors started at once, the direction alternating; not started = the count did not move 1 degree within 2 s.
+    Not started, M3 / M4: 5 percent 28 / 8 of 50, 6 percent 3 / 0, 7 percent 0 / 0, 8 percent 0 / 0. Direction: at 5 percent M3 failed in
+    25 of 25 counterclockwise starts and 3 of 25 clockwise, M4 in 7 of 25 and 1 of 25; at 6 percent all 3 failures were counterclockwise.
+    The weak motor of C26 (then on M4) is the weak one here on M3: the cause follows the motor, not the port (one swap). Started shafts
+    moved 1 degree after 36 to 114 ms (median 52 to 69 ms), one at 5 percent after 1.8 s.
 
 ### Rig and procedure (reproduction)
 
@@ -513,7 +554,8 @@ Because an absolute move ignores the limit (C23), `go_to` is now built from a re
   motor and the read of the same motor with a pause below 100 us; pauses after a command for pairs other than the full pattern; 400 kHz; supply
   voltage and motor load (no load throughout); long idle periods; the second life of the same Nezha after many power cycles.
 - The `GS` bus loss (C9) is not reproduced; its cause is unknown (a sustained command stream, a power dip or chance).
-- Whether the dead state stops other features (go-to, limits) was not examined; only turns and reads were tried.
+- In the dead state the controller still acts on relative moves, starts and stops (C24). Whether `go_home` and absolute moves still act was not
+  examined.
 
 ### Next steps for whoever continues
 

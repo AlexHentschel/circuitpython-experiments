@@ -62,3 +62,13 @@ On UID `0740D10F1BE9` (2026-12-10) these str methods differ from CPython 3.13 fo
 **Consequence:** text pasted from a document (no-break or em spaces at the ends of a pattern, or between cells) is one extra off cell or one extra character on the board but is ignored on the host. Host tests that assert the CPython behaviour for Unicode spaces (exp16 `test_whitespace_of_any_kind_at_the_ends_is_ignored`) do not describe the board. Keep this in mind for any host test of a string-cleaning function: restrict it to ASCII whitespace, or state that the non-ASCII cases are CPython only.
 
 **Status:** `evidence-supported` (one board run against CPython, nine of sixteen cases differ). The cause in the CircuitPython source was not read. `[domain:circuitpython-runtime]` `[project:circuitpython-exp16-planetx]`. Raw lines: exp16 `ai-notes/2026-12-10_board-measurements/capture_A.log` (A1; local, may vanish).
+
+## Syntax that CPython host tests pass but CircuitPython 10.3.0 rejects (2026-12-21)
+
+- **`await` inside a list comprehension** (`[await m.read() for m in motors]`): `mpy-cross` stops with `SyntaxError: 'await' outside function`.
+  Use a plain loop. Caught before deployment by compiling with `mpy-cross`.
+- **An f-string nested in an f-string** (`f"{'a' if x else f'b({n})'}"`): `mpy-cross` compiles it, but on the board it raised
+  `TypeError: 'str' object isn't callable` at run time. Build the inner text first. Not caught by host tests or `mpy-cross`.
+
+**Status:** `evidence-supported` (one board run each; exp16 `code_stage4h.py`, experiment log `Notes/hardware/EF05071_speed-and-arrival-log.md`,
+deployments 15 and 16). `[domain:circuitpython-runtime]` `[project:circuitpython-exp16-planetx]`.

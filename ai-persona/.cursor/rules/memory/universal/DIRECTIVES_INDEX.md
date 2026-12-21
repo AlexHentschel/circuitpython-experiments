@@ -96,6 +96,7 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 - Memory maintenance leaves room for the persona to learn before… — after the change, how many typical… — [user] · 1 · exp · L133
 - When a memory-structure change is foreseeable, try it now as a… — is the change likely needed later… — [user] · 2 · exp · L134
 - Plans, open decisions and findings about a plan go into the repo… — does my reply hold a plan, questions… — [user] · 1 · exp · L135
+- Before a hardware run whose result may hinge on what the human… — before a deployment, could a failure… — [user] · 1 · exp · L136
 
 ## CODING_PRINCIPLES.md
 

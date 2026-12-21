@@ -1,0 +1,54 @@
+Serial console log of code_stage4c.py E12 (a move on the empty ports M1 and M2; start and turn at speed 7, below the lowest speed) through
+code_stage4c_autorun.py, on the board (BPI-Bit-S2, CircuitPython 10.3.0, UID 0740D10F1BE9; Nezha V2 firmware 01 00 02), deployment 18 of
+Notes/hardware/EF05071_speed-and-arrival-log.md: lib/planetx/motor.py blob ac693c1 (lowest speed 8 percent, D-ZR34), code_stage4c.py blob
+b8f460e, code_stage4c_autorun.py blob bafdb69. Motors swapped between M3 and M4 by Alex before run 17. Started by the file write; captured by a
+read-only script.
+----------------------------------------------------------------------------------------------------------------------------------------
+# reading /dev/cu.usbmodem0740D10F1BE91 at 115200 baud for 75.0s (read-only, no writes)
+[13:01:53] soft reboot
+[13:01:53] [2K[0Gcode.py output:
+[13:01:54] ]0;🐍Wi-Fi: off | code.py | 10.3.0\
+[13:02:01] I2C devices that answer on the Nezha2 bus: ['0x10'] (0x10 is the motor controller)
+[13:02:01] Nezha motor controller firmware version: V 1.0.2 (raw 01 00 02)
+[13:02:01] Stage 4c: motor test bench. Motors on M3, M4.
+[13:02:01] C (blue) go, D (red) stop, B next, A previous. The experiments:
+[13:02:01]   E0: rest readings, one small turn per motor
+[13:02:01]   E1: start at 20/50/100 percent, one motor at a time
+[13:02:01]   E2: both motors: start at different speeds
+[13:02:01]   E3: both motors: turn at different speeds with gather
+[13:02:01]   E4: leak test: a fast turn starts while a slow turn runs
+[13:02:01]   E5: raw frames: speed limit with a motor number
+[13:02:01]   E6: raw frames: port 0 as all motors
+[13:02:01]   E7: stop one motor, go_to on both
+[13:02:01]   E8: one motor: go_to path byte, TURNS, SECONDS, go_home, raw count sign
+[13:02:01]   E9: independent turn sequences on both motors
+[13:02:01]   E10: a move while the shaft still turns; wait_for_halt
+[13:02:01]   E11: low speeds: the count while driven and after a stop
+[13:02:01]   E12: a move whose shaft does not start: empty ports; speed 7
+[13:02:01]   E13: start delay: 50 starts per motor at 5 to 8 percent
+[13:02:01] selected E0: rest readings, one small turn per motor
+[13:02:01] 
+[13:02:01] === E12: a move whose shaft does not start: empty ports; speed 7 ===
+[13:02:01] [E12] step 1/6: empty port M1: turn(90, speed=50)
+[13:02:02] [E12] empty port M1 turn(90, speed=50): MotorError: motor M1 does not turn: is a motor plugged into M1? Is the shaft held, or the speed too low? after 615 ms
+[13:02:02] [E12] step 2/6: empty port M1: go_to(180)
+[13:02:02] [E12] empty port M1 go_to(180): MotorError: motor M1 does not turn: is a motor plugged into M1? Is the shaft held, or the speed too low? after 581 ms
+[13:02:02] [E12] step 3/6: empty port M2: turn(90, speed=50)
+[13:02:03] [E12] empty port M2 turn(90, speed=50): MotorError: motor M2 does not turn: is a motor plugged into M2? Is the shaft held, or the speed too low? after 595 ms
+[13:02:03] [E12] step 4/6: empty port M2: go_to(180)
+[13:02:04] [E12] empty port M2 go_to(180): MotorError: motor M2 does not turn: is a motor plugged into M2? Is the shaft held, or the speed too low? after 581 ms
+[13:02:04] [E12] step 5/6: M3: start(7) and turn(30, speed=7), below the lowest speed
+[13:02:04] [E12] M3 start(7): ValueError: Motor speed must be at least 8 (percent of top speed), but got '7': slower, the motor may not turn at all
+[13:02:04] [E12] M3 turn(30, speed=7): ValueError: Motor speed must be at least 8 (percent of top speed), but got '7': slower, the motor may not turn at all
+[13:02:04] [E12] step 6/6: M4: start(7) and turn(30, speed=7), below the lowest speed
+[13:02:04] [E12] M4 start(7): ValueError: Motor speed must be at least 8 (percent of top speed), but got '7': slower, the motor may not turn at all
+[13:02:04] [E12] M4 turn(30, speed=7): ValueError: Motor speed must be at least 8 (percent of top speed), but got '7': slower, the motor may not turn at all
+[13:02:04] RESULT E12 PASS: a move on an empty port stops and raises MotorError after about half a second; speed 7 raises ValueError
+[13:02:04] RESULTS E0=- E1=- E2=- E3=- E4=- E5=- E6=- E7=- E8=- E9=- E10=- E11=- E12=PASS E13=-
+[13:02:04] 
+[13:02:06] AUTORUN done: E12
+[13:02:06] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[13:02:06] Code done running.
+[13:02:06] [2K[0GAuto-reload is on. Simply save files over USB to run them or enter REPL to disable.
+[13:02:06] 
+[13:02:06] Press any key to enter the REPL. Use CTRL-D to reload.

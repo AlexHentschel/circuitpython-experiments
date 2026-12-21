@@ -5,14 +5,14 @@ conclusions C21 and C22). A reader with no chat history starts at "Status and ho
 
 ## Status and how to resume
 
-| Item | State |
+| Item | State | Done for now (2026-12-21 13:03): 18 of 20 deployments used; the lowest speed of 8 percent is built and checked (runs 17 and 18); run 16 (Alex, by hand) answered which low speeds `start` and `turn` turn the shaft at (section 6, item 11); run 14 checked the start check (empty ports raise `MotorError`); run 13 (E11, low speeds) is the data for the stillness rule (section 6, item 10). The library of 2026-12-21 with one read cool-down of 6 ticks (D-ZR32) passed `code_stage4c.py` (26 experiments, run 10) and the stress script (run 11, 0 stray zeros). Runs 5 and 8 found the zero-read state with the short cool-down of D-ZR31 (fixed; hardware note C24). The probes P5 to P7 and the `try` benchmark are answered. Every result is `evidence-supported` on one Nezha (V 1.0.2) |
 |---|---|
 | Last updated | 2026-12-20 |
 | Goal | Settle the three questions of the first library run with board probes (P1 to P4 of `Notes/motor-zero-read-open-items.md`, section 2), fix the library (`turn`'s speed limit order, the end-of-turn rule), re-run `code_stage4c.py` E0 to E9 and `code_stage4e.py` |
-| Who runs the board | The AI, by Alex's grant of 2026-12-20: at most 10 deployments to the BPI-Bit-S2 (ledger below). The AI writes files to the board with `scripts/sync_files_to_board.py --manifest <a temporary manifest>` (never by editing `.vscode/cpfiles.txt`) and reads the serial console with `scripts/read_serial_log.py` (read-only) |
+| Who runs the board | The AI, by Alex's grants of 2026-12-20 (10 deployments to the BPI-Bit-S2) and 2026-12-21 (10 more; a limit against hundreds of deployments in a few hours): at most 20 (ledger below). The AI writes files to the board with `scripts/sync_files_to_board.py --manifest <a temporary manifest>` (never by editing `.vscode/cpfiles.txt`) and reads the serial console with `scripts/read_serial_log.py` (read-only) |
 | Zero-read state | If a run reports dead reads (every angle 0), stop and ask Alex to switch the Nezha off and on; go on only after he confirms |
-| State | Done for now (2026-12-20 18:55): 4 of 10 deployments used. Probes P1 to P4 answered (run 1); fixes A and B built and passed on the board (runs 2 to 4: `code_stage4c.py` E3, E8, E9 twice each, two stress runs). Every result is `evidence-supported` on one Nezha (V 1.0.2) |
-| Next step | Next test set (board disconnected since 2026-12-20): `code_stage4g.py` (section 6, item 3; run C needs Alex to power-cycle the Nezha); `code_stage4c.py` E7 and E8 for `go_to` as a relative move (item 1); the moving-start check (item 6). Alex: the remedy of item 6; the skip of item 5 after `code_stage4g.py`; the bench tests of section 5; a repeat of runs 2 and 3 on the V 1.0.3 Nezha (section 5, V4). The board is left with `code_stage4e.py` as `/code.py` and an extra `/code_stage4c.py` from deployment 2. The repository's `lib/planetx/motor.py` differs from the deployed blob `94b40f7`: `go_to` as a relative move, polls of 29 ms with a 50 ms end phase, frame docs; `code_stage4c.py` only by the E5 verdict text |
+| State | In progress (2026-12-21): 9 of 10 deployments used; runs 5 and 8 died (zero-read state), run 9 with the long cool-down passed; run 5 (library of 2026-12-21) passed E0 to E10 once, then failed the E10 repeat (ledger row 5). Probes P1 to P4 answered (run 1); fixes A and B built and passed on the board (runs 2 to 4: `code_stage4c.py` E3, E8, E9 twice each, two stress runs). Every result is `evidence-supported` on one Nezha (V 1.0.2) |
+| Next step | Alex's choice among the open items (section 6, item 9). Alex: section 5 bench tests (V1 to V4). The board holds `code_bench_try.py` as `/code.py`, `/code_stage4c.py`, `/code_stage4f.py` and the library of blob `8aabe0c` |
 
 ## 1. Rules of this work
 
@@ -37,6 +37,20 @@ conclusions C21 and C22). A reader with no chat history starts at "Status and ho
 | 2 | 2026-12-20 (after run 1) | `lib/planetx/motor.py` (blob `94b40f7`: fix A, fix B with the adaptive poll), `code_stage4c.py` -> `/code_stage4c.py` (blob `d3b8e5e`, with `AUTORUN`), `code_stage4c_autorun.py` -> `/code.py` (blob `d7ec6cd`) | `code_stage4c.py` E0 to E9, then E3, E8, E9 again, without buttons, on the fixed library | the copy (18:37) did not start the program: the board sat in its REPL since a host program had typed into the console after run 1 (CircuitPython does not auto-reload from the REPL); a 10 min capture saw nothing. Started at 18:48 with one Ctrl-D (soft reboot, one byte on the serial port, no file written; not counted as a deployment). Run 2: 13 experiments in 2.5 min, every one PASS except E6 INFO and E7 CHECK (both expected); raw log `Notes/hardware/logs/2026-12-20_18-48_code_stage4c_run2.txt` |
 | 3 | 2026-12-20 18:52 | `code_stage4e.py` -> `/code.py` (blob `9b211fc`; library as deployment 2) | the stress script: two motors, a poller each, random stops, 60 turns per motor | run 3: `RESULT STRESS PASS` in 28 s; raw log `Notes/hardware/logs/2026-12-20_18-52_code_stage4e_run1.txt` |
 | 4 | 2026-12-20 18:54 | `code_stage4e.py` -> `/code.py` (blob `384f353`: speeds 20, 40, 70 and 100 percent, was up to 70) | a second stress run, with another random sequence and full speed | run 4: `RESULT STRESS PASS` in 28 s; raw log `Notes/hardware/logs/2026-12-20_18-54_code_stage4e_run2.txt` |
+| 5 | 2026-12-21 09:57 | `lib/planetx/motor.py` (blob `38814f5`), `lib/planetx/__init__.py` (blob `7ddad75`), `code_stage4c.py` -> `/code_stage4c.py` (blob `7c93dd0`), `code_stage4c_autorun.py` -> `/code.py` (blob `fc10471`); library of 2026-12-21, uncommitted, on commit `880150a` | E0 to E10, then E7 and E10 again: `go_to` as a relative move, the settle, `wait_for_halt`; the whole rig was off overnight and on since about 09:49 | run 5: the first pass of E0 to E10 all PASS (E6 INFO, as expected); E7 repeat PASS; the E10 repeat FAILED: in its second half (M3 at 100 percent, then all of M4) `wait_for_halt` reported still after 44 to 52 ms (the first pass: 123 to 180 ms) and both 90 degree turns of M4 hit their 4.6 s time limit. Suspected: the Nezha's reads went dead (constant count) during the E10 repeat, about 11 minutes after power-on; not confirmed (nobody watched the motors). Alex power-cycled the Nezha before deployment 6; a repeat of E10 with Alex watching is planned. Raw log `Notes/hardware/logs/2026-12-21_09-57_code_stage4c_run5.txt` |
+| 6 | 2026-12-21 10:13 | `code_stage4e.py` -> `/code.py` (blob `a210bdc`; library as deployment 5), right after Alex power-cycled the Nezha | stress run on the library of 2026-12-21: the first board check of the short read cool-down (3 ticks, D-ZR31), and the `stray zeros` count | run 6: `RESULT STRESS PASS` in 29 s: reads [1072, 595], turns finished [18, 13], cut short [42, 47], stops 314, retries 307, stray zeros 2, read errors 0. Two replies of all zeros were followed by a nonzero reply on the retry, so the zero retry still does work. Raw log `Notes/hardware/logs/2026-12-21_10-13_code_stage4e_run3.txt` |
+| 7 | 2026-12-21 10:15 | `code_stage4f.py` -> `/code_stage4f.py` (blob `a2368ea`), `code_stage4g.py` -> `/code.py` (blob `9430aa1`); library as deployment 5 | probes P5 to P7: target speed `0x77` after power-on, other frames that might change it, empty ports | run A (by the write): P5 100/103 percent (the setting the stress run 6 left; informative); P6: after target speed 30, every case (none, start, stop, home, absolute, reads) still ran at 29 percent, on both motors: none of these frames changes the setting; P7: M1 and M2 read 0/0 before and after a stop and a 90 degree move, no error. Run B (one Ctrl-D, Nezha on): P5 36/36 percent, the marker 37 (calibration 9.75 deg/s per percent): the method works; P6 and P7 as run A. Run C (10:32: Alex switched the Nezha off for about 10 s and on, the board stayed on USB; one Ctrl-D): the counts started at 0 on both motors, P5 99/101 percent (964 and 978 deg/s): **after power-on the setting is 100 percent**, and the marker 37 did not survive; P6 and P7 as run A. Raw log `Notes/hardware/logs/2026-12-21_10-15_code_stage4g_run1.txt` |
+| 8 | 2026-12-21 10:36 | `lib/planetx/motor.py` (blob `813f153`), `code_stage4c.py` -> `/code_stage4c.py` (blob `3e46784`), `code_stage4c_autorun.py` -> `/code.py` (blob `ff9f9ea`); Nezha power-cycled at 10:31 | the run order of run 5; before each E10 the run waits for button C so that Alex can watch | run 8: E0 to E7 PASS (E6 INFO). **Dead reads confirmed** in E8 (10:38:41 to 10:38:48, about 7 minutes after power-on): step 7 (`turn` for 2 SECONDS at 30 percent) passed; step 8 (`go_to(120)` right after it: the library sends a stop, then reads back to back until the shaft is still) timed out, and from then on every angle reply was `00 00 00 00`; E9 FAIL as a result. Alex then pressed C and watched E10: **both motors turned** although every read was 0, so in the dead state the controller still acts on commands and only its replies are dead. Both E10 runs and the E7 repeat FAILED with the signature of the E10 repeat of run 5 (`wait_for_halt` still after 44 to 58 ms, turns time out), which makes dead reads the likely cause there too. Raw log `Notes/hardware/logs/2026-12-21_10-36_code_stage4c_run8.txt`. Suspects (open items section 1): the short read cool-down of 3 ticks after a plain command (D-ZR31; the library of runs 1 to 4, 6 ticks after every command, never died), or the new stop-then-read-back-to-back pattern (both deaths followed a stop of a turning shaft and reads right after it) |
+| 9 | 2026-12-21 10:45 | `code_stage4c.py` -> `/code_stage4c.py` (blob `08eb4e1`: `LONG_COOLDOWN_ALWAYS`), `code_stage4c_autorun.py` -> `/code.py` (blob `fcd1771`: the order of runs 5 and 8 twice, `LONG_COOLDOWN_ALWAYS = True`); library as deployment 8; Nezha power-cycled at about 10:44 | the diagnostic for the dead reads of runs 5 and 8: the same library, but 6 ticks of read cool-down after every command (as runs 1 to 4) | run 9: all 26 experiments PASS (E6 INFO twice) in 4.5 min, reads alive throughout; E10 settle after a stop 91 to 195 ms. With the short cool-down the same order died within one pass in 2 of 2 runs. The short cool-down (3 ticks after a plain command, D-ZR31) is the likely cause (`evidence-supported`, one run each way). Raw log `Notes/hardware/logs/2026-12-21_10-45_code_stage4c_run9.txt` |
+| 10 | 2026-12-21 11:08 | `lib/planetx/motor.py` (blob `8aabe0c`: one read cool-down of 6 ticks after every command, D-ZR32), `code_stage4c.py` -> `/code_stage4c.py` (blob `3e46784`), `code_stage4c_autorun.py` -> `/code.py` (blob `49844c3`: the order twice); Nezha on since 10:44 | the board check of the library with the fix of the zero-read state, with no bench switch | run 10: all 26 experiments PASS (E6 INFO twice), reads alive; E10 settle after a stop 96 to 185 ms; `go_to` (E7, E8) and the settle (E10) pass four times each. E6: a start frame for port 0 moved one motor (M4, then M3), a stop frame for port 0 halted none, then one: port 0 is not "all motors", and which motor it reaches varies (the library never sends it for start or stop). Raw log `Notes/hardware/logs/2026-12-21_11-08_code_stage4c_run10.txt` |
+| 11 | 2026-12-21 11:15 | `code_stage4e.py` -> `/code.py` (blob `a210bdc`; library as deployment 10) | the stress run on the library with the one cool-down of 6 ticks | run 11: `RESULT STRESS PASS` in 29 s: reads [1047, 584], turns finished [17, 18], cut short [43, 42], stops 312, retries 292, **stray zeros 0**, read errors 0 (run 6, with the short cool-down: 2 stray zeros). Raw log `Notes/hardware/logs/2026-12-21_11-15_code_stage4e_run4.txt` |
+| 12 | 2026-12-21 11:17 | `code_bench_try.py` -> `/code.py` (blob `081bf28`) | what a `try` costs on CircuitPython (section 6, item 8) | run 12: a call 4.58 us; inside `try` / `except OSError` 5.16 us (+0.58 us), `try` / `finally` +0.46 us; a guarded method 13.50 against 12.94 us (+0.56 us); a raise and catch of a ready `OSError` 1168 us. So the `try` around the I2C write of `command` costs about 0.6 us against about 1100 us for the frame; a raise costs about a millisecond, only on a failure. Raw log `Notes/hardware/logs/2026-12-21_11-17_code_bench_try_run1.txt` |
+| 13 | 2026-12-21 11:46 | `lib/planetx/motor.py` (blob `7adf355`, docs only changed), `code_stage4c.py` -> `/code_stage4c.py` (blob `7932e74`, with E11), `code_stage4c_autorun.py` -> `/code.py` (blob `24a4db3`: E11 twice) | E11: the count at 1, 2, 4, 7 and 11 percent, read back to back for 1 s while driven and 1 s after a stop, both motors, twice (Alex asked, to choose how the library sees that a coast has ended) | run 13: 40 traces, analysed with `scripts/analysis/e11_traces.py`; hardware note C25. With the quiet window of 20 ms the stillness rule took a driven shaft at 1 or 2 percent for still in 6 of 20 driven traces, and in 1 of 20 stops it said still 0.6 degrees early. Raw log `Notes/hardware/logs/2026-12-21_11-46_code_stage4c_run13_E11.txt` |
+| 14 | 2026-12-21 11:58 | `lib/planetx/motor.py` (blob `22c95ff`: the start check of `turn` and `go_to`, D-ZR33), `code_stage4c.py` -> `/code_stage4c.py` (blob `e8b3455`, with E12), `code_stage4c_autorun.py` -> `/code.py` (blob `f524d4f`: E12, then the order E0 to E10, E7, E10) | the start check on the board, and the library checks again since the end-of-turn wait changed | run 14: E12 PASS: `turn` and `go_to` on the empty ports M1 and M2 stopped and raised `MotorError` after 578 to 613 ms (4 of 4); `turn(30, speed=1)` completed on both motors in 2.86 s (about 10.5 degrees per second: a relative move at target speed 1 percent turns M3, which `start(1)` did not, C25). Then all 13 experiments PASS (E6 INFO); E10 settle 93 to 182 ms. Raw log `Notes/hardware/logs/2026-12-21_11-58_code_stage4c_run14.txt` |
+| 15 | 2026-12-21 12:07 | `code_stage4h.py` -> `/code.py` (blob `f2bd35c`; library as deployment 14) | the manual low-speed bench for Alex: `start` and `turn(360)` at 1 to 10 percent on both motors, by buttons (Alex asked, for a lowest allowed speed of about 5 percent) | did not start: `TypeError: 'str' object isn't callable` at the f-string nested in an f-string of `step` (CircuitPython 10.3.0 compiles it but fails at run time; host tests passed). No motor moved |
+| 16 | 2026-12-21 12:07 | `code_stage4h.py` -> `/code.py` (blob `013bbe8`: the inner text built first) | as deployment 15 | run 16, Alex at the bench, 12:08 to 12:22: 66 `start` runs and 19 `turn(360)` runs per motor, each stopped with D (hardware note C26). `start` left M4 still in 14 of 21 runs at 1 percent, 8 of 13 at 2, 7 of 13 at 3, 2 of 11 at 4, 1 of 3 at 5, 0 of 4 at 6; M3 only at 1 percent (5 of 21). Every `turn` turned both shafts (1 to 4 and 10 percent); by eye, at 1 and 2 percent in small jumps with short pauses. Raw log with Alex's notes `Notes/hardware/logs/2026-12-21_12-07_code_stage4h_run16_manual.txt` |
+| 17 | 2026-12-21 12:44 | `code_stage4c.py` -> `/code_stage4c.py` (blob `702583e`, with E13), `code_stage4c_autorun.py` -> `/code.py` (blob `89bfa8b`: E13); library as deployment 14. Alex swapped the motors between M3 and M4 before it | E13: 50 starts per motor at 5, 6, 7 and 8 percent, the time until the shaft moved 1 degree (Alex: a uniform lowest speed; 50 starts; 4 percent skipped) | run 17 (hardware note C27): not started within 2 s, M3 / M4: 5 percent 28 / 8 of 50, 6 percent 3 / 0, 7 percent 0 / 0, 8 percent 0 / 0; almost all failures counterclockwise (M3 at 5 percent: 25 of 25 counterclockwise, 3 of 25 clockwise). The weak motor moved with the swap (now on M3). Started shafts moved 1 degree after 36 to 114 ms (one at 5 percent after 1.8 s). Raw log `Notes/hardware/logs/2026-12-21_12-44_code_stage4c_run17_E13.txt` |
+| 18 | 2026-12-21 13:01 | `lib/planetx/motor.py` (blob `ac693c1`: lowest speed 8 percent, D-ZR34), `code_stage4c.py` -> `/code_stage4c.py` (blob `b8f460e`: E12 checks speed 7; E11 and E13 lift the limit for themselves), `code_stage4c_autorun.py` -> `/code.py` (blob `bafdb69`: E12) | the lowest speed on the board | run 18: E12 PASS: the empty ports raised `MotorError` after 581 to 615 ms (4 of 4); `start(7)` and `turn(30, speed=7)` raised `ValueError` on both motors. Raw log `Notes/hardware/logs/2026-12-21_13-01_code_stage4c_run18_E12.txt` |
 
 ## 3. Method
 
@@ -159,12 +173,13 @@ The AI measures only what the controller reports (counts and speed replies). The
 | V3 | What does a `turn` do when the shaft is held or braked? | Hold the shaft lightly with a finger during a slow `turn` (20 percent) and let go | Decides how the end-of-turn rule behaves with load (the library has no timeout, by decision) |
 | V4 | Do the fixed library and the stress script pass on the other Nezha (V 1.0.3, the board of the zero-read experiments)? | Swap the Nezha, switch it off and on; then runs 2 and 3 again (`code_stage4c_autorun.py` with `code_stage4c.py`, then `code_stage4e.py`); the AI can run them once the board is in place | All runs of this log used the V 1.0.2 board |
 | V5 | What is the target speed setting after power-on, and does it survive a power cycle? | `code_stage4g.py` runs A and B by the AI; for run C Alex switches the Nezha off for about 10 s and on again (section 6, item 3) | Only for a complete description of `0x77`; the library sends it before every relative move |
+| V6 | What does the library see when a motor is not plugged into its port? | Not Alex's: M1 and M2 are empty on the rig (Alex, 2026-12-21). The hardware note (C12) found reads of 0, no error, and a stop accepted; `code_stage4g.py` P7 repeats it with a relative move | A `turn` on an empty port would wait for ever if the count stays 0 (no timeout, by decision); construction cannot tell (0 is a normal count) |
 
 
 ## 6. Open questions
 
 
-1. **`go_to` is a relative move now** (decided by Alex, 2026-12-21; host-tested, not yet on the board). An absolute move has no speed (P3), so
+1. **`go_to` is a relative move now** (decided by Alex, 2026-12-21; built; on the board `code_stage4c.py` E7 and E8 passed four times each in runs 9 and 10). An absolute move has no speed (P3), so
    `go_to` reads the count, computes the distance to the angle (the short way, or the forced direction) and sends a relative move at its speed,
    default 100 percent. Agreed with Alex: no angle kept in the object (a read costs about 10 ms; a kept angle goes stale without notice: a
    hand-turned shaft, a stall, a stopped or cancelled move, `go_home`, `start`, a controller power cycle; and a stale start can make the wait hang,
@@ -173,8 +188,9 @@ The AI measures only what the controller reports (counts and speed replies). The
 2. **A host program typed into the board's REPL** after run 1 (a `source .../activate` line, 18:24:28), which left the board in the REPL so that
    the next copy did not start the program. Nothing of this work writes to the console except the one Ctrl-D of run 2. If a serial terminal of an
    editor is attached to the board, its shell start-up may be the source. Watch for it in later runs.
-3. **Properties of the target speed setting not tested**: its value after power-on, whether it survives a power cycle of the controller, and
-   whether `start` `0x60` (which carries its own speed) or `go_home` changes it. The library does not depend on them: `turn` sends the setting right
+3. **Properties of the target speed setting: answered** by `code_stage4g.py` (deployment 7, runs A to C; hardware note C23 (5) to (7)): after a
+   power cycle it is 100 percent, a restart of the program keeps it, and no other frame the library sends changes it. The `0x77` entry of the
+   frame list in `lib/planetx/motor.py` states the power-on value. Record of the method: The library does not depend on them: `turn` sends the setting right
    before every relative move. **Planned for the next test set** (Alex, 2026-12-20; board disconnected): `code_stage4g.py`, host-checked by
    `tests/test_code_stage4g.py`, not yet run on the board. P5 measures the setting the controller holds at start (relative moves with no `0x77`
    before them) and leaves it at 37 percent; P6 measures whether `start`, a stop, `go_home` or an absolute move changes it. One deployment
@@ -185,7 +201,8 @@ The AI measures only what the controller reports (counts and speed replies). The
 4. **Poll interval** (Alex, 2026-12-21): `_poll_ms` = 29 ms while the end is far; back to back once the estimated time to the end is below
    `_NEAR_MS` = 50 ms, a constant of its own. 29 is prime and apart from the button poll (17 ms) and the strip and display waits (47 ms); the real
    period is 29 ms plus one read (about 7 ms, more when another motor's read goes first), so it jitters anyway.
-5. **Skip the target speed frame when it has not changed** (Alex's outlook, 2026-12-21; direction agreed, details to discuss; not built). Students
+5. **Skip the target speed frame when it has not changed** (Alex's outlook, 2026-12-21; agreed; built 2026-12-21; on the board in runs 8 to 11; the
+   remembered value is forgotten only after a failed write, by P6 and Alex's choice to use the result at once). Students
    mostly keep one speed, or a few speeds over short runs of commands. A `0x77` frame blocks the CPU for about 1.1 ms (I2C writes are synchronous
    on CircuitPython), which matters even though the start read of a move takes about 10 ms (that read is mostly asynchronous waiting).
    - Remembered value "unknown" (`None`) after every start of the program: the first move always sends. A soft reboot of the board (after a file
@@ -196,9 +213,13 @@ The AI measures only what the controller reports (counts and speed replies). The
      does not decide the skip.
    - Rules (AI): (a) one remembered value per controller, in `_MotorController`, not per motor: the setting is one for the controller, so with
      a value per motor, M3 would skip its unchanged 30 percent after M4 had sent 80, and run at 80 (the per-motor field `_limit` moves there);
-     (b) forget it (`None`) when a write fails: `command` raises `OSError`, and part of the frame may or may not have reached the controller;
+     (b) forget it (`None`) when a write fails: `command` raises `OSError`, and part of the frame may or may not have reached the controller
+     (`command` already has a `try`/`except OSError` around the write, so the forget costs nothing when the write succeeds; Alex asked for a
+     separate board benchmark of what a `try` block costs on CircuitPython, item 8);
      (c) forget it after every frame that changes the setting: until `code_stage4g.py` P6 says which ones, after `start` `0x60` and `go_home`
-     `0x1D` (and after a stop, if P6 shows that a stop changes it); (d) the check and the move go out with no `await` between them, as now;
+     `0x1D` (and after a stop, if P6 shows that a stop changes it). P6 observes this directly for every frame kind the library sends (start,
+     stop, `go_home`, absolute move, angle, speed and version reads; port-addressed `0x77` frames were P2), so the rule becomes exact after
+     that run; (d) the check and the move go out with no `await` between them, as now;
      (e) code that writes raw frames to the bus past the library (the probes) is outside the rule; the docstring says so.
 6. **A move sent while the shaft still moves** (found by the AI in the timing, 2026-12-21; untested on the board). `turn` and `go_to` read the
    start count, then send the target speed and the move: the move frame arrives about 4 to 6 ms after the count was taken. If the shaft is still
@@ -206,22 +227,90 @@ The AI measures only what the controller reports (counts and speed replies). The
    moves on by up to about 6 degrees at top speed in that time. The move ends at the true start plus the amount, the wait waits for the read start
    plus the amount, and when the two differ by more than 3 degrees the wait never ends (no timeout, by decision). Board check: `turn(90)` right
    after a `stop` at 100 percent, and a `turn` sent 300 ms into a long `turn` at 100 percent.
-   **Remedy, designed with Alex (2026-12-21; not built):** settle before the start read.
+   **Remedy, designed with Alex (2026-12-21; built 2026-12-21; on the board `code_stage4c.py` E10 passed in runs 5 (first pass), 9 and 10,
+   six times):** settle
+   before the start read.
    - Each motor keeps the token of its last motion command (`start`, `turn`, `go_to`, `go_home`), not of a stop: `stop` blocks, needs no token
      of its own, and only expires the motion token. "The shaft may still move" = that motion token is not completed: still running, cut short
-     by a stop (coasting), or replaced. At program start the motion token is a fresh, uncompleted one, so the first move settles once (a soft
-     reboot of the board does not stop a motor that the old program left running).
+     by a stop (coasting), or replaced.
+   - At construction the motor object sends a stop (Alex, 2026-12-21), and its motion token starts expired and not completed. So a motor that the
+     old program left running stops at once when the new program starts (a soft reboot of the board does not stop it), not only at the first
+     move, which may come much later (a button press); and the first move settles once. Side benefit: a missing or unpowered Nezha raises
+     `OSError` at construction, because the stop is the first write to the controller. A motor that is not plugged into its port is not
+     detected this way: the controller answers for every port (what it then replies for that port is not known; section 5, V6). The maintainer
+     comment at the construction explains why the token starts expired.
    - `turn` (degrees, turns) and `go_to`, after taking the motor: if the shaft may still move, send a stop (so that the old move does not go on,
-     also if this command is taken over during its settle), then read the count every `_poll_ms` until two reads in a row differ by 2 tenths or
-     less (slower than about 5 degrees per second). The last read is the start count, so no extra start read. After every read: if this
-     command's own token has expired, a newer command took the motor, and this one returns expired (it was superseded; it does not cancel the
-     newer one). A shaft that never settles (turned by hand) ends the settle after about 1 s, and the move goes on from the last read.
-   - Cost: none in the usual chain of awaited moves (each completes). After an interrupted move: the stop, the coast (up to a few hundred ms)
-     and at least two reads. An interrupting move then starts after the coast, not at once.
-   - At 2 percent neighbouring counts are often equal (C23), so a slow creep can look settled; the error is then a few tenths, harmless.
-   - With the settle, `go_to` with the shaft already within half a degree of the angle sends nothing at all and completes (the stop it sends now
-     covers a `start` that is still running, which the settle then handles).
+     also if this command is taken over during its settle), then read the count back to back (Alex: like the end of a move; an interrupted move
+     is rare enough not to need a slower poll), about every 7 ms, until the count has changed by 2 tenths or less over at least 20 ms (one pair of
+     neighbour reads is not enough: at low speed neighbour counts are often equal, C23). The last read is the start count, so no extra start
+     read. After every read: if this command's own token has expired, a newer command took the motor, and this one returns expired (it was
+     superseded; it does not cancel the newer one).
+   - Settle time measured by E10: 91 to 195 ms after a stop at 30 or 100 percent, the 20 ms quiet window included (runs 9 and 10; 123 to 180
+     ms in run 5); the student docs say "up to about 0.2 seconds". The estimate before it: the coast after a stop is 7 to 11 degrees at 30 percent and 23 to 41 degrees at 100 percent
+     (`code_stage4d.py` M16, bench log); with an even slow-down that takes about 2 x distance / speed, about 80 ms at both speeds, plus the 20 ms
+     quiet window. E10 prints the measured settle time; the student docs then state it.
+   - Cut-off: a shaft that is not still after about 1 s (held or turned by hand, a load that drives it) raises `MotorError` (Alex agreed,
+     2026-12-21): going on could hang the wait, and "superseded" would be untrue (nothing took over); the stop has gone out, so the shaft is not
+     driven. `MotorError` is a subclass of `RuntimeError`, exported by `planetx`, so student code can catch exactly it; the read that other code
+     keeps disturbing raises it too (Alex, 2026-12-21).
+   - Stillness from the count, not from the speed reply `0x47` (Alex asked, 2026-12-21). Speed reply: one read says "moving or not" with no
+     window, and it shows a slow creep (unsigned degrees per second); but it is filtered and lags: it fell to 0 only 190 to 330 ms after the
+     count had stopped (P4), so every settle would take about 0.3 s longer, and the same read costs the same 7 ms. Count: still after 20 ms of
+     at most 2 tenths of change, so the settle is about the coast plus 20 ms. Chosen: the count (the speed reply errs only on the slow side, so
+     it would be safe, just slow).
+   - Cost: none in the usual chain of awaited moves (each completes). After an interrupted move: the stop, the coast (about 0.1 s) and the
+     reads during it. An interrupting move then starts after the coast, not at once.
+   - With the settle, `go_to` with the shaft already within half a degree of the angle sends nothing at all and completes.
    - `turn` in SECONDS has no start read and needs no settle. `go_home` waits for the count 0 itself and needs none.
-   - Related, not covered: `set_zero()` sends a stop and reads at once (a blocking read); during a coast the new zero is off by the rest of the
-     coast. A blocking settle would block the CPU up to a few hundred ms; the AI recommends documenting "call `set_zero()` with the shaft at rest".
-   - Board check after the build: the two cases above, as `code_stage4c.py` E10, each bounded by a time limit.
+   - `set_zero()` sends a stop and reads at once (a blocking read); during a coast the new zero is off by the rest of the coast. Its docstring
+     says: call it with the shaft at rest; after a stop, `await motor.wait_for_halt()` first (item 7).
+   - Board check after the build: the two cases above, as `code_stage4c.py` E10, each bounded by a time limit, printing the settle time.
+7. **Public helpers around stopping** (Alex, 2026-12-21; (a) built; on the board through E10, runs 9 and 10). (a) `async wait_for_halt(timeout=1.0)` (name kept by Alex; reads the count back to back,
+   with the same rule as the settle of item 6, until the shaft is still or `timeout` is over; returns `True` when still, `False` after the
+   timeout (a student's program decides what a timeout means). It sends nothing and takes no token, like `angle()`. It shares one internal
+   helper with the settle. AI recommendation: build it with item 6. (b) An asynchronous `set_zero` that stops and settles: not needed, since
+   `stop()`, `await wait_for_halt()`, `set_zero()` does it in three lines; the docstrings of `stop` and `set_zero` show that snippet. (c) A
+   property that returns the motor's current token: **future extension** (Alex, 2026-12-21: students ignore what they do not need, but it may
+   bring edge cases; not built now). `wait_for_halt` takes no token and returns a bool (Alex asked whether it should use a token like the
+   commands): a token marks which command owns the motor, and taking one would expire the command that is running (a task that only watches
+   the shaft would cancel another task's move); `angle()` takes none for the same reason. It does not change `_may_move` either: a move sent
+   just before may not have started yet (6 to 47 ms), so a still shaft does not prove that nothing drives it. Other names considered:
+   `wait_until_still`, `wait_for_rest`.
+8. **Benchmark: the cost of `try`/`except` on CircuitPython: answered** (run 12): a `try` costs about 0.6 us, against about 1100 us for the I2C
+   frame it guards; a raise and catch costs about 1.2 ms, only on a failure. (`code_bench_try.py`, host-checked by `tests/test_code_bench_try.py`.) A separate script on the board, no motors needed:
+   a tight loop with and without a `try`/`except` around a trivial call, and with an I2C-like call; time per iteration from `time.monotonic_ns`.
+   Expected (from how the VM works, not measured): entering a `try` block is cheap, the cost comes when an exception is raised. One extra file
+   in a deployment of the next round.
+9. **What is still open on the live rig** (2026-12-21, after run 12; recommendation of the AI in each item).
+   - By the AI, no hands needed: none required. Optional: (a) a repeat of the run order of run 10 and the stress script on another day (one more
+     Nezha life each), for confidence in the cool-down fix (one run each so far); (b) why the stress script survived the short cool-down (not
+     worth a probe: the fix holds either way).
+   - Needs Alex's hands or eyes (section 5): V1 (is the count the true angle), V2 (back to the mark after whole turns), V3 (a held shaft during
+     a `turn`: the library has no timeout on a turn, by decision; during the settle a held shaft raises `MotorError` after 1 s, host-tested only),
+     V4 (the whole set on the V 1.0.3 Nezha, the board of the zero-read experiments: all of today ran on V 1.0.2).
+   - Needs Alex's hands: a Nezha switched off when the program starts: the stop at construction should raise `OSError` (host-tested only).
+   - Done (Alex agreed 2026-12-21; D-ZR33; board run 14): a `turn` or `go_to` whose shaft has not moved by more than 1 degree within 0.5 s of
+     the move frame stops the motor and raises `MotorError` (no motor in the port, a held shaft, a speed too low, dead reads). MakeCode does
+     not hang there either: its blocks wait a time estimated from the amount and the speed. A stall in the middle of a turn still waits.
+   - Deferred by decision: drop the zero retry once stress runs on both Nezhas show 0 stray zeros (run 11: 0 on V 1.0.2); a cool-down per motor;
+     an asynchronous `set_zero`; a property for the current token.
+10. **The stillness rule at low speed** (Alex asked, 2026-12-21; data: run 13, E11; hardware note C25). The rule: still when every read
+    stays within 2 tenths of the first read of a quiet stretch for at least `_STILL_MS`; a read further away starts a new stretch at itself
+    (an anchored window, not a sliding one; a sliding window of "largest minus smallest count over the last `_STILL_MS`" behaves about the
+    same on these data). Findings: the count moves in steps of 2 to 3 and 5 to 6 tenths, with noise of 2 to 3 tenths, so while a shaft is
+    driven at 1 or 2 percent (23 to 34 degrees per second) it can stay within 2 tenths for up to 24 ms (32 ms within 3 tenths); at 4 percent and
+    more for at most 17 ms. After a stop at 11 percent or less the coast is 1.1 degrees or less, and its last step came up to 61 ms after the
+    trace began, once after 31 ms with no change. AI recommendation: `_STILL_MS` = 50 ms (twice the longest driven quiet stretch, and longer
+    than the longest flat stretch before a coast's last step); with it the rule passed all 40 traces, and the wait after a stop gets about
+    30 ms longer. `start(1)` did not turn M3 at all (2 of 2) while M4 turned at 23 to 25 degrees per second: 1 percent is below what the
+    motor reliably turns at.
+11. **A lowest allowed speed** (2026-12-21; data: runs 16 and 17, hardware note C26 and C27). Alex decided: one lowest speed for `start` and
+    `turn` alike (uniform). `start` (`0x60`) is the binding command: a relative move turned both shafts in every run down to 1 percent (by eye
+    in small jumps at 1 and 2 percent), while `start` failed to move a shaft within 2 s in 36 of 100 starts at 5 percent, 3 of 100 at 6, and
+    0 of 100 each at 7 and 8 (run 17, both motors, both directions); the failure rate falls about tenfold per percent. Failures come mostly
+    counterclockwise and mostly from one motor; that motor's weakness moved with it when Alex swapped the motors between the ports, so the
+    motor (or its cable), not the port of the controller, is the likely cause (`evidence-supported`, one swap). A `start` that does not
+    turn is silent; a `turn` that does not start raises `MotorError` (D-ZR33). AI recommendation: lowest speed 8 percent (0 of 200 at 7 and 8;
+    by the tenfold trend about 1 in 300 starts would fail at 7 and about 1 in 3000 at 8; the speed difference is small). **Decided** (Alex,
+    2026-12-21; D-ZR34; board run 18): 8 percent for now; a lower nonzero speed raises `ValueError`; `start(0)` still stops the shaft.
+    `start` minimum in one deployment; run 16 shows only whether a shaft turned before D, so it misses late starts (C26 (3)).

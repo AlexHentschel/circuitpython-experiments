@@ -19,8 +19,13 @@ What this answers
                the Nezha, else by Ctrl-D or reset). P5 at ``_MARKER`` means the setting survives a power cycle; any other value is the
                power-on value.
   P6  whether other frames change the setting: target speed 30, then a ``start`` (``0x60`` at 80 percent, then a stop), a stop alone, a
-      ``go_home`` (``0x1D``), an absolute move (``0x5D``), or nothing (control); then a relative move with no ``0x77`` before it.
+      ``go_home`` (``0x1D``), an absolute move (``0x5D``), angle, speed and version reads, or nothing (control); then a relative move with
+      no ``0x77`` before it.
       30 percent means unchanged.
+
+  P7  what the library sees on an empty port (M1 and M2 have no motor): angle and speed reads, a stop, a relative move of 90 degrees,
+      and the reads again 0.5 s later. The hardware note (C12) found reads of 0 and no error; this repeats it with the move, which a
+      ``turn`` on an empty port would wait for (for ever, if the count stays 0).
 
 Each speed is measured as degrees per second over the middle half of a move, and turned into a percent with a calibration in the same run
 (target speed 30, 60 and 100 percent, then a relative move each).
@@ -42,7 +47,7 @@ _M3 = f._M3
 _M4 = f._M4
 _MARKER = 37  # percent: the setting the script leaves behind; far from the 30, 50, 60, 80 and 100 that this work sends otherwise
 _CAL = (30, 60, 100)
-_P6_CHANGERS = ("none", "start", "stop", "home", "absolute")
+_P6_CHANGERS = ("none", "start", "stop", "home", "absolute", "reads")
 
 
 def f_start(port, sign, percent):
@@ -113,6 +118,11 @@ def _p6_trial(w, port, changer):
     elif changer == "home":
         w.command(f_home(port))
         f.time.sleep(0.8)  # the drive home takes about 0.5 s; a move sent up to 200 ms after arrival is lost (hardware note C18)
+    elif changer == "reads":  # angle, speed and version reads of both motors, as the library sends them between moves
+        for port in (_M3, _M4):
+            w.read(port, 0x46)
+            w.read(port, 0x47)
+        w.read(0, 0x88)
     elif changer == "absolute":
         c0 = f.rest(w, port)
         sign = _next_sign()
@@ -132,6 +142,21 @@ def p6_other_frames(w, rate, results):
     results["P6"] = "percent after target speed 30 and then: " + "; ".join(f"{c} {'/'.join(seen.get(c, []))}" for c in _P6_CHANGERS)
 
 
+def p7_empty_ports(w, results):
+    seen = []
+    for port in (1, 2):
+        before = (w.count(port), w.read(port, 0x47)[0])
+        w.command(f.f_stop(port))
+        w.command(f.f_limit(50))
+        w.command(f.f_turn(port, 90, 1))
+        f.time.sleep(0.5)
+        after = (w.count(port), w.read(port, 0x47)[0])
+        print(f"[P7] empty port M{port}: angle/speed before {before[0]}/{before[1]}, after a stop and a 90 degree move {after[0]}/{after[1]}")
+        seen.append(f"M{port} {before[0]}/{before[1]} -> {after[0]}/{after[1]}")
+    f.alive(w, "after P7")
+    results["P7"] = "angle/speed reads of the empty ports, before and 0.5 s after a stop and a 90 degree move: " + "; ".join(seen)
+
+
 def run(bus):
     w = f.Wire(bus)
     results = {}
@@ -147,6 +172,7 @@ def run(bus):
         results["P5"] = (f"setting held at start: M3 {_percent(first[_M3], rate)} percent ({f._f(first[_M3])} deg/s), "
                          f"M4 {_percent(first[_M4], rate)} percent ({f._f(first[_M4])} deg/s)")
         p6_other_frames(w, rate, results)
+        p7_empty_ports(w, results)
         f.alive(w, "at the end")
     except f.DeadReads as error:
         print(f"RESULT DEAD: {error}. Switch the Nezha off and on before the next run.")
@@ -159,7 +185,7 @@ def run(bus):
             w.command(f.f_limit(_MARKER))
         except Exception as error:  # noqa: BLE001
             print(f"stopping the motors failed: {type(error).__name__}: {error}")
-    for key in ("P5", "P6"):
+    for key in ("P5", "P6", "P7"):
         if key in results:
             print(f"RESULT {key} INFO: {results[key]}")
     print(f"MARKER target speed left at {_MARKER} percent")

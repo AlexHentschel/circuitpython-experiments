@@ -1,0 +1,22 @@
+Serial console log of code_bench_try.py (cost of try / except on CircuitPython; no motors) on the board (BPI-Bit-S2, CircuitPython 10.3.0, UID
+0740D10F1BE9), deployment 12 of Notes/hardware/EF05071_speed-and-arrival-log.md: code_bench_try.py blob 081bf28 as /code.py. Started by the file
+write; captured by a read-only script, with the host's receive times.
+----------------------------------------------------------------------------------------------------------------------------------------
+# reading /dev/cu.usbmodem0740D10F1BE91 at 115200 baud for 120.0s (read-only, no writes)
+[11:17:05] soft reboot
+[11:17:05] [2K[0Gcode.py output:
+[11:17:06] ]0;🐍Wi-Fi: off | code.py | 10.3.0\
+[11:17:38] Benchmark try/except: 5000 iterations x 5 rounds, median, empty loop 1.76 us per iteration subtracted
+[11:17:38] [TRY] call: 4.58 us
+[11:17:38] [TRY] try: 5.16 us
+[11:17:38] [TRY] try-finally: 5.04 us
+[11:17:38] [TRY] raise: 1167.62 us
+[11:17:38] [TRY] method-plain: 12.94 us
+[11:17:38] [TRY] method-try: 13.50 us
+[11:17:38] RESULT TRY INFO: try adds 0.58 us to a call, try-finally 0.46 us, a raise and catch costs 1167.62 us, a guarded method 0.56 us more
+[11:17:38] END
+[11:17:38] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[11:17:38] Code done running.
+[11:17:38] [2K[0GAuto-reload is on. Simply save files over USB to run them or enter REPL to disable.
+[11:17:38] 
+[11:17:38] Press any key to enter the REPL. Use CTRL-D to reload.

@@ -621,6 +621,14 @@ Card: `WORKING_STYLE.md` § Document Authoring · `[user]` · status `experiment
   about we do 6 experiments on motor A and then the next 6 on motor B. This is to avoid that alternation mitigates a zero-bug we would otherwise
   notice." Applied: blocks of 6, random wear moves at each switch.
 
+### Before a hardware run whose result may hinge on what the human can see, tell them beforehand when and what to watch
+
+Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `experimental`.
+
+- 2026-12-21 (exp16 deployment 5, `code_stage4c.py` E10 repeat failed): after the run I asked Alex whether M4 had visibly moved in a given half
+  minute, to tell dead reads from ignored commands. Alex: "you need to let me know upfront if I have to pay attention. We can repeat the
+  experiment and I can look if you let me know when." Applied: a watched repeat, cued by the board's display showing the experiment number.
+
 ## Problem-Specific (current task — rotate frequently)
 
 **Reinforcement 2026-12-16 (count 1 → 2)**: reviewing cycle 2026-12-16, where both catalogs were left at 4.5% and 6.7% headroom under

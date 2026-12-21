@@ -42,6 +42,7 @@ from .motor import (
     SECONDS,
     SHORTEST,
     TURNS,
+    MotorError,
     PlanetXSmartMotor,
     Token,
 )
@@ -55,6 +56,7 @@ __all__ = [
     "PlanetXNeoPixel",
     "RainbowRing",
     "PlanetXSmartMotor",
+    "MotorError",
     "PlanetXCrashSensor",
     "Token",
     "hsl",

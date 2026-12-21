@@ -43,7 +43,7 @@ def test_the_probe_runs_to_its_end_on_the_model_and_reads_back_its_settings(nezh
     output = capsys.readouterr().out
     assert "RESULT DEAD" not in output and "RESULT ERROR" not in output, output[-3000:]
     assert output.rstrip().splitlines()[-1].startswith("END")
-    assert set(results) == {"P5", "P6"}
+    assert set(results) == {"P5", "P6", "P7"}
     assert "M3 100 percent" in results["P5"] and "M4 100 percent" in results["P5"], results["P5"]
     for changer in probe._P6_CHANGERS:
         assert f"{changer} 30/30" in results["P6"], results["P6"]

@@ -72,11 +72,12 @@ class FakeEventQueue:
 
 
 class FakeBus:
-    """A stand-in for ``busio.I2C``: records the frames written and answers reads from ``reads``."""
+    """A stand-in for ``busio.I2C``: records the frames written and answers reads from ``reads``, then with ``default`` (zero bytes if None)."""
 
-    def __init__(self, reads=None):
+    def __init__(self, reads=None, default=None):
         self.writes = []
         self.reads = list(reads or [])
+        self.default = default
         self.read_sizes = []
         self.locked = False
 
@@ -94,7 +95,7 @@ class FakeBus:
     def readfrom_into(self, address, buf):
         assert self.locked, "read without the lock"
         self.read_sizes.append(len(buf))
-        payload = self.reads.pop(0) if self.reads else b"\x00\x00\x00\x00"
+        payload = self.reads.pop(0) if self.reads else (self.default or b"\x00\x00\x00\x00")
         for i in range(len(buf)):
             buf[i] = payload[i] if i < len(payload) else 0
 
@@ -103,18 +104,24 @@ class FakeBus:
 def motor_on(monkeypatch, sleep_ms_shim):
     """``motor_on(bus, port=Nezha2.M4, *, settle_s=0.004, poll_s=0.02)`` builds a real ``PlanetXSmartMotor`` whose I2C bus is ``bus``.
 
-    Tests pass ``settle_s=0`` and ``poll_s=0`` so the waits do not run (a wait of 0 still yields once). ``bus`` is what ``busio.I2C(...)`` returns,
+    Tests pass ``settle_s=0`` and ``poll_s=0`` so the waits do not run (a wait of 0 still yields once). With ``at_rest`` (the default) the
+    motor counts as standing still and ``bus.writes`` starts empty (the construction's stop is dropped); ``at_rest=False`` keeps both. ``bus`` is what ``busio.I2C(...)`` returns,
     so the motor goes through the same ``Nezha2.I2C`` bus and motor controller object as on the board. The fixture installs ``asyncio.sleep_ms``
     (``sleep_ms_shim``), which the motor's reads and polls need on the host. ``tests/conftest.py`` frees the motor ports and drops the motor
     controller objects after each test.
     """
 
-    def make(bus, port=Nezha2.M4, *, settle_s=0.004, poll_s=0.02):
+    def make(bus, port=Nezha2.M4, *, settle_s=0.004, poll_s=0.02, at_rest=True):
         monkeypatch.setattr("planetx.ports.busio", types.SimpleNamespace(I2C=lambda scl, sda, *, frequency: bus))
         monkeypatch.setattr(Nezha2.I2C, "_bus", None)
         motor = PlanetXSmartMotor(port=port)
         motor._settle_ms = round(settle_s * 1000)
         motor._poll_ms = int(poll_s * 1000)
+        if at_rest:
+            # The scripted reads of a test do not include the settle after construction: the shaft counts as standing still, and the stop that
+            # the construction sent is taken off the record.
+            motor._may_move = False
+            del bus.writes[:]
         return motor
 
     return make
@@ -800,18 +807,28 @@ async def test_go_to_sends_its_speed_before_the_move_and_full_speed_by_default(m
 
 
 @pytest.mark.asyncio
-async def test_go_to_at_the_angle_already_sends_a_stop_and_completes(motor_on, sleep_ms_shim):
-    """A shaft within half a degree of the angle does not turn: ``go_to`` sends a stop and completes at once.
+async def test_go_to_at_the_angle_after_a_start_stops_settles_and_sends_no_move(motor_on, sleep_ms_shim):
+    """After ``start`` the shaft may still turn: ``go_to`` stops it, waits until it stands still, and sends nothing more when it stands within
+    half a degree of the angle.
 
-    - Covers: a relative move of 0 degrees (its effect on the board is not known); a ``start`` that keeps running.
-    - How: ``start``, then ``go_to(45)`` with the shaft at 45.3°: a ``0x5F`` goes out, no ``0x70``, and the token completes.
+    - Covers: a ``start`` that keeps running past ``go_to``; a relative move of 0 degrees (its effect on the board is not known).
+    - How: ``start``, then ``go_to(45)`` with every read at 45.3°: one ``0x5F`` after the ``0x60``, no ``0x70``, and the token completes.
     """
-    bus = FakeBus(reads=[_raw_tenths(453)])
+    bus = FakeBus(default=_raw_tenths(453))
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
     motor.start(10, CLOCKWISE)
     token = await motor.go_to(45)
-    assert bus.writes[-1][4] == 0x5F
-    assert all(frame[4] != 0x70 for frame in bus.writes)
+    assert [frame[4] for frame in bus.writes if frame[4] not in (0x46, 0x47)] == [0x60, 0x5F]  # the commands, without the reads
+    assert token.was_completed is True
+
+
+@pytest.mark.asyncio
+async def test_go_to_at_the_angle_with_the_shaft_at_rest_sends_nothing(motor_on, sleep_ms_shim):
+    """A shaft at rest within half a degree of the angle: ``go_to`` reads once and completes, with no frame at all."""
+    bus = FakeBus(reads=[_raw_tenths(453)])
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    token = await motor.go_to(45)
+    assert bus.writes == [bytes([0xFF, 0xF9, 4, 0, 0x46, 0, 0xF5, 0])]
     assert token.was_completed is True
 
 
@@ -851,6 +868,41 @@ def test_stop_expires_start_token_with_one_stop_frame(motor_on):
     assert bus.writes[-1][4] == 0x5F
     assert [frame[4] for frame in bus.writes] == [0x60, 0x5F]
     assert motor.stop() is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("speed", [1, 7])
+async def test_a_speed_below_the_lowest_raises_and_sends_nothing(motor_on, speed):
+    """The lowest speed is 8 percent: below it ``start`` often does not turn the shaft (hardware note C27). ``start``, ``turn``, ``go_to``
+    and ``go_zero`` raise ``ValueError`` before anything is sent, and the running command keeps the motor."""
+    bus = FakeBus()
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    held = motor.start(10, CLOCKWISE)
+    sent = len(bus.writes)
+    with pytest.raises(ValueError, match="at least 8"):
+        motor.start(speed, CLOCKWISE)
+    with pytest.raises(ValueError, match="at least 8"):
+        await motor.turn(90, CLOCKWISE, speed=speed)
+    with pytest.raises(ValueError, match="at least 8"):
+        await motor.go_to(90, speed=speed)
+    with pytest.raises(ValueError, match="at least 8"):
+        await motor.go_zero(speed=speed)
+    assert len(bus.writes) == sent
+    assert not held.is_expired
+
+
+@pytest.mark.asyncio
+async def test_start_takes_0_and_the_lowest_speed_and_a_move_takes_the_lowest_but_not_0(motor_on):
+    """``start(0)`` stops the shaft and ``start(8)`` turns it; a ``turn`` or ``go_to`` at speed 0 would never arrive, so it raises."""
+    bus = FakeBus()
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    motor.start(0, CLOCKWISE)
+    motor.start(8, CLOCKWISE)
+    assert [frame[5] for frame in bus.writes[-2:]] == [0, 8]
+    with pytest.raises(ValueError, match="at least 8"):
+        await motor.turn(90, CLOCKWISE, speed=0)
+    with pytest.raises(ValueError, match="at least 8"):
+        await motor.go_to(90, speed=0)
 
 
 @pytest.mark.asyncio

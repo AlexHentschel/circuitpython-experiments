@@ -258,6 +258,16 @@ the background:
 | D-ZR22 | `go_to` is a relative move `0x70` by the distance from the angle read first (the short way, or the forced direction), at its `speed`, default 100 percent (no longer "the previous speed"); the absolute move `0x5D` ignores the speed (C23). One path for every speed; no angle kept in the object (a read costs about 10 ms; a kept angle goes stale without notice). A shaft within half a degree of the angle gets a stop and the call completes. The hold logic for `0x5D` is removed (D-ZR24) (experiment log section 6, item 1) | Alex, 2026-12-21 (AI's details) |
 | D-ZR23 | Board probes without buttons: `code_stage4f.py` (probe P1 to P4) and `code_stage4c_autorun.py` (runs `code_stage4c.py`'s experiments in a given order, via `code_stage4c.AUTORUN`; `code_stage4c.py` then runs its `main` only as `/code.py`) | AI, 2026-12-20 |
 | D-ZR24 | The hold logic for the absolute move `0x5D` is removed from `_MotorController` (`_hold_until`, `command(hold=...)`), since nothing sends `0x5D`; its frame entry in `lib/planetx/motor.py` keeps a warning: no frame of any kind for at least 4 ms after it (vendor; board C14). Evidence references in `motor.py` name the file (`Notes/hardware/EF05071_smart-brick-motor.md`, C<n>), not only the conclusion number | Alex, 2026-12-21 |
+| D-ZR25 | A new motor object sends a stop at construction (the first write to the controller, so a missing Nezha raises `OSError` there and the port stays free); the shaft then counts as possibly moving (`_may_move`) | Alex, 2026-12-21 |
+| D-ZR26 | Before its start read, a `turn` (degrees, turns) or `go_to` whose shaft may still move sends a stop and reads the count back to back until it changed by at most 2 tenths over 20 ms (`_read_until_still`); the last read is the start. Superseded during the settle: returns expired. Not still within 1 s: `MotorError`. After a move that arrived: no settle. Stillness from the count, not the speed reply (it lags 0.2 to 0.3 s). `go_to` with the shaft standing within half a degree sends nothing | Alex and AI, 2026-12-21 |
+| D-ZR27 | `MotorError(RuntimeError)`, exported by `planetx`: raised by the settle cut-off and by a read that other code keeps disturbing | Alex, 2026-12-21 |
+| D-ZR28 | `async wait_for_halt(timeout=1.0) -> bool`: same stillness rule, sends nothing, takes no token, leaves `_may_move` as it is. A property for the current token: future extension | Alex, 2026-12-21 |
+| D-ZR29 | The target speed frame `0x77` is skipped when `_MotorController.target_speed` holds the same value; it starts `None` and is forgotten only after a failed write: `code_stage4g.py` P6 (log deployment 7) found that no other frame the library sends changes the setting. A Nezha power cycle while the board runs is not worked around | Alex, 2026-12-21 |
+| D-ZR30 | `_MotorController.stray_zeros` counts angle reads whose first reply was 0 and the repeat not; `code_stage4e.py` prints it. The zero retry is dropped once several stress runs on both Nezhas show 0 (open items, section 3) | Alex, 2026-12-21 |
+| D-ZR31 | Superseded by D-ZR32. It set two read cool-downs: 3 ticks (more than 1.5 ms) after a plain command, 6 ticks after a command sent while a read request waited for its fetch | Alex, 2026-12-21 |
+| D-ZR32 | One read cool-down: `_COOLDOWN_TICKS` = 6 (more than 3.9 ms) after every command; `_request_open` removed. The short one of D-ZR31 let the controller go into the zero-read state in 2 of 2 board runs, 6 ticks passed (hardware note C24; open items, defect D). Alex: a check of 1.5 and 2.5 ms is not worth it (the gain is at most about 1.5 ms of latency on a read right after a command) | Alex, 2026-12-21 |
+| D-ZR33 | Start check in the end-of-turn wait of `turn` and `go_to`: a shaft that has not moved by more than 1 degree (`_STARTED_TENTHS`) within 0.5 s (`_START_LIMIT_MS`) of the move frame gets a stop and `MotorError` (no motor in the port, a held shaft, a speed too low, dead reads), instead of a wait for ever; a stall in the middle of a turn still waits without limit. Board: E12, run 14 (empty ports raised after 578 to 613 ms) | Alex, 2026-12-21 |
+| D-ZR34 | One lowest speed for `start`, `turn`, `go_to` and `go_zero`: 8 percent (`_MIN_SPEED`, "for now"); a speed from 1 to 7 raises `ValueError` before anything is sent; `start(0)` still stops the shaft, and a `turn` or `go_to` at 0 raises too (it could never arrive; AI detail). Data: `start` did not move the shaft in 36 of 100 starts at 5 percent, 3 of 100 at 6, 0 of 100 at 7 and 8 (hardware note C27). The low-speed benches (`code_stage4c.py` E11, E13; `code_stage4h.py`) replace the check for themselves. Board: run 18 | Alex, 2026-12-21 |
 
 ## 8. Risks and unknowns
 
@@ -265,11 +275,11 @@ the background:
 - Not tested on the board: a speed read (`0x47`) right after a command; 400 kHz; load on the shaft; long idle periods; a stream of commands faster
   than the pause (F11); whether the count or the jump is the true angle (C17; M12 by eye favours the count).
 - A task that commands a motor every few milliseconds exhausts the read budget of every motor (R2, R4): the read raises instead of hanging.
-- A `turn` or `go_to` sent while the shaft still moves (right after a `stop`, which coasts 7 to 41 degrees, or replacing a running move) reads its
-  start some milliseconds before its move frame arrives; at high speed the move may then end more than 3 degrees from the wait's target, and the
-  wait would not end (experiment log section 6, item 6; untested).
+- A `turn` or `go_to` on a port with no motor raises `MotorError` after about 0.5 s (D-ZR33; board run 14); the empty port reads 0 for angle
+  and speed after a move (`code_stage4g.py` P7). A shaft that does not stand still within 1 s after a stop makes `turn` and `go_to` raise `MotorError`.
 - `turn` ends when the count is within 3 degrees of its target, and the board ended relative moves within 0.6 degrees of it; a load that stops the
-  shaft short (untested) would make `turn` wait for ever, as there is no timeout by decision (section 1).
+  shaft short after it started (untested) makes `turn` wait for ever, as there is no timeout by decision (section 1); a shaft that does not
+  start at all raises (D-ZR33).
 - The student zero after the first `go_home` is off by the error of the jump: a few degrees, up to about 22 degrees from more than 155 degrees
   away from home (5.7). Later `go_home` calls keep it exact. The docstring of `go_home` names the remedy (`set_zero()` afterwards).
 
