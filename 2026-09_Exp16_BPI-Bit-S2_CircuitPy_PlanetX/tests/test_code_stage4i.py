@@ -1,0 +1,114 @@
+"""Host check of ``code_stage4i.py`` (the hands-on tests) on the controller model of ``test_planetx_zero_read_gate.py``: the six steps, a
+V2 step that completes on target, a V3 step that hangs until D, and the retry of the motor construction after a failed first write."""
+
+import asyncio
+import importlib.util
+import pathlib
+import sys
+import types
+
+import pytest
+
+from planetx import Nezha2, PlanetXSmartMotor
+from test_planetx_zero_read_gate import healthy, nezha  # noqa: F401  (``nezha`` is a fixture)
+
+_ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+class _Dummy:  # any attribute, call or item of the display and LED modules
+    def __getattr__(self, name):
+        return _Dummy()
+
+    def __call__(self, *args, **kwargs):
+        return _Dummy()
+
+
+class _Anything(types.ModuleType):
+    def __getattr__(self, name):
+        return _Dummy()
+
+
+def _load(monkeypatch, model):
+    monkeypatch.setitem(sys.modules, "supervisor", types.SimpleNamespace(ticks_ms=model.ticks_ms))
+    for name in ("display", "leds"):
+        monkeypatch.setitem(sys.modules, name, _Anything(name))
+    spec = importlib.util.spec_from_file_location("code_stage4i", _ROOT / "code_stage4i.py")
+    module = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(module)
+    except ImportError as error:  # a board-only module the host cannot provide
+        pytest.skip(f"code_stage4i.py does not import on the host: {error}")
+    monkeypatch.setattr(module, "time", types.SimpleNamespace(monotonic_ns=lambda: int(model.now * 1_000_000)))
+    return module
+
+
+async def _settle(bench, limit_ms=60_000):
+    for _ in range(limit_ms // 10):
+        if bench.task is None:
+            return
+        await asyncio.sleep_ms(10)
+    raise AssertionError("the step did not end")
+
+
+async def test_a_v2_step_completes_on_target_and_reports_its_trace(nezha, monkeypatch, capsys):  # noqa: F811
+    bench_module = _load(monkeypatch, nezha)
+    assert len(bench_module.STEPS) == 6
+    nezha.timed = True
+    bench = bench_module.Bench([PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)], _Dummy())
+    bench.step(0)
+    bench.go()
+    bench.go()  # a second C while the step runs is refused
+    await _settle(bench)
+    out = capsys.readouterr().out
+    assert "busy: press D first" in out, out
+    assert "RESULT step 1 M3 turn(1, CLOCKWISE, TURNS, speed=30): completed, travel +360.0 deg of +360.0 (error +0.0)" in out, out
+    assert "TRACE step 1: 0:+" in out and "+360.0" in out.split("TRACE step 1:")[-1], out
+    healthy(nezha)
+
+
+async def test_a_step_that_hangs_ends_with_d(nezha, monkeypatch, capsys):  # noqa: F811
+    bench_module = _load(monkeypatch, nezha)
+    bench = bench_module.Bench([PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)], _Dummy())
+    bench.step(5)  # step 6, on M4
+    nezha.timed = True
+    bench.go()
+    while 0x70 not in [opcode for opcode, _, _ in nezha.frames]:
+        await asyncio.sleep_ms(5)
+    for _ in range(20):  # into the turn, so the start check has passed; small steps, so that the polls of the turn run too
+        await asyncio.sleep_ms(10)
+    nezha.moving.pop(4)  # the shaft halts where the last look left it: held, as in V3
+    for _ in range(100):
+        await asyncio.sleep_ms(10)
+    assert bench.task is not None  # the turn waits: no time limit in the middle of a turn
+    bench.stop()
+    await _settle(bench)
+    out = capsys.readouterr().out
+    assert "RESULT step 6 M4 turn(3, CLOCKWISE, TURNS, speed=20): stopped by D" in out, out
+
+
+async def test_the_construction_is_retried_after_a_on_a_failed_first_write(nezha, monkeypatch, capsys):  # noqa: F811
+    bench_module = _load(monkeypatch, nezha)
+    import planetx.motor as motor_module
+
+    failures = [1]
+    real_command = motor_module._MotorController.command
+
+    def command(self, frame):
+        if failures[0]:
+            failures[0] -= 1
+            raise OSError(19, "No such device")
+        real_command(self, frame)
+
+    monkeypatch.setattr(motor_module._MotorController, "command", command)
+    retry = [False]
+    creating = asyncio.create_task(bench_module.create_motors(_Dummy(), retry))
+    for _ in range(20):
+        await asyncio.sleep_ms(10)
+    assert not creating.done()
+    assert "RESULT construct attempt 1: OSError" in capsys.readouterr().out
+    assert not Nezha2.M3.in_use  # the failed attempt gave the port back
+    retry[0] = True
+    motors = await asyncio.wait_for(creating, 5)
+    assert "RESULT construct attempt 2: ok" in capsys.readouterr().out
+    for motor in motors:
+        motor.deinit()

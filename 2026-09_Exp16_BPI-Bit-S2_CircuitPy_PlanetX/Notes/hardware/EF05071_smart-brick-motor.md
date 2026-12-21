@@ -326,7 +326,8 @@ Each line states what the evidence supports, with the run IDs of the catalogue.
     tenths: at 1 and 2 percent it stayed within 2 tenths of one read for up to 24 ms while the shaft was driven (within 3 tenths, 32 ms); at 4
     percent and more for at most 17 ms. (3) After a stop at 11 percent or less the shaft coasts 1.1 degrees or less; the last step of the count
     came at most 61 ms into the trace (which begins about 13 ms after the stop frame), once 31 ms after the previous change. (4) No change 1 s
-    after the trace in 40 of 40.
+    after the trace in 40 of 40. Consequence for the library: with the lowest speed of 8 percent (C27, D-ZR34 of
+    `Notes/motor-zero-read-fix-plan.md`) the stillness rule keeps 20 ms (D-ZR35).
 26. **C26. `start` and a relative move at 1 to 10 percent, by hand** (`code_stage4h.py`, experiment log deployment 16, Alex at the bench, Nezha
     V 1.0.2, 2026-12-21; `evidence-supported`; a shaft counts as not turned when its count moved less than 1 degree). (1) `start` (`0x60`): M4
     did not turn in 14 of 21 runs at 1 percent, 8 of 13 at 2, 7 of 13 at 3, 2 of 11 at 4, 1 of 3 at 5 and 0 of 4 at 6; M3 failed only at 1

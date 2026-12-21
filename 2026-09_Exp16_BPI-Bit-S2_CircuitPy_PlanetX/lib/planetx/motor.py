@@ -159,10 +159,15 @@ _MAX_COOLDOWN_TICKS = const(8)
 # Between a read request and its fetch: the reply is ready after 2 ms (3 ms while the motor turns), and ``sleep_ms(4)`` lasts at least 3.7 ms.
 _SETTLE_MS = const(4)
 _INTERFERENCES = const(3)  # a read gives up when other code has disturbed it more than this many times
-# The shaft counts as still when its count has changed by at most ``_STILL_TENTHS`` over at least ``_STILL_MS`` (reads back to back, about every 7
-# ms). One pair of equal reads is not enough: at 2 percent a third of neighbour counts 14 ms apart were equal while the shaft turned, and from 5
-# percent almost none were (``Notes/hardware/EF05071_smart-brick-motor.md``, C23). 2 tenths in 20 ms is about 10 degrees per second, about the speed
-# at 1 percent. The speed reply ``0x47`` is no better signal: it fell to 0 only 190 to 330 ms after the count had stopped (C23 there).
+# The shaft counts as still when every read since the start of a quiet stretch has stayed within ``_STILL_TENTHS`` of that stretch's first read
+# for at least ``_STILL_MS`` (reads back to back, about every 8 ms; a read further away starts a new stretch). One pair of equal reads is not
+# enough: the count moves in steps of 2 to 3 and 5 to 6 tenths with noise of 2 to 3 tenths (``Notes/hardware/EF05071_smart-brick-motor.md``,
+# C23 and C25). Why 20 ms suffices: a shaft driven at 7 percent stayed within 2 tenths for at most 9 ms, at 11 percent never, and nothing drives
+# a shaft below ``_MIN_SPEED`` (8 percent); at 1 and 2 percent, which the library refuses, it stayed so for up to 24 ms (C25 there). What 20 ms
+# can miss is the tail of a coast: in 1 of 20 stops the count stayed flat for more than 20 ms before a last step of 0.6 degrees, harmless for
+# ``turn`` and ``go_to`` (``_ARRIVED`` is 3 degrees) and small for ``set_zero``; 50 ms would catch it, at about 30 ms more per wait after a stop
+# (``Notes/hardware/EF05071_speed-and-arrival-log.md``, section 6, item 10). The speed reply ``0x47`` is no better signal: it fell to 0 only 190
+# to 330 ms after the count had stopped (C23 of the hardware note).
 _STILL_TENTHS = const(2)
 _STILL_MS = const(20)
 # A ``turn`` or ``go_to`` that has to wait for the shaft to stand still before it starts (after an unfinished move) gives up after this long and
@@ -1081,7 +1086,7 @@ class PlanetXSmartMotor:
         If the shaft may still be turning (after ``start``, after ``stop``, or while another move runs), the motor is stopped first and the
         turn starts once the shaft stands still, about a tenth of a second later. ``MotorError`` is raised when it does not stand still within
         1 second (the shaft is held or turned by hand), and when the shaft does not start to turn within half a second: then the motor is
-        stopped first (no motor in that port, the shaft held, or a speed too low to turn it; at speed 1 some motors do not turn).
+        stopped first (no motor in that port, the shaft held, or a speed too low to turn it).
         """
         _check_amount(amount)
         if unit not in (DEGREES, TURNS, SECONDS):

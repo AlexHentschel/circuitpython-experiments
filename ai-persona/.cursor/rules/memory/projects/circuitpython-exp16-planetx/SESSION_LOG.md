@@ -55,6 +55,13 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 - Alex: 8 % for now, ValueError below. Built D-ZR34 (`_MIN_SPEED` 8, `_check_speed(speed, stop_allowed)`; start(0) still stops; turn/go_to
   at 0 raise = AI detail); benches E11/E13/4h swap `motor._check_speed` for a 0..100 check (restored after); E12 checks speed 7. 1514 tests,
   mutation-checked. Deployment 18: E12 PASS on the board. 18 of 20 used.
+- Alex agreed the speed-0 detail; +10 deployments (limit 30). Stillness window: with 8 % min, driven quiet stretches <= 9 ms -> AI now
+  recommends keeping 20 ms (only a coast tail of 0.6 deg can be missed); log item 10 updated.
+- Alex agreed: keep 20 ms -> D-ZR35; reasoning in the `_STILL_MS` comment of `motor.py`, log item 10, hardware note C25, persona
+  concepts/nezha.md (low-speed refinement). 1514 tests.
+- Alex asked for the hands-on tests one at a time. New `code_stage4i.py` (construction retried with A after a failure, for the Nezha-off
+  test; steps 1-4 = V2 on M3, 5-6 = V3 on M4 at 20 %) + `tests/test_code_stage4i.py`; stale "speed 1" clause dropped from `turn` doc.
+  1517 tests. Deployment 19 (manifest d19) waits for Alex to switch the Nezha off.
 - Alex chose the two-length read cool-down (D-ZR31; reads are frequent, and the wait before a request is when a read can be disturbed):
   3 ticks after a plain command, 6 after a command while a read request is open (`_request_open`); built, 1500 tests; board check = stress run.
 
