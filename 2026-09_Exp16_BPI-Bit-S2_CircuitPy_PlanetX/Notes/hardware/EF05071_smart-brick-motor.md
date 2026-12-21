@@ -68,10 +68,10 @@ project owner calls the effect the **zero-read bug**.
 - **Read timing** (C11). The reply is ready about 2 ms after the request (3 ms while a motor turns); a fetch before that returns 0 or a wrong
   value. Once ready, the reply stays valid for at least 100 ms and holds the angle at the time of the request. A blocking read with the vendor's
   4 ms wait costs 7.2 ms.
-- **The library** (`lib/planetx/`) keeps a pause after every command before the next read request, so its own paths (`turn` reads the angle right
-  after the move frame, `set_zero()` reads right after its stop) no longer trigger the bug; host-tested against a model of this controller. On the
-  board only its blocking read ran so far (S4-M5, up to four polling tasks, reads alive); `code_stage4c.py` has not run on it. Status and design:
-  "Consequences for the library".
+- **The library** (`lib/planetx/`, refactored) keeps a pause after every command before the next read request, reads asynchronously with a guard
+  against wiped replies, holds the commands of a motor during and after `go_home`, and holds every frame about 4 ms after an absolute move;
+  host-tested against a model of this controller. On the board only the earlier blocking read ran (S4-M5, up to four polling tasks, reads alive);
+  `code_stage4c.py` and `code_stage4e.py` have not run on it. Status and design: "Consequences for the library".
 - **The vendor's MakeCode extension avoids the bug by construction** [vendor driver, source reading, not a board result]: `readAngle` and `readSpeed`
   wait 4 ms before the request frame as well as after it, and `moveToAbsAngle` waits 4 ms after its command, so no read comes closer than 4 ms behind
   a command. The library port kept only the wait after the request. To trigger the bug from a micro:bit, send raw I2C frames without that pre-wait:
@@ -481,4 +481,5 @@ asynchronous read, the hold of `go_home` and the student zero kept across `go_ho
 - (Answered [board]) The speed read-back (opcode `0x47`) is in degrees per second: it plateaued near 300 at a speed limit of 30 percent
   (about 10 degrees per second per percent), in the bare-I2C runs of 2026-12-11.
 - Whether two `PlanetXSmartMotor` objects can move at the same time on the one shared bus. The library opens one `busio.I2C` for all of them
-  (`Nezha2.I2C`); host tests pass, and two objects (M3, M4) were read side by side on the board (S4-M5); moves of both at once have not run.
+  (`Nezha2.I2C`); host tests pass, and two objects (M3, M4) were read side by side on the board (S4-M5); moves of both at once have not run
+  (`code_stage4e.py` does it).

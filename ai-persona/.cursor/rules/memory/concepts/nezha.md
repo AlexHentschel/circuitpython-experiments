@@ -104,7 +104,12 @@ to 200 ms after arrival is lost (runs 8 and 9; hardware note C17, C18).
 **Motor-port electrical spec, 2026-12-19 (`evidence-supported` by the WRO Nezha Pro spec table, one secondary source; not measured).** "Motor
 Output Working Voltage 6.4~8.4V" (rated 7.4 V, 2-cell battery 900 mAh), motor port 1 A rated / 2 A max, "RJ11 Connection Output Voltage 3.3V";
 motor EF05071 runs on 5.0–9.0 V. So a motor-jack conductor very likely carries battery voltage: meter every conductor before connecting a GPIO.
-Pin order and signal level unknown. Reverse-engineering plan (gitignored): exp16 `ai-notes/2026-12-19_motor-uart-sniffing/`.
+**Pin order, 2026-12-20 (`evidence-supported`, vendor "Nezha 2" pin diagram on the ElecFreaks wiki, Space Science Kit page "Nezha Breakout Board
+V2 Introdution" § interface pins):** each motor jack M1–M4 is `RX, TX, VCC, GND` (four separate full-duplex UARTs); the USB-C port is labelled
+and described as charging only (5 V 3 A); no firmware-update path is published. Signal level still unmeasured.
+**USB-C is power-only, on the board (2026-12-20, `evidence-supported`, one Nezha V2, macOS host):** on a USB-A port (5 V, switch on, charging)
+nothing enumerates and the kernel logs no attempt; with a C-to-C cable from a Mac the board gets no power at all (no Type-C sink pull-downs on CC,
+inferred). Charge it from USB-A; the breakout firmware is not reachable over USB (chip markings or SWD would need the case open). Reverse-engineering plan (gitignored): exp16 `ai-notes/2026-12-19_motor-uart-sniffing/`.
 
 **Act.** Do not add a chip register map to `lib/planetx/motor.py`. Keep the MakeCode frame. Source table: exp16 `ai-notes/digests/nezha-v2-motor-controller-identity.md`.
 

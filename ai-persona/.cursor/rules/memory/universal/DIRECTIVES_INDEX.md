@@ -81,7 +81,7 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 
 - When a confirmed on-device code.py is about to be superseded… — Is live code.py about to move past a… — [user] · 1 · exp · L119
 - working-docs/ folder for ephemeral refactor artifacts — Use a project-root working-docs/… — [project] · 1 · est · L120
-- Do not install packages into user-owned venvs or system Python — is this a write (pip… — [universal] · 1 · est · L121
+- Do not install packages into user-owned venvs or system Python — is this a write (pip… — [universal] · 2 · est · L121
 - Prefer the file-edit tools over shell for file mutations… — is this a file… — [user] · 1 · exp · L122
 - Do not mutate the user's working environment without explicit… — does this change his environment, or… — [user] · 1 · est · L123
 - A source.txt-pinned local vendor checkout is an offline… — am I reading a vendor tree/file Alex… — [user] · 1 · exp · L124

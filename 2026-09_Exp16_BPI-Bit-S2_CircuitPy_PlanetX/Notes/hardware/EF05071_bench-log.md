@@ -489,7 +489,7 @@ Every hypothesis the bench tested is settled; what remains open is explanation o
 ## 5. Open questions and next runs
 
 1. Runs 1 to 6 answered every question of the read design, and runs 7 to 9 every question about the motor commands that the library depends on; no
-   further run of this bench is planned. The next run on the library is `code_stage4c.py`, after the refactoring round.
+   further run of this bench is planned. The library is refactored (commit `63b283f`); the next runs are `code_stage4c.py` and `code_stage4e.py` on it.
 2. **Board tests needed before the motor library counts as ready** (Alex, 2026-12-20: several motors controlled at once by concurrent tasks is a
    planned student use), tracked in `Notes/motor-zero-read-open-items.md`, section 2. All answered: moves during the drive home and up to 200 ms after
    it are lost, and a start parks the shaft just past home until a stop (M15, M20); a stop halts a relative move in every unit (M16, PASS); the split

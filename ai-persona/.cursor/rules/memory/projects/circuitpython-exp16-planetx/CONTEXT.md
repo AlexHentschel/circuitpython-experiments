@@ -83,6 +83,11 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 
 ## Resumption point
 
+**2026-12-20 (late) — motor: refactoring committed (`63b283f`), notes consolidated; waiting for Alex's board run.** Start at exp16
+`Notes/motor-zero-read-fix-plan.md` (Status) and `Notes/motor-zero-read-open-items.md` section 2. Next: Alex copies `code_stage4c.py` (E0 to E9),
+then `code_stage4e.py`, to a power-cycled Nezha and sends logs; the AI analyses them into the hardware note, bench log and plans. Open for Alex's
+end review: D-ZR10, D-ZR11, D-ZR15; T9, T10 open; pause per motor deferred.
+
 **2026-12-20 (evening) — motor: refactoring round implemented and host-tested (1471 tests); board run next.** Start at exp16
 `Notes/motor-zero-read-fix-plan.md` (Status table, decisions D-ZR11 to D-ZR18). Next: Alex reviews the library once and commits; copies
 `code_stage4c.py`, then `code_stage4e.py` (new stress script; its `cpfiles.txt` line is Alex's) to a power-cycled Nezha; results go into the hardware

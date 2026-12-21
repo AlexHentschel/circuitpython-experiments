@@ -54,3 +54,9 @@ the board run of the refactored library, by Alex on a power-cycled Nezha (fix pl
 2. `code_stage4e.py`: the stress script (two motors, a poller each, random stops, 60 turns per motor). It fails on a wrong-motor value, a 0 from
    motor 2 (the zero-read state), a stalled turn or a read error, and it prints the retry count. The host model passes it with about 200 retries.
 3. Optional: M5 of `code_stage4d.py` on the refactored library, to compare the loop capacity with the blocking baseline (async plan, G4).
+4. Not covered by either script: `turn` in degrees or turns at 100 percent speed while several tasks read at once (fix plan, section 8: a poll
+   cycle longer than one turn's time, about 400 ms, would undercount). Test it only if a program needs full speed with many readers.
+
+Where a result goes: a pass or a failure of 1 and 2 into the hardware note (status of the library) and the async plan (status); a failure also
+reopens the part of the design that the failing check covers (fix plan, section 6, step 8). When all of 1 and 2 pass, this file keeps only
+section 1.

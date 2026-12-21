@@ -4,6 +4,16 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: 314 entries dated 2026-09-20 to 2026-12-10 (all entries older than 2026-12-11) moved verbatim, in their original order, to `SESSION_LOG.archive.md` on 2026-12-16 (memory-maintenance cycle 2026-12-16), so this file reads in one call. Search there for older dates.
 
+## 2026-12-20 (late) — notes consolidated after commit `63b283f`; handoff to a fresh chat (phase transition)
+
+- [project:circuitpython-exp16-planetx] Alex committed the refactoring round as `63b283f` and deleted the two raw run-8/run-9 output files
+  (content is in `Notes/hardware/logs/`). Notes consolidated: hardware note C20 (every MakeCode wait explained; vendor `Nezha_V2.py` defects,
+  incl. negative angles read 169.6 degrees off; about 9 deg/s per percent from M16), bench log section 5 item 5 (four optional candidate tests,
+  none needed), status lines updated. Uncommitted: those note edits plus the two deletions. Next: Alex's board run of `code_stage4c.py`, then
+  `code_stage4e.py`; a fresh chat onboards from a `/handoff-exec-prompt` block.
+- Fix plan concluded at Alex's request (Status "Concluded", test count 1471, open risks added: `turn` at 100 percent with many readers, first `go_home` zero error);
+  open items section 2 gained item 4 and the routing of results. Files: exp16 `Notes/motor-zero-read-fix-plan.md`, `Notes/motor-zero-read-open-items.md`.
+
 ## 2026-12-20 — first refactoring round implemented (steps 1 to 7); board run (step 8) is Alex's
 
 - [project:circuitpython-exp16-planetx] repo changes on `alex/PlanetX-motor`, uncommitted after Alex's commit `d485f8f`: `lib/planetx/motor.py`
@@ -112,6 +122,17 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
   fix plan R1/5.5/step 7/D-ZR2 (stale "interim still 4 ms after 0x1D" removed), open items section 2 answered. `lib/planetx/motor.py`:
   path-byte TODOs closed, `go_home`/`stop` docstrings say a stop does not halt the drive home, new TODO (a move during the drive home).
   Test model: a stop leaves the drive home running; stop test asserts the shaft still arrives. Host tests 1443 passed.
+
+## 2026-12-20 — Nezha V2 internals via its USB-C port: R1 nothing enumerates; vendor pin diagram found (no board change)
+
+- Notes (gitignored): exp16 `ai-notes/2026-12-20_nezha-internals-usb/INDEX.md` (setup with versions, run log R1/R2, findings, watcher
+  `scripts/usb_watch.py`). Alex's rule: the AI installs nothing; it proposes trustworthy tools with install lines (SETUP § Tools on demand).
+- R1 (read-only: ioreg, system_profiler, pyusb, dfu-util, kernel log): no Nezha USB device. Vendor wiki: "Type-C charging port"; pin diagram:
+  motor jacks RX/TX/VCC/GND (recorded in `concepts/nezha.md`). `PythonVEs/circuitpython-firmware` is a firmware folder, not a venv; esptool 5.1.0
+  lives in `PythonVEs/MicroControllers`. MCU identity open (ESP unlikely, reasoning only). R2 (known data cable, switch, button-held power-up)
+  waits for Alex.
+- R2/R3 done same day: C-to-C gives no power (Type-C attach not implemented); USB-A powered + switch on + charging → nothing enumerates. Alex:
+  "the USB-C does not seem to reach any MCU". USB route closed; next options: case photos, or the motor-UART sniffing plan.
 
 ## 2026-12-19 — motor-port link reverse engineering: evidence, research, plan (no hardware touched)
 
