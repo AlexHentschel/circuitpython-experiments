@@ -205,3 +205,25 @@ Bullet-per-entry. Keep each entry to 2–4 lines (about 900 B); fuller text goes
   - **Trigger**: a script that edits a source file in place and runs a suite that can hang (a mutant of a wait or retry loop).
   - **Action on trigger**: keep a good copy outside the tree, wrap every run in `timeout`, give the waiting tests a time limit so a mutant fails instead of hanging, and when a run goes to the background wait for the whole script (or kill its shell), then `diff` against the good copy before the next step. Second incident → a `WORKING_STYLE.md § Domain-Specific` card.
   - **First observed**: 2026-12-20 (exp16 refactoring round). **Scope**: `[user]`.
+
+- **A hands-on step asked Alex to stall a motor without first weighing the risk to the hardware**
+  - **Observation**: exp16, 2026-12-21: experiment V3 told Alex to "hold M4's red disk firmly" during a `turn` at 20 percent (held at the start, and grabbed mid-turn for 2 s). Alex: "I am worried this might damage the motor." Only then did I weigh it: unknown stall behaviour of the motor's own controller (it may raise power to hold speed), plastic gears, heat; and the held-at-start step added little beyond the empty-port board run. Offered: skip, light braking only, or the half-second step only.
+  - **Trigger**: writing instructions that have a person load, stall, block or force a device (motor, servo, actuator), or that could heat or strain it.
+  - **Action on trigger**: in the instructions themselves, state the risk, the longest stall the code allows, and what the step adds beyond earlier runs; offer the gentlest variant that still answers the question (light braking instead of a grip). Second incident → a `WORKING_STYLE.md` card.
+  - **First observed**: 2026-12-21 (exp16 run 19). **Scope**: `[user]`.
+
+- **The serial capture had ended while the human ran the board steps, so their run was lost** (2 incidents, one session)
+  - **Observation**: exp16, 2026-12-21: (1) run 19, the capture had ended when Alex pressed A, so the "construct ok" line was lost; (2) run 21,
+    a 40-minute capture ran out while Alex prepared the printed dial; I said "tell me ready" but he went ahead, and the whole V1 run (13
+    steps, a go_home overshoot of 3 to 4 degrees by eye) has no log. The board prints only to a reader that is attached at that moment.
+  - **Trigger**: any hands-on board step whose console output matters, when the human may act later than the capture lasts.
+  - **Action on trigger**: never let a capture lapse while a human-driven step is pending: restart it the moment it ends (or run one long
+    enough to cover the human's plausible delay), and when it ends say plainly "nothing is recording now; do not run steps until I say".
+    Third incident → a `WORKING_STYLE.md` card.
+  - **First observed**: 2026-12-21 (exp16 runs 19 and 21). **Scope**: `[user]`.
+
+- **A per-unit hardware effect could not be pinned to a unit, because nobody logged which motor sat in which port**
+  - **Observation**: exp16, 2026-12-22: on the V 1.0.3 Nezha the motor in M4 failed low-speed starts far more often; I reported "the other motor than on V 1.0.2", but Alex had replugged the motors for charging and the board change, so the placement was unknown and the comparison was void. Same root as the card "Firmware identity is per physical board (UID)": identical-looking units differ.
+  - **Trigger**: a board run whose result may differ per physical unit (motors, sensors, boards) when units are interchangeable and get unplugged between runs.
+  - **Action on trigger**: before such a run, ask for (or set up) unit labels and log the unit-to-port mapping in the run's ledger row; never compare per-port results across runs without that mapping. Second incident → widen the UID card to "every interchangeable unit".
+  - **First observed**: 2026-12-22 (exp16 runs 24, 25). **Scope**: `[user]`.

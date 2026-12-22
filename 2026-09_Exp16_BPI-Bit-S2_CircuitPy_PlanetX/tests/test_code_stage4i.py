@@ -52,16 +52,17 @@ async def _settle(bench, limit_ms=60_000):
 
 async def test_a_v2_step_completes_on_target_and_reports_its_trace(nezha, monkeypatch, capsys):  # noqa: F811
     bench_module = _load(monkeypatch, nezha)
-    assert len(bench_module.STEPS) == 6
+    assert len(bench_module.STEPS) == 15
     nezha.timed = True
     bench = bench_module.Bench([PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)], _Dummy())
-    bench.step(0)
+    assert bench.index == 6  # the first V1 step is selected at the start
+    bench.index = 0
     bench.go()
     bench.go()  # a second C while the step runs is refused
     await _settle(bench)
     out = capsys.readouterr().out
     assert "busy: press D first" in out, out
-    assert "RESULT step 1 M3 turn(1, CLOCKWISE, TURNS, speed=30): completed, travel +360.0 deg of +360.0 (error +0.0)" in out, out
+    assert "RESULT step 1 M3 turn(360, CLOCKWISE, speed=30): completed, travel +360.0 deg of +360.0 (error +0.0)" in out, out
     assert "TRACE step 1: 0:+" in out and "+360.0" in out.split("TRACE step 1:")[-1], out
     healthy(nezha)
 
@@ -69,21 +70,38 @@ async def test_a_v2_step_completes_on_target_and_reports_its_trace(nezha, monkey
 async def test_a_step_that_hangs_ends_with_d(nezha, monkeypatch, capsys):  # noqa: F811
     bench_module = _load(monkeypatch, nezha)
     bench = bench_module.Bench([PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)], _Dummy())
-    bench.step(5)  # step 6, on M4
+    bench.index = 5  # step 6, on M3
     nezha.timed = True
     bench.go()
     while 0x70 not in [opcode for opcode, _, _ in nezha.frames]:
         await asyncio.sleep_ms(5)
     for _ in range(20):  # into the turn, so the start check has passed; small steps, so that the polls of the turn run too
         await asyncio.sleep_ms(10)
-    nezha.moving.pop(4)  # the shaft halts where the last look left it: held, as in V3
+    nezha.moving.pop(3)  # the shaft halts where the last look left it: held, as in V3
     for _ in range(100):
         await asyncio.sleep_ms(10)
     assert bench.task is not None  # the turn waits: no time limit in the middle of a turn
     bench.stop()
     await _settle(bench)
     out = capsys.readouterr().out
-    assert "RESULT step 6 M4 turn(3, CLOCKWISE, TURNS, speed=20): stopped by D" in out, out
+    assert "RESULT step 6 M3 turn(1080, CLOCKWISE, speed=20): stopped by D" in out, out
+
+
+async def test_a_v1_turn_and_go_home_report_the_count_and_the_jump(nezha, monkeypatch, capsys):  # noqa: F811
+    bench_module = _load(monkeypatch, nezha)
+    nezha.timed = True
+    bench = bench_module.Bench([PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)], _Dummy())
+    for index in (6, 7, 8):  # go_home, 170 degrees clockwise, go_home
+        bench.index = index
+        bench.go()
+        await _settle(bench)
+    out = capsys.readouterr().out
+    assert "RESULT step 7 M3 go_home(): completed" in out, out
+    assert "RESULT step 8 M3 turn(170, CLOCKWISE, speed=30): completed, travel +170.0 deg of +170.0" in out, out
+    line = next(line for line in out.splitlines() if line.startswith("RESULT step 9"))
+    assert "count before +170.0, jump +1" in line and "count after +0.0" in line, line
+    assert bench.jumps and 1400 <= bench.jumps[0] <= 1700, bench.jumps  # the model's jump: a few degrees short, capped near +157
+    healthy(nezha)
 
 
 async def test_the_construction_is_retried_after_a_on_a_failed_first_write(nezha, monkeypatch, capsys):  # noqa: F811

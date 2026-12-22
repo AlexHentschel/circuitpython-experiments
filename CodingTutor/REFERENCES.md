@@ -7,6 +7,11 @@ build on is listed here with a full citation and its licensing / redistribution 
 source here. Our own writing (notes, digests, code) cites sources by the short key in the leftmost column or by a
 descriptive phrase (per the "scoped IDs need source context" convention — never leave a bare key undecodable).
 
+**Citation keys and quoting (from 2026-12-21).** Keys follow Author[s]-year: one author `[Kapur-2008]`, two authors
+`[Weintrop-Wilensky-2019]`, three or more `[Kosmyna-etal-2025]`, an organization `[Anthropic-2025]`, a repeated key gets `a`/`b`.
+Some keys below still use an older mixed form and are being migrated. Quotes are short (a sentence or a short paragraph), marked,
+attributed with key and location, and never used out of context. A digest opens by naming the sources it is based on.
+
 Status legend:
 - **Access**: `open` (freely available) · `gated` (paywall / library) · `internal` (Alex-owned / prior work).
 - **Redistribution**: `no` (copyrighted, do not commit) · `yes:<license>` (permissive, may commit) · `n/a` (link-only,

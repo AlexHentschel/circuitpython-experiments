@@ -285,11 +285,13 @@ Run 4 did not follow the planned rounds: pressing C while the Nezha was off gave
 | 5 | HOME +60 | 542, down to 0: swung back | stayed at HOME |
 
 Alex's observations (operator notes of run 4): the pointer always returned to the HOME mark; to rule out power through other paths, the motors were
-unplugged and the still powered BPI-Bit-S2 was pulled out of the Nezha during power cycles; **with the two motors swapped between ports, each motor
-kept its own home, and the two homes differ**, so the home lives in the motor, not in the controller. Switching the Nezha off also reads as a press
+unplugged and the still powered BPI-Bit-S2 was pulled out of the Nezha during power cycles; with the two motors swapped between ports, each motor
+kept its home, so the home lives in the motor, not in the controller. The notes also said the two homes differ; Alex corrected that on 2026-12-22:
+the home is the same marked pose on every motor (a thin line on the body and one on the red disk), and what differed were the poses the motors
+had been left in. Switching the Nezha off also reads as a press
 of the stop button D (the PlanetX button module on J3 is powered by the Nezha).
 
-Reading: confirmed by eye. Home is a fixed pose of each motor that survives power cycles and moves with the motor to another port; the zero command
+Reading: confirmed by eye. Home is a fixed pose stored in each motor (the same marked pose on every motor) that survives power cycles and moves with the motor to another port; the zero command
 drives there the short way and sets the count to 0. Hardware note C15.
 
 ### M13: zero-command details and path byte 3 (runs 5 and 6)

@@ -1,0 +1,33 @@
+Serial console log of code_stage4i.py, deployment 20 (V3 on M3): step 6, a turn of 1080 degrees at 20 percent braked lightly by Alex's
+fingertip, then D. Nezha V2 firmware V 1.0.2. Hardware note C28 (6).
+
+# 2026-12-21 22:47:30 capture of /dev/cu.usbmodem0740D10F1BE91 for 1500 s; soft reboot sent: False
+[22:47:32] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[22:47:32] Code stopped by auto-reload. Reloading soon.
+[22:47:37] soft reboot
+[22:47:37] [2K[0Gcode.py output:
+[22:47:39] ]0;🐍Wi-Fi: off | code.py | 10.3.0\Stage 4i: the hands-on tests V2 and V3. Creating the motors (the first write to the Nezha).
+[22:47:39] RESULT construct attempt 1: ok, both motors stopped
+[22:47:39] [4i] A previous step, B next step, C run the step, D stop. Steps:
+[22:47:39] [4i]   1: M3 turn(1, CLOCKWISE, TURNS, speed=30); V2: watch the pointer; it should end on the mark
+[22:47:39] [4i]   2: M3 turn(1, COUNTERCLOCKWISE, TURNS, speed=30); V2: watch the pointer; it should end on the mark
+[22:47:39] [4i]   3: M3 turn(2, CLOCKWISE, TURNS, speed=100); V2: watch the pointer; it should end on the mark
+[22:47:39] [4i]   4: M3 turn(2, COUNTERCLOCKWISE, TURNS, speed=100); V2: watch the pointer; it should end on the mark
+[22:47:39] [4i]   5: M3 turn(2, CLOCKWISE, TURNS, speed=20); V3: hold M3's shaft lightly BEFORE pressing C; expect MotorError within half a second
+[22:47:39] [4i]   6: M3 turn(3, CLOCKWISE, TURNS, speed=20); V3: after about 1 s brake M3's shaft lightly with a fingertip for about 2 s, let go; D ends the turn if it hangs
+[22:47:39] [4i] selected step 1: M3 turn(1, CLOCKWISE, TURNS, speed=30); V2: watch the pointer; it should end on the mark
+[22:48:08] [4i] selected step 2: M3 turn(1, COUNTERCLOCKWISE, TURNS, speed=30); V2: watch the pointer; it should end on the mark
+[22:48:08] [4i] selected step 3: M3 turn(2, CLOCKWISE, TURNS, speed=100); V2: watch the pointer; it should end on the mark
+[22:48:09] [4i] selected step 4: M3 turn(2, COUNTERCLOCKWISE, TURNS, speed=100); V2: watch the pointer; it should end on the mark
+[22:48:09] [4i] selected step 5: M3 turn(2, CLOCKWISE, TURNS, speed=20); V3: hold M3's shaft lightly BEFORE pressing C; expect MotorError within half a second
+[22:48:09] [4i] selected step 6: M3 turn(3, CLOCKWISE, TURNS, speed=20); V3: after about 1 s brake M3's shaft lightly with a fingertip for about 2 s, let go; D ends the turn if it hangs
+[22:48:30] [4i] step 6 runs: M3 turn(3, CLOCKWISE, TURNS, speed=20)
+[22:48:37] RESULT step 6 M3 turn(3, CLOCKWISE, TURNS, speed=20): completed, travel +1079.5 deg of +1080.0 (error -0.5), in 6427 ms
+[22:48:37] TRACE step 6: 0:+0.0 119:+14.5 232:+34.5 344:+54.8 458:+75.6 572:+95.6 680:+116.4 793:+136.7 904:+157.5 1016:+178.1
+[22:48:37] TRACE step 6: 1128:+198.7 1242:+218.9 1352:+239.2 1465:+259.5 1576:+280.6 1689:+300.3 1798:+320.6 1909:+341.2 2020:+361.2 2132:+381.7
+[22:48:37] TRACE step 6: 2246:+402.8 2358:+423.7 2470:+443.9 2584:+464.2 2697:+484.5 2810:+503.9 2919:+524.5 3030:+544.8 3141:+564.5 3252:+585.0
+[22:48:37] TRACE step 6: 3365:+607.8 3480:+627.8 3588:+648.4 3700:+669.2 3814:+688.9 3922:+709.5 4035:+727.8 4145:+745.9 4257:+766.2 4371:+789.5
+[22:48:37] TRACE step 6: 4481:+812.3 4593:+832.3 4705:+852.3 4815:+872.3 4926:+889.5 5040:+906.7 5153:+922.8 5264:+925.6 5377:+927.3 5489:+938.9
+[22:48:37] TRACE step 6: 5603:+963.9 5711:+986.7 5824:+1007.8 5935:+1029.2 6047:+1049.5 6160:+1066.7 6274:+1074.8 6382:+1077.0 6494:+1079.2 6601:+1079.5
+[22:48:37] TRACE step 6: 6710:+1079.5
+[22:48:56] [4i] D: both motors stopped

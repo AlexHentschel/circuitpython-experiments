@@ -100,6 +100,8 @@ project owner calls the effect the **zero-read bug**.
 | What do the vendor's MakeCode blocks show students about the count? | C19 |
 | Do the vendor's waits and drivers fit the board findings? | C10, C20 |
 | Can two motors turn at different speeds at the same time? What does the library do wrong? | C21, C22, C23, series S5 and S6 |
+| Is the count the true angle? Where does `go_home` stop? What does a switched-off Nezha or a braked shaft do? | C28 |
+| Does the library pass on the Nezha with firmware V 1.0.3? Do its low-speed starts fail too? | C29 |
 | How reliable is a given pause, how many moves until a failure? | Statistics |
 | Why does it happen? | Hypotheses (all `unverified`) |
 | What changes in `lib/planetx/`? | Consequences for the library |
@@ -201,8 +203,9 @@ Each line states what the evidence supports, with the run IDs of the catalogue.
     power-on pose; the motor's pose left before a power cycle predicted the next jump in 4 of 4 cases within 0.8 to 9 degrees; jumps were -132 to +155
     degrees and the shaft always took the short way (a count of -100 degrees went back up 100, not down 260). Confirmed by eye (S4-M12): a pointer on
     the shaft returned to the same mark after every power cycle (offsets of 135 and 60 degrees), also with the motors unplugged and the BPI-Bit-S2
-    pulled out during the power cycle; two motors swapped between ports kept their own, different homes, so **the home is stored in the motor**, not
-    in the controller. The count after power-on is measured from the arbitrary power-on pose; it starts at 0 after every Nezha power cycle (every life
+    pulled out during the power cycle; two motors swapped between ports kept their home, so **the home is stored in the motor**, not in the
+    controller. It is the same pose on every motor, marked by a thin line on the white body and one on the red disk (Alex, 2026-12-22: the "different
+    homes" of the run-4 notes were the poses the motors had been left in). The count after power-on is measured from the arbitrary power-on pose; it starts at 0 after every Nezha power cycle (every life
     of S4). **The zero command drops the counted turns**: from -10372 tenths (S4-M9) and from plus and minus 18722 tenths (S4-M13, two lives: the
     count jumped to 668 to 713 tenths either way, the 72 degrees beyond the last whole turn, and ran down to 0) it ended at 0 after less than a turn
     of motion, 5 of 5. **A stop does not halt the drive home**: a stop of the same motor 0 to 8 ms after the command (S4-M9, 10 trials) and 100 ms
@@ -347,6 +350,40 @@ Each line states what the evidence supports, with the run IDs of the catalogue.
     25 of 25 counterclockwise starts and 3 of 25 clockwise, M4 in 7 of 25 and 1 of 25; at 6 percent all 3 failures were counterclockwise.
     The weak motor of C26 (then on M4) is the weak one here on M3: the cause follows the motor, not the port (one swap). Started shafts
     moved 1 degree after 36 to 114 ms (median 52 to 69 ms), one at 5 percent after 1.8 s.
+28. **C28. The hands-on checks: a switched-off Nezha, the count against a dial, back to the mark, a braked turn** (`code_stage4i.py`,
+    experiment log deployments 19 to 21, Nezha V 1.0.2, motor M3, 2026-12-21 and 22; Alex's eyes and hands; `evidence-supported`).
+    (1) **Nezha switched off at the start** (2 of 2): creating the first motor raised `RuntimeError: No pull up found on SDA or SCL; check your
+    wiring` from `busio.I2C`, before any frame: the Nezha powers the pull-up resistors of the bus. With the Nezha switched on, the same program
+    created both motors on the next try. (2) **The count is the true shaft angle; the jump is short** (V1; a pointer on M3 and a printed dial,
+    0 set at the home pose): relative moves of +170, +120 and -170 degrees by the count landed on the dial within about 1 to 3 degrees of the
+    expected mark, in each of 7 moves; meanwhile the jump after the zero command was short of the count by 12.4 and 13.1 degrees from +170
+    (jumps +157.3 and +157.1, the cap), 8.6 degrees from +120 (+111.4) and 8.4 degrees from -170 (-161.3). So the jump, not the count, is off,
+    and by about 9 degrees already at 120 degrees from home. (3) **The home pose** is marked on the motor, the same on every motor: a thin line
+    on the white body and one on the red disk line up there. `go_home` stopped by eye within about 4 degrees of that pose: 0 to 3 degrees past it in one series (counts
+    0.0 after every drive), 3 to 4 degrees past it arriving counterclockwise and about 1 degree arriving clockwise in an earlier series (not
+    logged); the count read 0.0 after each drive home, and later moves kept the offset, so `angle()` counts from where the shaft stopped, not from
+    the marks. The vendor gives a positioning accuracy of 3 degrees. (4) **A second task reading the count every 100 ms during `go_home`**
+    did not change the jump (+157.1 against +157.3 without it, from about +170; one run). (5) **Back to the mark** (V2): 14 turns of one turn at
+    30 percent and two turns at 100 percent, both directions, all ended within 0.5 degrees of the target by the count, and by eye the pointer came
+    back onto its mark within a few degrees every time, with no error that built up over repeats. (6) **A braked turn** (V3, gentle only: Alex
+    judged a firm hold a risk to the gears): a fingertip brake during `turn(1080, speed=20)` slowed the shaft from about 180 to about 15 to 25
+    degrees per second for about 0.3 s; after release the shaft went on at its normal speed (no catch-up: 6.4 s instead of about 6.0), and
+    the turn ended 0.5 degrees from its target. Braking even this much took a firm press (vendor: stall torque at least 29 N·cm, protection
+    against heat, blocking and voltage claimed without details).
+29. **C29. The library on the other Nezha, firmware V 1.0.3** (experiment log deployments 22 to 24, 2026-12-22, freshly switched on, the same
+    two motors in the same ports as C27; `evidence-supported`, one Nezha life). (1) `code_stage4c.py` E0 to E10, E7 and E10 again, E12: every
+    experiment PASS (E6 INFO as expected: a start for port 0 moved 1 of 2 motors, a stop for port 0 halted 1 of 2); E1 k = 11.29 degrees per
+    second per percent (V 1.0.2: 10.82 and 10.92); the settle after a stop 109 to 187 ms (V 1.0.2: 99 to 185); no dead reads. (2) The stress
+    script: `RESULT STRESS PASS` in 29 s, 297 stops, 287 retries, **0 stray zeros**, 0 read errors (V 1.0.2, run 11: 0 stray zeros too).
+    (3) **E13, the start delay: 0 of 400 starts failed, also at 5 percent** (V 1.0.2, C27: 36 of 100 at 5 percent, 3 of 100 at 6), with the
+    same motors, so the weak low-speed start of C26 and C27 needs both the weaker motor and the V 1.0.2 controller; the delay was shorter too
+    (median 37 to 44 ms against 52 to 69 ms on V 1.0.2; slowest 62 ms). (4) **Below 5 percent V 1.0.3 fails too** (E13 at 1 to 4 percent,
+    deployment 25): not started within 2 s, M3 / M4: 1 percent 1 / 17 of 50, 2 percent 0 / 5, 3 percent 0 / 3, 4 percent 0 / 0; on M4 at 1
+    percent 15 of the 17 failures were counterclockwise starts, at 2 and 3 percent all 8. So V 1.0.3 lowers the failing range by about 3 percent (V 1.0.2: up to 6
+    percent; V 1.0.3: up to 3), it does not remove it. Here the motor on M4 is the weaker one. Which motor sat in which port is not known for
+    runs 24 and 25: Alex unplugged and replugged the motors for charging and for the change of Nezha and may have swapped them. So this fits
+    one weaker motor (Alex has seen one motor weaker before; with the deliberate swap of C27 the weakness followed the motor), but it does not
+    show it. The lowest speed of 8 percent keeps a margin on both. For later runs: label the motors, and log which one is in which port.
 
 ### Rig and procedure (reproduction)
 

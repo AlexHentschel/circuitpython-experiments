@@ -74,11 +74,18 @@ license is confirmed and recorded there; downloaded papers go in git-ignored `Co
 Status 2026-07-15 (see SESSION_LOG for full trail): repo `circuitpython-experiments` is **public**, 0 forks. The
 copyrighted podcast transcript was untracked, git-ignored, and **scrubbed from all branch history** (`git filter-repo`
 + force-push); it now 404s on `master`. **Accepted residual**: merged PR #1 still exposes it (browsable) — Alex chose to
-keep the PR; bare-SHA reachability also accepted. **`ai-persona/` intentionally kept public** in this repo (Alex,
+keep the PR; bare-SHA reachability also accepted. **Citation discipline (Alex, 2026-12-21)**: Author[s]-year keys resolved in `REFERENCES.md`, short marked quotes in context, every digest names its sources, credit origins in internal notes too; rules: `CodingTutor/tutor-build/README.md` § 1 rule 5. **`ai-persona/` intentionally kept public** in this repo (Alex,
 2026-07-15) — no credentials (`settings.toml` gitignored), Alice is a safe pseudonym. Remediation thread closed. Do not
 untrack/rewrite history unilaterally.
 
 ## Resumption point
+
+**2026-12-21 — build phase opened; start at `CodingTutor/tutor-build/README.md` then `STATE.md`.** Exp16 nears its first mature beta;
+a field test with a small group of advanced students needs the Tutor. Students run **VS Code + Claude Code extension** (not Cursor);
+board is the **BPI-Bit-S2** (Exp16), not a micro:bit V2 — the KB files below predate this (list: `tutor-build/STATE.md § Known-stale`).
+No go-ahead yet for planning or setup (Alex: silence is not one). Alex's design inputs (public checkout + local per-student setup, layered persona: Tutor core + student-owned part that never writes back, auditor role, disposition): `tutor-build/DESIGN-INPUTS.md`. Next: collaborative enrichment of the Tutor sketch + plan with Alex.
+
+**2026-07/08 (older):**
 
 Knowledge-gathering phase. **Done**: setup; ingested the Scheiter *They Talk Tech* transcript (translation + digest +
 pre-design overview); **research loop iteration 1** — assembled a 17-source corpus across all agenda cells, downloaded to

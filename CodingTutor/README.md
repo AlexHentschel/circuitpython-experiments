@@ -25,6 +25,9 @@ All external sources are cited in **[`REFERENCES.md`](REFERENCES.md)**, with ful
 redistribution status. Proper attribution is a hard requirement for this project: anything that informs the tutor's
 design must be traceable to an entry there.
 
+Citations in our own writing use Author[s]-year keys (e.g. `[Weintrop-Wilensky-2019]`) resolved in `REFERENCES.md`; quotes are
+short, marked and attributed; every digest names the sources it is based on. Details: `REFERENCES.md` header.
+
 ## Licensing & third-party material policy
 
 - Our own writing (notes, digests, references, code) is committed.

@@ -56,21 +56,52 @@ readme.txt
 # Investigating edge cases 
 # ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
 
-# Motor library bench E0-E9: two motors at different speeds at the same time; 
-# turn, go_to, go_home, stop; asynchronous reads. Button C starts an experiment, D stops it
-code_stage4c.py -> /code.py
+# Motor scripts: wiring for all of them is smart motors on M3 and M4; most also use the PlanetX button module on J3 (C = blue, D = red).
+# Every run, its result and raw log: Notes/hardware/EF05071_speed-and-arrival-log.md (4c from E10 on, 4e, 4f to 4i) and
+# Notes/hardware/EF05071_bench-log.md (4d). The motors turn freely at up to 100 percent: keep the shafts clear.
+# A script that needs a second file lists both lines: activate both, they go in one copy.
 
-# Motor raw-frame bench M0-M20: sends raw I2C frames to the Nezha without the library; 
+# Motor library bench E0-E13 (button menu): two motors at different speeds at the same time; turn, go_to, go_home, stop, asynchronous
+# reads, a move while the shaft still turns (E10), low speeds (E11), empty ports (E12), start delay at 5 to 8 percent (E13).
+# A and B select an experiment, C starts it, D stops it
+# code_stage4c.py -> /code.py
+
+# Motor library bench, automated: runs the code_stage4c.py experiments named in EXPERIMENTS of code_stage4c_autorun.py one after the
+# other, without the menu, and ends (an experiment listed in WAIT_FOR first waits for button C). Needs both lines
+# code_stage4c_autorun.py -> /code.py
+# code_stage4c.py -> /code_stage4c.py
+
+# Motor raw-frame bench M0-M20: sends raw I2C frames to the Nezha without the library;
 # read timing, zero-read bug, absolute move, zero command. A run can need a Nezha power cycle
 # code_stage4d.py -> /code.py
 
-# Motor stress test: two motors, one reading task each, random stops, 60 turns per motor, about 1 minute;
-# ends with RESULT STRESS PASS or FAIL
+# Motor stress test, automated: two motors, one reading task each, random stops, 60 turns per motor, about 1 minute;
+# run it on a freshly power-cycled Nezha after code_stage4c.py passed; ends with RESULT STRESS PASS or FAIL
 # code_stage4e.py -> /code.py
 
+# Motor probe P1-P4, automated (raw frames, no buttons, a few minutes): the speed limit 0x77 against absolute and relative moves,
+# a limit per motor, and the angle and speed reads around the end of a turn; ends with RESULT lines (RESULT DEAD on dead reads)
+# code_stage4f.py -> /code.py
+
+# Motor probe P5-P7, automated (raw frames, no buttons, about 2 minutes): the target speed 0x77 after power-on, after a restart and after
+# a Nezha power cycle (three runs of one copy), and which other frames change it. Uses code_stage4f.py's helpers: needs both lines
+# code_stage4g.py -> /code.py
+# code_stage4f.py -> /code_stage4f.py
+
+# Motor low speeds by hand: both motors at start(1..10) or turn(360) at 1..10 percent (the low-speed limit check bypassed);
+# A / B previous / next setting (cyan = start, yellow = turn), C go, D stop; prints a RESULT line per motor and run
+# code_stage4h.py -> /code.py
+
+# Motor hands-on tests: first a Nezha switched off at the start (red cross; switch it on, press A), then six steps:
+# 1-4 = pointer on M3 back on its mark after 1 turn at 30 % and 2 turns at 100 %, out and back; 5-6 = M3's shaft held or braked at 20 %
+# (held before C: MotorError expected; braked mid-turn: D ends a hang). A / B previous / next step, C run, D stop
+code_stage4i.py -> /code.py
 
 # Benchmarks
 # ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+
+# The cost of try / except on CircuitPython (a try without a raise, a raise and catch); no wiring needed, runs once and prints
+# code_bench_try.py -> /code.py
 
 # Benchmarks:
 # ai-notes/2026-12-10_window_vs_rotate/bench_window_vs_rotate.py   -> /code.py

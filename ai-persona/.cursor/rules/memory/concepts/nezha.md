@@ -87,7 +87,8 @@ Run 3 (same day): the pause decides that last kill, not the unfetched reply (1.8
 any command should wait about 4 ms when commands can land inside a read. `0x1D` drives the shaft the short way to a fixed home of each motor that
 survives power cycles (not the power-on pose). An absolute move goes to the nearest pose with that angle and never unwinds the count (C13, C15,
 C16 in the hardware note).
-Run 4 by eye: the home is stored in each motor (motors swapped between ports keep their own, different homes); a Nezha power-off
+Run 4 by eye: the home is stored in each motor (motors swapped between ports keep it); it is the same marked pose on every motor (thin lines on
+body and red disk; Alex corrected 2026-12-22 an earlier "different homes": those were left-over poses); a Nezha power-off
 reads as a press of the PlanetX stop button on J3.
 Runs 5 and 6 (M13, M14): `0x1D` drops the counted turns (5 of 5) and ignores a stop during its drive home (12 of 12); path byte 3 of `0x5D` forces
 the falling direction (4 of 4). After a command inside a pending same-motor read, 2.62 ms killed once (1 of 41 near 2.5 ms) and 3.05 ms or more
@@ -115,6 +116,18 @@ Board probes (exp16 `code_stage4f.py`, P1 to P4; record: exp16 `Notes/hardware/E
 - **A relative move sent while the shaft still moves** (`[candidate]`, timing analysis only, 2026-12-21): the start count is taken about 4 to 6 ms
   before the move frame arrives, so after a stop (coasting 7 to 41 degrees) or over a running move the motor ends up to about 6 degrees from
   "read start + amount" at top speed; a wait for within 3 degrees of that never ends. Check: exp16 experiment log section 6, item 6.
+- **A switched-off Nezha fails before any frame** (`evidence-supported`, one run, BPI-Bit-S2 + Nezha V 1.0.2, 2026-12-21): `busio.I2C` refuses
+  the bus with `RuntimeError: No pull up found on SDA or SCL` (the bus pull-ups are powered by the Nezha), so the first motor's construction
+  raises `RuntimeError`, not the `OSError` of a failed write. With the Nezha switched on again the same program constructs fine on retry.
+- **The count is the true shaft angle; the zero-command jump is the error** (`evidence-supported`, by eye with a printed dial, M3, V 1.0.2,
+  2026-12-22): moves of 120/170 degrees by the count land on the dial as expected; the jump is short by ~9 deg already at 120 deg from home
+  (12-13 at 170, capped +157). The home pose is marked on the motor (thin lines on body and red disk); `go_home` stops within ~4 deg of it
+  and the count reads 0.0 there (so later angles count from the actual stop). Vendor: positioning accuracy 3 deg. exp16 hardware note C28.
+- **Low-speed `start` failures depend on the controller firmware** (`evidence-supported`, one life each, same two motors, 2026-12-22): V 1.0.2
+  failed 36/100 starts at 5 % and 3/100 at 6 %; V 1.0.3 failed 0/100 at each of 5 to 8 %, with shorter start delays (median 37-44 ms vs
+  52-69). Below 5 % V 1.0.3 fails too (1 %: 18/100, 2 %: 5/100, 3 %: 3/100, 4 %: 0; mostly counterclockwise): the firmware shifts the
+  failing range down by ~3 %, it does not remove it; the weaker port was M4 here, but the motors may have been swapped by replugging (not
+  logged), so one weaker motor (Alex's intuition) stays the likely reading. Label motors in future runs. exp16 hardware note C29.
 
 ### The opcodes do not identify a catalog motor-driver IC — chip `unverified`; frame mismatch `evidence-supported` (2026-12-02)
 

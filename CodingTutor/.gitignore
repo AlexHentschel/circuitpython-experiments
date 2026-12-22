@@ -38,3 +38,7 @@ materials/papers/*
 # translation was never committed. Both now git-ignored below.
 materials/They Talk Tech transcript.txt
 materials/They Talk Tech transcript_EN.txt
+
+# --- Real-student data from Tutor field tests (minors: transcripts, names, code, observations) ---
+# Never committed; this repo is public. See tutor-build/README.md § 1.
+tutor-build/private/

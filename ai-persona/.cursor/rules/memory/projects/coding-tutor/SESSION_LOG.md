@@ -225,6 +225,17 @@ directives: `../../universal/`. Roster + routing: `../_INDEX.md`. Heavy technica
 
 Alex approved a name fix only. `notes-learnings-insights_for_building_tutor/03_open-questions-todos.md`: S1's Tier 2 examples now say `hold` and `display.repeat_until_cancelled(cb)` (was `pause` and `display.forever(cb)`, including the stale "being made async"). T1 item 4's false-positive example is a lambda passed to `repeat_until_cancelled`. The await rule was already right. The edit is in `99f0697`. Q1–Q8 and T1's investigation are unchanged.
 
+## 2026-12-21 — build working folder `CodingTutor/tutor-build/`
+
+Parallel session (wake). Alex: Exp16 near first mature beta, field test with advanced students; Tutor missing; students use VS Code + Claude Code.
+Created `tutor-build/` (AI-facing: `README.md` agent instructions incl. note-keeping/reproducibility duties, `STATE.md`, `ENVIRONMENT.md`, `LOG.md`);
+gitignored `tutor-build/private/` for real-student data (public repo, minors); pointer in KB `00_INDEX.md`. Health: KB and this CONTEXT predate
+BPI-Bit-S2 / VS Code / Exp16 libraries (listed in `STATE.md`). Uncommitted. No planning/setup go-ahead.
+
+## 2026-12-21 (cont.) — design inputs + citation discipline
+
+Recorded Alex's inputs in `tutor-build/DESIGN-INPUTS.md` (DI-1..7); citation rules in `tutor-build/README.md` § 1 rule 5, `REFERENCES.md` header, `CodingTutor/README.md`. Outreach: neither Scheiter nor Biswas replied. Queued (AI-only): key migration, digest quote audit. Prior art cited: high-assurance persona staging mode / auditor role.
+
 ## Open Questions
 
 See the table in `CodingTutor/notes-learnings-insights_for_building_tutor/03_open-questions-todos.md` (Q1–Q8) — canonical.

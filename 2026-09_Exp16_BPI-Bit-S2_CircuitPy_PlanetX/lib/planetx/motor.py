@@ -193,8 +193,8 @@ _HOLD_POLL_MS = const(10)  # a task that waits for the end of such a hold looks 
 _JUMP_WINDOW_MS = const(80)
 _JUMP_MOVING = const(50)
 # When ``go_home`` has run before, the count counts from home and the distance from home is the count before the zero command, wrapped. If that
-# differs from the jump by more than this (tenths: 30 degrees; the jump is a few degrees short, up to about 22 degrees beyond 155 degrees from
-# home), the Nezha was switched off and on in between, and the jump is used.
+# differs from the jump by more than this (tenths: 30 degrees; the jump is short, about 9 degrees at 120 degrees from home and up to about 22
+# beyond 155 degrees), the Nezha was switched off and on in between, and the jump is used.
 _SAME_FRAME_TOLERANCE = const(300)
 # Same two bits as ``leds.Token``. This class stays here; the motor is not an LED strip.
 _EXPIRED_MASK = const(1)
@@ -321,10 +321,11 @@ def _fill(buf: bytearray, motor: int, arg_a: int, opcode: int, high: int, mode: 
       bytes, in units of degrees per second. ``angular_velocity`` returns that count. ``speed`` converts it to rotations per second with ``floor(raw / 3.6) * 0.01``,
       since 360 degrees per second is 1 rotation per second.
     - ``0x1D`` drives the shaft to the motor's home and sets the angle count to 0 there (``go_home``). Set ``[3] = [5] = [7] = 0`` and ``[6] = 0xF5``.
-      Board runs: the home is a pose fixed inside each motor (two motors have it in different places, and it survives power cycles), not the
-      power-on pose; the shaft takes the short way (from about +176 to +180 degrees the long way, clockwise), at up to about 700 degrees per second
-      whatever the target speed, and arrives in about 0.5 s. The count jumps at once to about the signed distance from home (the turns counted so
-      far are dropped; a few degrees short, capped near +157 and -162 degrees) and runs down to 0. The motor ignores a stop during the drive, and
+      Board runs: the home is a pose fixed inside the motor, the same marked pose on every motor (a thin line on the body and one on the red
+      disk line up there), and it survives power cycles; it is not the power-on pose. The shaft takes the short way (from about +176 to +180
+      degrees the long way, clockwise), at up to about 700 degrees per second whatever the target speed, and arrives in about 0.5 s, within about
+      4 degrees of the marks. The count jumps at once to about the signed distance from home (the turns counted so far are dropped; short by
+      about 9 degrees at 120 degrees from home, capped near +157 and -162 degrees) and runs down to 0. The motor ignores a stop during the drive, and
       a move of the same motor sent during it or up to 200 ms after it arrives is lost.
       ``Nezha_V2.py`` names the call ``servoPostionReset`` and describes a reset of the position to the initial state. That function only sends ``0x1D``.
     - ``0x5E`` starts the shaft and leaves it turning. ``[3]`` is the direction (specified above). Set ``[5] = [7] = 0`` and ``[6] = 0xF5``.
@@ -727,9 +728,11 @@ class PlanetXSmartMotor:
         self._controller = _controller_for(port)  # opens the bus; a failure raises and leaves the port free
         # Maintainer: the motor is stopped when the object is made, and the shaft counts as possibly moving (``_may_move``). A soft reboot of the
         # board (after a file copy, for example) does not stop a motor that the old program left running, and the new program's first command
-        # may come much later (a button press). The stop is the first write to the controller, so a missing or switched-off Nezha raises
-        # ``OSError`` here, before the port is taken. A motor that is not plugged into the port is not noticed: the controller answers for
-        # every port (reads of an empty port return 0; ``Notes/hardware/EF05071_smart-brick-motor.md``, C12).
+        # may come much later (a button press). The stop is the first write to the controller. A switched-off Nezha fails earlier, in
+        # ``_controller_for`` above: the Nezha powers the pull-up resistors of the bus, so ``busio.I2C`` refuses to open it with ``RuntimeError``
+        # ("No pull up found on SDA or SCL"; board, 2026-12-21, ``Notes/hardware/EF05071_smart-brick-motor.md``, C28). A controller that does not
+        # answer on a working bus raises ``OSError`` at the stop. Either way the port is not taken. A motor that is not plugged into the port
+        # is not noticed: the controller answers for every port (reads of an empty port return 0; the same note, C12).
         # ``_may_move`` is True while the shaft may still turn: after ``start``, after a move was sent, while a stop coasts, and from here on.
         # It is False once a wait saw the shaft arrive or stand still. A ``turn`` or ``go_to`` that finds it True stops the shaft and waits for it
         # to stand still before it reads its start (``Notes/hardware/EF05071_speed-and-arrival-log.md``, section 6, item 6).
@@ -1163,8 +1166,9 @@ class PlanetXSmartMotor:
     async def go_home(self) -> Token:
         """Drive the shaft to the motor's home, and wait. The zero mark stays where it was: ``angle()`` of the shaft's pose does not change.
 
-        Every smart motor has a home of its own: a pose built into the motor. It stays the same when the power goes off, and two motors
-        usually have it in different places. ``home_position()`` tells where the home is in your angles, so you can find it again after a restart.
+        Every smart motor has the same home: a pose built into the motor and marked on it (a thin line on the white body and one on the red disk
+        line up there). It stays the same when the power goes off. ``home_position()`` tells where the home is in your angles, so you can find it
+        again after a restart.
         The shaft takes the short way, at most about half a turn (from just below half a turn it goes the long way round, clockwise), at the
         motor's own fast speed (about two turns per second; the speed of earlier moves does not apply), and gets there in about half a second.
         The call returns one second after it started, because the motor ignores a move that arrives sooner. Commands of this motor sent from
@@ -1174,8 +1178,10 @@ class PlanetXSmartMotor:
         token, but the shaft goes on home anyway: the motor does not obey a ``stop`` during the drive.
         Afterwards ``encoder_tenths()`` counts from the home.
 
-        The zero mark stays exact when ``go_home`` has run before, and a few degrees off the first time (the motor shows its distance from home
-        a little short, up to about 22 degrees short when the shaft starts more than 155 degrees from home). Call ``set_zero()`` after the
+        The zero mark stays exact when ``go_home`` has run before, and some degrees off the first time (the motor shows its distance from home
+        short: about 9 degrees short from 120 degrees away, up to about 22 degrees when the shaft starts more than 155 degrees from home).
+        The shaft itself stops within a few degrees of the home pose (by eye, up to about 4 degrees from the thin marks on the motor body
+        and the red disk that show the home); the count then reads 0 there. Call ``set_zero()`` after the
         first ``go_home()`` when an exact zero matters. Start ``go_home`` with the shaft standing still: a shaft that is turning moves the zero
         mark by the distance it covers in the few milliseconds before the zero command goes out.
         """
@@ -1236,7 +1242,7 @@ class PlanetXSmartMotor:
         signed distance from home at the command is d; the motor's count was ``before`` and is d now, so a pose that had the count x before has
         the count x - before + d now, and the student's zero (the count ``_zero_offset`` before) is ``_zero_offset + d - before`` now.
         """
-        distance = jump  # a few degrees short, up to about 22 degrees beyond 155 degrees from home
+        distance = jump  # short: about 9 degrees at 120 degrees from home, up to about 22 degrees beyond 155 degrees (C28, C17)
         if self._homed:
             # The count already counts from home: d is the count before the command, wrapped to the side of the jump. That is exact, and it leaves
             # ``_zero_offset`` as it is, because ``before - d`` is a whole number of turns.

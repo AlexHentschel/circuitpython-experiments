@@ -62,6 +62,33 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 - Alex asked for the hands-on tests one at a time. New `code_stage4i.py` (construction retried with A after a failure, for the Nezha-off
   test; steps 1-4 = V2 on M3, 5-6 = V3 on M4 at 20 %) + `tests/test_code_stage4i.py`; stale "speed 1" clause dropped from `turn` doc.
   1517 tests. Deployment 19 (manifest d19) waits for Alex to switch the Nezha off.
+- Alex asked (his explicit grant for this file) to list every motor script in `.vscode/cpfiles.txt`: 4c, 4c_autorun (+4c pair), 4d,
+  4e, 4f, 4g (+4f pair), 4h, 4i, `code_bench_try.py`, each with a 2-3 line description; only 4i active (4c commented: two active /code.py).
+- Deployment 19 (17:33, `code_stage4i.py`, Nezha off): `RESULT construct attempt 1: RuntimeError: No pull up found on SDA or SCL` (not OSError:
+  the library docs claim OSError -> fix pending, Alex not yet asked); Nezha on + A -> cyan 1 (construct ok, by Alex's eye; its line was lost: no
+  capture ran). Lesson: serial output printed while no capture runs is lost -> keep a capture running across every human-wait step. Alex asked to
+  repeat with capture: plan Ctrl-C + Ctrl-D (`scratchpad/ctrl_cd_capture.py --interrupt`, not a deployment) after his "off".
+- Run 19 repeat (22:31, Ctrl-C + Ctrl-D, captured `scratchpad/run19e.txt`): Nezha off -> RuntimeError again (2 of 2); on + A -> ok.
+  V2 PASS (evidence-supported, M3, V 1.0.2): 14 turns (1 turn at 30 %, 2 turns at 100 %, both directions) all within 0.5 deg by count;
+  Alex by eye: flag back on the mark within a few degrees every time, no accumulating error. Notes not yet written (after V3).
+- V3 gentle (deployment 20, V3 moved to M3 at Alex's request: the weaker motor): fingertip brake slowed M3 to ~15-25 deg/s for ~0.3 s,
+  turn completed -0.5 deg, no catch-up (6.4 s vs 6.0). Alex: "borderline, the motor is quite strong" (vendor: stall torque >= 29 Ncm;
+  heat/blocking/voltage protection claimed, no details). V1 added (deployment 21): steps 7-13 go_home/turn 170/120/-170 + dial PDF
+  (`scratchpad/dial_v1.pdf`), 14-15 go_home with a 100 ms poller (host model: a concurrent reader delays `_read_jump` -> wrong jump, open).
+- V1 by eye (NOT logged: capture had lapsed): count = true angle (170 -> 170 on the dial, 4x); home = fixed pose (thin marks on body and disk);
+  go_home overshoots 3-4 deg arriving CCW (from +side), ~1 deg arriving CW; later turns keep the offset. Open: does the count show the
+  overshoot? Repeat 7-15 requested with capture `scratchpad/run21b.txt` (50 min from 23:41).
+- V1 repeat logged (2026-12-22 00:00): count true; jump short 8.4-13.1 deg; count 0.0 after each go_home while the shaft stops 0-3 deg
+  from the marks (by eye); poller did not change the jump on the board (host-model artifact, cause open). Recorded: hardware note C28,
+  log ledger 19-21 + status + section 5 + item 9, fix plan D-ZR36 (comment fixes: RuntimeError at bus open; jump ~9 deg short at 120),
+  raw logs in `Notes/hardware/logs/`, `scripts/analysis/dial_v1.py`. 1518 tests. Board: 21 of 30 deployments.
+- Alex corrected: the home is the SAME marked pose on every motor (his run-4 "different homes" were left-over poses) -> fixed in motor.py
+  (go_home doc, 0x1D frame), hardware note C15/C28, bench log M12 reading + note, persona nezha.md.
+- V4 (Nezha V 1.0.3, deployments 22-24): library checks all PASS (E6 INFO), stress PASS 0 stray zeros, E13 0/400 failed even at 5 %
+  (V 1.0.2: 36/100 at 5 %) with the same motors -> low-speed start weakness needs motor AND V 1.0.2 controller. Hardware note C29.
+  Open for Alex (log item 9): drop the zero retry? (AI: later, after one more stress run each); limit per firmware? (AI: keep uniform 8 %).
+- Alex agreed both -> D-ZR37 (zero retry stays until final, then one more stress run per Nezha), D-ZR38 (uniform 8 %). Run 25 (E13 1-4 %
+  on V 1.0.3, Alex's question): failures shifted, not removed (M4 17/50 at 1 %, 0 at 4 %). Recorded C29 (4), ledger 25. 25 of 30 used.
 - Alex chose the two-length read cool-down (D-ZR31; reads are frequent, and the wait before a request is when a read can be disturbed):
   3 ticks after a plain command, 6 after a command while a read request is open (`_request_open`); built, 1500 tests; board check = stress run.
 
