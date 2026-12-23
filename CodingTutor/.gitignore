@@ -29,16 +29,16 @@ materials/papers/*
 # --- Third-party media transcripts (derivative of copyrighted audio) ---
 # The "They Talk Tech" podcast transcript + its translation are derivative of
 # copyrighted audio. Our committed digest/notes are our own writing and stay.
-# NOTE: these two files are ALREADY TRACKED, so this ignore has no effect until
-# they are untracked. If you want them local-only, run (keeps the local copy):
-#   git rm --cached "materials/They Talk Tech transcript.txt" "materials/They Talk Tech transcript_EN.txt"
-# and if the repo was already pushed, scrub history separately. See
-# REFERENCES.md § Licensing & redistribution.
-# Untracked 2026-07-15 via `git rm --cached` (German original); the EN
-# translation was never committed. Both now git-ignored below.
+# Both files are local-only: neither is tracked, and the original was scrubbed from
+# all branch history on 2026-07-15 (a merged pull request on GitHub still exposes it;
+# accepted). See REFERENCES.md § Licensing & redistribution.
 materials/They Talk Tech transcript.txt
 materials/They Talk Tech transcript_EN.txt
 
 # --- Real-student data from Tutor field tests (minors: transcripts, names, code, observations) ---
 # Never committed; this repo is public. See tutor-build/README.md § 1.
 tutor-build/private/
+
+# --- Local snapshots of third-party source repositories (own licenses, e.g. AGPL-3.0) ---
+# Read locally; cite by URL + commit in REFERENCES.md. Never commit their code or prompt text.
+materials/repos/

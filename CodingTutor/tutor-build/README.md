@@ -1,6 +1,6 @@
 # tutor-build: working folder for designing and building the Tutor
 
-**Audience: AI agents only** (Alex, 2026-12-21: plans, notes and logs here are for LLM consumption unless he says otherwise).
+**Audience: AI agents only** (Alex, 2026-12-21: plans, notes and logs here are for LLM consumption unless Alex says otherwise).
 **Read when**: any task that plans, designs, builds, tests or deploys the Tutor persona. Read this file whole, then `STATE.md`.
 
 ## 0. What this folder is
@@ -17,7 +17,7 @@
 | `../digests/`, `../REFERENCES.md` | source digests; every external source with license status | yes (public) |
 | **`tutor-build/`** (this folder) | build plan, decisions, experiment logs, environment versions, later the staged Tutor artifact | yes (public), except `private/` |
 | `tutor-build/private/` | anything about real students (transcripts, names, their code, observations) | **no** (gitignored) |
-| `../ai-notes/` | ephemeral scratch of one session; may vanish at any time | no (gitignored by `**/ai-notes/`) |
+| local AI working notes (gitignored repo-wide) | interim working state, including multi-session runs such as the research distillation; never a source of truth, never referenced by path from versioned files | no |
 | persona memory `ai-persona/.cursor/rules/memory/projects/coding-tutor/` | high-level progress of the *assisting* persona only | separate |
 
 ## 1. Hard rules
@@ -32,7 +32,7 @@
    install path. Status: `unverified` in detail (subdirectory loading, extension vs CLI behaviour); check the current Claude Code
    docs when designing deployment and record the result here.
 3. **No execution without an explicit go-ahead.** Alex (2026-12-21): planning the Tutor and setting it up are each started only on
-   his explicit go-ahead; silence, "continue", or approval of an adjacent step is not one. Record every go-ahead in `STATE.md`
+   Alex's explicit go-ahead; silence, "continue", or approval of an adjacent step is not one. Record every go-ahead in `STATE.md`
    (date, exact scope). Without one: research, reading, and maintaining these notes only.
 4. **Public repository.** `CodingTutor/` sits inside the public repo `github.com/AlexHentschel/circuitpython-experiments`.
    Everything committed is public. Real-student data goes only to `private/`. Third-party material: follow `../README.md`
@@ -43,8 +43,8 @@
      `../REFERENCES.md`; they stay in gitignored `../materials/papers/` or `private/`. Check before every commit-bound write.
    - Cite with "Author[s]-year" keys: one author `[Kapur-2008]`, two authors `[Weintrop-Wilensky-2019]`, three or more
      `[Kosmyna-etal-2025]`; an organization as author `[Anthropic-2025]`; same key twice → `2024a`, `2024b`. Every key resolves to a
-     full record in `../REFERENCES.md`; add the record before using the key. Older keys in the knowledge base use mixed forms
-     (e.g. `[Bauer-2025-hype]`, `[RuffleRiley-2024]`); migrating them is queued in `STATE.md`.
+     full record in `../REFERENCES.md`; add the record before using the key. Link-only and internal references keep
+     descriptive keys (see `../REFERENCES.md` header). History logs keep the keys they were written with (migration 2026-12-22).
    - Quotes: sentences or short paragraphs only, in quotation marks, with key and page or section; never out of context. Paraphrase
      and condensation are fine and still carry the key.
    - A digest or condensed document opens with its sources: "This document describes <ideas / guidelines / empirical results ...>
@@ -56,12 +56,12 @@
 
 ## 2. Two audiences, two registers
 
-- **To Alex (chat, or a document he asks for)**: self-contained and high-level; a reader who never saw these notes understands every
-  term. No internal IDs, file names or persona vocabulary unless he will act on them. Say what each option changes for him.
+- **To Alex (chat, or a document Alex asks for)**: self-contained and high-level; a reader who never saw these notes understands
+  every term. No internal IDs, file names or persona vocabulary unless Alex will act on them. Say what each option changes for Alex.
 - **Human time is expensive, AI time is cheap.** Do every check that needs no human input without asking; ask Alex only where his
-  answer changes the plan or the Tutor; batch confirmations into one default list he can approve in one word.
+  answer changes the plan or the Tutor; batch confirmations into one default list Alex can approve in one word.
 - **Diminishing returns.** Track it per line of work. When the next step is unlikely to change the Tutor, the plan or a decision,
-  stop that line, tell Alex in one sentence with the evidence, and move on; he can overrule. Distinguish "costs Alex time" from
+  stop that line, tell Alex in one sentence with the evidence, and move on; Alex can overrule. Distinguish "costs Alex time" from
   "costs only AI time" when reporting it.
 - **Files in this folder**: dense, structured, for a cold AI; no need to be pleasant to read for a human.
 
@@ -81,10 +81,10 @@ as its task needs.
   Raw transcripts with real students → `private/`, referenced by path only.
 - **Evidence status** on every claim: `unverified` / `evidence-supported` / `disputed` / `invalidated`. Pedagogy and learning-science
   claims need a cited source from `../REFERENCES.md`. Alex is the authority on intent, success criteria and the students' profile
-  (treat his statements as design ground truth); he is not the authority on pedagogy research.
+  (treat Alex's statements as design ground truth); Alex is not the authority on pedagogy research.
 - **Decisions** carry their reason, date, who decided, and what would reopen them.
 - **Structure grows with content.** Create subfolders or split files only when retrieval gets harder; do not pre-build structure.
-- **Wrap-up.** Before a session ends, durable findings are in this folder (not only in chat or `../ai-notes/`), `STATE.md` names
+- **Wrap-up.** Before a session ends, durable findings are in this folder (not only in chat or local working notes), `STATE.md` names
   the next step, and the assisting persona's high-level memory names this folder as the entry point.
 
 ## 4. Read order by task
@@ -94,7 +94,7 @@ as its task needs.
 | any | this README, `STATE.md` |
 | plan / design | `DESIGN-INPUTS.md`, `../notes-learnings-insights_for_building_tutor/01_project-picture.md` (goals, Alice, tutoring contract; hardware and host parts are stale, see `STATE.md`), `.../04_pre-design-considerations-and-research-agenda.md`, `.../03_open-questions-todos.md` |
 | pedagogy grounding | `../digests/scheiter-they-talk-tech_digest.md`, `.../05_research-corpus_iteration-1.md` (papers local in `../materials/papers/`, gitignored), `../MISSING-RESOURCES.md` |
-| lesson / task content | `../digests/exemplar-tutorials_pedagogy-and-stack_digest.md`; exemplars (read-only, outside repo): `/Users/alex/Development/Isana/Crash-Sensor_Mini-Challenge/`, `/Users/alex/Development/Isana/LightTower-challenge/` |
+| lesson / task content | `../digests/exemplar-tutorials_pedagogy-and-stack_digest.md`; the exemplars themselves [Exemplar-Feeder], [Exemplar-Lighthouse] (read-only, outside this repository; locations in `../REFERENCES.md` § Internal / prior-work sources) |
 | student-facing API (what the Tutor teaches) | Exp16 repo `../../2026-09_Exp16_BPI-Bit-S2_CircuitPy_PlanetX/`: `README.md` (hardware, ports, setup), `lib/display/README.md`, `lib/planetx/`, `lib/buttons.py`, `Notes/student-api-portability.md`; motor library state: persona memory `projects/circuitpython-exp16-planetx/CONTEXT.md § Resumption point` |
 | run an experiment | `ENVIRONMENT.md`, last entries of `LOG.md` |
 | deployment / Claude Code mechanics | current Claude Code docs (memory files, skills, subagents, settings, hooks); persona concept file `ai-persona/.cursor/rules/memory/concepts/ai-tooling.md` |
@@ -105,6 +105,7 @@ as its task needs.
 |---|---|
 | `README.md` | these instructions |
 | `STATE.md` | phase, go-aheads, decisions, open questions, known-stale facts elsewhere, next step |
-| `DESIGN-INPUTS.md` | Alex's requirements and design direction (public, layered student persona, auditor, disposition, citations) |
+| `DESIGN-INPUTS.md` | Alex's requirements and design direction, DI-1 to DI-18, with an index at the top (public checkout, citations, learner model, layered persona, auditor and auditor model, disposition, adaptive learning, student identification and wake command, startup vs on-demand reading, help and outside help, autonomy and well-being, data ownership and access, trust, record folders); new input from Alex goes there as the next DI-n |
 | `ENVIRONMENT.md` | software stack and versions (development machine; student machines once known) |
 | `LOG.md` | session and experiment log, newest first |
+| `persona-draft/` | early, source-informed draft of part of the Tutor persona: startup policies, on-demand cards, index, removable consolidation notes (`persona-draft/README.md`); staged under neutral names, not active here |

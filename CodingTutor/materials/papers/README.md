@@ -6,8 +6,13 @@ be redistributed on a public repo.
 
 Only this `README.md` is tracked.
 
+## File names
+
+`<Key>_<Short-title>_<Venue>.pdf`, where `<Key>` is the source's citation key in `../../REFERENCES.md` (Author[s]-year:
+`Kapur-2008`, `Sinha-Kapur-2021`, `Chi-etal-1994`). Example: `Chi-Wylie-2014_ICAP-framework_EdPsych.pdf`.
+
 ## Workflow when adding a source here
-1. Drop the file in this folder (it is ignored automatically).
+1. Drop the file in this folder (it is ignored automatically) and rename it as above.
 2. Add a full citation to `../../REFERENCES.md` (§ Learning-science sources or the appropriate section), including:
    author(s), year, title, venue, DOI/URL, and **where the file lives locally** (`materials/papers/<filename>`).
 3. Record its **license / redistribution status** in `../../REFERENCES.md` (§ Licensing & redistribution).

@@ -83,6 +83,19 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 
 ## Resumption point
 
+**2026-12-22 — motor library committed as `a00cd0d` (tentative first stable version; Alex: still needs human review and refinement).** All
+board work done on both Nezhas (V 1.0.2 and V 1.0.3; 25 of 30 deployments; hand checks V1 to V3; hardware note C24 to C29). Start at exp16
+`Notes/hardware/EF05071_speed-and-arrival-log.md` (status row; section 6, item 9) and fix plan D-ZR32 to D-ZR38. Board disconnected, rig off.
+Open motor findings from code reading (2026-12-22), to raise with Alex before motor work: exp16 `Notes/motor-review-todo.md` T11
+(incl. whether `start(0)` stops the shaft; a ten-second board test). Next (Alex leads): his review and refinement; later the zero retry goes (D-ZR37); label the motors before any further board run.
+**Next chat: consolidation round** (Alex, 2026-12-22): one pass over every record of the motor, the Nezha and their experiments, so a cold
+reader finds one current-state source per fact. Repo: `Notes/hardware/EF05071_*.md` (hardware note, bench log, experiment log),
+`Notes/motor-*.md` (async-read plan, zero-read fix plan, open items, review todo), `Notes/hardware/README.md`, `Notes/hardware/logs/`,
+`scripts/nezha_zero_read_probe/*.md`, the docstrings and note references of `lib/planetx/motor.py` and `code_stage4*.py`, stray files
+such as `Notes/2026-12-20_17-37_code_stage4c_output.md`. Persona: `concepts/nezha.md`, `concepts/planetx-nezha.md`, this project's
+CONTEXT, SESSION_LOG, CONCLUSIONS, `ZERO_READ_BUG.md`, the motor entries of `universal/MONITORING.md`, `crossref/`. Inventory and a plan
+first, Alex approves restructuring; no code behaviour changes; no deletes or untracking without a specific grant; no commits.
+
 **2026-12-21 — motor: settle, stop at construction, `wait_for_halt`, `MotorError`, 0x77 skip built (host-tested, not on the board).** Start at
 exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md` (status row: next four deployments of the six left; section 6 items 1 to 8), fix
 plan D-ZR21 to D-ZR30. Board disconnected; Alex committed `880150a`. Next: the four board runs (run C of `code_stage4g.py` needs Alex).

@@ -5,8 +5,8 @@ built for Alice, treated here as the reference corpus for *what good looks like*
 embody and the hardware/software stack they teach. It is descriptive (what the exemplars do), not prescriptive (it does
 not yet design the CircuitPython tutor). Sources live outside this repo and are read-only reference:
 
-- `/Users/alex/Development/Isana/Crash-Sensor_Mini-Challenge/` — "The Gate Guardian" feeder tutorial (`Tutorial_Complete.md`) + its `Tutorial Prompt.txt`, `PreparationalWork/*.py`, `figures/`.
-- `/Users/alex/Development/Isana/LightTower-challenge/` — "Lighthouse Keeper Mode" transfer-learning tutorial (`2026-05-15_lighthouse-keeper_v1.0.md`), its `requirements_v1.0.md`, `Tutorial Prompt.txt`, `figures/`.
+- Alex's local project folder `Isana/Crash-Sensor_Mini-Challenge/` (outside this repository, not public) — "The Gate Guardian" feeder tutorial (`Tutorial_Complete.md`) + its `Tutorial Prompt.txt`, `PreparationalWork/*.py`, `figures/`.
+- Alex's local project folder `Isana/LightTower-challenge/` (outside this repository, not public) — "Lighthouse Keeper Mode" transfer-learning tutorial (`2026-05-15_lighthouse-keeper_v1.0.md`), its `requirements_v1.0.md`, `Tutorial Prompt.txt`, `figures/`.
 
 Provenance: written by an earlier "STEM education material creator" persona (a *document* author), NOT by the live
 interactive tutor this project is building. They set the target tone, scaffolding style, and hardware vocabulary; the

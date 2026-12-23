@@ -1,12 +1,13 @@
 # Context — coding-tutor
 
-**Family**: `education` · **Status**: active (setup complete; design not started) · **Repo folder** (workspace-relative to `/Users/alex/Development/VsCode/CircuitPython/`): `CodingTutor/`.
+**Family**: `education` · **Status**: active (research distillation done 2026-12-22; Tutor design not started) · **Repo folder** (workspace-relative to `/Users/alex/Development/VsCode/CircuitPython/`): `CodingTutor/`.
 
 ## Scope & goal
 
-Develop an **AI tutor persona** ("the Tutor") that runs live inside Cursor and teaches a 12-year-old student persona
-**Alice** to program embedded projects in **CircuitPython** on a **BBC micro:bit V2 + Elecfreaks Nezha2 breakout +
-PlanetX motors/sensors** stack. The tutor optimizes and continuously tracks *how Alice thinks*, not finished programs.
+Develop an **AI tutor persona** ("the Tutor") that runs in the student's **VS Code with the Claude Code extension** and teaches
+advanced students (design persona **Alice**, 12; field test with a small group planned) to program embedded projects in
+**CircuitPython** on a **BPI-Bit-S2 (micro:bit form factor) + Elecfreaks Nezha2 breakout + PlanetX motors/sensors** stack
+(Exp16 libraries). The tutor optimizes and continuously tracks *how Alice thinks*, not finished programs.
 
 **Three-persona separation (load-bearing):** *me* = the assisting persona (at `ai-persona/`) helping Alex *build* the
 tutor; *the Tutor* = the artifact under development, which **must not be active in this workspace**; *Alice* = the
@@ -61,8 +62,8 @@ a rename of the real task).
 
 Pedagogy / science-of-learning knowledge is deliberately kept **project-local** in the CodingTutor repo (per Alex's
 knowledge-source policy), not in central `concepts/`. Promote a concept to `concepts/` only if it later proves
-cross-project. Hardware-stack facts overlap the `circuitpython` family but the CircuitPython Nezha2/PlanetX API does not
-yet exist (Alex building it separately) — treat as target, not current.
+cross-project. Hardware-stack facts overlap the `circuitpython` family; the CircuitPython Nezha2/PlanetX libraries exist in Exp16 (beta:
+display, buttons, ports, motor, LED ring, crash and light sensors) — read the code before asserting behaviour.
 
 ## Attribution & publication policy (Alex requirement — high priority)
 
@@ -74,16 +75,21 @@ license is confirmed and recorded there; downloaded papers go in git-ignored `Co
 Status 2026-07-15 (see SESSION_LOG for full trail): repo `circuitpython-experiments` is **public**, 0 forks. The
 copyrighted podcast transcript was untracked, git-ignored, and **scrubbed from all branch history** (`git filter-repo`
 + force-push); it now 404s on `master`. **Accepted residual**: merged PR #1 still exposes it (browsable) — Alex chose to
-keep the PR; bare-SHA reachability also accepted. **Citation discipline (Alex, 2026-12-21)**: Author[s]-year keys resolved in `REFERENCES.md`, short marked quotes in context, every digest names its sources, credit origins in internal notes too; rules: `CodingTutor/tutor-build/README.md` § 1 rule 5. **`ai-persona/` intentionally kept public** in this repo (Alex,
+keep the PR; bare-SHA reachability also accepted. **Citation discipline (Alex, 2026-12-21)**: Author[s]-year keys resolved in `REFERENCES.md`, short marked quotes in context, every digest names its sources, credit origins in internal notes too; rules: `CodingTutor/tutor-build/README.md` § Hard rules, "Citation and third-party discipline". **`ai-persona/` intentionally kept public** in this repo (Alex,
 2026-07-15) — no credentials (`settings.toml` gitignored), Alice is a safe pseudonym. Remediation thread closed. Do not
 untrack/rewrite history unilaterally.
 
 ## Resumption point
 
-**2026-12-21 — build phase opened; start at `CodingTutor/tutor-build/README.md` then `STATE.md`.** Exp16 nears its first mature beta;
-a field test with a small group of advanced students needs the Tutor. Students run **VS Code + Claude Code extension** (not Cursor);
-board is the **BPI-Bit-S2** (Exp16), not a micro:bit V2 — the KB files below predate this (list: `tutor-build/STATE.md § Known-stale`).
-No go-ahead yet for planning or setup (Alex: silence is not one). Alex's design inputs (public checkout + local per-student setup, layered persona: Tutor core + student-owned part that never writes back, auditor role, disposition): `tutor-build/DESIGN-INPUTS.md`. Next: collaborative enrichment of the Tutor sketch + plan with Alex.
+**2026-12-22 — start at `CodingTutor/tutor-build/README.md`, then `STATE.md` (current phase, go-aheads, next step).** Exp16 nears
+its first mature beta; a field test with a small group of advanced students needs the Tutor. Students run **VS Code + Claude Code
+extension**; board **BPI-Bit-S2** (Exp16) — older KB files predate this (`tutor-build/STATE.md` § Known-stale). Alex's design
+inputs (public checkout, citations, Tutor core + per-student **learner model**, auditor + auditor model, disposition, adaptive rules
+with evidence-based entry status, student identification + `/wake`, startup vs on-demand persona reading): `tutor-build/DESIGN-INPUTS.md`
+DI-1..16 (index at its top; new input goes there). Research iteration 2 ran overnight 2026-12-22 as an autonomous run (three-pass distillation of the corpus, then an
+early draft of part of the Tutor persona: 10 startup policies, 70 on-demand cards, four review rounds); outputs are local and
+uncommitted, summary in `tutor-build/LOG.md` (2026-12-22 "distillation run completed"); next: Alex reviews the draft, the pending
+destructive clean-ups and the possible Exp16 library defects (`tutor-build/STATE.md` § Next step).
 
 **2026-07/08 (older):**
 
@@ -91,7 +97,7 @@ Knowledge-gathering phase. **Done**: setup; ingested the Scheiter *They Talk Tec
 pre-design overview); **research loop iteration 1** — assembled a 17-source corpus across all agenda cells, downloaded to
 `CodingTutor/materials/papers/` (git-ignored), cataloged + triaged + ranked in
 `CodingTutor/notes-.../05_research-corpus_iteration-1.md` (+ a ranked can't-access list for Alex in its § B / `REFERENCES.md § 2b`).
-**Next (iteration 2)**: deep-read/digest the T1/T2 set (`05...md § A` — start Bauer/Scheiter-2025, Kosmyna-2025, Ruffle&Riley,
-Kasneci-2026, Weintrop-2019, Fan-2024), fold concrete learnings into `04...`, then compile a research-grounded tutor-design
+**Next (iteration 2)**: deep-read/digest the T1/T2 set (`05...md § A` — start Bauer/Scheiter-2025, Kosmyna-etal-2025, Ruffle&Riley,
+Kasneci-2026, Weintrop-Wilensky-2019, Fan-2024), fold concrete learnings into `04...`, then compile a research-grounded tutor-design
 guidelines list. **Awaiting Alex**: the ranked gated sources (esp. #1 Blocks-to-Text-Misconceptions; #2 the unconfirmed
 specific Scheiter tutorial-dialogue paper). Only after the research: begin designing the tutor. Per-session detail: `SESSION_LOG.md`.

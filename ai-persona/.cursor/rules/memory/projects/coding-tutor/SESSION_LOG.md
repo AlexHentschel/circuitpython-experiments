@@ -236,6 +236,56 @@ BPI-Bit-S2 / VS Code / Exp16 libraries (listed in `STATE.md`). Uncommitted. No p
 
 Recorded Alex's inputs in `tutor-build/DESIGN-INPUTS.md` (DI-1..7); citation rules in `tutor-build/README.md` § 1 rule 5, `REFERENCES.md` header, `CodingTutor/README.md`. Outreach: neither Scheiter nor Biswas replied. Queued (AI-only): key migration, digest quote audit. Prior art cited: high-assurance persona staging mode / auditor role.
 
+## 2026-12-22 — batch 2 papers cataloged (no digests)
+
+Alex supplied 18 gated papers; renamed to `Key_Short-title_Venue.pdf`, cataloged in `REFERENCES.md` § 2a, KB `05_…` § A2, `MISSING-RESOURCES.md` (4 items left). SSRN 5040921 = Blasco & Charisi 2025, ages 14-16; raised T3→T1 for design consequences (details: `05_…` § A2 note). Iteration 2 deep read waits for Alex. Details: `tutor-build/LOG.md`.
+
+## 2026-12-22 (cont.) — LearnHarness prompts added as a source
+
+Alex added github.com/amosblomqvist/learnharness (prompts + composition). AGPL-3.0; pinned sparse snapshot `CodingTutor/materials/repos/learnharness/` (commit 0f4252e, gitignored via new `materials/repos/` rule). Cataloged `REFERENCES.md` § 2c, KB `05_…` § A3 (#39, T1); prior-art note under DI-5 in `tutor-build/DESIGN-INPUTS.md`. Details: `tutor-build/LOG.md`.
+
+## 2026-12-22 (cont.) — design inputs: learner model, auditor model, adaptivity, `/wake`
+
+Recorded in `tutor-build/DESIGN-INPUTS.md` (DI-4, DI-5, DI-6 updated; DI-8, DI-9 new); term **learner model** settled; `STATE.md`, `LOG.md`, `tutor-build/README.md`, CONTEXT resumption updated. Two of Alex's sentences cut off → open question in `STATE.md`.
+
+## 2026-12-22 (cont.) — research distillation plan drafted
+
+Autonomous multi-pass plan (local working notes, uncommitted; execution not authorized): master + per-source sub-agents (Haiku 5.5 first pass, Sonnet 5.5 later), L1 source → L2 groups (<10) → L3 synthesis, ≤4 passes, conservative relevance culling. Built on high-assurance `14-plan-authoring.mdc` + M14 extraction plan. Stage 2 (Alex): self-re-planning transformation into an early-version source-informed Tutor persona portion (startup vs on-demand tiers, index, removable consolidation notes). Kickoff prompt on Alex's request. Absolute paths removed from `DESIGN-INPUTS.md`; older ones flagged. Details: `tutor-build/LOG.md`.
+
+## 2026-12-22 (cont.) — consolidation pass
+
+Distillation plan consolidated (v0.6: semantic cross-references, model routing as table, pilot + calibration merged). Committed notes: `tutor-build/STATE.md` rewritten to current state; DESIGN-INPUTS DI-8 status wording reconciled, DI-10 (startup vs on-demand persona reading) added; absolute local paths replaced by folder names + `REFERENCES.md` pointer (REFERENCES § 4, exemplar digest, KB `00_INDEX`, `01_project-picture`, `tutor-build/README.md`); numeric rule references made semantic; they/them for Alex in `tutor-build/README.md`. CONTEXT resumption rewritten.
+
+## 2026-12-22 (cont.) — citation-key migration
+
+20 older keys → Author[s]-year, 20 PDFs renamed; author lists verified from title pages (fixes: SocraticLLM = Ding et al.; PRIMM practitioner = Sentance 2021; Fan et al. 2025; "Kapur BOLD overview" = Kapur & Roll manuscript, duplicate). All keys resolve, all PDFs referenced. Cut-off-sentence items dropped (Alex: artifacts). Details: `CodingTutor/tutor-build/LOG.md`.
+
+## 2026-12-22 (cont.) — auditor as role; pronoun preference
+
+DI-6: the Tutor knows only "the human auditor" (they), never Alex by name; other experts may hold the role. Plan stage-2 D2 updated. Alex's pronoun preference recorded in `universal/WORKING_STYLE.md` § Human Profile.
+
+## 2026-12-22 (cont.) — closing review phase
+
+Distillation plan v0.7: final phase = full review + consolidation (run records, Tutor-project records, persona memory, semantically adjacent records) producing a short list of pending destructive ops for Alex (none executed by the run).
+
+## 2026-12-22 (cont.) — distillation run authorized
+
+Kickoff written (plan v0.8 + kickoff in local working notes); continuations via session-local CronCreate at 03:30 and 08:40 MST (cloud /schedule cannot reach local gitignored corpus). Go-ahead recorded in `CodingTutor/tutor-build/STATE.md`.
+
+## 2026-12-22 (cont.) — distillation run completed
+
+Stage 1 ended after three passes (full first pass, full second pass with a judge per digest, targeted third pass on 8 sources); the
+last synthesis judge found no material change. Stage 2 drafted a startup file (10 policies) and 10 on-demand files (70 cards) and is
+in review rounds (fidelity, consistency, cold-AI scenarios). All in local working notes; committed edits so far: stale transcript-
+tracking notes corrected in `CodingTutor/.gitignore`, `CodingTutor/REFERENCES.md`, `CodingTutor/README.md`; one DOI fixed in
+`REFERENCES.md`. Method learning on usage-limit continuations: `concepts/ai-tooling.md` ("Scheduling a continuation of local work").
+Closing review so far: committed progress lines in `CodingTutor/tutor-build/LOG.md` and `STATE.md` (phase, go-ahead, next step);
+stale board/IDE line fixed in `CodingTutor/README.md`; this project's `CONTEXT.md` scope and resumption point updated. Method
+learning: `concepts/ai-tooling.md` ("Distilling a source corpus into persona rules").
+Stage 2 ended after six review rounds (Alex raised the cap from 4 to 6 mid-run); final draft 10 policies + 71 cards; run
+complete ~09:45 MST. Open for Alex (recorded in `CodingTutor/tutor-build/STATE.md`): review of the draft, pending destructive
+clean-ups, the Tutor's position on students using other AI tools, possible Exp16 library defects.
+
 ## Open Questions
 
 See the table in `CodingTutor/notes-learnings-insights_for_building_tutor/03_open-questions-todos.md` (Q1–Q8) — canonical.

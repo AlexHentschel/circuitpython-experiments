@@ -29,6 +29,15 @@
 - After the fact: the editor's git gutter (compares to the staged index, `unverified` in Cursor) — stage before a session for a clean Claude-only baseline; or `git diff`. Checkpoints ("Rewind code to here") undo per turn but skip Bash-made file changes and usually subagent edits.
 - Kilo Code (rebuilt VS Code extension; docs read 2026-10-20: `kilo.ai/docs/code-with-ai/platforms/vscode/whats-new`, `kilo.ai/docs/code-with-ai/features/checkpoints`): also no documented Cursor-style in-editor highlight. Stronger after-the-fact review than Claude Code: per-message diff badge → Diff Viewer; Agent Manager reviewer (file by file, unified/split, line comments); patch diffs in the permission prompt; sidebar badge with session +/- counts; snapshots per user message (`snapshot` in `kilo.jsonc`; git-ignored files excluded); `/local-review-uncommitted`. Per-hunk accept/reject not documented. Not tried in Cursor.
 
+### Scheduling a continuation of local work: session-local `CronCreate`, not cloud `/schedule`
+
+`evidence-supported` for the tool contracts (tool descriptions read 2026-12-22, Claude Code CLI 2.1.285 / extension 2.1.354) and, n=1, for behaviour across a real usage-limit exhaustion (the coding-tutor distillation run, 2026-12-22: both one-shots fired, one while the run was live, one after the limit had stopped it, and the second resumed the run from its run-state file).
+
+- `/schedule` (and `RemoteTrigger`) create **cloud** scheduled tasks: a cloud agent on a repo checkout. It cannot read local, gitignored material (`ai-notes/`, downloaded PDFs, folders outside the repo), so it cannot continue a local run.
+- `CronCreate` enqueues a prompt **in the current session** at a local-time cron (one-shot: pin minute/hour/day/month, `recurring: false`). Session-only: gone when the session exits, so the window must stay open; fires only while the REPL is idle; a one-shot on :00/:30 may fire up to 90 s early.
+- Continuation prompts must be self-guarding: re-read the plan and run-state files, proceed only if no major obstacle is logged, and resume from the recorded next action without duplicating work.
+- **What the limit does to sub-agents** (n=1): when the account's 5-hour limit hits, every sub-agent in flight fails at once with HTTP 429 and the main session stops too. Agents that had already written their file before failing leave complete output; check each such file (format check, plus a screen for injected instructions, since the hand-back carries a not-reviewed warning) and accept it, re-dispatch only items with no file. Probe with one small dispatch before re-dispatching the batch. Schedule the continuation a few minutes after the stated reset time, not on it.
+
 ### Cursor agent inline diff attaches only to native edits
 
 `evidence-supported` for the mechanism (Cursor staff on forum.cursor.com, read 2026-10-23). Whether this session's probe highlighted is still open — Alex has not reported it.
@@ -167,6 +176,30 @@ high-assurance persona's generated style index (`onflow/high-assurance-engineeri
   chat that built the index, and only 8 tested a task phrased without the card's words (one run each, mostly Haiku), so everyday misses
   are the real test (the watch-for above). Headroom: the index costs ~143 B per card (119 cards, 16,964 B); budget 30 KB (Alex,
   2026-12-10) leaves room for ~90 new cards, or for longer title / cue cuts if an index miss calls for them.
+
+### Distilling a source corpus into persona rules with sub-agent readers, judges and reviewers
+
+`evidence-supported` (n=1: the coding-tutor research distillation, 2026-12-22; 59 source digests, 3 passes, then 6 review rounds
+of a 71-card persona draft; material defects found by the two judges per round 6, 4, 3, 0, 1, 0). Run records are local to that project; the summary is in `CodingTutor/tutor-build/LOG.md`.
+- **Cheap first pass, judged second pass.** Haiku readers for the first pass were fast but made misreadings (a reversed session
+  order, an effect direction flipped, an authors' hypothesis reported as a finding) that reached the synthesis. A second pass of
+  Sonnet readers with one independent Sonnet judge per digest caught them. Budget for a judge per digest from the start.
+- **Targeted re-read pass to converge.** Re-reading only the sources whose judges left open questions (8 of 59), against both
+  earlier digests and the judge file, settled them; a synthesis comparison judge then found no material change, which ended
+  the passes one pass under the cap.
+- **Three reviewer kinds find different defects.** Fidelity judges (claims vs sources) find overclaims where a card summarises
+  more strongly than its digest, most often for non-PDF sources (a podcast). Consistency judges find contradictions between cards
+  and between the startup tier and its cards. Cold-AI scenario tests find routing gaps (no trigger leads to the right card) and
+  missing content; the card-by-card judges do not see these. Use a fresh scenario set each round, or the test converges only on
+  the scenarios it has already seen.
+- **Fixes are new text and need their own check.** Content added to fill a scenario gap was written from digests and carried
+  new errors (a code example missing a required keyword argument, an open hardware question stated as fact). Check every code
+  fragment against the source code, not the digest, before the round ends; it happened in rounds 3 and 5, both times in text
+  the master wrote between rounds (once from memory of a signature read minutes earlier).
+- **Give the judges the project's design inputs.** The last fidelity judge caught a rule the master had added that contradicted
+  a recorded design input (how the auditor identifies themselves); reviewers should check new rules against the design-input
+  file, not only against the sources.
+- **Usage limit:** see "Scheduling a continuation of local work" above.
 
 ## Candidate concepts (`[anticipated]` — pointers, NOT yet established knowledge)
 

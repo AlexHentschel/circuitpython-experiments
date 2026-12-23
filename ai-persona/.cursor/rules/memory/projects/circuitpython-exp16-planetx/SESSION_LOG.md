@@ -89,6 +89,11 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
   Open for Alex (log item 9): drop the zero retry? (AI: later, after one more stress run each); limit per firmware? (AI: keep uniform 8 %).
 - Alex agreed both -> D-ZR37 (zero retry stays until final, then one more stress run per Nezha), D-ZR38 (uniform 8 %). Run 25 (E13 1-4 %
   on V 1.0.3, Alex's question): failures shifted, not removed (M4 17/50 at 1 %, 0 at 4 %). Recorded C29 (4), ledger 25. 25 of 30 used.
+- 2026-12-22: Alex committed everything as `a00cd0d` ("tentative first stable version of asynchronous motor library; still requires human
+  polishing and refactoring"): "Good work." Board disconnected, rig powered down. Resume point: Alex's review and refinement of the library;
+  the zero retry goes once the library is final (D-ZR37: one more stress run per Nezha first); label the motors before any further board run.
+- Phase transition (2026-12-22): Alex asked for a consolidation and cleaning round over every record of the PlanetX motor, the Nezha and
+  their experiments, in a NEW chat (same persona). Handoff prompt prepared here. Scope and rules: CONTEXT.md resumption point 2026-12-22.
 - Alex chose the two-length read cool-down (D-ZR31; reads are frequent, and the wait before a request is when a read can be disturbed):
   3 ticks after a plain command, 6 after a command while a read request is open (`_request_open`); built, 1500 tests; board check = stress run.
 

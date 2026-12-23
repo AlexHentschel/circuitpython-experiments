@@ -11,8 +11,8 @@ Living list. Resolved items move to the session log / picture; new ones append h
    agents, productive failure, cognitive load, metacognitive laziness). Catalog + triage + ranked can't-access list:
    `05_research-corpus_iteration-1.md`. Local PDFs in `../materials/papers/`. **Scheiter's *specific* tutorial-dialogue paper
    remains unconfirmed** (not in her Potsdam list) — flagged for Alex (`05...md § B.2`).
-3. **NEXT — iteration 2 (deep read)**: digest the T1/T2 set (`05...md § A`), starting with Bauer/Scheiter-2025, Kosmyna-2025,
-   Ruffle&Riley, Kasneci-2026-sycophancy, Weintrop-2019, Fan-2024. Produce per-source digests + fold concrete learnings into `04...`.
+3. **NEXT — iteration 2 (deep read)**: digest the T1/T2 set (`05...md § A`), starting with Bauer/Scheiter-2025, Kosmyna-etal-2025,
+   Ruffle&Riley, Kasneci-2026-sycophancy, Weintrop-Wilensky-2019, Fan-2024. Produce per-source digests + fold concrete learnings into `04...`.
 4. **Awaiting Alex — obtaining sources**:
    - **Email SENT to Prof. Scheiter (2026-08-14)**: friendly German outreach referencing the podcast; asked for **non-paper
      resources** — specifically a public **GitHub repository / prompts / materials / open-source system** for the
@@ -52,7 +52,7 @@ Added 2026-10-02 (Alex). Not started.
   3. Is the diagnostic visible to a 12-year-old: wording, severity (error squiggle vs hint), and does it run in the editor the student uses without setup?
   4. False positives: fire-and-forget `create_task(...)` returns a Task (not a coroutine), so it is not flagged; `lambda: display.show_string(...)` passed to `repeat_until_cancelled` must not be flagged.
   5. Where does the config live (per-experiment `pyrightconfig.json` or workspace settings; note VS Code does not merge arrays across settings layers)?
-  Outcome wanted: a recommendation plus, if viable, the config or rule file shipped with the student project template. Related: persona concept `concepts/tooling.md` (stub completion, Pyright) and exp16 `ai-notes/`.
+  Outcome wanted: a recommendation plus, if viable, the config or rule file shipped with the student project template. Related: persona concept `concepts/tooling.md` (stub completion, Pyright) and the Exp16 experiment's local (unversioned) working notes.
 
 ## Tutor screening items (watch-list for Alice's code)
 Items the tutor persona should screen for when reviewing Alice's programs or error reports. Added by the assisting persona. Each is a Python/CircuitPython *language* fact, so the tutor may explain it directly under the tutoring contract. The algorithmic fix stays Alice's.

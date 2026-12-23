@@ -628,6 +628,10 @@ Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `experime
 - 2026-12-21 (exp16 deployment 5, `code_stage4c.py` E10 repeat failed): after the run I asked Alex whether M4 had visibly moved in a given half
   minute, to tell dead reads from ignored commands. Alex: "you need to let me know upfront if I have to pay attention. We can repeat the
   experiment and I can look if you let me know when." Applied: a watched repeat, cued by the board's display showing the experiment number.
+- Reinforcement 2026-12-21/22 (count 1 → 2; exp16 runs 19 to 21, the hands-on checks): every watched step was announced one experiment at a
+  time, with what to watch, when (display number, button C) and what to report; Alex followed them step by step and closed with "Good work"
+  on committing `a00cd0d`. Limits seen in the same runs (separate MONITORING entries): a capture that had lapsed lost one watched series; a
+  stall step was proposed before its risk to the motor was weighed.
 
 ## Problem-Specific (current task — rotate frequently)
 
@@ -645,6 +649,12 @@ Card: `WORKING_STYLE.md` (moved from `CODING_PRINCIPLES.md`, 2026-12-09) § Core
 **Direction (full text)**: **(experimental) Fix a slip in the user's edit. Do not restore what the edit removed.** **Goal**: a broken sentence gets repaired, and the point of the user's edit survives. **Evaluate**: "What did this edit change on purpose (order, a term taken out, a fact added)? What is only a slip (a doubled word, a missing noun left where a deleted term used to sit, grammar that does not parse)?" **Act**: repair the slip with words that are not the ones the user removed. Restoring the deleted term, or the previous sentence, because the edit looks unfinished, is a revert.
 
 **Notes**: Alex, Exp16 `lib/display/core.py` Tier 2 line. He moved the method names up to sit right after "write ``await``", and he removed ``async def`` from "inside an ``async def`` of your own", leaving "inside your own". "before the calling the" is a slip. I first put ``async def`` back. That was a revert. The repair is "inside your own code, write ``await`` before calling the following methods". ``async def`` stays out. The strip intro follows that same lead-in.
+
+### (experimental) In extraction and distillation, drop an input only on strong evidence: a false drop loses information, a false keep only costs a re-read.
+
+Card: `WORKING_STYLE.md` § Judgment & Escalation · `[user]` · status `experimental`.
+
+**Notes**: 2026-12-22, coding-tutor, planning the multi-pass research distillation. Asked whether later passes re-read every source or only relevant ones, Alex chose selective re-reads but added: "keep in mind the cost of falsely clasifying a source as low-relevance. processing a low-relevance source again wastes resources; while erroneously dropping a source that is not low-relevance might loose relevant information. So mark sources as \"low-relevance\" conservatively (either very likely low relevance or no additional inforamation gain in two iterations already - which requires comparision of extracted information cross version - maybe you can employ sub-agents to judge the relevance)". Applied in the plan (local working notes, § 6 relevance rules). Related prior practice: the 2026-07 research loop's "inspect-first, dismiss-if-irrelevant; false positives preferred over false negatives" (`CodingTutor/notes-learnings-insights_for_building_tutor/05_research-corpus_iteration-1.md` method note) and the high-assurance M14 run's post-read relevance cull. Scope kept at `[user]` and the extraction/distillation task class (n=1); widen on recurrence in another context.
 
 ## Retired
 

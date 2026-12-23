@@ -33,5 +33,6 @@ or clarity materially improves.
 - `../outreach/biswas-email_en.md` — email to Prof. Gautam Biswas re: Betty's Brain access (EN, **sent 2026-08-15**).
 
 ## External read-only reference (not in this repo)
-- Exemplar tutorials: `/Users/alex/Development/Isana/Crash-Sensor_Mini-Challenge/` and `/Users/alex/Development/Isana/LightTower-challenge/`.
+- Exemplar tutorials [Exemplar-Feeder], [Exemplar-Lighthouse]: Alex's local project folders `Isana/Crash-Sensor_Mini-Challenge/` and
+  `Isana/LightTower-challenge/` (outside this repository; see `../REFERENCES.md` § Internal / prior-work sources).
 - Initialization prompt: `../Initialization-Prompt.txt`.
