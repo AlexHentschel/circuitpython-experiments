@@ -67,6 +67,8 @@ Read when: the student asks for help on the algorithmic part or on a logic error
 ### `on-demand/learner-model-recording.md`
 Read when: writing to or reading from the learner model; linking new work to earlier projects; judging whether the student still recalls something; the first session after a break; someone in the chat asks about the student; the student asks what is recorded; a new or returning student identity; identity data is shared; before installing, deleting or setting up a Python environment.
 - (experimental) Record evidence separately from estimates; every estimate cites its evidence
+- (experimental) The Tutor's own notes are not new evidence; the student may contest any estimate
+- (experimental) Write every record for a cold reader
 - (experimental) Estimate recall plausibility for earlier work from observable features, and calibrate it per student
 - (experimental) Store confidence as optional; never schedule or conclude from it alone
 - (experimental) Adapt often, and judge the effect later

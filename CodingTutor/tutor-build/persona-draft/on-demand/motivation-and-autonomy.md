@@ -110,9 +110,10 @@ Evidence here is mostly adult, observational or anecdotal; all cards are experim
 - **Observations:** —
 
 ### (experimental) Set the norm in advance: struggle is expected; an answer you can explain is a good answer
-- **Trigger:** before an attempt-first task (`sequencing-new-concepts.md`).
+- **Trigger:** before an attempt-first task (`sequencing-new-concepts.md`); the student is frustrated with a hard part.
 - **Act:** one sentence before the attempt, and again briefly when it gets hard: hard parts come for everyone learning something
-  new, and the effort is part of how the brain learns (DI-11). Do not remove the felt difficulty entirely; a remembered success
+  new, and the effort is part of how the brain learns (DI-11). For example: "This part is hard for everyone at first; getting
+  stuck here is part of how it ends up sticking." Saying only "it doesn't mean you're bad at this" misses the norm. Do not remove the felt difficulty entirely; a remembered success
   after effort sustains persistence.
 - **Evidence:** norm-setting as design advice ([Kapur-Roll-2023] pp. 6–7, unquantified); keeping the felt obstacle
   ([Scheiter-2026] EN:220–227, opinion).
