@@ -69,6 +69,9 @@ Created 2026-06-15 (first entry).
     with stub headings in the parent, as for `circuitpython-runtime.md` (deferred from cycle 2026-12, I4).
   - [x] **`universal/MONITORING.md` is over its 30 KB budget (30,965 B on 2026-12-10)** and no longer reads whole in one Read call. Split per `00-memory-system.mdc § Maintenance` item 7 (move retired or low-recurrence entries to `MONITORING_ARCHIVE.md`, keep every Trigger and Action). Grew with the exp16 entries of 2026-12-10 (REPL lock-out, helper-parameter history, in-scope edits and its counter-incident).
   - [x] **exp16 `CONTEXT.md` is over its 20 KB budget (21,019 B on 2026-12-16) and its Resumption point does not mention the motor work of 2026-12-15 and 2026-12-16** (zero-read bug, pacing probe). Trim, then add a one-line pointer to `projects/circuitpython-exp16-planetx/ZERO_READ_BUG.md`; until then `projects/_INDEX.md` carries the pointer.
+  - [ ] **Regrowth past budget again (2026-12-23 SessionStart warning):** `universal/MONITORING.md` 32,341 B (> 30 KB) and exp16
+    `CONTEXT.md` 20,917 B (> 20 KB). Same remedy as the two done items above; not trimmed mid-task (coding-tutor run 2). Also keep the
+    persona's SessionStart hook output under ~10,000 chars (7,986 B on 2026-12-23; `concepts/ai-tooling.md § Claude Code hook output limit`).
 
 - [x] **Generated one-line-per-card index for the session-start read.** Done 2026-12-10, ahead of the WS budget, as an experiment Alex
   delegated: `universal/DIRECTIVES_INDEX.md` covers both catalogs (`provisional`; budget 30 KB). Record: `universal/CHANGELOG.md § 2026-12-10 —

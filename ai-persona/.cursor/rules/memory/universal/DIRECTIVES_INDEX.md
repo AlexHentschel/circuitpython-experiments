@@ -87,7 +87,7 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 - Do not mutate the user's working environment without explicit… — does this change his environment, or… — [user] · 1 · est · L124
 - A source.txt-pinned local vendor checkout is an offline… — am I reading a vendor tree/file Alex… — [user] · 1 · exp · L125
 - Wrap-up assumes ai-notes/ may vanish… — If ai-notes/<slug>/ were gone… — [user] · 1 · exp · L126
-- Persist task working notes on disk; treat the chat as a cache — would a later cold AI of this… — [user] · 4 · est · L127
+- Persist task working notes on disk; treat the chat as a cache — would a later cold AI of this… — [user] · 5 · est · L127
 - Raw device-file I/O needs required_permissions: ["all"] in this… — does this call open() a raw device… — [user] · 1 · exp · L128
 - Internally iterate a non-trivial plan before presenting it — Will an agent execute this under… — [user] · 2 · est · L129
 - Commands I hand the human for a machine I cannot test: use only… — is each flag, column name and… — [user] · 2 · exp · L130

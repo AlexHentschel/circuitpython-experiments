@@ -116,6 +116,8 @@ One line per concept across all evidenced domains. This is the retrieval skeleto
 
 ### `ai-tooling.md` — `[domain:ai-tooling]` `[meta]`, **seeded 2026-09-15 (anticipatory — human-directed exception to C7)**; evidenced concepts since 2026-10-20
 - **Claude Code memory loading** `evidence-supported` (docs, 2026-10-20) — `@path` imports in `CLAUDE.md`/`CLAUDE.local.md` inline disk contents at launch (no copy).
+- **Claude Code hook output limit** `evidence-supported` (probe, 2026-12-23) — hook output over ~10,000 chars reaches the model as a 2 KB preview; split into parts < 9 KB; this persona's start hook is ~8 KB.
+- **Headless `claude -p`: model aliases and budget** `evidence-supported` (probes, 2026-12-23) — alias `haiku` = Haiku 4.5, pin full IDs; stream-json `rate_limit_event` gives five-hour and seven-day utilization and reset times.
 - **Reviewing Claude Code edits in Cursor** `evidence-supported` (docs, 2026-10-20) — no Cursor-style inline review; pre-apply diff only in Manual mode (per-change accept/reject).
 - **Scheduling a continuation of local work** `evidence-supported` (tool contracts + one real limit exhaustion, 2026-12-22) — cloud `/schedule` cannot read local gitignored files; use session-local `CronCreate` (window stays open, fires when idle) with self-guarding continuation prompts; at the usage limit all in-flight sub-agents fail with 429, finished files survive.
 - **Cursor agent inline diff** `evidence-supported` (staff forum posts, 2026-10-23) — red/green Keep/Undo is the review overlay on native file-edits, independent of git.

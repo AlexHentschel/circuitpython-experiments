@@ -1,6 +1,6 @@
 # Context — coding-tutor
 
-**Family**: `education` · **Status**: active (research distillation done 2026-12-22; Tutor design not started) · **Repo folder** (workspace-relative to `/Users/alex/Development/VsCode/CircuitPython/`): `CodingTutor/`.
+**Family**: `education` · **Status**: active (sandbox prototype built and tested with simulated students 2026-12-23; A1, A2, A4, A5 executing since 2026-12-23 11:32 per `CodingTutor/tutor-build/PLAN-next.md`; A3 pending in a separate chat Alex starts later, whose kickoff must carry `PLAN-next.md` § 5 "Running A3 in its own chat"; decisions session with Alex in parallel) · **Repo folder** (workspace-relative to `/Users/alex/Development/VsCode/CircuitPython/`): `CodingTutor/`.
 
 ## Scope & goal
 
@@ -81,15 +81,18 @@ untrack/rewrite history unilaterally.
 
 ## Resumption point
 
-**2026-12-22 — start at `CodingTutor/tutor-build/README.md`, then `STATE.md` (current phase, go-aheads, next step).** Exp16 nears
-its first mature beta; a field test with a small group of advanced students needs the Tutor. Students run **VS Code + Claude Code
-extension**; board **BPI-Bit-S2** (Exp16) — older KB files predate this (`tutor-build/STATE.md` § Known-stale). Alex's design
-inputs (public checkout, citations, Tutor core + per-student **learner model**, auditor + auditor model, disposition, adaptive rules
-with evidence-based entry status, student identification + `/wake`, startup vs on-demand persona reading): `tutor-build/DESIGN-INPUTS.md`
-DI-1..16 (index at its top; new input goes there). Research iteration 2 ran overnight 2026-12-22 as an autonomous run (three-pass distillation of the corpus, then an
-early draft of part of the Tutor persona: 10 startup policies, 70 on-demand cards, four review rounds); outputs are local and
-uncommitted, summary in `tutor-build/LOG.md` (2026-12-22 "distillation run completed"); next: Alex reviews the draft, the pending
-destructive clean-ups and the possible Exp16 library defects (`tutor-build/STATE.md` § Next step).
+**Current (2026-12-23) — start at `CodingTutor/tutor-build/README.md`, then `STATE.md` (phase, go-aheads, next step).** Exp16
+nears its first mature beta; a field test with a small group of advanced students needs the Tutor. Students run **VS Code + Claude
+Code extension**; board **BPI-Bit-S2**. Design inputs DI-1..19: `tutor-build/DESIGN-INPUTS.md`. Versioned so far: the source-informed
+persona draft (`tutor-build/persona-draft/`), `PLAN.md` v0, `architecture.md` (Tutor core as a Claude Code plugin; records in a
+separate local workspace), `setup-proposal.md`, `deployment-options.md`. Go-aheads (2026-12-23): planning the Tutor; setting it up
+**only as a sandbox prototype** in `/Users/alex/Development/TutorSandbox/` (plugin `tutor/`, workspace template `ws-template/`,
+test harness `harness/`, runs `runs/`, final run-2 copy `snapshots/tutor-final-run2/`). Overnight run 2 is complete (114 scenario
+runs; experiment record `tutor-build/experiments/2026-12-23_scenario-tests.md`; morning report
+`CodingTutor/ai-notes/resource-research/run2/morning-report.md`). **Next: two fresh chats** (`STATE.md` § Next step): a
+planning chat for the candidate autonomous work A1–A5 (`STATE.md` § Candidate autonomous work; execute nothing without Alex's
+explicit instruction), and a decisions chat with Alex. Kickoff prompts: `CodingTutor/ai-notes/resource-research/KICKOFF-4-planning.md`
+and `KICKOFF-4-decisions.md`.
 
 **2026-07/08 (older):**
 

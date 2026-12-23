@@ -3,6 +3,34 @@
 Holds: what each session did and found; every experiment with the fields required by `README.md` § Note-keeping duties, "Reproducibility". Read when:
 resuming (last one or two entries) or reproducing an experiment. Real-student transcripts are not stored here: `private/`, by path.
 
+## 2026-12-23: plan for the candidate work A1 to A5 (planning chat, no execution)
+
+- `PLAN-next.md` written: one adaptive plan for A1 to A5 with known unknowns, initial criteria, provisional approaches, a
+  loop-bounds table (diminishing-returns signal and numeric cap per loop), defaults keyed on recoverability, a pre-flight check,
+  output places for fixes and for improvement areas, order and parallelism (`-P 6`, at most 8 sessions at once) and a budget
+  rule (five-hour window ≤ 90 %; from the 15:00 weekly reset on, a default cap of 25 % of the new week).
+- `PLAN.md`: known unknowns KU1 to KU8, assumptions register AS1 to AS8, a cap on the fix loop (3 rounds, 3 attempts per
+  scenario); M4 starts from an AI draft of the learning path (A3, needs a go-ahead), then the auditor's review.
+- Pre-flight probe 11:17 MST: headless `claude -p` from the sandbox works (CLI 2.1.285); five-hour window 7 % used, resets 12:50;
+  seven-day 13 %; the alias `haiku` resolves to `claude-haiku-4-5-20251001`, so the plan pins full model IDs.
+- Review pass 1 (general audit): A1 criterion turned into a rate (≤ 15 % of runs with a major); A2 series counted in the budget
+  formula; harness v3 loads the live plugin, so v4 takes a plugin path and runs frozen copies; the A2 date override waits until
+  no v3 round runs.
+- Review pass 2 (autonomy hardening): waits as a background sleep until the window resets; the executor's own chat hitting the
+  usage limit resumes from the run-state file; the run-state file is updated after every launch and checkpoint; check per round
+  that no test Tutor read another run's folder.
+- Review pass 4 (cold-AI readability): core version held at 0.1.0 during tests (a bump triggers the migration dialogue); the
+  converter's one-description-per-card assertion named for A4; sandbox location and run-state file named only in the kickoff
+  prompt (committed files stay self-contained).
+
+## 2026-12-23: outlook after run 2; next work split into two fresh chats
+
+- Outlook discussed with Alex after run 2 (he has not yet reviewed its results). Next steps to a first version: close gaps (M3), the Exp16 learning path (M4), a real install (M5), a
+  pilot (M6). Five AI-heavy candidates (A1 to A5) are now listed in `STATE.md`. None has a detailed adaptive plan yet; `PLAN.md`
+  covers them at milestone level and itself lacks known unknowns, an assumptions register and a cap on its test loop.
+- Alex: execute nothing without his explicit instruction; continue in fresh chats, one to plan A1 to A5 and one with him to
+  unlock further work (`STATE.md` § Next step, with a file-ownership split for running both at once).
+
 ## 2026-12-23: first behavioural tests of the sandbox prototype; earlier persona work merged (overnight run 2, part 2)
 
 - **Experiment:** `experiments/2026-12-23_scenario-tests.md` (method, models with IDs, host, pass tables, findings). 114 headless

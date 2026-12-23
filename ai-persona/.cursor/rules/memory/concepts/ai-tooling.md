@@ -20,6 +20,30 @@
 - Size: recommended < 200 lines per CLAUDE.md; startup + `/status` warning when over, or when the combined total is large (threshold undocumented); a single file over 4 MiB is skipped. `CLAUDE.local.md` is current (not deprecated). `--add-dir` directories' CLAUDE files load only with `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`.
 - Applied here: see central `SESSION_LOG.md` 2026-10-20 (loader for this persona, decided in part, not built).
 
+### Claude Code hook output limit: over ~10,000 characters the model sees only a 2 KB preview
+
+`evidence-supported` (probe 2026-12-23, Claude Code CLI 2.1.285, headless; coding-tutor sandbox `TutorSandbox/probes/hooksize/`).
+- A SessionStart hook's stdout (plain text or JSON `additionalContext` alike) reaches the model in full at 9,000 characters and
+  not at 10,500: the larger output is saved to a file under the session's `tool-results/` and the model gets "Output too large
+  … Preview (first 2KB)". The session log shows it as a `hook_success` attachment with `<persisted-output>`.
+- Several hook commands under one matcher, each under the limit, all arrive in full (two of 9,000 tested). Split large startup
+  text into parts; keep each under ~9,000 bytes with a margin.
+- Nothing warns the user; a cold model may or may not open the saved file. Found because the coding Tutor's 13-15 KB startup
+  silently never reached its model (`CodingTutor/tutor-build/experiments/2026-12-23_scenario-tests.md`).
+- **Applies to this persona:** `ai-persona-session-start.sh` printed 7,986 bytes on 2026-12-23 (about 2 KB headroom). If the
+  always-on rules or the index grow, check the hook output size before relying on it.
+- Related: a skill marked `disable-model-invocation: true` cannot be loaded by the model, even when startup text tells it to
+  follow that skill; and with summaries in context the model often skips loading the detailed skills unless told when to.
+
+### Headless `claude -p`: model aliases and reading the usage budget
+
+`evidence-supported` (CLI 2.1.285, 2026-12-23, coding-tutor sandbox probes).
+- The alias `haiku` resolves to `claude-haiku-4-5-20251001`, not Haiku 5.5 (seen in the stream-json init line twice: run 2 and an
+  11:17 probe). Pass full model IDs in test harnesses; check the init line's `model` field.
+- `--output-format stream-json --verbose` emits a `rate_limit_event` whose `rate_limit_info.unifiedWindows` gives `five_hour` and
+  `seven_day` utilization (0-1) and `resetsAt` (epoch seconds). A one-line headless probe therefore reads the subscription budget
+  without the `/usage` UI; use it before launching batches of runs.
+
 ### Reviewing Claude Code edits in Cursor (no Cursor-style inline review)
 
 `evidence-supported` for the extension behavior (docs read 2026-10-20: `code.claude.com/docs/en/vs-code.md`, `…/permission-modes.md`, `…/checkpointing.md`); the Cursor-specific parts are `unverified` (docs do not mention Cursor).

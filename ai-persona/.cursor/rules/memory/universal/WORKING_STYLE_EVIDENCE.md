@@ -495,6 +495,13 @@ Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `establis
 
 **Application 2026-12-09 (cycle 2026-12; count +1) and promotion to `established`**: the cycle kept its state in `ai-notes/<cycle>/` (`RESUME.md`, `HEARTBEAT.md`, ledgers) and continued correctly after the chat's context was compacted, from those files alone. Promoted with Alex's agreement ("agree", 2026-12-09).
 
+**Reinforcement 2026-12-23 (coding-tutor overnight run 2; count +1)**: when approving an unattended run that usage limits could
+interrupt, Alex added: "this requires you keep detailed experiment and progress logs, and records to a cold AI can continue where
+interrupted." Applied as: a resume protocol at the top of `RUN-STATE-2.md` (check running processes, treat a run folder without
+`judge.json` as incomplete, resume from the first unchecked step), a progress log updated after every batch with real clock
+times, one row per background dispatch (start time, id, expected output), and per-run artefacts on disk. Refinement observed:
+record real `date` times, not estimated ones (the planning session's labels ran ~2 h ahead and had to be corrected).
+
 ### Raw device-file I/O needs `required_permissions: ["all"]` in this sandbox — request it for actual device opens, not for enumeration or mounted-volume file reads
 
 Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `experimental`.

@@ -295,6 +295,53 @@ integrated into the draft, each change checked by an independent sub-agent revie
 (exp16 `Notes/motor-review-todo.md` T11, `Notes/library-review-todo.md` L1–L4). Next: read current Claude Code docs, then a
 one-page setup proposal (new-student command, install step).
 
+## 2026-12-23 (cont.) — overnight run 2: plan, architecture, sandbox prototype; execution handed off
+
+- Alex granted scope A+B+C of `CodingTutor/ai-notes/resource-research/KICKOFF-2.md` (planning the Tutor; a sandbox prototype only).
+- Done and committed (`7c3c713`, `24870de`): digest quotation audit, stale KB facts fixed, `deployment-options.md`,
+  `architecture.md`, `setup-proposal.md`, `PLAN.md` v0. Sandbox: plugin v0.1.0, workspace template, harness with 10 scenarios;
+  smoke test s01 passed end to end. Skills shortlist for the morning review: `.../resource-research/run2/skills-shortlist.md`.
+- Alex: the remaining execution (test rounds, fixes, morning report) runs in a fresh session from a handoff prompt
+  (`.../resource-research/KICKOFF-3-handoff.md`); state in `RUN-STATE-2.md`.
+
+## 2026-12-23 (cont.) — overnight run 2, part 2: scenario tests, persona merge (executed from KICKOFF-3)
+
+- 114 headless scenario runs (tutor sonnet 5.5 medium, student sonnet 5.5 low, judge opus 5.5); rounds r1-r3 then E3 e1-e4 and
+  a tutor-model probe; committed `bb7d624`, `b48d34c` (experiment record `CodingTutor/tutor-build/experiments/2026-12-23_scenario-tests.md`,
+  card fixes in `persona-draft/`, architecture/deployment facts, LOG, STATE). Morning report: `.../resource-research/run2/morning-report.md`;
+  merge analysis: `.../run2/persona-sources-analysis.md`; sandbox plugin final copy `TutorSandbox/snapshots/tutor-final-run2/`.
+- [project:coding-tutor] Insight (evidence-supported, probe + session logs): Claude Code passes hook output to the model in full
+  only below ~10,000 chars (larger -> 2 KB preview); the Tutor's startup must be split into parts. With full policy summaries in
+  context the model rarely loads detailed skills unless a situation-to-skill table tells it to; user-only skills cannot be
+  followed by the model.
+
+## 2026-12-23 (cont.) — outlook after run 2; next work split into two fresh chats
+
+- Continuations cancelled (none remain). Alex asked for the next steps to a first version and the AI-heavy work that needs little
+  input from him: candidates A1–A5 recorded in `CodingTutor/tutor-build/STATE.md` § Candidate autonomous work (re-test, multi-session
+  tests, learning-path draft, tools and robot-evidence skills, learner-model research). None has a detailed adaptive plan yet
+  (checked against `reference/flexible-plans-for-ai-execution.md`).
+- Alex: execute nothing without his explicit instruction; continue in fresh chats (planning; decisions with him). Kickoffs:
+  `CodingTutor/ai-notes/resource-research/KICKOFF-4-planning.md`, `KICKOFF-4-decisions.md`.
+
+### 2026-12-23 (late morning) — planning chat for A1–A5 (no execution)
+
+- Artifacts: `CodingTutor/tutor-build/PLAN-next.md` (adaptive plan A1–A5: loop-bounds table, recoverability defaults, pre-flight,
+  budget rule, order with `-P 6`); `PLAN.md` gained known unknowns KU1–KU8, assumptions register AS1–AS8, fix-loop cap, M4 change;
+  review passes 1, 2, 4 in `LOG.md`; kickoff `CodingTutor/ai-notes/resource-research/KICKOFF-5-execution.md`, run state `RUN-STATE-3.md`.
+- Insight [project:coding-tutor]: harness v3 always loads the live plugin folder, so a fix during a running round changes the system
+  under test; the plan gives harness v4 a plugin-path option and runs frozen copies. Budget fact: ~0.9 % of a five-hour window per
+  scenario run (run 2), so time, not budget, binds before a window reset at `-P 4`.
+- Kickoff updated (same file): continuations at 12:55 and 16:00 MST and `caffeinate -dims` pre-approved by Alex, both no-op unless
+  the run was interrupted; granted parts now come from the launch message. Execution started 11:32 with A1, A2, A4, A5 (A3 withheld
+  by Alex for a parallel chat).
+- Insight [universal] (single incident): a `<placeholder>` in a kickoff prompt that the human must edit before pasting got pasted
+  unfilled, so the executor had to stop and ask; take human-supplied values (grants) from the launch message instead. Also: advice
+  framed "when you start X" about a part the human had deferred read as a proposal to start it now; state "no action needed now" first.
+- A3 parallel-run rules persisted at Alex's request ("I will have forgotten by the time we get to the kickoff"):
+  `CodingTutor/tutor-build/PLAN-next.md` § 5 "Running A3 in its own chat"; pointed to from `STATE.md` § Next step and this
+  project's CONTEXT status line. Lesson: advice for a later chat goes into the plan file that chat's kickoff will read, not only chat.
+
 ## Open Questions
 
 See the table in `CodingTutor/notes-learnings-insights_for_building_tutor/03_open-questions-todos.md` (Q1–Q8) — canonical.
