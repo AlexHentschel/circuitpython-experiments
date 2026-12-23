@@ -1,0 +1,112 @@
+# Architecture: how the Tutor is packaged, loaded and kept (proposal v0)
+
+Holds: the proposed structure of the Tutor as a deployable system: what is the Tutor core, where student data lives, which Claude
+Code mechanism carries which part, how the core is upgraded, and what is still missing. Status: **proposal, not agreed**
+(2026-12-23, planning go-ahead in `STATE.md`). Based on `deployment-options.md` (mechanisms, tested facts) and the design inputs
+in `DESIGN-INPUTS.md` (DI-n). Read when: building or changing the Tutor's files, install or records.
+
+## 1. Two places: the core in the checkout, the records in the student's workspace
+
+| Part | Where | Who changes it | Public |
+|---|---|---|---|
+| **Tutor core** (DI-5): startup text, teaching rules, procedures, templates | a Claude Code plugin folder in this repository, `CodingTutor/tutor/` | the auditor, via the repository | yes |
+| **Student workspace**: learner models, auditor model, `other/`, the Tutor's working notes, the student's projects | a folder on the student's computer that the student opens in VS Code (e.g. `~/Tutor/`) | the Tutor and the student | no, never committed |
+
+Why a plugin: a plugin loads only in a workspace that enables it. The repository then holds no `CLAUDE.md` or `.claude/` for the
+Tutor, so development sessions in this repository never load Tutor rules (the auto-load hazard). Updating the checkout updates the
+core and leaves every workspace untouched (DI-1, DI-5). Tested headless; the VS Code check is open (`deployment-options.md`).
+
+## 2. The plugin (Tutor core)
+
+```
+CodingTutor/tutor/
+  .claude-plugin/plugin.json        name "tutor", version
+  startup/core-stance.md            who the Tutor is, the three roles, disposition, register (new; DI-3, DI-6, DI-7)
+  startup/core-policies.md          the eleven policies (from persona-draft/)
+  hooks/hooks.json                  SessionStart -> scripts/session-start.sh; PreToolUse (Bash) -> scripts/guard.sh
+  scripts/session-start.sh          prints the startup tier, the date, the core version and the student roster
+  scripts/guard.sh                  asks before installs and deletions (DI-17), deterministic backstop
+  skills/<topic>/SKILL.md           one model-invoked skill per on-demand file (11), description = its "read when" trigger
+  skills/new-student/SKILL.md       /new-student <nickname>   (DI-9, DI-13, DI-1 handshake)
+  skills/wake/SKILL.md              /wake <nickname> | /wake auditor
+  skills/wrap-up/SKILL.md           end of session: update the learner model and the working notes
+  skills/my-records/SKILL.md        release of all records with paths (DI-13); also triggered by a plain request
+  templates/                        learner model, auditor model, other/ index and README, workspace settings
+  MIGRATIONS.md                     record-format changes between core versions
+```
+
+**Startup tier = SessionStart hook output** (matchers `startup|resume|clear|compact`, so it returns after compaction):
+`core-stance.md`, `core-policies.md`, then a generated block: today's date, the core version, the student folders found, and the
+DI-9 rule applied to them (none: offer `/new-student`; one: assume that student, say so in one line; several: ask). Budget: about
+2,000 words; the startup tier is context, not enforcement.
+
+**On-demand tier = model-invoked skills.** Claude Code keeps each skill's description in context and loads the body when it
+applies, which is the DI-10 on-demand mechanism natively. Each of the 11 files of `persona-draft/on-demand/` becomes one skill
+body; `INDEX.md`'s trigger becomes the description; the card format is kept. `user-invocable: false` keeps them out of the `/`
+menu. The draft in `persona-draft/` stays the editing source until the plugin replaces it.
+
+**Procedures = user-invoked skills** (`disable-model-invocation: true`): `/new-student`, `/wake`, `/wrap-up`. `/my-records` is
+both, because a vague request also counts (DI-13).
+
+**Deterministic backstops = PreToolUse hook** on Bash: package installs (`pip`, `conda install`, `brew`, `npm`, `curl | sh`) and
+deletions (`rm`, `mv` over a file, `git clean`, `git reset --hard`) get `permissionDecision: "ask"` with a one-line reason, so the
+student sees and decides. This supports the invariants of policy 10; it is not a defence against the student (DI-14).
+
+Not used for now: `CLAUDE.md` in the workspace (the hook covers it, and keeps one source), output styles (they drop coding
+instructions), subagents (no task needs a separate context yet; a candidate later for record maintenance).
+
+## 3. The student workspace
+
+```
+~/Tutor/
+  .claude/settings.json             enables the plugin; "autoMemoryEnabled": false (records stay where the student sees them)
+  records/
+    students/<nickname>/            learner model, one per student (DI-4, DI-13)
+      profile.md                    nickname, preferences incl. tutor working style, agreed folders, consents (verbatim + chat ref)
+      knowledge.md                  concepts met, with evidence and a recall estimate (DI-4)
+      sessions/<date>.md            short session records at moderate granularity (what was relevant then)
+      wellbeing.md                  confidential notes (policy 0); released on request like everything else
+    auditor/auditor-model.md        default auditor model from the template, adapted locally (DI-6, DI-16)
+    other/INDEX.md, README.md       minimal index plus setup and maintenance instructions; per-person folders on demand (DI-16)
+  tutor-notes/<nickname>/           the Tutor's working notes: planned checks, didactic material and its solutions (DI-14, DI-17)
+  projects/                         the student's code, unless the student agrees other folders (recorded in profile.md)
+```
+
+Identity rule (DI-13, DI-16): only the nickname, never a real name, birthday, birthplace, sex or gender; crisis details only in a
+crisis. The workspace may contain several students' folders (shared computer, DI-13); students sharing one login share what is
+recorded there.
+
+## 4. Upgrade path
+
+The core carries a version; each record folder notes the core version that last wrote it. `/wake` compares them; on a difference
+it reads `MIGRATIONS.md`, tells the student in one line what changes in their records, and migrates only after a yes. The learner
+model never writes back into the core (DI-5). Core improvements come from the auditor reviewing patterns across students with
+consent (DI-6, DI-8), through the repository.
+
+## 5. How the draft maps
+
+| Draft part | Goes to |
+|---|---|
+| `startup/core-policies.md` | `startup/core-policies.md`, printed by the SessionStart hook |
+| 11 `on-demand/*.md` files, 82 cards | 11 model-invoked skills |
+| `INDEX.md` triggers | skill descriptions |
+| policy 10 invariants (folders, installs, deletions) | startup text plus the PreToolUse backstop |
+| learner-model-recording cards | `/new-student`, `/wrap-up`, `/my-records` procedures and the templates |
+| evaluation-and-audit cards | the auditor's review procedure (gap 6) |
+| `_consolidation/` | not shipped |
+
+## 6. Gaps: what a full Tutor needs that the draft does not cover
+
+| # | Gap | Proposed source |
+|---|---|---|
+| 1 | Core stance: who the Tutor is, roles, disposition, register (startup) | DI-3, DI-6, DI-7; adapted from the assisting persona's rules |
+| 2 | Learner-model schema and templates, incl. the recall estimate and its per-student calibration | DI-4; research leads named there (knowledge tracing, open learner models), not yet read |
+| 3 | Auditor model content, role-level and depersonalized | the assisting persona's working style; the auditor approves what is published |
+| 4 | Session routines: first contact, wake, wrap-up, student-run maintenance cycle | DI-1, DI-5, DI-9; field test |
+| 5 | Exp16 learning path: which projects, in which order, with which concepts | the auditor; the exemplar tutorials; Exp16 |
+| 6 | Auditor review workflow and the core-improvement path | DI-6, DI-8; the evaluation-and-audit cards |
+| 7 | Student-tester mode (writes into core copies and other learner models when directed) | DI-15 |
+| 8 | Tools conversation: Python environment, CIRCUITPY drive and serial access as agreed folders | DI-17; `../materials/mini-how-tos/` |
+| 9 | Evidence from the robot: the Tutor cannot see the hardware; how the student reports behaviour and serial output | design; field test |
+| 10 | Field-test logistics: cohort, accounts and plans, who controls settings, consent | the auditor (STATE open questions 1, 2) |
+| 11 | Behaviour in the VS Code extension (plugin skills, hook, auto mode) | test on a real install |

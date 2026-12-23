@@ -104,8 +104,12 @@ as its task needs.
 | File | Holds |
 |---|---|
 | `README.md` | these instructions |
-| `STATE.md` | phase, go-aheads, decisions, open questions, known-stale facts elsewhere, next step |
-| `DESIGN-INPUTS.md` | Alex's requirements and design direction, DI-1 to DI-18, with an index at the top (public checkout, citations, learner model, layered persona, auditor and auditor model, disposition, adaptive learning, student identification and wake command, startup vs on-demand reading, help and outside help, autonomy and well-being, data ownership and access, trust, record folders); new input from Alex goes there as the next DI-n |
+| `STATE.md` | phase, go-aheads, decisions, open questions, next step |
+| `PLAN.md` | adaptive plan from now to the field test: targets, constraints, milestones, test strategy, the auditor's decisions |
+| `architecture.md` | proposed structure: Tutor core as a Claude Code plugin, the student workspace and record folders, upgrade path, mapping of the draft, gap list |
+| `setup-proposal.md` | proposed install, first contact (`/new-student`), daily start (`/wake`), upgrade |
+| `deployment-options.md` | Claude Code mechanisms for loading the Tutor (memory files, skills, hooks, plugins, settings, VS Code, headless tests), documented and tested |
+| `DESIGN-INPUTS.md` | Alex's requirements and design direction, DI-1 to DI-19, with an index at the top (public checkout, citations, learner model, layered persona, auditor and auditor model, disposition, adaptive learning, student identification and wake command, startup vs on-demand reading, help and outside help, autonomy and well-being, data ownership and access, trust, record folders); new input from Alex goes there as the next DI-n |
 | `ENVIRONMENT.md` | software stack and versions (development machine; student machines once known) |
 | `LOG.md` | session and experiment log, newest first |
 | `persona-draft/` | early, source-informed draft of part of the Tutor persona: startup policies, on-demand cards, index, removable consolidation notes (`persona-draft/README.md`); staged under neutral names, not active here |
