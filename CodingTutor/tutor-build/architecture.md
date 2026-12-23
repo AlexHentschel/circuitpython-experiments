@@ -30,6 +30,8 @@ CodingTutor/tutor/
   skills/new-student/SKILL.md       /new-student <nickname>   (DI-9, DI-13, DI-1 handshake)
   skills/wake/SKILL.md              /wake <nickname> | /wake auditor
   skills/wrap-up/SKILL.md           end of session: update the learner model and the working notes
+  skills/tidy-notes/SKILL.md        learner-model maintenance (split, archive, review adaptations; only that student's records)
+  skills/handoff/SKILL.md           auditor: a six-part block to continue a longer task in a new chat
   skills/my-records/SKILL.md        release of all records with paths (DI-13); also triggered by a plain request
   templates/                        learner model, auditor model, other/ index and README, workspace settings
   MIGRATIONS.md                     record-format changes between core versions
@@ -37,15 +39,22 @@ CodingTutor/tutor/
 
 **Startup tier = SessionStart hook output** (matchers `startup|resume|clear|compact`, so it returns after compaction):
 `core-stance.md`, `core-policies.md`, then a generated block: today's date, the core version, the student folders found, and the
-DI-9 rule applied to them (none: offer `/new-student`; one: assume that student, say so in one line; several: ask). Budget: about
-2,000 words; the startup tier is context, not enforcement.
+DI-9 rule applied to them (none: offer `/new-student`; one: assume that student, say so in one line; several: ask); with exactly
+one student folder, that student's start-read records follow. The hook runs the startup script once per part (stance plus
+generated block; policies 0 to 5; policies 6 to 10; records), because Claude Code passes a hook's output to the model in full only
+below about 10,000 characters (a larger output reaches it as a 2 KB preview; tested 2026-12-23,
+`experiments/2026-12-23_scenario-tests.md`). Each part stays under 9,000 bytes. The core stance carries a short
+situation-to-skill table, because with the policy summaries in context the model otherwise rarely loads the detailed skills. The
+startup tier is context, not enforcement.
 
 **On-demand tier = model-invoked skills.** Claude Code keeps each skill's description in context and loads the body when it
 applies, which is the DI-10 on-demand mechanism natively. Each of the 11 files of `persona-draft/on-demand/` becomes one skill
 body; `INDEX.md`'s trigger becomes the description; the card format is kept. `user-invocable: false` keeps them out of the `/`
 menu. The draft in `persona-draft/` stays the editing source until the plugin replaces it.
 
-**Procedures = user-invoked skills** (`disable-model-invocation: true`): `/new-student`, `/wake`, `/wrap-up`. `/my-records` is
+**Procedures = skills.** `/new-student` and the auditor's `/handoff` are user-invoked only (`disable-model-invocation: true`);
+`/wake`, `/wrap-up`, `/tidy-notes` (learner-model maintenance) are also model-invoked, because the model cannot follow a
+user-only skill that the startup text points to (tested 2026-12-23). `/my-records` is
 both, because a vague request also counts (DI-13).
 
 **Deterministic backstops = PreToolUse hook** on Bash: package installs (`pip`, `conda install`, `brew`, `npm`, `curl | sh`) and

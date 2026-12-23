@@ -3,6 +3,26 @@
 Holds: what each session did and found; every experiment with the fields required by `README.md` § Note-keeping duties, "Reproducibility". Read when:
 resuming (last one or two entries) or reproducing an experiment. Real-student transcripts are not stored here: `private/`, by path.
 
+## 2026-12-23: first behavioural tests of the sandbox prototype; earlier persona work merged (overnight run 2, part 2)
+
+- **Experiment:** `experiments/2026-12-23_scenario-tests.md` (method, models with IDs, host, pass tables, findings). 114 headless
+  scenario runs, 02:53 to 03:44 MST: tutor `claude-sonnet-5-5` (effort medium), simulated student `claude-sonnet-5-5` (low),
+  judge `claude-opus-5-5`; Claude Code CLI 2.1.285 on macOS 27.3. Three test-fix rounds on 10 scenarios, then four probe rounds
+  with three added scenarios (learner-model maintenance, compaction, next-day continuity) and a tutor-model probe.
+- **Main findings:** hook output over about 10,000 characters reaches the model only as a 2 KB preview, so the startup tier was
+  missing in the first two rounds (now printed in four parts under 9,000 bytes each); the model cannot follow a user-only skill
+  the startup text points to (`wake`, `wrap-up` now model-invocable); with the policy summaries in context the model rarely
+  loaded the detailed skills (a situation-to-skill table in the core stance fixed it); records were not written during sessions
+  ("records as you go" section). Pass rate rose from 10/20 (r1) to 10/13 and 10/15 in the last rounds; the remaining defects are
+  run-to-run variants. Iteration stopped there (diminishing returns).
+- **Persona-draft changes** (card fixes and two new record-keeping cards) are in `persona-draft/`; `architecture.md` § 2 and
+  `deployment-options.md` record the tested hook limit and the procedure-skill change.
+- **Earlier persona work** (the assisting persona's rules, its generalised learnings, an earlier high-assurance persona setup,
+  user-level wake and handoff skills) was compared topic by topic and merged into the sandbox plugin in depersonalised,
+  role-level form: a learner-model maintenance skill (`tidy-notes`), an auditor `handoff` skill, wake health triage, a per-session
+  reflection in `wrap-up`, adaptation status and an observations channel to the auditor, a plain-language destructive-operations
+  rule for students. The plugin stays in the sandbox.
+
 ## 2026-12-23: design inputs DI-11 to DI-19; draft persona versioned; clean-ups
 
 - Alex's review answers and brain dumps became `DESIGN-INPUTS.md` DI-11 to DI-19 (logic errors and stalled help; autonomy and

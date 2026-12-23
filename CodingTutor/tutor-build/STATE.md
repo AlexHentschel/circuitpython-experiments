@@ -1,20 +1,15 @@
 # STATE: current state of the Tutor build
 
 Holds: phase, go-aheads, decisions, open questions, next step. Current state only; history in `LOG.md`.
-Last updated: 2026-12-23 (start of overnight run 2).
+Last updated: 2026-12-23 (end of overnight run 2).
 
 ## Phase
 
-**Pre-planning; research distillation done (2026-12-22), its output awaiting review by Alex.** Alex's design inputs are
-recorded (`DESIGN-INPUTS.md`). Research iteration 2 ran overnight as planned (summary in `LOG.md`, 2026-12-22 "distillation run
-completed"); its outputs (local working notes unless stated):
-1. a three-pass distillation of the local corpus (59 source digests, 9 group digests, one synthesis);
-2. an early-version, source-informed draft of part of the Tutor persona, now versioned in `persona-draft/` (startup file with 11 policies, 11 on-demand files with 81
-   cards, index, consolidation notes), after six review rounds and checks of the later design inputs;
-3. clean-ups granted by Alex (2026-12-23), executed under the destructive-operations protocol; possible Exp16 motor defects found by
-   code reading, filed in that experiment's `Notes/motor-review-todo.md` (T11).
-
-The Tutor as a whole is not designed and not built.
+**Planning v0 done; sandbox prototype built and tested with simulated students (2026-12-23, overnight run 2).** Plan, architecture
+and setup proposal: `PLAN.md`, `architecture.md`, `setup-proposal.md` (all proposals, not agreed). First behavioural tests:
+`experiments/2026-12-23_scenario-tests.md`. The prototype plugin lives in a sandbox outside this repository; it moves here only
+with a go-ahead. Milestones M1 (sandbox prototype) and M2 (scenario tests) of `PLAN.md` are reached in simulation; M3 onward
+need the auditor (`PLAN.md` § Decisions).
 
 ## Context (Alex, 2026-12-21)
 
@@ -53,6 +48,14 @@ Canonical design questions: `../notes-learnings-insights_for_building_tutor/03_o
 1. Field-test cohort: how many students, ages, prior Python, supervised or at home, accounts and machines (whose Claude
    subscription, which plan, who controls settings)? Not yet asked.
 2. Privacy and consent for logging real students' sessions (parents' consent; what may be stored where). Not yet asked.
+3. What should a student be told, when they ask who sees their records, about the Tutor raising well-being notes with the
+   auditor? The prototype only forbids promising confidentiality; DI-13 says to mention the auditor only when asked (touches
+   policy 0).
+4. Card format: add confirm and refute signals (what observed behaviour would support or contradict the rule) to the draft's
+   cards, or only to new and experimental ones?
+5. Accept the startup design found by testing: the startup printed in four parts (stance and session block; policies 0-5;
+   policies 6-10; the single student's start-read records) instead of one block, and `wake` / `wrap-up` / `tidy-notes` as
+   model-invocable skills.
 
 ## Queued AI-only work (no human time, no go-ahead needed: note maintenance)
 
