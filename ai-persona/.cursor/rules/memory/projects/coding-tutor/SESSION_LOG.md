@@ -341,6 +341,7 @@ one-page setup proposal (new-student command, install step).
 - A3 parallel-run rules persisted at Alex's request ("I will have forgotten by the time we get to the kickoff"):
   `CodingTutor/tutor-build/PLAN-next.md` § 5 "Running A3 in its own chat"; pointed to from `STATE.md` § Next step and this
   project's CONTEXT status line. Lesson: advice for a later chat goes into the plan file that chat's kickoff will read, not only chat.
+- Committed `f62fc89` (Alex's yes): STATE, LOG and persona memory, including the planning chat's edits; `PLAN-next.md`, `PLAN.md`, `README.md` left uncommitted pending Alex.
 
 ## Open Questions
 

@@ -106,6 +106,7 @@ as its task needs.
 | `README.md` | these instructions |
 | `STATE.md` | phase, go-aheads, decisions, open questions, next step |
 | `PLAN.md` | adaptive plan from now to the field test: targets, constraints, milestones, test strategy, the auditor's decisions |
+| `PLAN-next.md` | execution plan for the candidate work A1 to A5: order, parallelism, budget rule, caps, defaults, pre-flight, per-workstream criteria |
 | `architecture.md` | proposed structure: Tutor core as a Claude Code plugin, the student workspace and record folders, upgrade path, mapping of the draft, gap list |
 | `setup-proposal.md` | proposed install, first contact (`/new-student`), daily start (`/wake`), upgrade |
 | `deployment-options.md` | Claude Code mechanisms for loading the Tutor (memory files, skills, hooks, plugins, settings, VS Code, headless tests), documented and tested |

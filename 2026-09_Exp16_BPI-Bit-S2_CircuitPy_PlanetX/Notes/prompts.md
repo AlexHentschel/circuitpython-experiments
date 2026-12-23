@@ -23,9 +23,9 @@ I tried to address your suggestions. Fix typos right away and flag significant f
 
 Track whether and when we enter the domain of diminishing returns and remind me of that so we don't go down rabbit holes investing time into aspects that make no noteworthy difference.
 
+## auto-continuations after hitting token limits
 
-
-
+as part of the kickoff execution prompt, instruct the executor to schedule a one-time continuation prompt (in case ongoing work was interrupted when hitting the 5-hour token limit) for 12:55pm local time today. If the work is till going (token limit not hit) or the work concluded, this should be a no-op
 
 
 
@@ -41,4 +41,3 @@ Differentiate:
 * You sould maintain internal notes, experiment logs and records that are detailed and structured such that a cold AI can easily onboard and continue where you have left of. The information should be structured for easy discoverability, the cold-AI deciding what and how much to read further depending on its task and context. Your notes should allow for reproducability, so include versions of software stacks etc. Your notes are entirely for AI consumption unless explicitly specified by me otherwise. 
 * In your communication with me [Alex, the human], present self-contained and on a higher-level so a human can understand without knowing your internal knowledge or persona or records. When communicating directly with me, avoid references and jargon from your internal documentation
 * When working with me track whether and when we enter the domain of diminishing returns and remind me of that so we don't go down rabbit holes investing time into aspects that make no noteworthy difference. Differentiate between human time (expensive) and AI time spent (relatively cheap). 
-
