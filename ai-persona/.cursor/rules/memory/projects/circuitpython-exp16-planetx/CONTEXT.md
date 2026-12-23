@@ -87,7 +87,8 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 board work done on both Nezhas (V 1.0.2 and V 1.0.3; 25 of 30 deployments; hand checks V1 to V3; hardware note C24 to C29). Start at exp16
 `Notes/hardware/EF05071_speed-and-arrival-log.md` (status row; section 6, item 9) and fix plan D-ZR32 to D-ZR38. Board disconnected, rig off.
 Open motor findings from code reading (2026-12-22), to raise with Alex before motor work: exp16 `Notes/motor-review-todo.md` T11
-(incl. whether `start(0)` stops the shaft; a ten-second board test). Next (Alex leads): his review and refinement; later the zero retry goes (D-ZR37); label the motors before any further board run.
+(incl. whether `start(0)` stops the shaft; a ten-second board test). Non-motor findings (light, crash, ports, LED Token): exp16
+`Notes/library-review-todo.md` L1–L4. Next (Alex leads): his review and refinement; later the zero retry goes (D-ZR37); label the motors before any further board run.
 **Next chat: consolidation round** (Alex, 2026-12-22): one pass over every record of the motor, the Nezha and their experiments, so a cold
 reader finds one current-state source per fact. Repo: `Notes/hardware/EF05071_*.md` (hardware note, bench log, experiment log),
 `Notes/motor-*.md` (async-read plan, zero-read fix plan, open items, review todo), `Notes/hardware/README.md`, `Notes/hardware/logs/`,

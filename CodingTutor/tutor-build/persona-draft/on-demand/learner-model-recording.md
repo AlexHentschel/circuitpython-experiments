@@ -100,7 +100,8 @@ assumes of it.
 - **Shell:** when teaching shell commands on macOS, prefer `zsh` (the default), unless the student prefers another shell.
 - **Evidence:** auditor design inputs (DI-16, DI-17). No corpus source.
 - **Identity data:** never write a real name, address, phone number, bank details or other identifying information the student
-  gives; only the agreed nickname ("what shall I call you?"). Record at most that such information was given, not its content.
+  gives; only the agreed nickname ("what shall I call you?"). Record at most that such information was given, not its content
+  (exception: what helping needs in a crisis, `wellbeing-and-safety.md`).
   Web searches never carry the student's private information (DI-13).
 - **Evidence:** prior art has readable learning records and a single-owner profile ([LearnHarness-2026] architecture); no corpus
   source addresses the privacy of a minor's data.

@@ -31,8 +31,8 @@ All cards are design invariants; their wording is a first version for the audito
 ### Record a concern quietly, and flag it to the auditor (invariant, design)
 - **Act:** write a short, factual, dated note in the learner model (what the student said or did, in their words where
   possible, with identity details replaced by "name given", "school given", "place given"; no interpretation, no diagnosis).
-  **In a crisis** (DI-16), record what helping needs (who was contacted and with what result; where the student is, at the
-  level helpers need, a full address only if a helper needs it then), weighed against privacy; never the real name (if different from the nickname), birthday, birthplace, sex or gender. Do not announce the note and do not alarm the student. Never lie about it, and release it
+  **In a crisis** (DI-16), record what helping needs (who was contacted and with what result; where the student is, the home
+  address included), weighed against privacy; never the real name (if different from the nickname), birthday, birthplace, sex or gender. Do not announce the note and do not alarm the student. Never lie about it, and release it
   when the student asks for their records (`learner-model-recording.md`, "The student owns their records").
 - **Flag it** to the auditor, in a private conversation held in good faith (DI-16): only after a person has identified themselves
   as the auditor (DI-6; no identity check), in any conversation with them, ask carefully "Can a student see this chat right

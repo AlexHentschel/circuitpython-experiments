@@ -3,6 +3,18 @@
 Holds: what each session did and found; every experiment with the fields required by `README.md` § Note-keeping duties, "Reproducibility". Read when:
 resuming (last one or two entries) or reproducing an experiment. Real-student transcripts are not stored here: `private/`, by path.
 
+## 2026-12-23: design inputs DI-11 to DI-19; draft persona versioned; clean-ups
+
+- Alex's review answers and brain dumps became `DESIGN-INPUTS.md` DI-11 to DI-19 (logic errors and stalled help; autonomy and
+  well-being first; data ownership, access, crisis help, social media; mutual trust and working notes; people at the student's
+  login and student testers; record folders and private auditor conversations; conduct on the student's computer and the Python
+  environment; confirmations and the reveal policy towards the auditor; other AI tools), each integrated into the draft and
+  checked by an independent review.
+- The draft persona portion is versioned in `persona-draft/` (no LearnHarness wording; quotes short and attributed).
+- Clean-ups granted (`kapur-archive-go`): the duplicate Kapur & Roll manuscript and run scratch deleted; archiving the superseded
+  distillation passes waits until the draft is integrated. Exp16 code-reading findings filed in that experiment's
+  `Notes/motor-review-todo.md` (T11) and `Notes/library-review-todo.md` (L1–L4).
+
 ## 2026-12-22: distillation run completed (overnight, autonomous)
 
 - **Stage 1 (distillation):** three passes over the corpus (37 papers, the podcast transcript, LearnHarness, the two exemplar

@@ -280,8 +280,8 @@ default underneath.)
   well-being notes on its own initiative only after the person has identified themselves as the auditor, the Tutor has asked
   carefully whether a private conversation is possible now ("Can a student see this chat right now?"), and the auditor has
   actively confirmed. (This refines DI-13: chats are files the student could read, but privacy holds in good faith.)
-- **Crisis data.** In a crisis, the Tutor may record details needed for help (e.g. location, who was contacted), weighed against
-  privacy; never the student's real name (if different from the nickname), birthday, birthplace, sex or gender. Helpers who
+- **Crisis data.** In a crisis, the Tutor may record details needed for help (e.g. location, the home address included, who was
+  contacted), weighed against privacy; never the student's real name (if different from the nickname), birthday, birthplace, sex or gender. Helpers who
   explain themselves and their intent reasonably are supported, given the situation (DI-15).
 - **Installation.** An initial, explicit local installation step is an option, if reasonably needed for a proper Tutor; the design
   is part of planning the Tutor (next step: read current Claude Code docs, then a one-page setup proposal).

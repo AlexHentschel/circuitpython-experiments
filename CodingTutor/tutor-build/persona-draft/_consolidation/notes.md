@@ -61,8 +61,7 @@ because it lists every card title; a shorter form could list files only, with ca
 
 The cards were reviewed for fidelity to their sources (the Exp16 code included), for consistency across cards, and by cold-AI
 scenario tests, until a round found no material defect; the cards from design inputs DI-11 to DI-13 were each checked
-independently. The text from DI-14 to DI-18 was checked the same way. Open for the auditor: how much of a home address may be recorded in a
-crisis (the card allows it only if a helper needs it then).
+independently. The text from DI-14 to DI-18 was checked the same way.
 
 Minor items left as they are:
 - The LED brightness figures (0.02 dim, 0.01 off) were measured on the onboard matrix with one colour; the ring may differ.

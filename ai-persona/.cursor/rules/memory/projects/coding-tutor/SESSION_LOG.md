@@ -286,6 +286,15 @@ Stage 2 ended after six review rounds (Alex raised the cap from 4 to 6 mid-run);
 complete ~09:45 MST. Open for Alex (recorded in `CodingTutor/tutor-build/STATE.md`): review of the draft, pending destructive
 clean-ups, the Tutor's position on students using other AI tools, possible Exp16 library defects.
 
+## 2026-12-23 — review answers, design inputs DI-11 to DI-19, draft versioned
+
+Alex's answers and brain dumps recorded as `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-11 to DI-19 (index at its top) and
+integrated into the draft, each change checked by an independent sub-agent review. Draft now versioned in
+`CodingTutor/tutor-build/persona-draft/`. Clean-ups granted and recorded in `../../PERMITTED_DESTRUCTIVE_ACTIONS.md`
+(`G-2026-12-23-1` spent, `G-2026-12-23-2` active until the draft is integrated). Exp16 findings filed for cold sessions
+(exp16 `Notes/motor-review-todo.md` T11, `Notes/library-review-todo.md` L1–L4). Next: read current Claude Code docs, then a
+one-page setup proposal (new-student command, install step).
+
 ## Open Questions
 
 See the table in `CodingTutor/notes-learnings-insights_for_building_tutor/03_open-questions-todos.md` (Q1–Q8) — canonical.
