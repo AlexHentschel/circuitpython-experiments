@@ -60,7 +60,47 @@ markers; if one has gone, the others still locate it:
   Nezha (not "the motor" or "the board") where a power cycle is meant.
 - **Order**: comment and docstring text only. Do it together with T9, which uses the same two frame names.
 
+## T11. Docstring and code disagree, or a wait has no limit (found by code reading, not run on the board)
+
+Found by reading `lib/planetx/motor.py` at commit `a00cd0d` (2026-12-22, while distilling material for the CodingTutor project); none was run
+on the board. Check each against the board before changing code. A cold session picking up motor work should raise these with Alex.
+
+1. **`start(0, …)`: does it stop the shaft?**
+   - **Function**: `PlanetXSmartMotor.start`.
+   - **Behavior**: the docstring says speed 0 "stops the shaft", and decision D-ZR34 and the test
+     `test_start_takes_0_and_the_lowest_speed_and_a_move_takes_the_lowest_but_not_0` agree; the code sends the start frame (`0x60`) with
+     speed 0, not the stop frame (`0x5F`) that `stop()` sends. Whether the firmware halts on a speed-0 start is not stated anywhere.
+   - **Snippet**: `_fill(self._buf, self._index, wire_direction, 0x60, speed, 0xF5, 0)`.
+   - **Check**: a ten-second board test: `start(50, CLOCKWISE)`, wait, `start(0, CLOCKWISE)`, then read `speed()` or watch the shaft.
+2. **A move of 3 degrees or less returns before the shaft moves.**
+   - **Function**: `PlanetXSmartMotor._wait_turned` (used by `turn` and `go_to`).
+   - **Behavior**: the first poll is already within `_ARRIVED` (3 degrees) of the target, so the wait returns at once; the move still
+     happens afterwards. A student who reads `angle()` right after `await motor.turn(2, …)` sees the old angle.
+   - **Snippet**: `if left <= _ARRIVED:` / `return`, before the `started` check.
+3. **`turn(…, unit=SECONDS)` skips the stop-first and does-it-start checks** that the `turn` docstring promises.
+   - **Function**: `PlanetXSmartMotor.turn`.
+   - **Behavior**: the `SECONDS` branch sends the move and waits the time; it does not call `_start_count` (which stops a turning shaft and
+     waits for it to stand still) and does not check that the shaft starts, so no `MotorError` for an unplugged motor or a held shaft.
+   - **Snippet**: `if unit == SECONDS:` / `self._send_move(wire_direction, amount, SECONDS, speed)`.
+4. **A forced direction near the target turns a full turn.**
+   - **Function**: `PlanetXSmartMotor.go_to`.
+   - **Behavior**: the docstring says a shaft within half a degree of `angle` does not turn. With `CLOCKWISE`, a target a few tenths behind
+     the shaft gives `ahead` near 3600, so the shaft turns almost 360 degrees; with `COUNTERCLOCKWISE`, a target a few tenths ahead does the
+     same. Only `SHORTEST` rounds such a target to 0.
+   - **Snippet**: `way = ahead` / `way = ahead - _FULL_TURN if ahead else 0`.
+5. **No time limit once a move has started.**
+   - **Function**: `PlanetXSmartMotor._wait_turned`; also `_wait_home` (`go_home`).
+   - **Behavior**: after the start check passes, the loop runs until the shaft arrives or the token expires. A shaft that stalls mid-move
+     (held, blocked) keeps the `await` hanging; `go_home` has no limit at all.
+   - **Snippet**: `while not token.is_expired:`.
+6. **`speed()` and `angular_velocity()` never return a negative value.**
+   - **Function**: `PlanetXSmartMotor._read_speed_count`.
+   - **Behavior**: the reply is decoded as unsigned, so a counter-clockwise shaft reads as a positive speed, or, if the motor sends two's
+     complement for reverse, as a large number. Which one is unverified.
+   - **Snippet**: `return self._read2[0] | (self._read2[1] << 8)`.
+
 ## Order and dependencies
 
 - T9 and T10 are independent of the rest; do them together, they use the same two frame names.
+- T11 needs board checks first; item 1 is a ten-second test.
 - The board run of the refactored library (`code_stage4c.py` E0 to E9, then `code_stage4e.py`) does not depend on them.
