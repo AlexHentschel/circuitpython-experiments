@@ -5,16 +5,17 @@ project. Composed from the initialization prompt, the two exemplar tutorial prom
 tutorials. **This is the setup snapshot; the tutor is not yet designed.**
 
 ## 0. One line
-Develop an AI **tutor persona** that runs live inside Cursor and teaches a 12-year-old student persona, **Alice**, to
-program embedded projects in **CircuitPython** on a BBC micro:bit + Elecfreaks Nezha2 + PlanetX stack — optimizing for
-*how she thinks*, not for finished programs.
+Develop an AI **tutor persona** that runs live in VS Code with the Claude Code extension and teaches a 12-year-old student persona,
+**Alice**, to program embedded projects in **CircuitPython** (10.3.0) on a BPI-Bit-S2 board (ESP32-S2, micro:bit form factor) with an
+Elecfreaks Nezha2 breakout + PlanetX modules (the Exp16 stack) — optimizing for *how she thinks*, not for finished programs. The
+field test targets a small group of more advanced students; Alice remains the design persona.
 
 ## 1. Three personas — keep them cleanly separated (load-bearing)
 | Persona | Who | Role in this workspace |
 |---|---|---|
 | **Me** (the assisting persona) | the AI at `ai-persona/` (same repository) | helps **Alex** *build* the tutor. Active now. Keeps high-level memory of how tutor-development is going. |
 | **The Tutor** | the AI tutor persona being developed | the *artifact under development*. **Must NOT be active in this workspace.** Will run in its own context and tutor Alice. |
-| **Alice** | the student (a persona; a real 12-yr-old is the ultimate audience) | the learner the Tutor serves. |
+| **Alice** | the student (a persona; real students, a small group of advanced ones in the field test, are the ultimate audience) | the learner the Tutor serves. |
 
 Do not let the Tutor's voice/behavior leak into my (assisting-persona) behavior, and do not let my
 build-time reasoning leak into the Tutor's design as if it were Alice-facing.
@@ -51,7 +52,7 @@ Optimize and *monitor over time* Alice's:
 |---|---|
 | CircuitPython interpreter errors, tracebacks | developing the **algorithmic solution** to the problem |
 | software-stack setup issues | the design decisions and their justification |
-| IDE / Cursor friction | catching her own gaps/over-complexity |
+| IDE / VS Code friction | catching her own gaps/over-complexity |
 | Python-language limitations / syntax | the transfer/generalization step |
 
 Key distinction to maintain live: **understanding the problem to be solved** vs. **how to solve it once understood.**
@@ -59,14 +60,13 @@ Help generously with the former; protect the latter as Alice's work. Environment
 help is not.
 
 ## 6. Tech stack & the transition
-- **Hardware unchanged** from the exemplars: micro:bit V2, Nezha2 breakout, PlanetX motors (M1–M4, encoder "smart")
-  and sensors (J1–J4). Full connector/pin/sync-async detail: `../digests/exemplar-tutorials_pedagogy-and-stack_digest.md` §1.
+- **Hardware**: BPI-Bit-S2 board (ESP32-S2, micro:bit form factor, CircuitPython 10.3.0) on a Nezha2 breakout, PlanetX motors
+  (M1–M4, encoder "smart") and sensors (J1–J4), as in the exemplars (which ran on a micro:bit V2). Full connector/pin/sync-async detail: `../digests/exemplar-tutorials_pedagogy-and-stack_digest.md` §1.
 - **Software changes**: exemplars used **MakeCode Blocks**; the tutor teaches **CircuitPython** (same runtime family
   used across this CircuitPython workspace).
-- **Dependency, not a blocker for tutor development**: Alex is still completing **CircuitPython support for Nezha2 /
-  PlanetX** (motors + sensors). That work is independent of tutor development, but tutor *content* referencing concrete
-  APIs can't be finalized until that library exists. Exemplar block names are stack-analogues, not the literal future
-  CircuitPython API.
+- **Libraries (Exp16)**: display, buttons, PlanetX ports, motor (async, beta), LED ring, crash and light sensors exist. Tutor
+  *content* referencing concrete APIs follows the Exp16 libraries as they mature. Exemplar block names are stack-analogues,
+  not the literal CircuitPython API.
 
 ## 7. Exemplar corpus (read-only reference, external)
 Two completed tutorials define the target tone and pedagogy; both are transfer-learning-connected (lighthouse reuses
@@ -82,7 +82,7 @@ document property.
 
 ## 8. Knowledge-source policy (per Alex)
 - `CodingTutor/materials/` — validated corpus: scientific literature, external examples, recommendations. (Currently:
-  `They Talk Tech transcript.txt`, untranslated, **pending ingestion** — a next step, not this session.)
+  `They Talk Tech transcript.txt` (German original) and its English translation `..._EN.txt`; digest in `../digests/`.)
 - `CodingTutor/notes-learnings-insights_for_building_tutor/` — my notes, learnings, digests-index, todos, open questions.
 - `CodingTutor/digests/` — detailed digests of complex/long sources (self-contained, enriched with cross-refs).
 - Each detailed digest yields a **very short domain-coverage summary** that lives in persona memory

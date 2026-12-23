@@ -52,8 +52,8 @@ Read-priority: **T1** = read first (most directly on-target), **T2** = strong, *
 
 ## A2. Batch 2 — obtained by Alex through library access (2026-12-22) — 18 sources
 
-Triage from title, abstract and first pages only (2026-12-22); deep reading and digests belong to research iteration 2, which has
-not started. Keys and citations: `../REFERENCES.md § 2a` (batch 2). Same priority scale as § A.
+Triage from title, abstract and first pages only (2026-12-22); deep reading and digests belonged to research iteration 2, completed
+2026-12-22. Keys and citations: `../REFERENCES.md § 2a` (batch 2). Same priority scale as § A.
 
 | # | Source (key) | Agenda cell | Why relevant (triage) | Local file | Prio |
 |---|--------------|-------------|-----------------------|------------|------|

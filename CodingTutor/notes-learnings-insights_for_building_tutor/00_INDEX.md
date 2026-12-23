@@ -29,8 +29,8 @@ or clarity materially improves.
   (`LOG.md`).
 
 ## Outreach
-- `../outreach/scheiter-email_de.md` — email to Prof. Katharina Scheiter (DE, **sent 2026-08-14**).
-- `../outreach/biswas-email_en.md` — email to Prof. Gautam Biswas re: Betty's Brain access (EN, **sent 2026-08-15**).
+- `../outreach/scheiter-email_de.md` — email to Prof. Katharina Scheiter (DE, **sent 2026-08-14**; no reply).
+- `../outreach/biswas-email_en.md` — email to Prof. Gautam Biswas re: Betty's Brain access (EN, **sent 2026-08-15**; no reply).
 
 ## External read-only reference (not in this repo)
 - Exemplar tutorials [Exemplar-Feeder], [Exemplar-Lighthouse]: Alex's local project folders `Isana/Crash-Sensor_Mini-Challenge/` and

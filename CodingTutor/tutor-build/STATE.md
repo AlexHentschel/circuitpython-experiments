@@ -1,7 +1,7 @@
 # STATE: current state of the Tutor build
 
-Holds: phase, go-aheads, decisions, open questions, stale facts elsewhere, next step. Current state only; history in `LOG.md`.
-Last updated: 2026-12-22 (after the distillation run).
+Holds: phase, go-aheads, decisions, open questions, next step. Current state only; history in `LOG.md`.
+Last updated: 2026-12-23 (start of overnight run 2).
 
 ## Phase
 
@@ -28,8 +28,9 @@ The Tutor as a whole is not designed and not built.
 | Date | Scope | Status |
 |---|---|---|
 | 2026-12-22 | executing the research distillation (all three parts) | **given and used**: run completed 2026-12-22 (overnight) |
-| — | planning the Tutor as a whole | **not given**: collaborative discussion only |
-| — | setting up the Tutor (files, install, configuration) | **not given** |
+| 2026-12-23 | planning the Tutor as a whole: plan v0, architecture (draft mapped onto Claude Code mechanisms), gap list | **given** (overnight run 2) |
+| 2026-12-23 | setting up the Tutor, **limited to a sandbox prototype** in a new folder outside every workspace; nothing installed; behavioural tests with simulated students | **given** (overnight run 2) |
+| — | setting up the Tutor anywhere else (student machines, this repo under auto-loaded names) | **not given** |
 
 ## Settled (Alex)
 
@@ -53,24 +54,12 @@ Canonical design questions: `../notes-learnings-insights_for_building_tutor/03_o
    subscription, which plan, who controls settings)? Not yet asked.
 2. Privacy and consent for logging real students' sessions (parents' consent; what may be stored where). Not yet asked.
 
-## Known-stale facts in the research knowledge base (fix when that file is next edited, or on Alex's request)
-
-| Where | Stale | Current |
-|---|---|---|
-| `../notes-learnings-insights_for_building_tutor/01_project-picture.md` §0, §6 | board = BBC micro:bit V2; Tutor runs in Cursor | board = BPI-Bit-S2 (ESP32-S2, micro:bit form factor), CircuitPython 10.3.0 (Exp16); Tutor runs in VS Code + Claude Code extension |
-| same, §6 and Q1 in `03_open-questions-todos.md` | CircuitPython Nezha2/PlanetX support "does not exist yet" | Exp16 libraries exist: display, buttons, PlanetX ports, motor (async, beta), LED ring, crash and light sensors. Q1 is answerable by reading Exp16 |
-| `03_open-questions-todos.md` § Next steps, `00_INDEX.md` § Outreach | research iteration 2 next; awaiting replies from Scheiter and Biswas | neither replied (Alex, 2026-12-21); 18 gated papers obtained 2026-12-22 (`../REFERENCES.md` § 2a batch 2), 4 items still missing (`../MISSING-RESOURCES.md` Part 1); iteration 2 = the distillation run, completed 2026-12-22 |
-| `01_project-picture.md` | single student "Alice" | field test with a small group of advanced students; Alice remains the design persona |
-
 ## Queued AI-only work (no human time, no go-ahead needed: note maintenance)
 
-1. Audit committed digests for quotation marking and source statements (same rule), first `../digests/scheiter-they-talk-tech_digest.md`
-   (derived from a copyrighted transcript).
+(none queued)
 
 ## Next step
 
-Alex reviews the run's outputs: the draft persona portion (where it should live once accepted, and whether parts of it become
-committed Tutor files), the pending destructive clean-ups (each needs an explicit go-ahead), and the possible Exp16 library
-defects. Then: planning the Tutor as a whole (go-ahead not given). Meanwhile, AI-only work allowed without go-ahead: the queued
-item; reading current Claude Code docs on memory files, skills, subagents, output styles, hooks and managed settings
-(deployment options for a persona in a student's VS Code).
+Overnight run 2 (2026-12-23, go-aheads above): deployment options from the current Claude Code docs, a setup proposal, plan v0,
+architecture and gap list, then a sandbox prototype with behavioural tests against simulated students. Then Alex reviews the
+results; the field-test questions above stay open until asked.

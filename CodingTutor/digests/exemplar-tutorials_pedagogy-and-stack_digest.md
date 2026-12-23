@@ -1,5 +1,9 @@
 # Digest — The two Isana exemplar tutorials (pedagogy + hardware stack)
 
+This document describes pedagogical techniques and the hardware/software stack of two tutorials, based on [Exemplar-Feeder] and
+[Exemplar-Lighthouse] (Alex's own work). Full references: `CodingTutor/REFERENCES.md`. Short quotations are from those tutorials;
+everything else is paraphrase.
+
 **What this digest covers**: a detailed, self-contained extraction of the two completed MakeCode-era tutorials Alex
 built for Alice, treated here as the reference corpus for *what good looks like* — the pedagogical techniques they
 embody and the hardware/software stack they teach. It is descriptive (what the exemplars do), not prescriptive (it does

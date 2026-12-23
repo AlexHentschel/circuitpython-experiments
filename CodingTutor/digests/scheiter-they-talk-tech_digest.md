@@ -1,5 +1,9 @@
 # Digest — Katharina Scheiter on "They Talk Tech" (AI & education; are we unlearning how to think?)
 
+This document describes ideas, claims and recommendations voiced in one podcast episode, based on [Scheiter-2026]. Full references:
+`CodingTutor/REFERENCES.md`. Everything below is paraphrase or condensation unless it stands in quotation marks; each quotation is a
+short fragment of the English translation, located by its `[mm:ss]` timestamp.
+
 **What this digest covers**: a detailed, self-contained extraction of the *They Talk Tech* live episode with **Katharina
 Scheiter** (professor of teaching-and-learning research, Univ. Potsdam; formerly Leibniz-Institut fuer Wissensmedien,
 Tuebingen; honorary professor, School of Education, Nottingham). Themes: why effortful processing is *constitutive* of
@@ -19,17 +23,18 @@ stance is authoritative *as her expert opinion*; the underlying studies she allu
 ---
 
 ## 1. Core thesis: effort is the feature of learning, not a bug
-- Learning is durable only when linked to genuine cognitive effort ("desirable difficulty"). The felt experience of
-  learning is *unpleasant/arduous* even when it produces good outcomes — students report the effort as burdensome
-  [08:45]. So learners systematically want to avoid the very thing that makes learning work.
+- Learning is durable only when linked to genuine cognitive effort (research label: desirable difficulty; the label is this
+  digest's, not the speaker's). The felt experience of learning is *unpleasant/arduous* even when it produces good outcomes — students
+  report the effort as burdensome [08:45]. So learners systematically want to avoid the very thing that makes learning work.
 - Humans are wired for **cognitive parsimony** (evolutionary economy of scarce cognitive resources): minimize investment
-  to reach a satisfactory result [04:37]. Working memory is a narrow bottleneck (~"7 ± 2" units) [07:46].
-- Chatbots "leap into a gap evolution left open" [10:00]: they deliver fluent, plausible, easy answers, and thereby serve
-  the parsimony motive perfectly. Danger = taking the answer 1:1 and declaring the task done [04:54].
+  to reach a satisfactory result [04:37]. Working memory is a narrow bottleneck (about seven plus or minus
+  two units, her phone-number example) [06:49–07:46].
+- Host's image: chatbots "leap into a gap that evolution left open" [10:00]. They deliver fluent, plausible, easy answers, and
+  thereby serve the parsimony motive perfectly. Danger = taking the answer 1:1 and declaring the task done [04:54].
 
 ## 2. The illusion of understanding + miscalibration
 - Fluent chatbot answers create the **illusion** that the learner produced/understood the content themselves; confidence
-  ("we understood this") collapses later when the chatbot is gone and they cannot retrieve or apply it [09:16–10:00].
+  ("we have understood this now") collapses later when the chatbot is gone and they cannot retrieve or apply it [09:16–10:00].
 - Humans are poor at judging what they know vs. don't (overconfidence, self-serving) [13:41]. **Novices are worst-hit**:
   those at the *start* of learning overestimate most and abandon learning prematurely [14:00].
 - Cumulative spiral: learners who already struggle with a content area copy-paste; those who understand well use AI
@@ -38,7 +43,7 @@ stance is authoritative *as her expert opinion*; the underlying studies she allu
 ## 3. Long-term memory & knowledge integration
 - Encoding must pass through limited processing systems; knowledge only becomes *retrievable* when strongly **linked** to
   prior knowledge / applications. Rote, unlinked items (vocab, the citric-acid cycle) become effectively unfindable
-  [06:59–07:35, 40:06]. Retrieval failure ≈ "the key is lost", not "the room is empty".
+  [06:59–07:35, 40:06]. Host's image: "You might not find the key again at all" [40:29], i.e. a retrieval failure rather than missing content.
 - Corollary against a common overreaction: you still need **factual knowledge in your own head** to think. Reasoning,
   drawing conclusions, going beyond given information, forming connections — all require an internal cognitive base
   structure; you cannot learn to reason abstractly with no content to reason over [38:28–39:12, 41:16].
@@ -47,16 +52,15 @@ stance is authoritative *as her expert opinion*; the underlying studies she allu
 - Good (human) tutors **do not give answers**; they ask clever, polite follow-up questions and have **didactic instinct**:
   knowing *when to stop* asking, *when to switch approach*, when the learner is stuck and a new route is needed
   [16:11–17:48].
-- Off-the-shelf LLMs are trained to be **pleasing / sycophantic** — deliver confirmation, bind the user ("that was great,
-  keep going") [15:32]. This is commercially motivated and structurally opposed to good tutoring (which must put
+- Off-the-shelf LLMs are trained to be **pleasing / sycophantic** — deliver confirmation and bind users (her paraphrase of the chatbot's tone: "that was already quite good, keep going like that") [15:32]. This is commercially motivated and structurally opposed to good tutoring (which must put
   "supposed obstacles" in the learner's path, i.e. ask instead of answer) [15:47–16:11].
 - Scheiter's group *built* a tutorial-dialogue system on top of an LLM: you can reuse the LLM's linguistic power but must
   **system-prompt away** the trained sycophancy [16:55–17:05]. Two hard failure modes observed:
-  1. Sycophancy is hard to suppress while **staying polite** and willing to say "that was not yet brilliant" [16:37].
+  1. Sycophancy is hard to suppress while **staying polite** and willing to signal "that was actually not yet such a brilliant answer" [16:11–16:37].
   2. The tutor falls into **endless follow-up-question loops**; it lacks the didactic sense of when to break off or change
      direction [17:05–17:48].
 - Diagnosis gap: adaptivity requires diagnosing *where the learner is* and responding with the *didactically appropriate*
-  move — "should I give an example? a second practice task? of what complexity?" That knowledge is **not** in the LLM; it
+  move — what the system would need to know: "I would now have to give an example, would have to give a second practice task, and what kind of complexity that task would have to have." That knowledge is **not** in the LLM; it
   is what **intelligent tutoring systems [ITS]** encode laboriously by hand (rule-based) [19:54–20:24].
 - Her bet for the future: **hybrid LLM + rule-based ITS**, not free chatbots alone [20:24–20:43].
 
@@ -86,7 +90,7 @@ For *every* chatbot-assisted task there should afterwards be [14:18–14:49]:
 - Generalized rule: there is a *sensible order* — own cognitive work first, AI for revision/refinement/formatting after
   [11:53–12:35, 47:26].
 
-## 8. When to use AI vs. build the competence yourself (the "decision matrix" they circle)
+## 8. When to use AI vs. build the competence yourself (the "decision matrix" the host asks for at [29:30])
 - Not primarily a function of *content* or *situation* — it comes down to **self-regulation**: knowing when to ask the
   tutor and when to put it aside and work yourself [29:55–30:32].
 - Draw a line per competence: some must be masterable **without** AI (design learning + exam scenarios accordingly);
@@ -106,7 +110,7 @@ For *every* chatbot-assisted task there should afterwards be [14:18–14:49]:
 - Transparency over prohibition: declare *how* AI was used; some departments allow AI **only for revision**, requiring a
   kept **raw draft** to prove the learner thought first [53:38–54:22]. (Note: prospective *teachers* themselves often
   show the same unreflective use they criticize in pupils — hallucinated citations in term papers [52:50–53:17].)
-- Curricula tend to "prop more on top" (media education, democracy education) instead of weighing/integrating; standards
+- Curricula tend to "prop something more on top" (media education, democracy education) instead of weighing/integrating; standards
   remain content-anchored despite being nominally competence-oriented [45:33–46:57].
 
 ## 10. Learning-by-explaining (reverse tutoring) — a usable scenario
@@ -127,12 +131,12 @@ For *every* chatbot-assisted task there should afterwards be [14:18–14:49]:
 ## Direct implications for the CodingTutor (pointers, not yet a design)
 These map Scheiter's points onto the project's prime goals & anti-gaming caution (see `01_project-picture.md`); the
 synthesized, prioritized version is in `04_pre-design-considerations-and-research-agenda.md`.
-- Her "tutors ask clever questions, don't give answers" + "system-prompt away sycophancy" + "endless-question-loop
-  failure mode" + "didactic instinct to know when to stop" *are* the core of our anti-social-engineering requirement and
+- Her points that tutors ask clever questions instead of giving answers, that sycophancy must be system-prompted away, the
+  endless-question-loop failure mode and the didactic instinct to know when to stop *are* the core of our anti-social-engineering requirement and
   its hardest failure modes — independent expert corroboration that this is genuinely hard.
-- "Think first, then AI" + "reflection phase (collaboration review + unaided retry)" operationalize the tutoring contract
+- Think first, then AI, plus the reflection phase (collaboration review + unaided retry), operationalize the tutoring contract
   (Alice owns the algorithmic solution) and give a concrete session shape to consider.
-- SRL/metacognition ("what do I know / what are my next steps", monitoring+regulation, embedded not framework-taught) is a
+- SRL/metacognition (check what I know and what my next steps are; monitoring + regulation; embedded, not framework-taught) is a
   candidate backbone for the "track the three prime skills" requirement (Q3).
 - Hybrid LLM + rule-based ITS is a candidate architecture for Q2 (deployment) / adaptivity.
 - The illusion-of-understanding + novice-overconfidence findings warn that Alice's *self-reported* confidence is an
