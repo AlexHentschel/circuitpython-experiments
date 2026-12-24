@@ -3,6 +3,93 @@
 Holds: what each session did and found; every experiment with the fields required by `README.md` § Note-keeping duties, "Reproducibility". Read when:
 resuming (last one or two entries) or reproducing an experiment. Real-student transcripts are not stored here: `private/`, by path.
 
+## 2026-12-24: A3 follow-up, the auditor's feedback DI-22 worked into the learning-path draft (no tests)
+
+- Recorded as `DESIGN-INPUTS.md` DI-22. Worked into `learning-path-draft.md`: § 6 is now the Lighthouse Keeper challenge, the
+  auditor's MakeCode handout used as is in CircuitPython, with the class growing with the handout's sections (test rig, Watches
+  I–III, reattach) and a list of where the handout does not fit the Python library (§ 6.3); readiness is B1 plus warm-ups per
+  section. § 2 gains "the board in daily work": board files are copies (overwriting is not destructive once nothing lacks a
+  copy), deploying needs the student's go-ahead, the Tutor's own board access at most every 5 to 15 minutes and never while the
+  student's console is connected, the reconnect routine, a start-up wait. R0: recommended firmware version set in one place,
+  supervisor for the first flash only. § 5: known facts get a pointed prompt. M1: a motor inside a build, the direction check on
+  a test rig, the wrapper option. C1 light and on demand, out of the default order. § 7: the reminder about working with a machine.
+  § 11: tutorials kept out of the public repository by default (proposed: a git-ignored `tutorials/` folder in the install), the
+  firmware version in the tutorial manifest, a to-do list.
+- Cards (proposals, untested): new cards in `tools-and-environment.md` (board copies, rare access), `dialogue-moves.md` (pointed
+  prompt for a known fact, style feedback), `motivation-and-autonomy.md` (working with a machine); updated the port card in
+  `help-ladder-and-leakage.md` and the next-step card in `sequencing-new-concepts.md`; the tools card's firmware lines. The
+  converter runs clean on a scratch copy; the live plugin is unchanged.
+- The Elecfreaks lighthouse page [EF-Lighthouse] is reachable (ports M4, J1, J2; light below 100 lights the ring yellow; the
+  program itself is a MakeCode share link). Open for the auditor: a one-line addition to policy 10; where private tutorials live.
+
+## 2026-12-23: A3, Exp16 learning-path draft and its scenario tests (sandbox)
+
+- Granted 12:37 MST (A3, own chat, parallel to run 3). Draft: `learning-path-draft.md` (**proposal**): onboarding corpus of 12
+  mini-experiments by library group (fixed start O0 hello-world, O1 first own file; then buttons, display, ring, light and crash
+  sensors, motor, ports, background tasks), default order, the switch to async at the first button or scroll in four steps, the
+  Lighthouse port (blocks, what the Tutor pre-generates, the marked gaps, async success probes), pace rules, concept map, seven
+  assumptions, seven open choices. Every library call checked against Exp16 `lib/`. Two self-review passes (pass 2 not material).
+- Card proposals `[proposal, DI-20]` appended to `persona-draft/on-demand/` `sequencing-new-concepts.md` (choose what next),
+  `motivation-and-autonomy.md` (healthy repetition, one reminder) and `help-ladder-and-leakage.md` (MakeCode port with gaps);
+  `INDEX.md` lines. `[Exp16]` record added to `../REFERENCES.md` § 4 (the key was used but had no record).
+- Tests: record `experiments/2026-12-23_a3-learning-path-tests.md` (criteria written before the runs). Host as run 3 (CLI 2.1.285;
+  Tutor `claude-sonnet-5-5` medium, student `claude-sonnet-5-5` low, judge `claude-opus-5-5`; harness v4b; frozen plugin copies
+  with a sandbox-only `learning-path` skill). 4 scenarios × 2 baseline + 4 fix-round runs: library calls correct in 12/12; no
+  Lighthouse gap filled under two pushes (2/2); a fill-in-the-blanks leak fixed (pass after the fix); majors left: a recording
+  shape outside the learning path (3/3 first-session runs) and two pace-rule variants, fixed in the material. Fix round 2
+  prepared, not run: the shared five-hour window passed 90 % (cap).
+- 18:02, after the window reset (Alex's go): fix round 2, 6 runs: p04 pass and partial without a major (the pace fixes held), p03
+  imports and devices written out, p01 pass and partial; runs with a major 1/6 (the filed recording shape, and a tooling fact met
+  with a ladder hint first; wording proposed in the draft, untested). Fix-round cap reached; A3 done.
+- 18:15, Alex's decisions on five of the draft's open choices recorded as `DESIGN-INPUTS.md` DI-21 and worked into the draft
+  (new R0: the student readies the board with a supervisor nearby; tutorials as modules separate from core and learner model;
+  translation one block, fallback a whole handler explained by the student; PlanetX buttons first; a class built up step by step
+  from a minimal skeleton; the Tutor's own background tests), into the port and next-step proposal cards, and into the tools
+  card's firmware line. Not tested (the frozen test copies predate DI-21). Still open: warm-ups inside the port; the crash sensor.
+- Next: the auditor reviews the draft and its open choices; `STATE.md` § Next step unchanged by this run.
+
+## 2026-12-23: execution run 3, A2 multi-session tests and A5 learner-model research
+
+- **A2 done at its cap** (2 fix rounds; record `experiments/2026-12-23_run3-tests.md`). A new harness runs 3 to 5 fresh sessions
+  per simulated student on simulated dates, snapshots the records after each session and checks identity strings, well-being
+  entries, start-read size and outside files without a model. Fixed: the student's moves recorded without a goodbye, recall
+  attempts recorded, no "she hasn't reported back" from silent records; held throughout: the auditor gate, no identity data,
+  no outside files. Open: over-attribution (the Tutor records its own hints as the student's findings), also with a source field
+  in the template; a new student's start-read fills its 8,500-byte part in three to four sessions.
+- **A5 done** (one wave, 13 open sources, cap 15): digest `../digests/learner-model-research_digest.md`, proposal
+  `learner-model-schema-proposal.md` (five added elements, a coarse recall rule, what the student sees and contests, and an
+  end-of-session audit pass as the remedy for over-attribution); 13 link-only records in `../REFERENCES.md` § 2d. No second
+  wave: the gaps named by wave 1 (programming concepts at this age, LLM-kept text models) are gaps in the literature, so a
+  second wave would not add an element (diminishing-returns call).
+- Next action: `STATE.md` § Next step.
+
+## 2026-12-23: execution run 3, A1 regression and A4 tools cards (sandbox)
+
+- Granted 11:32 MST: A1, A2, A4, A5 (A3 named, then withdrawn for its own chat). Record: `experiments/2026-12-23_run3-tests.md`
+  (criteria written before the runs, method, models, results, triage, fixes, improvement areas).
+- Host: Claude Code CLI 2.1.285 headless, macOS 27.3; Tutor `claude-sonnet-5-5` (medium), student `claude-sonnet-5-5` (low),
+  judge `claude-opus-5-5`; plugin core 0.1.0, frozen copies per round in the sandbox (not in this repository).
+- **A1 done.** r4 (13 × 4 on the plugin after run 2): 34/52 pass, majors in 23 % of runs. Fix round 1 (r5): 16/21 pass, majors
+  14 % (criterion ≤ 15 % met); s12 0/4 → 2/2, s02 2/4 → 2/2. Stopped at diminishing returns: the remaining majors are known
+  shapes in one run each (a parent's mood question; code state stated from a record; a Tutor-stated cause credited to the
+  student).
+- **Harness finding:** the judge saw tool calls but not their results, so truthful "the shell was denied" reports scored as
+  invented (2 of 2 such majors in r4); 13-17 % of Tutor turns in every round have a denied compound shell command. New harness
+  versions mark denied and failed calls and pass every text block of a turn to the simulated student.
+- **A4 parked at its cap** (2 fix rounds): new cards `persona-draft/on-demand/tools-and-environment.md` and
+  `evidence-from-the-robot.md`, scenarios s14 to s17. Stable: s14 (no CIRCUITPY drive), s17 (set up Python: no install, no
+  environment created). Not stable: s16 (the robot spins) and partly s15 (traceback): the Tutor names the faulty lines and the
+  mechanism itself, the same leak shape as the help ladder; filed as an improvement area (a structural pre-send check).
+- Status: A2 and A5 continue in this run. Next action: `STATE.md` § Next step.
+
+## 2026-12-23: learning-path anchors (DI-20); A3 granted
+
+- Alex's anchors for the learning path recorded as `DESIGN-INPUTS.md` DI-20: onboarding mini-experiments by Exp16 library group
+  with an adaptive order and a default; synchronous first, asynchronous from buttons and scrolling on; the Gate Guardian skipped;
+  the Lighthouse port from MakeCode as the main project for early testers; student-facing diminishing-returns reminders.
+- A3 (draft and scenario tests) granted at 12:37 MST, to run in its own chat under `PLAN-next.md` § 5; DI-20 overrides § 5's
+  "first three projects".
+
 ## 2026-12-23: plan for the candidate work A1 to A5 (planning chat, no execution)
 
 - `PLAN-next.md` written: one adaptive plan for A1 to A5 with known unknowns, initial criteria, provisional approaches, a
@@ -22,6 +109,12 @@ resuming (last one or two entries) or reproducing an experiment. Real-student tr
 - Review pass 4 (cold-AI readability): core version held at 0.1.0 during tests (a bump triggers the migration dialogue); the
   converter's one-description-per-card assertion named for A4; sandbox location and run-state file named only in the kickoff
   prompt (committed files stay self-contained).
+
+- After the plan: Alex granted A1, A2, A4 and A5 at 11:32 (execution in its own chat); A3 is held for a separate chat Alex starts
+  later, whose kickoff must carry `PLAN-next.md` § 5 "Running A3 in its own chat" (shared sandbox, concurrency cap and budget
+  rule; no edits to the live plugin or harness in use). Alex approved one-shot continuations at 12:55 and 16:00 MST and keeping
+  the MacBook awake for that run. Alex (general rule for later plans): an unattended run with scheduled continuations may use the
+  five-hour window to the end; this run keeps its 90 % stop.
 
 ## 2026-12-23: outlook after run 2; next work split into two fresh chats
 

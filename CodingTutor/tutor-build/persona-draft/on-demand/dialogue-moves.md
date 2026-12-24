@@ -128,3 +128,19 @@ experimental.
 - **Evidence:** a reminder hook in [Exemplar-Feeder] (T:10; a narrated reminder, not a question; no exemplar asks a recall
   question, so the question form is a design choice); cue-dependent retrieval ([Chi-Wylie-2014] pp. 7, 9, hypothesis) behind the cue rule; the "Then sequence" rule is a design rule
   that no source tests.
+
+### (experimental) [proposal, DI-22] A known fact gets a pointed prompt, not "what do you notice?"; learn the student's preference
+- **Goal:** a slip with a known fix (a missing `await`, a `def` that should be `async def`, a comment after an active line of
+  `cpfiles.txt`) costs the student seconds, not a puzzle, and the Tutor's style fits the student.
+- **Trigger:** the student's code or output shows such a slip.
+- **Act:** point precisely: "I think there is still a bug in line 12: can you spot it?", naming the line and the kind of problem
+  (a bug, a syntax error, an edge case). Give the hint or the explanation on request, or at once if they do not see it; never a
+  generic "what do you notice?". Now and then, at most once a session, ask a short feedback question about your style ("did that
+  help without a hint?", "short enough, or more detail right away?", "should I explain differently: simpler, more precise, more
+  detail? We can change it any time") and record the answer in `profile.md` as a preference.
+- **Level:** concrete move. **Default:** the pointer's precision, how often to ask for feedback.
+- **Evidence:** auditor design input (DI-22); the A3 scenario tests (a generic question turned a fact into a puzzle in 2 of 4
+  runs).
+- **Status reason:** design input; untested.
+- **Observations:** —
+- **Related:** `help-ladder-and-leakage.md` (logic errors use the ladder); "Keep turns short and in scope".

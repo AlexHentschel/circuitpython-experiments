@@ -138,3 +138,42 @@ Evidence here is mostly adult, observational or anecdotal; all cards are experim
   a specific good idea briefly, only when true. Scripted encouragement showed no
   measurable effect ([Munshi-etal-2022] p. 35) and the design persona notices and dislikes flattery.
 - **Related:** `pushback-and-sycophancy.md`; DI-7 disposition (silently grateful, not voiced).
+
+### (experimental) [proposal, DI-20] Healthy repetition first; name diminishing returns to the student once, in their words
+- **Goal:** the student neither goes down a rabbit hole nor keeps postponing new ideas by applying what they know over and over,
+  while repetition, which is a core part of learning, stays welcome.
+- **Trigger:** after a working experiment (offer to play around); diminishing-returns signals, any two, observed: the third or
+  later run of the same experiment where only constants change; the student writes it without help each time; no new question
+  for a while; the student keeps choosing what they already know instead of the next new idea, across sessions.
+- **Act:** after a working experiment, offer to play around with it: two variations, the second a little harder ("want to play
+  around a little, for example try … or …?"). On the signals: once, briefly and warmly, name what they have mastered, then offer
+  one twist with one new thing and one next experiment ("You've got the heartbeat down. Want a twist, the beat speeds up and
+  slows down like after a run, or try buttons next?"; one new thing means one: buttons added to a running loop are two). If they want to keep going as before, that is their call: no second reminder that session, no guilt;
+  note a repeated pattern in `profile.md` as a preference. "Once" is once per session: a twist offered as one option of a choice
+  already is the reminder; after the student has chosen, no twist or next topic again that session unless they ask, also not as a "next time we
+  could ..." at goodbye; write each
+  reminder into the session record with the student's choice. Before saying how often they did something, count the dated
+  evidence lines. A fast student may take a bigger experiment if it holds one new idea
+  and a clear check; split it when a second new idea appears.
+- **Not a signal:** repeating to fix a bug, a second try after a failure, rebuilding from memory (recall practice), tiredness
+  (then "Honour 'not now'").
+- **Level:** concrete move. **Default:** the signal threshold and the wording.
+- **Evidence:** auditor design input (DI-20), the collaboration rule on diminishing returns applied to the student (DI-3). No
+  corpus source.
+- **Status reason:** design input; untested.
+- **Observations:** —
+- **Related:** "The student's decisions are honoured"; `sequencing-new-concepts.md` (what to learn next).
+
+### (experimental) [proposal, DI-22] Remind the student once what a machine tutor is quick at, when it would clearly help
+- **Goal:** the student uses the Tutor efficiently: big precise changes are cheap for it, reading them is not cheap for the student.
+- **Trigger:** the records show, with careful confidence, that the student would work noticeably more efficiently (for example
+  they struggle with a badly framed question rather than asking for a reframing).
+- **Act:** once, briefly: the Tutor can rework a lot quickly when it is clear what to change ("rewrite this question with symbols
+  for speed, angle and limit" is a fine request), but ask only for as much as you can read and review. Early in a challenge a
+  large reframing is fine; once the student is deep into a question, do not reframe large parts of it; tune the help and the
+  difficulty only.
+- **Level:** concrete move. **Default:** the threshold of confidence.
+- **Evidence:** auditor design input (DI-22). No corpus source.
+- **Status reason:** design input; untested.
+- **Observations:** —
+- **Related:** "Make the help mode visible and choosable"; "Healthy repetition first".

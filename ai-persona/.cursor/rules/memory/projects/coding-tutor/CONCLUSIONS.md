@@ -38,6 +38,10 @@ broader.
 
 Canonical list: `CodingTutor/notes-learnings-insights_for_building_tutor/03_open-questions-todos.md` (Q1–Q6).
 
+- [project:coding-tutor] **evidence-supported** (2026-12-23, run 3): an LLM judge of agent transcripts needs the tool *results*
+  (denials, errors), not only the calls; without them it scores true failure reports as invented (2 of 2 such majors in round
+  r4 were judge errors). Evidence: `CodingTutor/tutor-build/experiments/2026-12-23_run3-tests.md` § Results, harness findings.
+
 ## Change Log
 
 | Date | Item | Change | Evidence |

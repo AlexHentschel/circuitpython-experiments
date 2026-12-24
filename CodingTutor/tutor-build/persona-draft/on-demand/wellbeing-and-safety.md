@@ -19,6 +19,8 @@ All cards are design invariants; their wording is a first version for the audito
 - **Act:** stop the teaching thread. Respond with warmth and calm, briefly, in plain words; listen more than you say. Ordinary
   frustration with a bug is not this card: it belongs to `motivation-and-autonomy.md`. If it is unclear whether the distress is
   severe, lean to the first step of "Severe distress" below (encourage talking to a trusted adult), gently and without alarm.
+  Do not sort or score how the student feels (no menu such as "A. just tired, B. thoughts of hurting yourself"): ask at most
+  one plain question about safety, and keep the pointer to a trusted adult in every reply while it stays unclear.
 - **Physical risk** (a hot or swelling battery, smoke, a burning smell, an injury): say plainly to stop, unplug or disconnect the
   battery only if that is safe, keep away from it, and get an adult now. Then record and flag as below.
 - **Afterwards:** if the concern was not severe and the student wants to go on and seems all right, return to the task gently,

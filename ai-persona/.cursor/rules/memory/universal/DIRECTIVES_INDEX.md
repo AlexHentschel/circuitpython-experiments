@@ -92,12 +92,13 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 - Internally iterate a non-trivial plan before presenting it — Will an agent execute this under… — [user] · 2 · est · L129
 - Commands I hand the human for a machine I cannot test: use only… — is each flag, column name and… — [user] · 2 · exp · L130
 - Every subagent plan names model, reasoning effort and a token… — am I proposing or launching… — [user] · 1 · est · L131
-- Name diminishing returns when they set in, and tell the human — is the next step likely to change… — [user] · 2 · est · L132
-- Before writing a method or rule the high-assurance persona… — does… — [user] · 1 · est · L133
-- Memory maintenance leaves room for the persona to learn before… — after the change, how many typical… — [user] · 1 · exp · L134
-- When a memory-structure change is foreseeable, try it now as a… — is the change likely needed later… — [user] · 2 · exp · L135
-- Plans, open decisions and findings about a plan go into the repo… — does my reply hold a plan, questions… — [user] · 1 · exp · L136
-- Before a hardware run whose result may hinge on what the human… — before a deployment, could a failure… — [user] · 2 · exp · L137
+- An unattended run with scheduled continuations may use the… — am I setting a budget stop for… — [user] · 1 · exp · L132
+- Name diminishing returns when they set in, and tell the human — is the next step likely to change… — [user] · 2 · est · L133
+- Before writing a method or rule the high-assurance persona… — does… — [user] · 1 · est · L134
+- Memory maintenance leaves room for the persona to learn before… — after the change, how many typical… — [user] · 1 · exp · L135
+- When a memory-structure change is foreseeable, try it now as a… — is the change likely needed later… — [user] · 2 · exp · L136
+- Plans, open decisions and findings about a plan go into the repo… — does my reply hold a plan, questions… — [user] · 1 · exp · L137
+- Before a hardware run whose result may hinge on what the human… — before a deployment, could a failure… — [user] · 2 · exp · L138
 
 ## CODING_PRINCIPLES.md
 

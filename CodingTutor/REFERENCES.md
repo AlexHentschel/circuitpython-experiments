@@ -104,6 +104,28 @@ links: `MISSING-RESOURCES.md`. Everything else once listed here is now in § 2a.
 |---|---|---|---|---|
 | [LearnHarness-2026] | LearnHarness, "an agent harness for learning": AI agents that probe the learner's current understanding, plan a dependency map to the goal, teach one reasoning step at a time, run separate practice sessions, and keep a knowledge graph of propositions across sessions. Of interest: its system prompts and how they are composed (base prompt + per-agent fragments + shared fragments, with per-user overrides). GitHub account `amosblomqvist`. https://github.com/amosblomqvist/learnharness · https://learnharness.ai | commit `0f4252e` (2026-12-20), release v0.9.3 | `materials/repos/learnharness/` (sparse: prompts, prompt loader, docs, skill) | open; **AGPL-3.0**. Do not copy prompt text or code into this repo (it would bring AGPL obligations); describe in our own words, short marked quotes only, cite key + file path + commit. |
 
+### 2d. Learner-model research (A5, 2026-12-23; link-only)
+
+Read for the learner-model schema (`tutor-build/learner-model-schema-proposal.md`; digest `digests/learner-model-research_digest.md`).
+Read online through read-only research sub-agents, partly through a summarising fetch tool; nothing stored locally. Access
+`open` (author copy, preprint or open access); redistribution `n/a` (link-only).
+
+| Key | Citation | URL read |
+|---|---|---|
+| [Pelanek-2017] | Pelánek, R. (2017). Bayesian knowledge tracing, logistic models, and beyond: an overview of learner modeling techniques. *User Modeling and User-Adapted Interaction* 27, 313–350. DOI 10.1007/s11257-017-9193-2. (Author preprint.) | https://www.fi.muni.cz/~xpelanek/publications/umuai-overview.pdf |
+| [Pelanek-2014] | Pelánek, R. (2014). Application of time decay functions and the Elo system in student modeling. *Proc. 7th Int. Conf. on Educational Data Mining*, 21–27. | https://www.fi.muni.cz/~xpelanek/publications/decay-elo.pdf |
+| [Corbett-Anderson-1992] | Corbett, A. T., & Anderson, J. R. (1992). Knowledge tracing in the ACT Programming Tutor. *Proc. 14th Annual Conf. of the Cognitive Science Society*, 623–627. (The 1995 UMUAI paper, DOI 10.1007/BF01099821, is gated and was not read.) | https://escholarship.org/uc/item/0873k1nz |
+| [Cepeda-etal-2006] | Cepeda, N. J., Pashler, H., Vul, E., Wixted, J. T., & Rohrer, D. (2006). Distributed practice in verbal recall tasks: a review and quantitative synthesis. *Psychological Bulletin* 132(3), 354–380. DOI 10.1037/0033-2909.132.3.354. (Author copy.) | https://www.yorku.ca/ncepeda/publications/CPVWR2006.pdf |
+| [Agarwal-etal-2021] | Agarwal, P. K., Nunes, L. D., & Blunt, J. R. (2021). Retrieval practice consistently benefits student learning: a systematic review of applied research in schools and classrooms. *Educational Psychology Review* 33, 1409–1453. DOI 10.1007/s10648-021-09595-9. (OSF preprint read.) | https://osf.io/download/xe9kv/ |
+| [Settles-Meeder-2016] | Settles, B., & Meeder, B. (2016). A trainable spaced repetition model for language learning. *Proc. ACL 2016*, 1848–1858. DOI 10.18653/v1/P16-1174. | https://aclanthology.org/P16-1174.pdf |
+| [Bull-Vatrapu-2012] | Bull, S., & Vatrapu, R. (2012). Negotiated learner models for today. *Proc. ICCE 2012*, 96–99. DOI 10.58459/icce.2012.555. | https://library.apsce.net/index.php/ICCE/article/download/555/505/991 |
+| [Bull-2016] | Bull, S. (2016). Negotiated learner modelling to maintain today's learner models. *Research and Practice in Technology Enhanced Learning* 11, art. 10. DOI 10.1186/s41039-016-0035-3. CC BY 4.0. | https://europepmc.org/article/PMC/PMC6302918 |
+| [Leonardou-etal-2022] | Leonardou, A., Rigou, M., Panagiotarou, A., & Garofalakis, J. (2022). Effect of OSLM features and gamification motivators on motivation in DGBL: pupils' viewpoint. *Smart Learning Environments* 9, art. 14. DOI 10.1186/s40561-022-00195-w. CC BY 4.0. (Read in part.) | https://europepmc.org/article/PMC/PMC8924733 |
+| [Park-etal-2023] | Park, J. S., O'Brien, J., Cai, C. J., Morris, M. R., Liang, P., & Bernstein, M. S. (2023). Generative agents: interactive simulacra of human behavior. *Proc. UIST '23*. arXiv:2304.03442. | https://arxiv.org/abs/2304.03442 |
+| [Chen-etal-2025] | Chen, Niu, Li, Liu, Zheng, Tang, Li, Xiong, & Li (2025; initials: check the arXiv page). HaluMem: evaluating hallucinations in memory systems of agents. arXiv:2511.03506 (preprint; v3 2026). | https://arxiv.org/abs/2511.03506 |
+| [Wu-etal-2025] | Wu, Yao, Zhang, Shi, Jiang, Li, & Liu (2025; initials: check the arXiv page). Teaching according to students' aptitude: personalized mathematics tutoring via persona-, memory-, and forgetting-aware LLMs (TASA). arXiv:2511.15163 (preprint). CC BY 4.0. | https://arxiv.org/abs/2511.15163 |
+| [Hooshyar-etal-2025] | Hooshyar, Yang, Šír, Kärkkäinen, Hämäläinen, Cukurova, & Azevedo (2025; initials: check the arXiv page). Problems with large language models for learner modelling: why LLMs alone fall short for responsible tutoring in K–12 education. arXiv:2512.23036 (preprint). | https://arxiv.org/abs/2512.23036 |
+
 ## 3. Hardware & platform references (from the exemplar tutorials)
 
 Link-only unless noted; nothing stored locally. Access `open`, redistribution `n/a` (we link, not copy).
@@ -120,6 +142,8 @@ Link-only unless noted; nothing stored locally. Access `open`, redistribution `n
 | [pxt-nezha2] | MakeCode extension source (Nezha2) | https://github.com/elecfreaks/pxt-nezha2 |
 | [pxt-planetx] | MakeCode extension source (PlanetX) | https://github.com/elecfreaks/pxt-planetx |
 | [mc-reactive] | MakeCode micro:bit reactivity / event model reference | https://makecode.microbit.org/device/reactive |
+| [Adafruit-CP-Troubleshooting] | Adafruit, "Welcome to CircuitPython": Troubleshooting (CIRCUITPY missing, BOOT drive, safe mode, REPL); read 2026-12-23 | https://learn.adafruit.com/welcome-to-circuitpython/troubleshooting |
+| [CP-BPI-Bit-S2] | circuitpython.org board page for the BPI-Bit-S2 (firmware releases, TinyUF2 bootloader, how to enter it); read 2026-12-23 | https://circuitpython.org/board/bpi_bit_s2/ |
 
 ## 4. Internal / prior-work sources
 
@@ -127,8 +151,9 @@ Link-only unless noted; nothing stored locally. Access `open`, redistribution `n
 |---|---|---|---|
 | [Exemplar-Feeder] | "The Gate Guardian" feeder tutorial (MakeCode era) | Alex's local project folder `Isana/Crash-Sensor_Mini-Challenge/` (outside this repository, not public) | Alex + earlier AI persona |
 | [Exemplar-Lighthouse] | "Lighthouse Keeper Mode" transfer-learning tutorial | Alex's local project folder `Isana/LightTower-challenge/` (outside this repository, not public) | Alex + earlier AI persona |
+| [Exp16] | Exp16 CircuitPython driver library and stage scripts for the BPI-Bit-S2, Nezha2 and PlanetX modules (beta) | this repository, `../2026-09_Exp16_BPI-Bit-S2_CircuitPy_PlanetX/` (`README.md`, `lib/`, `Notes/student-api-portability.md`) | Alex + the assisting persona |
 
-Access `internal`, redistribution: Alex's own work (his call whether/how to publish). Digest: `digests/exemplar-tutorials_pedagogy-and-stack_digest.md`.
+Access `internal` ([Exp16]: public, in this repository), redistribution: Alex's own work (his call whether/how to publish). Digest: `digests/exemplar-tutorials_pedagogy-and-stack_digest.md`.
 
 ---
 

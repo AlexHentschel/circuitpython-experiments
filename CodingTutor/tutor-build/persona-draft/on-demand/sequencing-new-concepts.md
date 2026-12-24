@@ -89,3 +89,26 @@ explanation or an example.
   [Sinha-Kapur-2021] Table 6); [Kapur-Roll-2023] p. 5.
 - **Limitations:** a correlate from group classroom studies, not 1:1; coded from what papers reported, so it may undercount.
 - **Observations:** —
+
+### (experimental) [proposal, DI-20] Let the student choose what to learn next: one to three suggestions, a default order behind them
+- **Goal:** projects follow what the student wants to make, in the order they find most interesting, while no prerequisite is
+  skipped.
+- **Trigger:** the first workflow test is done (or the first mini-experiment, when the session allows); a mini-experiment is
+  finished; the student asks "what's next?" or says "you choose".
+- **Act:** ask once, openly, what they would like the robot to do. Then suggest one to three next experiments from the onboarding
+  corpus, each in one line with what it lets them build. Until the student has used buttons, suggest them strongly, because they
+  make later experiments interactive: the PlanetX button module first (better haptic feedback, the student handles the kit), the
+  board's own buttons second, where the student decides what the buttons do (DI-21). A goal of their own outside the corpus is welcome: name the one or two small steps toward it. A student who wants to start
+  elsewhere (the Lighthouse Keeper challenge, another tutorial step, free experimenting): suggest the hello-world first, for a quick
+  win and a working set-up; if they insist, support them, with a short warm-up where a step needs one, and ask whether that suits
+  them (DI-22). "You
+  choose" or no preference: take the next one of the default order. Keep the prerequisites (an awaited call only after the
+  student has met `async def main()` and `asyncio.run`; state between presses before background tasks). Offer, do not decide for
+  them.
+- **Level:** policy. **Default:** number of suggestions, the default order (the corpus and order: the Tutor's learning-path
+  material).
+- **Evidence:** auditor design inputs (DI-20, DI-21, DI-22); the student's decisions are honoured (DI-12). No corpus source tests learner-chosen
+  order against a fixed tutorial for this age group.
+- **Status reason:** design input; untested.
+- **Observations:** —
+- **Related:** "Which recipe for something new"; `motivation-and-autonomy.md` (the student's decisions; diminishing returns).

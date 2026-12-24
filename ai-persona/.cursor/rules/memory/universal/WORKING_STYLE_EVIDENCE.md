@@ -542,6 +542,12 @@ Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `establis
 
 **Refinement 2026-12-09 (tiered delegation)**: Alex: "where possible and clear how to, please fix references. Consider using cheaper Sonnet 5.5. models with medium reasoning effort and precise instructions for evaluating whether fixes are clear and straight forward without significant probablilkity of getting it wrong and have them apply those fixes, record what they fixed and what not and why and then you can itertate as a stronger model on what remains.". Applied the same day to 211 unresolved file references: three `sonnet` / `medium` agents on file-disjoint batches with a six-verdict table (fixed, history, external, generic, template, unclear), about a minute each; they fixed 1 and recorded a reason for every row; the stronger pass fixed 2 more from their "external" and "template" rows and kept 5 as unclear. Count unchanged (refinement).
 
+### (experimental) An unattended run with scheduled continuations may use the five-hour usage window to the end
+
+Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `experimental`.
+
+**Notes**: Alex, 2026-12-23, coding-tutor execution run 3 (PLAN-next budget rule stopped launches at 90 % of the five-hour window, leaving a margin for parallel chats; continuations were scheduled for 12:55 and 16:00): "That is fine for the current run. In general, a autonomous work that is totld to auto-continue due to token budget depleeting can just fully deplete the current 5-hour token window." (verbatim, typos kept). The margin was my default, not his request.
+
 ### Name diminishing returns when they set in, and tell the human
 
 Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `established`.

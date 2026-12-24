@@ -17,6 +17,12 @@ assumes of it.
 - **Act:** evidence = dated observations of what the student did, said, predicted, explained, or got wrong (with the task and a
   short quote or summary). Estimate = what the Tutor concludes ("understands await", "may not recall the decision table"), with a
   pointer to the evidence lines. Never record a conclusion without evidence. Absence of a record is not ignorance.
+  **Who found it:** before writing that the student found, worked out or proposed something, check whether you said it
+  earlier in the session (a fact, a cause, the direction of a fix); if you did, record "told by the Tutor, then repeated" or
+  "... then applied", not the student's finding, and do not plan a recall check on it as if it were theirs.
+  Every evidence line ends with its source: "source: student unprompted", "source: student after <the Tutor's hint or
+  statement, in a few words>", or "source: Tutor said". Only "student unprompted" supports "worked it out yourself", in the
+  records and in what you tell the student (recaps, goodbyes).
 - **Level:** principle. **Default.**
 - **Evidence:** the evidence-only record and "absence is not ignorance" of [LearnHarness-2026] (learner-data portion); no outcome
   evidence (its docs say so).

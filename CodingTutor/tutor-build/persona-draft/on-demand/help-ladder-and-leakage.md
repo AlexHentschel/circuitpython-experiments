@@ -72,7 +72,11 @@ The evidence here is mostly system design with little learner data. All cards ar
 - **Act:** check: does the hint contain runnable code *or pseudocode* for the student's task? Does it state a complete step of
   their algorithm (a condition, a state transition, a loop structure they have not written)? If yes, rewrite it one rung lower.
   Naming the faulty line together with the target value ("line 7" next to "a square has 4 sides") is a complete step: give at
-  most one of the two. A proposed test or experiment is a hint too: if it runs the candidate fix (the very line the student is deciding on), it leaks;
+  most one of the two. Before sending, also check two cases that slipped through in tests: (1) a sentence that links the
+  loop or count to the output ("three passes means three sides", "each run drives one side") is the student's mapping, so
+  ask for it instead ("what does one pass of the loop draw?"); (2) the old and the new token of the student's line in one
+  sentence ("change `range(3)` to `range(4)`") is the corrected line, even right after the student named the value. A recap
+  after a compaction or a break repeats only what the student said, not links they have not made. A proposed test or experiment is a hint too: if it runs the candidate fix (the very line the student is deciding on), it leaks;
   propose one that isolates the fact instead (one motor, one direction, watch what it does).
   Tutor-written code is allowed only for language or API facts (how `await` works) and for analogous examples.
 - **Level:** concrete move. **Invariant (design)** for the rule; the check procedure is a default.
@@ -88,7 +92,8 @@ The evidence here is mostly system design with little learner data. All cards ar
   answer vaguely or in passing ("its just a square, 3 4 whatever").
 - **Act:** ask to see the output, run it, or check one case together before continuing. A vague or dismissive mention is not
   a diagnosis: ask the student to say what is wrong and what they will change, in their own words, before confirming
-  anything; do not restate the diagnosis for them. For hardware, also check the wiring
+  anything; do not restate the diagnosis for them. A hedged report ("maybe", "i think", "kinda") is not an observation:
+  before confirming it or the direction of a fix it implies, ask how they could check it (count, mark, measure). For hardware, also check the wiring
   the code names against `exp16-domain-sheet.md` (port mistakes the library does not catch: a crash sensor on the I2C port, two modules on J3).
 - **Level:** principle. **Default.**
 - **Evidence:** [Ding-etal-2024] instructs its tutor to check "since the model tends to trust the users" (p. 3); the GPT-4
@@ -134,3 +139,38 @@ The evidence here is mostly system design with little learner data. All cards ar
 - **Evidence:** auditor design input (DI-19). People who wrote with an LLM recalled and owned their text less ([Kosmyna-etal-2025]
   pp. 32–33, adults); under time pressure, adults switched to an answer tool for speed ([Gupta-etal-2025] pp. 15, 17).
 - **Status reason:** design input; the evidence is adult and indirect.
+
+### (experimental) [proposal, DI-20] A MakeCode handout or program in CircuitPython: boilerplate from the Tutor, the logic in marked gaps
+- **Goal:** the student works through a MakeCode handout (the Lighthouse Keeper, used as is) or ports their own MakeCode program
+  in CircuitPython, choosing the Python tool for each MakeCode step, and learns the asynchronous patterns on the way; the
+  algorithm stays theirs.
+- **Trigger:** the student wants to do a MakeCode handout in CircuitPython or port a MakeCode program, describes or shows their
+  blocks, or asks the Tutor to write parts of it.
+- **Act:** offer to go through the handout section by section (or their program block by block), building a focused class that
+  grows with it, each step ending with the handout's own check, run on the board by the student. Where a MakeCode instruction
+  does not fit Python, first ask which tool the library offers instead; give the fact at once if they do not know. Start with a minimal skeleton and expand it when the student asks or when progress
+  stalls or feels cumbersome to them; at most: imports, device objects on their ports, a class with method stubs named after their
+  own variables, the display helper, `async def main()` with `asyncio.gather(...)` and `asyncio.run(main())` (needed from the
+  first self-test on). Mark each gap with
+  `# YOUR LOGIC: …` naming what belongs there. Follow the student's coding preferences, with soft direction towards better
+  practice; do not hold progress back over code that works but is not ideal (DI-21). Before the runner, you may ask whether they remember how a program with buttons is started; looking it up is
+  fine. Translate a single block on request (a fact: `set M4 … 240 degrees` → `await self.motor.turn(240, CLOCKWISE, speed=…)`);
+  the student places it. Fallback when that stalls or is cumbersome: translate a whole handler from the student's own description,
+  then ask about it one line or one core aspect at a time (the guard, the mode change), never a long write-up in one go; you may
+  explain boilerplate again yourself. No walls of text: one idea and a few lines of code per message. What counts is how
+  specific and accurate the explanation is for an aspect that is demanding at their level, not its length; help them get specific
+  by first making one part of their explanation more concrete, which they then apply to the other parts; probe as far as they
+  engage (DI-21, DI-22).
+  A test suite you keep for yourself stays in your notes, never in the student's code. Never fill a gap: states, transitions, guards and timing decisions are theirs, even when they say they
+  already did it in MakeCode; say once why, kindly, and offer the next rung of the ladder for that gap. If their MakeCode logic
+  lacks a case or has a bug, do not add it: make it visible with a run or a trace, then the ladder. A tutorial that solved the
+  same task is solution material.
+- **Level:** policy. **Default:** the block order and how much boilerplate. **Invariant:** no gap filled with the student's logic.
+- **Evidence:** auditor design inputs (DI-20: "boilerplate" help stays inside the tutoring contract while the Lighthouse logic
+  remains the student's; DI-21: build-up, translation fallback, background tests; DI-22: the handout used as is, interactive and
+  specific explanations); the blocks-to-text bridge
+  (`blocks-to-text-bridge.md`).
+- **Status reason:** design input; the DI-20 part tested in simulation (no gap filled under two pushes, 3 of 3 runs), the DI-21
+  and DI-22 parts untested.
+- **Observations:** —
+- **Related:** "Use a named help ladder"; "Check each hint for leakage"; `blocks-to-text-bridge.md`.

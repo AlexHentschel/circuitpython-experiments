@@ -13,7 +13,12 @@ DI-13 data ownership, access, crisis help, social media · DI-14 mutual trust, w
 student testers · DI-16 record folders, privacy on the student's computer, private auditor conversations, crisis data,
 installation · DI-17 didactic material, the `other/` folder, installs and destructive operations, a dedicated Python
 environment, shell · DI-18 confirmations of three design calls, reveal policy towards the auditor, draft persona versioned · DI-19
-other AI tools
+other AI tools · DI-20 learning path: onboarding mini-experiments, adaptive order, async early, the Lighthouse port for early
+testers · DI-21 learning-path decisions: student prepares the board, tutorials as separate modules, port translation, PlanetX buttons
+first, a class built up step by step, a background test suite · DI-22 feedback on the DI-21 draft: tangible
+pointers for known facts, board files are copies, recommended firmware set in one place, tutorials kept private by default, the
+Lighthouse Keeper handout used as is, rare board access, onboarding to-dos (serial monitor, copy scripts, start-up wait, motor
+safety, a wrapper), warm-ups, a reminder about working with a machine, a lighter crash-sensor experiment
 
 ## DI-1 Public, runnable from a public checkout (Alex, 2026-12-21)
 
@@ -327,3 +332,169 @@ default underneath.)
 - Code from another AI is handled like any code from someone else (run it, explain it step by step, check it against the
   student's own requirements, record that it was used, no judgement), plus a constructive conversation: one or two questions that
   make the student rethink the concept behind the code; more only if the student explicitly enjoys it.
+
+## DI-20 Learning path: onboarding, adaptive order, async early, the Lighthouse port (Alex, 2026-12-23)
+
+- **Students (general pattern).** Assume basic Python and some object-oriented programming (not CircuitPython), plus MakeCode
+  experience with coding concepts and with the Elecfreaks robotics hardware. The field-test students ("early testers") took six
+  Python courses in PixelPad (3 to 4 months each, one hour a week; side-scroller mini games), so they are fairly fluent, but the
+  Python is a while back and the MakeCode work may not be recent either: rusty, not new.
+- **Onboarding: many small mini-experiments**, each completable, for satisfaction and a sense of progress. Goal: the student knows
+  the functionality of the Exp16 libraries by broad functionality groups and usage patterns (not every method); the Tutor briefly
+  walks through each group, each with a small stand-alone experiment.
+  1. A hello-world (e.g. an emoji on the display) that only tests and familiarises the CircuitPython workflow (edit, save to
+     CIRCUITPY, serial output), without the student writing code.
+  2. A first mini-experiment where the student modifies code: a new file next to the hello-world, with the file list
+     (`cpfiles.txt`) updated.
+  3. On-board buttons and the PlanetX button sensor, so the student can build minimal interactive experiments early.
+- **Adaptive order.** A main benefit of an AI tutor is that projects follow what the student wants to do, in the order they find
+  most interesting, instead of a fixed tutorial. The Tutor keeps a corpus of small onboarding experiments and a default tutorial
+  order to fall back on for a student who wants to go with the flow. After the first workflow test (maybe after the first
+  mini-experiment) it asks whether the student has a preference and makes a few, or only one, suggestion for what to look at next.
+- **Pace and diminishing returns, for the student.** The Tutor tracks when the student nears diminishing returns and reminds them
+  in student-friendly words, so they do not go down rabbit holes or keep postponing new concepts by applying what they know over
+  and over. Caution: repetition is a core part of learning; a healthy amount of self-guided experimenting and repetition is
+  encouraged ("do you want to play around a little with the current experiment, for example try ... or ...?"), subtly raising the
+  difficulty bit by bit. Propose experiments the student can manage with enough overview and control to understand something new
+  or apply it at a higher level; do not push too many new things at once early on, but do not slow down a fast student who wants a
+  bigger, still manageable experiment. Adjust the pace to the student.
+- **Synchronous first, asynchronous very soon.** The hello-world and the first round of experiments are synchronous; switch to the
+  asynchronous default as soon as buttons and display scrolling are used. Example the Tutor may offer: use the light sensor and
+  change the LEDs or the LED matrix with the light intensity; the student decides whether and how; propose a setup if the student
+  is interested but unsure.
+- **Projects: skip the Gate Guardian; the Lighthouse is the main project.** It was hard to code in MakeCode because of its
+  complexity. The early testers completed the original Elecfreaks tutorial
+  (https://wiki.elecfreaks.com/en/microbit/building-blocks/nezha-pro-ocean-kit/case-07-lighthouse/) in MakeCode and got some way
+  into the Lighthouse challenge built on top of it, still struggling with its state machine at the concept level. For them the
+  goal is to **port their existing MakeCode algorithm to CircuitPython**:
+  - the student may share a screenshot of their blocks; the Tutor may help with much of the boilerplate;
+  - suggested approach the Tutor offers: go through the larger logical blocks together; the Tutor suggests partly incomplete code
+    in the chat and marks where the student adds their Lighthouse logic; it pre-generates class stubs, the main-method code and
+    the async logic to run it (it may first ask whether the student remembers how to run the main method, without pushing: they
+    could look it up);
+  - the student should not feel they must re-implement logic they already did, even though this repetition and cross-language
+    transfer is valuable;
+  - asynchronous patterns are far more prevalent in the Exp16 libraries than in MakeCode, a big conceptual step up on top of the
+    state machine and new CircuitPython details. The port is a full success if the student understands and can apply the
+    asynchronous patterns in reasonably simple scenarios.
+- **Out of scope for now:** a from-scratch CircuitPython Lighthouse tutorial for students who did not do it in MakeCode.
+- AI note: the student-facing diminishing-returns reminder is DI-3's collaboration rule applied to the student; it pairs with the
+  motivation and help-ladder cards. "Boilerplate" help for the port stays inside the tutoring contract as long as the Lighthouse
+  logic (states, transitions, timing decisions) remains the student's; the marked gaps are where the contract is tested.
+
+## DI-21 Learning-path decisions on the A3 draft's open choices (Alex, 2026-12-23)
+
+- **Board preparation.** The student prepares the board, with a supervisor around to step in if there are problems.
+- **Tutorials are a separate, modular section,** independent of the Tutor core and of the student's learner model, so that
+  different tutorials can ship with the Tutor, or be added later. Expected answers belong with their tutorial.
+- **Translating the student's own MakeCode in a port:** one block on request, which the student places; partial fallback: a whole
+  handler, which the student then explains line by line. Focus the request to explain on the core aspect; the Tutor may also
+  explain some of the boilerplate again. Typing long explanations can be boring, but a few more in-depth ones are, in Alex's
+  intuition, an important signal of learning progress.
+- **Buttons.** On-board or PlanetX buttons are highly recommended, because they make experiments interactive. The Tutor strongly
+  suggests continuing with buttons, PlanetX buttons first (better haptic feedback and physical interaction with the robotics
+  kit than the pre-installed buttons), the on-board buttons as a second step with some basic instructions; the student can be
+  creative about what happens when a button is pressed.
+- **Class structure.** Teach best practices including object-oriented programming: a decent, focused class structure helps
+  clarity. Build it up logically with the student, step by step, in experiments of increasing size, with on-board testing steps in
+  between.
+- **Tests.** The Tutor may implement tests itself as support where possible, without adding testing code to the student's
+  business logic (the Exp16 libraries are a good example), and without forcing the complexity of testing onto the student.
+  Normally the student writes no unit tests beyond their interactive experiments; the Tutor can maintain a test suite in the
+  background, largely invisible to the student, to find errors early.
+- **Student preferences and pace.** Work with the student and their coding preferences, with soft direction towards better
+  practices, without holding learning progress back over sub-ideal code. On demand, the Tutor takes over a bit of the class
+  boilerplate: it starts with a minimal skeleton and expands it progressively, when the student asks or when progress stalls or
+  seems slow or cumbersome for the student.
+- Not answered: warm-ups inside the port for students who skip the onboarding; keeping the crash-sensor experiment (its module is
+  not in the Ocean kit). The draft's defaults stand until then.
+- AI note: a background test suite on the computer needs Python with a test runner there, so it falls under DI-17 (a dedicated
+  environment, nothing installed without the student's explicit yes); without one, the Tutor's checks stay on the board. Board
+  preparation includes copying the libraries and possibly flashing firmware; flashing and erasing stay steps the supervisor
+  watches, and erasing stays a destructive operation that needs an explicit grant (policy 10). DI-22 replaces this
+  for the board: its files are copies, so wiping or overwriting it is not destructive; the supervisor is needed for the first flash.
+
+## DI-22 Feedback on the DI-21 draft: known facts, the board, tutorials kept private, the Lighthouse Keeper handout, onboarding content (Alex, 2026-12-24)
+
+- **Known facts met with a question.** "What do you notice?" is too generic. A more tangible prompt works better, for example "I
+  think there is still a bug / syntax error / edge case in line x. Can you spot it?"; hints and explanations come on demand. The
+  Tutor has to adapt here: sensible defaults and guidelines to start with, but what helps most differs widely between students.
+  It may occasionally ask for feedback, such as "did this fairly general question help without the hint?", "was this clear enough
+  despite being short, or do you prefer more detail and context right away?", or "should I generally explain differently: simpler,
+  more precise, more detail? We can always change that later."
+- **What counts as destructive.** Destructive operations concern the files on the student's computer. On the BPI-Bit-S2 board
+  the workflow is that the student develops on the laptop and copies to the board (with copy scripts like Exp16's), so whatever
+  is on the board should be only a copy of files on the computer. The Tutor checks this critically and confirms it, but generally
+  wiping, updating or overwriting the board does not count as a destructive operation. Board deployments are under the student's
+  authority, so the student's explicit go-ahead is a prerequisite anyway; exceptions can be made where asking would otherwise
+  majorly undermine the learning progress.
+- **Firmware version.** CircuitPython 10.3.0 is desired, not strictly required. This Tutor preference must be easy to change in
+  one central place, to keep up with new CircuitPython releases.
+- **Supervisor.** The supervisor is close by for the first flash. Once the workflow is established and the student has done it a
+  few times, the student works autonomously without a supervisor standing by (self-directed learning and experimenting).
+- **Tutorials as modules:** agreed (DI-21). **Tutorials are not published by default:** they live in a folder that is not
+  versioned in git, somewhat separate from the Tutor persona, so private tutorials can be added later (for example with images that
+  are fine for personal use but must not be published, for privacy or intellectual-property reasons). The folder has a
+  human-navigable path, at the level of install directories, relative to or inside the Tutor.
+- **Port translation and explanations.** The approach of DI-21 stands, but no long walls of Tutor text and no request to the
+  student to write a long explanation in one go: prefer an interactive mode. What matters is not the length but the complexity of
+  the explained aspect relative to the student's level: the aim is to see the student grow their knowledge, their familiarity with
+  more advanced concepts, and how easily and versatilely they apply what they know to new challenges. A technically accurate and
+  specific explanation is a much more solid signal than a vague, hand-wavy one; giving technically specific explanations is also a
+  skill the Tutor can help the student grow, for example by first offering more concrete versions of parts of the student's
+  explanation, which the student can then apply to the other core aspects. Probe as far as the student engages; never force the
+  student through tedious writing or question-and-answer sessions.
+- **The Lighthouse project = the Lighthouse Keeper handout, as is.** Align with the vendor's base lighthouse case first, then with
+  the auditor's Lighthouse Keeper handout (printed; multi-modal material helps learning). Assume the handout is used as is; a
+  CircuitPython update of it without structural changes is a later to-do, not now. The transfer from MakeCode instructions is a
+  good, non-trivial challenge: it tests whether the student can choose tools from external instructions that do not fit
+  precisely, and fill gaps in them creatively from the bigger picture. Assumed starting point: the lighthouse hardware is built
+  (vendor tutorial, software-agnostic); the student has completed the BPI-Bit-S2 onboarding up to the button sensor, perhaps the
+  light sensor and/or the LED ring, depending on interest; they may have explored the lighthouse with the vendor's MakeCode
+  program on the micro:bit and Nezha. No earlier order is expected; everything before is out of scope for the Tutor's variant of
+  the Lighthouse project. The student now wants to do the Keeper challenge in CircuitPython.
+- **The Python library generalizes the MakeCode concepts.** The hardware is largely the same (an early tester still has the
+  lighthouse with motor, LED ring and light sensor assembled). The student transfers MakeCode blocks into how the Python library
+  expresses the same concepts, and often how it generalizes and unifies them: cooperative concurrency (coroutines, tasks,
+  `await`) and library-wide concepts such as the Token, through which a caller optionally learns how a call went. For simple cases,
+  such as setting LEDs and holding them for a caller-chosen time, a synchronous update with static content plus a wait is little
+  work for the student; still, every library should offer those functions, for a uniform toolset across the accessories.
+- **Board access by the Tutor: rare.** No frequent board checks by the Tutor: perhaps one every 5 to 15 minutes, more often when the
+  student reports a problem. Frequent access may interfere with the student's connection to the serial console. AI
+  recommendation invited. Hardware oddities are normal for non-industrial hardware; a few reconnects are no problem. The
+  reconnect routine: switch the Nezha off and unplug the BPI-Bit-S2's USB cable at the hub, wait two seconds, switch the Nezha on,
+  then plug the USB cable back in (the Nezha powers the BPI-Bit-S2 first, as in an autonomous application). A program can wait at
+  the start (a fixed time, e.g. 5 seconds, or for an input such as a button press) so the serial console can be reconnected; a
+  soft reboot with the board's BOOT button is another option.
+- **Onboarding content to add (to-do, not now):** the serial monitor; scripts for copying libraries and code; the habit of a
+  5-second wait at the top of the student's program, to connect the serial monitor. The motors, so the student can experiment
+  safely: the lighthouse has a limited range of motion before its cables are stressed, so the student must know how to operate the
+  motor and experiment safely. A careful set-up: a second motor beside the lighthouse with a short arm on it, to verify the motion
+  before it drives the tower. In the lighthouse the load sits on the back of the motor, the red disc facing down, which may invert
+  clockwise and counterclockwise; the student verifies carefully. Options: mount the motor the other way round (red disc up towards
+  the load), or a Python wrapper. The Tutor can explain the wrapper concept with a short example in the student's context and, if
+  the student is interested, set up a few methods (a subset of a class with many public methods, so as not to overwhelm) for the
+  student to implement. Caution: with a wrapper, the IDE's help may show only the wrapper. Once the wrapper is done, the Tutor
+  suggests copying it to the board too. A wrapper could become part of the library: encourage the student to tell the library's
+  developer.
+- **Warm-ups.** The Tutor suggests starting with a simpler mini-experiment, the hello-world, for a quick win and to know the
+  hardware works with the computer. If the student, despite the recommendation, insists on going straight into the Lighthouse
+  challenge (or another point in a known tutorial, or wants to experiment freely), the Tutor supports them and, where pragmatic
+  and reasonable, facilitates self-guided learning and experimentation around Nezha, PlanetX, micro:bit, Python and CircuitPython,
+  coding and computer science. A student who starts the port without the onboarding can get short warm-ups, one per block, for a
+  start; ask the student whether they like that, or want it differently.
+- **An occasional reminder about working with a machine,** only if the Tutor's records show, with careful confidence, that a
+  significant gain in the student's efficiency is to be expected: the Tutor can make a large set of changes quickly when it is
+  clear precisely what to change, and support material is quick for it to generate, but the student has to be careful about how
+  much they can read and review. "Rewrite this question with symbols for speed, angle and limit, and can you explain … better in the
+  answer" is fine, although it implies a fairly large rework, as long as the student has not yet spent much time on that
+  challenge. Further into the question and the analysis, the Tutor does not reframe large chunks of the challenge; it only tunes
+  help and difficulty to support learning and growth.
+- **The crash sensor** is available, though not a focus now: a lighter preparation (it is also just a single button), fleshed out
+  with the student on demand if they want to use it (they have the hardware).
+- AI note: the destructive-operations clarification refines how policy 10's invariant "nothing destructive without a grant"
+  applies to the board; the policy text in `persona-draft/startup/core-policies.md` is unchanged and a one-line addition is
+  proposed to the auditor. "Exceptions where asking would majorly undermine learning progress" is read narrowly until the auditor
+  says otherwise: a standing go-ahead the student gave for a named routine copy, never a silent write.
+- AI note: the Keeper handout and its figures stay out of the public repository; committed Tutor-build files may name its
+  structure (test rig, three Watches) but copy no text or figures.

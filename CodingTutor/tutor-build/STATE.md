@@ -28,6 +28,7 @@ need the auditor (`PLAN.md` § Decisions). Not yet re-tested: the plugin fixes m
 | — | setting up the Tutor anywhere else (student machines, this repo under auto-loaded names) | **not given** |
 | — | executing the candidate work A1 to A5 below | **not given**: only on Alex's explicit instruction (2026-12-23) |
 | 2026-12-23 11:32 MST | executing `PLAN-next.md` parts **A1, A2, A4 and A5**, in the order A1, A2, A4, then A5; A3 was named at 11:32 and withdrawn at 11:33 (Alex: "do NOT execute A3 yet"; its instructions are refined in a parallel chat and run there later) | **given** (execution run 3) |
+| 2026-12-23 12:37 MST | executing `PLAN-next.md` part **A3** (learning-path draft and Exp16 scenario tests) in its own chat, under the parallel-run rules of `PLAN-next.md` § 5; anchors in `DESIGN-INPUTS.md` DI-20 | **given** |
 
 ## Settled (Alex)
 
@@ -75,7 +76,7 @@ improvement areas without a fix yet, review passes over the plan, and a kickoff 
 |---|---|---|---|
 | A1 | Re-run all 13 scenarios twice on the current plugin | the fixes after round e4 (invented record-keeping claims, confidentiality promises) are untested | `PLAN.md` § Test strategy only; no round cap, budget stop or pre-flight |
 | A2 | Multi-session tests: 3 to 5 sessions per simulated student (wake, wrap-up, compaction), judged on record accuracy over time | the largest untested risk to T2; M2 has no such scenario | none |
-| A3 | Draft the Exp16 learning path (concept map, first three projects, mini-problems) from the Exp16 code and the two exemplar tutorials; then Exp16-specific scenarios | the auditor reviews a draft instead of authoring one | M4 says "the auditor agrees the path"; an AI draft first is a plan change to record |
+| A3 | Draft the Exp16 learning path per DI-20 (onboarding mini-experiments by library functionality group, adaptive order, synchronous first then async, the Lighthouse port for early testers) from the Exp16 code and the Lighthouse exemplar; then Exp16-specific scenarios | the auditor reviews a draft instead of authoring one | M4 says "the auditor agrees the path"; an AI draft first is a plan change to record |
 | A4 | Skills for the tools conversation (Python environment, CIRCUITPY drive, serial) and for the student reporting robot behaviour and serial output; test in new scenarios | gaps 8 and 9 in `architecture.md` § 6 | gap list only |
 | A5 | Research for the learner-model schema and recall estimate (knowledge tracing, open learner models) | gap 2; DI-4 names the leads, not yet read | none; lowest priority, may not change a decision yet |
 
@@ -94,9 +95,12 @@ the most expensive, best-defined work (A1, A2) first and in parallel. Both chats
 Two fresh chats, which can run in parallel:
 
 1. **Planning chat (AI-led): done** (2026-12-23, about 11:30 MST). Plan for A1 to A5: `PLAN-next.md` (budget rule, caps,
-   pre-flight); `PLAN.md` has its known unknowns, assumptions register and fix-loop cap. Execution of A1, A2, A4 and A5 runs in
-   its own chat since 11:32 (go-ahead above). **A3 is pending:** Alex refines its instructions in a separate chat and starts it
-   later; its kickoff must carry the parallel-run rules of `PLAN-next.md` § 5, "Running A3 in its own chat".
+   pre-flight); `PLAN.md` has its known unknowns, assumptions register and fix-loop cap. Execution of A1, A2, A4 and A5: **done**
+   (11:32 to about 13:30 MST; `experiments/2026-12-23_run3-tests.md`, `learner-model-schema-proposal.md`, `LOG.md`). Next
+   for the auditor: the improvement areas there (over-attribution in the learner model, the Tutor doing the student's mapping)
+   point to one structural step, an end-of-session or pre-send check by a separate model call; it needs a decision before it is
+   built and tested. **A3 is granted** (anchors: DI-20) and runs in its own chat under
+   `PLAN-next.md` § 5, "Running A3 in its own chat".
 2. **Decisions chat with Alex:** in this order, by how much autonomous work each unlocks:
    (a) open questions 3 to 5 above;
    (b) anchors for the learning path: which Exp16 projects first, what the students know from MakeCode;

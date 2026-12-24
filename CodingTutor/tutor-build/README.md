@@ -113,4 +113,6 @@ as its task needs.
 | `DESIGN-INPUTS.md` | Alex's requirements and design direction, DI-1 to DI-19, with an index at the top (public checkout, citations, learner model, layered persona, auditor and auditor model, disposition, adaptive learning, student identification and wake command, startup vs on-demand reading, help and outside help, autonomy and well-being, data ownership and access, trust, record folders); new input from Alex goes there as the next DI-n |
 | `ENVIRONMENT.md` | software stack and versions (development machine; student machines once known) |
 | `LOG.md` | session and experiment log, newest first |
+| `experiments/` | one record per test run: criteria written before the runs, method, models, results, triage, fixes, improvement areas (`2026-12-23_scenario-tests.md`, `2026-12-23_run3-tests.md`) |
+| `learner-model-schema-proposal.md` | proposal for the learner model's knowledge part from the A5 research: added elements, a recall-estimate rule, what the student sees and contests, open choices |
 | `persona-draft/` | early, source-informed draft of part of the Tutor persona: startup policies, on-demand cards, index, removable consolidation notes (`persona-draft/README.md`); staged under neutral names, not active here |

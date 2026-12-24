@@ -25,11 +25,7 @@ Track whether and when we enter the domain of diminishing returns and remind me 
 
 ## auto-continuations after hitting token limits
 
-as part of the kickoff execution prompt, instruct the executor to schedule a one-time continuation prompt (in case ongoing work was interrupted when hitting the 5-hour token limit) for 12:55pm local time today. If the work is till going (token limit not hit) or the work concluded, this should be a no-op
-
-
-
-
+as part of the kickoff execution prompt, instruct the executor to schedule a one-time continuation prompts (in case ongoing work was interrupted when hitting the 5-hour token limit) for 12:55pm local time and 4pm today. If the work is till going (token limit not hit) or the work concluded, this should be a no-op. Include measures to prevent MAcBook from going to sleep (it is hoocked up to power). 
 
 # Notes and communication
 

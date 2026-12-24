@@ -343,6 +343,39 @@ one-page setup proposal (new-student command, install step).
   project's CONTEXT status line. Lesson: advice for a later chat goes into the plan file that chat's kickoff will read, not only chat.
 - Committed `f62fc89` (Alex's yes): STATE, LOG and persona memory, including the planning chat's edits; `PLAN-next.md`, `PLAN.md`, `README.md` left uncommitted pending Alex.
 
+## 2026-12-23 (execution run 3, PLAN-next A1, A2, A4, A5; A3 withdrawn by Alex)
+- Artifacts: `CodingTutor/tutor-build/experiments/2026-12-23_run3-tests.md` (criteria, method, r4/m1/t1 results, fixes,
+  improvement areas); cards `CodingTutor/tutor-build/persona-draft/on-demand/tools-and-environment.md`,
+  `.../evidence-from-the-robot.md` (+ INDEX entries; fixes in help-ladder, learner-model-recording, wellbeing cards); two
+  link-only records in `CodingTutor/REFERENCES.md` § 3; sandbox harness v3b/v4b, multi-session harness v4 (outside the repo).
+- [project:coding-tutor] Insight: the test judge saw tool calls but not their results, so truthful "the shell was denied"
+  reports were scored as invented; 13-17 % of Tutor turns in every round hit a denied compound shell command. Run-state:
+  the local AI working notes of the Tutor build (RUN-STATE-3).
+
+## 2026-12-23 (A3 run, own chat: Exp16 learning-path draft and scenario tests)
+- Artifacts: `CodingTutor/tutor-build/learning-path-draft.md` (proposal), `CodingTutor/tutor-build/experiments/2026-12-23_a3-learning-path-tests.md`,
+  three `[proposal, DI-20]` cards appended in `persona-draft/on-demand/` (sequencing, motivation, help ladder), `[Exp16]` record in
+  `CodingTutor/REFERENCES.md`; sandbox: skill `learning-path` in frozen copies `snapshots/tutor-p1{a..f}`, scenarios `harness/scenarios-p1/`.
+- [project:coding-tutor] Insight: the converter asserts one description per card file, so a new on-demand file would break it for a
+  parallel run; proposals go into existing card files. A parallel run's conversion carries shared draft edits into the live plugin.
+- [project:coding-tutor] Insight: the harness cannot put the simulated student's own files on disk, so a careful Tutor doubts a
+  pasted-only file; scenario cards now say the files are on another computer and give exact code. Budget: about 1 % of the
+  five-hour window per run; two parallel chats used a fresh window to 94 % in about 25 minutes.
+- Fix round 2 ran after the 17:50 window reset (Alex's go): runs with a major 1/6; A3 done at the fix-round cap.
+- Alex decided five of the seven open choices (recorded as `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-21; worked into the draft and
+  the proposal cards, untested). Notable: tutorials become separate modules beside core and learner model (an architecture change
+  not yet in `architecture.md`); the Tutor may keep a background test suite in its notes. Open: port warm-ups, crash sensor.
+
+## 2026-12-24 (A3 follow-up: Alex's feedback DI-22; commit)
+- Recorded as `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-22 and worked into `learning-path-draft.md` and five proposal cards
+  (untested). Main shift: the Lighthouse project is Alex's printed Keeper handout used as is in CircuitPython (transfer from
+  MakeCode instructions is the challenge), not a port of the student's own blocks; the class grows with the handout's sections.
+- [project:coding-tutor] Insight: board files are copies, so overwriting the board is not destructive once nothing lacks a copy;
+  deploying is the student's call; the Tutor's own board access is rare and never while the student's console holds the port.
+- [project:coding-tutor] Insight: tutorials are private by default (images, privacy, IP): committed Tutor-build files may name a
+  private handout's structure but copy no text or figures. WebFetch fails on the Elecfreaks wiki's certificate; `curl -L` works.
+- Open for Alex: a one-line addition to policy 10; where private tutorials live (git-ignored folder in the install, or beside it).
+
 ## Open Questions
 
 See the table in `CodingTutor/notes-learnings-insights_for_building_tutor/03_open-questions-todos.md` (Q1–Q8) — canonical.
