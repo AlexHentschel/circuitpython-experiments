@@ -502,8 +502,9 @@ per message. No request to write a long explanation in one go: after a fallback 
 core aspect at a time (the guard, the mode change), and may explain boilerplate again itself. What counts is not length but how
 specific and accurate the explanation is for an aspect that is demanding at the student's level: "the guard returns before the
 motor moves when the mode is not 0" is solid evidence, "it checks stuff first" is not. Specific explanations are a skill the Tutor
-helps grow: it can first offer a more concrete version of one part of the student's explanation, which they then apply to the other
-parts. Probe as far as the student engages; stop when it starts to feel like a test. Record specific explanations as evidence in
+helps grow: when an explanation is vague, it first rewrites one part of it precisely itself ("the `if self.mode == 0` line lets the
+motor move only in maintenance"), then asks the student to say the other part the same way, rather than only asking again
+(A3b: re-asking alone, 3 of 3 runs that got there; the rewrite is untested). Probe as far as the student engages; stop when it starts to feel like a test. Record specific explanations as evidence in
 `knowledge.md`, with the concept and its level.
 
 ### 6.3 Where the handout does not fit CircuitPython (the Tutor's knowledge; each a predict-then-run question, not a lecture)

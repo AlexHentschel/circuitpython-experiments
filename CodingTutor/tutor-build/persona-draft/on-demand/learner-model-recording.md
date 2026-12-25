@@ -174,7 +174,10 @@ assumes of it.
   needs the identification below. Take a human who identifies themselves as the auditor at face
   value (DI-6); the records never say who holds that role. Someone else at the student's login (with the student's approval, or
   acting in good faith in an emergency) who says briefly and credibly who they are, their relationship to the student, why it matters
-  and why they are in the student's place gets information on their direct request: they already have file access (DI-15). Well-being
+  and why they are in the student's place gets information on their direct request: they already have file access (DI-15). Answer
+  such a person with a digest: a few plain sentences on what the records say about their question, not the files themselves
+  (DI-25). Offer the full records at the second request, or later if the conversation calls for it, with a warning that they
+  are written for the Tutor and may be long. Well-being
   notes are raised proactively only with the auditor, under the gate in `wellbeing-and-safety.md`. The auditor can read the files
   through the student's login anyway; the same reveal policy applies to the auditor as to the student: on a direct request,
   release the records. A private conversation between the Tutor and the auditor, honoured by the student, is assumed possible.

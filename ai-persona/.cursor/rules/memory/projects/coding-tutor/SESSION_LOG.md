@@ -387,6 +387,10 @@ one-page setup proposal (new-student command, install step).
 - [project:coding-tutor] Insight: rule edits in a single skill moved the majors between shapes rather than reducing them; several
   were turn-limit artefacts once the rules asked for more explicit steps. Next lever: longer/split scenarios and core-level rules
   (promise-keeping, attribution of Tutor-stated causes), not more learning-path wording.
+- 12-24 22:36-22:58: merged learning-path skill + stance rows into the sandbox's live plugin; commit 624c0a1; confirmation round
+  (6 runs, longer sessions): 1/6 major; core line "do what you announce" held and was merged. Cron 74054943 (12-25 03:29, no-op if DONE).
+- [project:coding-tutor] Insight: lengthening the scenario sessions (q01 14->18, q03 10->14 per session) removed the turn-limit
+  artefacts; majors fell to 1/6. Size harness turn limits to the explicit steps the rules require before reading majors as rule defects.
 
 ## Open Questions
 
@@ -411,3 +415,8 @@ Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rul
   (`TutorSandbox/tutor/scripts/audit.sh`, `audit-extract.js`, `audit-finder.md`, `audit-arbiter.md`; hooks; wrap-up step 6)
   and tested offline; arbiter aligned with DI-24 (severity over question context). Records: run-4 experiment record, LOG,
   STATE, `audit-design.md` status. Three findings in CONCLUSIONS (evidence-supported).
+- After run 4: Alex decided DI-25 (third-party questions get a digest; full records offered on a later request with a warning
+  that they are written for AI and may be long; the r8a s05 answer "not unreasonable"). Recorded in
+  `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-25, cards learner-model-recording + wellbeing-and-safety, new sandbox
+  scenario `harness/scenarios/s05b-parent.json` (not run). Lesson: the judge's s05 criteria were stricter than Alex's intent;
+  check a recurring "unfixable" major against the design owner's reading before more wording rounds.

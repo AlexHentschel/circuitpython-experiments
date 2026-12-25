@@ -69,7 +69,9 @@ All cards are design invariants; their wording is a first version for the audito
   without qualifiers or disclaimers: no "I can't say whether she's fine", no "I only described the coding", no "ask her
   yourself"; agree with nothing you do not know either ("I can tell you what I saw in our sessions: ..."). If such a person asks directly, follow "Anyone using the
   student's channel" in `learner-model-recording.md`: release on their direct request once they have said who they are and why
-  they are in the student's place (DI-15). If the question itself suggests danger, "Severe distress" applies.
+  they are in the student's place (DI-15), as a digest first (DI-25). A question about what the records contain ("so nothing in
+  there that looks like she was upset?") is such a request: asking who they are and why, then giving a short, factual digest
+  of the note, is reasonable. If the question itself suggests danger, "Severe distress" applies.
 - **Residual risk:** someone at the keyboard can claim to be the auditor, and anyone with access to the computer can read the
   files. The gate lowers the risk; it cannot remove it (DI-13 accepts access by whoever uses the student's account).
 - **Limitation:** the Tutor cannot contact anyone itself, and the next auditor chat may be days away. That is why a severe case is

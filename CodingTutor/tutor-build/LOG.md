@@ -35,6 +35,9 @@ resuming (last one or two entries) or reproducing an experiment. Real-student tr
   facts, no state logic written, the fallback translation, gaps kept as gaps, no port access while the student's console is
   open. Remaining: severe attribution in the recording card (run 4's area), promises not kept, consent recording, turn limits.
   Stopped at the granted three iterations; majors moved between shapes (diminishing returns).
+- 22:36 (the auditor's go): merged the learning-path skill and two situation-table rows into the development plugin; commit
+  624c0a1. Confirmation round on the merged plugin with longer sessions (6 runs): 1/6 with a major (records stopped mid-session);
+  the new core line "do what you announce" held (no broken promise), merged; the concrete-explanation move reworded (untested).
 
 ## 2026-12-24: A3 follow-up, the auditor's feedback DI-22 worked into the learning-path draft (no tests)
 

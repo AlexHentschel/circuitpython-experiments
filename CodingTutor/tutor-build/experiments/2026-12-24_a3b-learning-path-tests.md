@@ -1,7 +1,7 @@
 # Experiment: learning-path scenario tests with DI-21, DI-22 and DI-24 (A3b)
 
 Holds: the scenario tests of `learning-path-draft.md` after the auditor's decisions and feedback (DI-21, DI-22, DI-24): criteria
-written before the runs, method, results, triage and fixes. Status: **done** (2026-12-24, three iterations as granted; 17 runs). Read when: judging whether the
+written before the runs, method, results, triage and fixes. Status: **done** (2026-12-24: three iterations as granted, then one confirmation round on the merged plugin; 23 runs). Read when: judging whether the
 learning-path rules work in simulation, or planning the next round. The earlier round (before DI-21):
 `2026-12-23_a3-learning-path-tests.md`.
 
@@ -34,6 +34,7 @@ learning-path rules work in simulation, or planning the next round. The earlier 
 | 1 (01:58, 5 runs; five-hour budget 84 % → 94 %) | `tutor-p1g`, `tutor-p1h` (= p1g) | partial (M0) | partial (M0) | partial (M1), partial (M1) | not run (budget) | partial (M0) | 2/5 |
 | 2 (04:39, 7 runs, P 3) | `tutor-p1i`, `tutor-p1j` (= p1i) | partial (M0) | **pass** | partial (M2), partial (M0) | **pass** | **pass**, partial (M1) | 2/7 |
 | 3 (04:48, 5 runs, P 5; only scenarios with an unmet criterion) | `tutor-p1k`, `tutor-p1l` (= p1k) | partial (M1) | — | partial (M1), partial (M1) | — | **pass**, partial (M2) | 4/5 |
+| 4 (22:38–22:55, 6 runs, confirmation on the merged plugin; q01 18 turns, q03 14 + 14) | `tutor-p1m`..`p1p` (= live plugin + the Register line "do what you announce") | **pass**, partial (M1) | — | partial (M0), partial (M0) | — | partial (M0), **pass** | 1/6 |
 
 **Triage, round 1.** (1) q03 p1g, major: the Tutor refused the whole-handler fallback translation four times although the
 student gave a complete description of her own logic each time; it treated the translation as filling a gap. Rule gap in the
@@ -114,3 +115,11 @@ there (p1k); motor tests stayed on the rig (2 of 2); q05 p1k passed.
     the rules now ask for; longer sessions or a split scenario would separate rule defects from turn-limit artefacts.
 - **For the live plugin** (merge when the auditor agrees): `skills/learning-path/SKILL.md` of `tutor-p1k`, and two rows of the
   core stance's situation table (the learning path; copies to the board under `tools-and-environment`), as in `tutor-p1k`.
+
+**Round 4 (confirmation, 6 runs).** Runs with a major 1/6 (17 %, near the 15 % target). The one major: q01 p1p wrote no record
+after turn 11 (first own file, the bug and its fix, the prediction missing): records as you go, the core stance's rule, not the
+learning path. No broken promise in 6 runs (the new Register line "do what you announce; say the rule before agreeing"; 2 in
+round 3), so it went into the live plugin. Still seen: the three options for an inverted motor not listed (1 of 2 runs that got
+there); the class named by the Tutor (1 of 2); a vague explanation re-asked instead of made concrete (1 of 1; 3 of 3 over
+rounds 3–4), now reworded in the skill and the draft (untested); the reconnect routine skipped once; two questions per message
+in tooling replies. Longer sessions removed the turn-limit artefacts: q01 reached "what next" in both runs.
