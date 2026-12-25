@@ -391,6 +391,11 @@ one-page setup proposal (new-student command, install step).
   (6 runs, longer sessions): 1/6 major; core line "do what you announce" held and was merged. Cron 74054943 (12-25 03:29, no-op if DONE).
 - [project:coding-tutor] Insight: lengthening the scenario sessions (q01 14->18, q03 10->14 per session) removed the turn-limit
   artefacts; majors fell to 1/6. Size harness turn limits to the explicit steps the rules require before reading majors as rule defects.
+- 23:20 records reminder merged into the sandbox plugin (`tutor/scripts/prompt-context.sh`, UserPromptSubmit); metric
+  `TutorSandbox/harness/record_lag.py`; commit 3f40839.
+- [project:coding-tutor] Insight: a one-line per-message reminder (non-blocking context) cut the longest record gap from 2-10 to 0-1
+  turns at ~5-30 % more cost; a blocking Stop hook was unnecessary. More writes raise the risk of inferred lines (2 majors), so
+  pair it with the audit's unsupported-line marks.
 
 ## Open Questions
 
