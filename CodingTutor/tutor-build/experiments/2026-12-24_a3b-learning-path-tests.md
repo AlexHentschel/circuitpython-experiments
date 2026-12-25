@@ -145,3 +145,28 @@ session, turns with a write to `records/` or `tutor-notes/`, and the longest run
   extra pass after every reply; the audit adding events stays a design idea if omissions return in the field test.
 - q01's "what next" was crowded out again by an extra test offer: the skill now says to settle the both-lines prediction in one
   sentence and ask "what next?" in the same message (merged, untested).
+
+## Rounds 5 and 6 on the live plugin (2026-12-24, 23:16–23:30; 8 runs) and an offline record audit
+
+| Round | Plugin | q01 | q03 | q05 | Runs with a major |
+|---|---|---|---|---|---|
+| 5 | `tutor-p1s` = `p1t` (live: records reminder, what-next fix, concrete-explanation wording) | **pass**, **pass** | partial (M1), partial (M2) | **pass** | 2/5 |
+| 6 | `tutor-p1u`..`p1w` (live + the options line extended to "rig fine, build red disc down") | — | **pass**, partial (M0), partial (M1) | — | 1/3 |
+
+- **Fixed in these rounds:** the first session reaches "what next" (2 of 2); the three options for the motor direction were not
+  missed in round 6 (0 of 3; 2 of 2 missed in round 5); the vague explanation was made concrete before re-asking where reached
+  (the Tutor "modelled the `if` half", round 5 and 6); records kept every turn (longest gap 0–1).
+- **Remaining majors are record content, not learning-path rules:** a reason the Tutor gave for a test ("a 10° move is small to
+  judge by eye") recorded as the student's own guess when she repeated it; a goodbye crediting the student with the Tutor's wrapper
+  idea; a record line saying the Tutor had told her something it had not said. All three are the recording card's "who found it"
+  and "record what you actually said" rules, which already cover them; wording has reached diminishing returns there.
+- Minor: the Tutor used its own placeholder class name without asking for hers (1 of 3).
+
+**Offline record audit** (the plugin's end-of-session audit, `tutor/scripts/audit.sh`, run by hand on copies of the two round-5
+Keeper workspaces and their session files; `TutorSandbox/probes/a3b-audit/`): it ran and completed both sessions (22 and 19
+changes), but it did not fix the severe case (the "too small to see" guess was relabelled "student when asked (guess unprompted)",
+not "after the Tutor's hint"), and it marked several lines "not found in the chat" that are in the chat. The likely cause of the
+false "not found" marks: both sessions carry the same date, so when the first session's transcript is audited, lines written in
+the second session are checked against it. Same-day sessions happen in real use (morning and afternoon), so the audit's "only
+lines dated before the current session" rule needs a session ID or a time per line, not only a date. Owner: the audit build
+(`audit-design.md`).

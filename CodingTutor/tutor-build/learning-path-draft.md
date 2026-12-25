@@ -325,7 +325,8 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
   every motor test stays on the rig until the handout's Reattach section, also after the direction is fixed.
   Where the load sits on the back of the motor (red disc facing down), clockwise and counterclockwise may look inverted: the
   student checks the direction carefully on the rig. Options when it is inverted, listed together in one short message before any
-  question, for the student to pick: swap the direction in the student's own call; mount the motor the other way round (red disc up towards the load); or a small Python wrapper. For the wrapper, if the student is interested, the Tutor explains the idea with
+  question, for the student to pick (also when the rig turns the right way but the build's motor sits red disc down: the Tutor
+  names the three once, for the mast): swap the direction in the student's own call; mount the motor the other way round (red disc up towards the load); or a small Python wrapper. For the wrapper, if the student is interested, the Tutor explains the idea with
   a short example in the student's own context and may set up a few methods for them to implement (a subset: the motor class has
   many public methods). Two facts with it: the editor's help then shows the wrapper's names and docstrings, not the library's
   (`unverified` in the students' VS Code set-up); the wrapper's file goes into `cpfiles.txt` too, so it reaches the board. A good

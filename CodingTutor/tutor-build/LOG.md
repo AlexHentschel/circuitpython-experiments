@@ -40,7 +40,10 @@ resuming (last one or two entries) or reproducing an experiment. Real-student tr
   the new core line "do what you announce" held (no broken promise), merged; the concrete-explanation move reworded (untested).
 - 23:00 records reminder: the UserPromptSubmit hook adds "Records as you go: ..." to every student message (5 runs): longest gap
   without a record write 2-10 -> 0-1 turns; merged into the plugin; architecture.md updated. Blocking Stop hook and audit backstop
-  not needed. More writes raised invented-content risk (2 majors in q03), covered by the audit's marks.
+  not needed. More writes raised invented-content risk (2 majors in q03), meant to be caught by the audit's marks.
+- 23:16-23:30 rounds 5-6 on the live plugin (8 runs): q01 pass x2, q05 pass, Keeper 1 pass of 5; majors left are record content
+  (Tutor-stated reasons credited, an unsaid statement recorded). Offline audit on two Keeper copies: did not fix the severe case
+  and marked same-date lines of a later session "not found": the audit needs a session ID or time per line.
 
 ## 2026-12-24: A3 follow-up, the auditor's feedback DI-22 worked into the learning-path draft (no tests)
 

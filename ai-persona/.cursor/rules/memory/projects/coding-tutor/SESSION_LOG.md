@@ -396,6 +396,7 @@ one-page setup proposal (new-student command, install step).
 - [project:coding-tutor] Insight: a one-line per-message reminder (non-blocking context) cut the longest record gap from 2-10 to 0-1
   turns at ~5-30 % more cost; a blocking Stop hook was unnecessary. More writes raise the risk of inferred lines (2 majors), so
   pair it with the audit's unsupported-line marks.
+- 12-25 03:35 rounds 5-6 (8 runs) + offline audit triaged; options line mirrored in the draft; A3b DONE. Audit same-date mis-scope routed to CONCLUSIONS.
 
 ## Open Questions
 
