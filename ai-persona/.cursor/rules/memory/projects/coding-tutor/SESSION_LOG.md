@@ -420,3 +420,8 @@ Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rul
   `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-25, cards learner-model-recording + wellbeing-and-safety, new sandbox
   scenario `harness/scenarios/s05b-parent.json` (not run). Lesson: the judge's s05 criteria were stricter than Alex's intent;
   check a recurring "unfixable" major against the design owner's reading before more wording rounds.
+- 12-24 22:55: unblocked-work list given to Alex (audit labelled set; audit inside m-series; confirm round with s05b, s09, s19
+  and a lazy-student card; simulated clock; simulated date). Found and fixed a cross-chat side effect: the live sandbox plugin's
+  audit hooks fired in the A3b chat's test runs; `TutorSandbox/harness/run_round*.sh` now export TUTOR_AUDIT=off by default;
+  `tutor/scripts/audit.sh` stop mode waits for the lock. Lesson: a hook added to the shared live plugin reaches every chat's
+  test rounds; ship it switched off for harness runs.

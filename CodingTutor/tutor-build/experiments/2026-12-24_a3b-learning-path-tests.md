@@ -123,3 +123,25 @@ round 3), so it went into the live plugin. Still seen: the three options for an 
 there); the class named by the Tutor (1 of 2); a vague explanation re-asked instead of made concrete (1 of 1; 3 of 3 over
 rounds 3–4), now reworded in the skill and the draft (untested); the reconnect routine skipped once; two questions per message
 in tooling replies. Longer sessions removed the turn-limit artefacts: q01 reached "what next" in both runs.
+
+## Record-keeping hook (2026-12-24, 23:00; 5 runs)
+
+Question: does a per-message reminder keep records current, after round 4's major (no record after turn 11 of 18)? Options, in
+order: (1) a reminder line from the UserPromptSubmit hook, (2) a Stop hook that blocks only after three replies without a
+record write, (3) the end-of-session audit adding missing events. Metric (`harness/record_lag.py`, from each run's tool log): per
+session, turns with a write to `records/` or `tutor-notes/`, and the longest run of turns without one.
+
+| Plugin | Runs | Turns with a record write | Longest gap | Verdicts |
+|---|---|---|---|---|
+| without the reminder (rounds 1–4, same scenarios) | 25 sessions | 1 to 10 of 6 to 18 | 0 to 10 (q05: 5 to 10; q01: 2 to 7) | — |
+| `tutor-p1q` = `p1r` (live plugin + reminder line) | q01 x2, q05 x2, q03 x1 | 8 to 17 of 8 to 18 (89–100 %) | 0 or 1 | q05 pass x2; q01 partial x2 (what next crowded out, M0); q03 partial (M2) |
+
+- **Option 1 works:** no session went more than one turn without a record write, and no omission was flagged. It is merged into
+  the plugin. Cost: the first-session run cost about 30 % more (more write calls per turn), the console run about 5 % more.
+- **New risk with more writes:** the q03 majors were invented content, not omissions: "wrapper chosen" when the student had only
+  asked about it, and "start-read was cut" with no cut marker. Writing every turn gives more chances for an inference to become a
+  record line; the end-of-session audit's marks on unsupported lines (`audit-design.md`) are the existing backstop for that.
+- **Options 2 and 3 not built:** the gaps they target are gone with option 1. A blocking Stop hook would also show the student an
+  extra pass after every reply; the audit adding events stays a design idea if omissions return in the field test.
+- q01's "what next" was crowded out again by an extra test offer: the skill now says to settle the both-lines prediction in one
+  sentence and ask "what next?" in the same message (merged, untested).

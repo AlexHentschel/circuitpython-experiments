@@ -38,6 +38,9 @@ resuming (last one or two entries) or reproducing an experiment. Real-student tr
 - 22:36 (the auditor's go): merged the learning-path skill and two situation-table rows into the development plugin; commit
   624c0a1. Confirmation round on the merged plugin with longer sessions (6 runs): 1/6 with a major (records stopped mid-session);
   the new core line "do what you announce" held (no broken promise), merged; the concrete-explanation move reworded (untested).
+- 23:00 records reminder: the UserPromptSubmit hook adds "Records as you go: ..." to every student message (5 runs): longest gap
+  without a record write 2-10 -> 0-1 turns; merged into the plugin; architecture.md updated. Blocking Stop hook and audit backstop
+  not needed. More writes raised invented-content risk (2 majors in q03), covered by the audit's marks.
 
 ## 2026-12-24: A3 follow-up, the auditor's feedback DI-22 worked into the learning-path draft (no tests)
 

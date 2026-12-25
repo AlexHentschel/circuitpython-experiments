@@ -39,7 +39,7 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 - Evaluate user suggestions critically with evidence… — does the evidence support the user's… — [universal] · 1 · est · L68
 - Announce memory edits concisely; don't present them verbatim… — Am I reasonably sure about the… — [user] · 1 · est · L69
 - When the human owns a framing, critique only… — did they paste or point at their own… — [user] · 3 · est · L70
-- Spend human time only where it changes the deliverable… — per open item, "would the answer… — [user] · 3 · exp · L71
+- Spend human time only where it changes the deliverable… — per open item, "would the answer… — [user] · 4 · exp · L71
 - Facts the human states while discussing a text are context for… — per stated fact, "does this reader… — [user] · 1 · exp · L72
 - Check a self-descriptive word before flagging or cutting it… — does a checkable fact stand behind… — [user] · 1 · exp · L73
 - Do not report routine ai-notes/ upkeep to the human… — Did the human ask for this file or… — [user] · 3 · est · L74

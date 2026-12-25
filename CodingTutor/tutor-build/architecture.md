@@ -63,8 +63,12 @@ both, because a vague request also counts (DI-13).
 deletions (`rm`, `mv` over a file, `git clean`, `git reset --hard`) get `permissionDecision: "ask"` with a one-line reason, so the
 student sees and decides. This supports the invariants of policy 10; it is not a defence against the student (DI-14).
 
-**Clock = UserPromptSubmit hook:** one line, "Time of this message: HH:MM", added to the context with every student message
-(about 30 bytes). The conversation shows no clock otherwise; the line paces what is set in minutes: the trusted-adult pointer in
+**Clock and records reminder = UserPromptSubmit hook** (`scripts/prompt-context.sh`): two lines added to the context with every
+student message (about 230 bytes): "Time of this message: HH:MM" and "Records as you go: if this message or your last reply brought
+an attempt, a file, a run result, a prediction, a guess at a cause, a decision or a consent, write its line (with its source) in
+this turn." The reminder keeps records current through long sessions: in the A3b tests the longest run of turns without a record
+write fell from 2–10 to 1 (`experiments/2026-12-24_a3b-learning-path-tests.md` § Record-keeping hook); a blocking Stop hook, like
+the assisting persona's, was not needed, and it would show the student an extra pass after every reply. The conversation shows no clock otherwise; the line paces what is set in minutes: the trusted-adult pointer in
 a crisis (DI-23) and the spacing of board checks (DI-22). Tested headless with CLI 2.1.285 (2026-12-24).
 
 Not used for now: `CLAUDE.md` in the workspace (the hook covers it, and keeps one source), output styles (they drop coding
