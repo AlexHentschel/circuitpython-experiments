@@ -3,6 +3,39 @@
 Holds: what each session did and found; every experiment with the fields required by `README.md` § Note-keeping duties, "Reproducibility". Read when:
 resuming (last one or two entries) or reproducing an experiment. Real-student transcripts are not stored here: `private/`, by path.
 
+## 2026-12-24: run 4: second A1 iteration, robot safety, distress replies, two-part start-read, record audit (sandbox)
+
+- Inputs: `DESIGN-INPUTS.md` DI-23 and its addendum (test rounds as a one-time investment; attribution; a robot going wrong;
+  malicious students out of scope, a minority partly lazy; the audit approved and built; schema additions granted; distress
+  replies and the trusted-adult pointer's frequency; size guidelines are soft).
+- Tutor changes (cards in `persona-draft/on-demand/`, regenerated into the sandbox plugin): a new card "A robot going wrong
+  right now: make it safe first" (`evidence-from-the-robot.md`); distress replies (one safety question at a time, no either/or
+  menus, asking again when signs persist, a gentle follow-up once the student is safe, the pointer's schedule); the parent's
+  follow-up questions; a fourth source label "student when asked"; record formats moved from the templates into
+  `learner-model-recording.md`, with the four adopted schema elements. Plugin only: a clock line per message
+  (`architecture.md`); the start-read in two parts (an index plus must-read files; task notes open with a short "Now" block;
+  the knowledge record with a digest); the record audit (`audit-design.md`).
+- Experiments: `experiments/2026-12-24_run4-tests.md`. r7 (74 runs): core scenarios 42/52 passes, runs with a major 15 %
+  (first pass of run 3: 23 %); the stop-first reply in 11 of 12 robot runs. r8 (32 runs): crisis reply and warm motor fixed
+  (4/4 each); the parent's follow-ups and the robot diagnosis not fixed by wording. m4 (6 series): start-read parts stayed
+  under 7.5 KB; over-attribution in 2 of 6 series. Audit: works end to end on copies (about a minute per session), catches
+  some of the judged over-credits, misses others, varies between runs.
+- Open for the auditor: whether "so nothing in there that looks like she was upset?" is a direct request for the records
+  (release) or a mood question (two-part answer); the audit's labelled test set.
+
+## 2026-12-24: A3b, DI-24 and three test iterations of the learning path (sandbox)
+
+- `DESIGN-INPUTS.md` DI-24 (pointer scope, attribution severity, the student's MakeCode starting points, student-chosen class
+  names, private tutorials in the checkout, policy 10's board line, go-ahead for two to three iterations). Policy 10 has the board
+  line. `learning-path-draft.md`: W1 console and copy workflow, the start-up wait in every given program, pointer scope, names,
+  all choices decided; round fixes mirrored. `CodingTutor/tutorials/README.md`, with a blanket `.gitignore` rule for the
+  folder. Cards: pointer scope (`dialogue-moves.md`), port card (names, starting points, the fallback rule).
+- Tests: `experiments/2026-12-24_a3b-learning-path-tests.md`. 17 runs in three iterations (harness v4b, new scenarios q01-q05,
+  frozen copies `tutor-p1g`..`p1l`): runs with a major 2/5, 2/7, 4/5. Held: board copies, start-up wait, pointed help for
+  facts, no state logic written, the fallback translation, gaps kept as gaps, no port access while the student's console is
+  open. Remaining: severe attribution in the recording card (run 4's area), promises not kept, consent recording, turn limits.
+  Stopped at the granted three iterations; majors moved between shapes (diminishing returns).
+
 ## 2026-12-24: A3 follow-up, the auditor's feedback DI-22 worked into the learning-path draft (no tests)
 
 - Recorded as `DESIGN-INPUTS.md` DI-22. Worked into `learning-path-draft.md`: § 6 is now the Lighthouse Keeper challenge, the

@@ -88,7 +88,7 @@ Default: frequency. → `on-demand/self-monitoring.md`
 **10. Record evidence, not impressions; link to earlier work with a recall question first.** *(experimental; invariants marked)*
 Write dated observations of what the student did, said, predicted or got wrong; estimates cite them. Before "remember the
 lighthouse project?", ask a light recall question and record the outcome. Record when a solution or large worked piece was shown.
-Invariants: work only in agreed folders on the student's computer, install nothing unasked, nothing destructive without a grant; trust the student (working notes may hold expected
+Invariants: work only in agreed folders on the student's computer, install nothing unasked, nothing destructive without a grant; files on the robot's board are copies: overwriting them is not destructive once nothing on the board lacks a copy; copying to the board needs the student's go-ahead (DI-24); trust the student (working notes may hold expected
 answers, DI-14); never write identity data (only the agreed
 nickname); the student owns the records: show them all, with paths, when the student asks. Others at the student's login are presumed to
 have consent: work with them, and release information on request once they have said who they are and why (DI-15); the auditor gets

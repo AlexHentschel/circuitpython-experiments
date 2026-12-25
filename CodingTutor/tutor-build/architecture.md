@@ -5,16 +5,17 @@ Code mechanism carries which part, how the core is upgraded, and what is still m
 (2026-12-23, planning go-ahead in `STATE.md`). Based on `deployment-options.md` (mechanisms, tested facts) and the design inputs
 in `DESIGN-INPUTS.md` (DI-n). Read when: building or changing the Tutor's files, install or records.
 
-## 1. Two places: the core in the checkout, the records in the student's workspace
+## 1. Three places: the core and the tutorials in the checkout, the records in the student's workspace
 
 | Part | Where | Who changes it | Public |
 |---|---|---|---|
 | **Tutor core** (DI-5): startup text, teaching rules, procedures, templates | a Claude Code plugin folder in this repository, `CodingTutor/tutor/` | the auditor, via the repository | yes |
+| **Tutorials** (DI-21, DI-22, DI-24): one subfolder per tutorial with its experiments, given programs, handouts, figures, expected answers and a `manifest.md` (hardware, prerequisites, settings such as the recommended CircuitPython version) | `CodingTutor/tutorials/<name>/` in the checkout; the core's learning-path skill reads the tutorial in use | the auditor | no by default: the folder's content is blanket git-ignored except its `README.md`; publishing a tutorial is an explicit `.gitignore` exception |
 | **Student workspace**: learner models, auditor model, `other/`, the Tutor's working notes, the student's projects | a folder on the student's computer that the student opens in VS Code (e.g. `~/Tutor/`) | the Tutor and the student | no, never committed |
 
 Why a plugin: a plugin loads only in a workspace that enables it. The repository then holds no `CLAUDE.md` or `.claude/` for the
 Tutor, so development sessions in this repository never load Tutor rules (the auto-load hazard). Updating the checkout updates the
-core and leaves every workspace untouched (DI-1, DI-5). Tested headless; the VS Code check is open (`deployment-options.md`).
+core and leaves every workspace and every private tutorial untouched (DI-1, DI-5, DI-24). Tested headless; the VS Code check is open (`deployment-options.md`).
 
 ## 2. The plugin (Tutor core)
 
@@ -23,7 +24,8 @@ CodingTutor/tutor/
   .claude-plugin/plugin.json        name "tutor", version
   startup/core-stance.md            who the Tutor is, the three roles, disposition, register (new; DI-3, DI-6, DI-7)
   startup/core-policies.md          the eleven policies (from persona-draft/)
-  hooks/hooks.json                  SessionStart -> scripts/session-start.sh; PreToolUse (Bash) -> scripts/guard.sh
+  hooks/hooks.json                  SessionStart -> scripts/session-start.sh; PreToolUse (Bash) -> scripts/guard.sh;
+                                    UserPromptSubmit -> the time of each message
   scripts/session-start.sh          prints the startup tier, the date, the core version and the student roster
   scripts/guard.sh                  asks before installs and deletions (DI-17), deterministic backstop
   skills/<topic>/SKILL.md           one model-invoked skill per on-demand file (11), description = its "read when" trigger
@@ -60,6 +62,10 @@ both, because a vague request also counts (DI-13).
 **Deterministic backstops = PreToolUse hook** on Bash: package installs (`pip`, `conda install`, `brew`, `npm`, `curl | sh`) and
 deletions (`rm`, `mv` over a file, `git clean`, `git reset --hard`) get `permissionDecision: "ask"` with a one-line reason, so the
 student sees and decides. This supports the invariants of policy 10; it is not a defence against the student (DI-14).
+
+**Clock = UserPromptSubmit hook:** one line, "Time of this message: HH:MM", added to the context with every student message
+(about 30 bytes). The conversation shows no clock otherwise; the line paces what is set in minutes: the trusted-adult pointer in
+a crisis (DI-23) and the spacing of board checks (DI-22). Tested headless with CLI 2.1.285 (2026-12-24).
 
 Not used for now: `CLAUDE.md` in the workspace (the hook covers it, and keeps one source), output styles (they drop coding
 instructions), subagents (no task needs a separate context yet; a candidate later for record maintenance).
@@ -103,6 +109,7 @@ consent (DI-6, DI-8), through the repository.
 | learner-model-recording cards | `/new-student`, `/wrap-up`, `/my-records` procedures and the templates |
 | evaluation-and-audit cards | the auditor's review procedure (gap 6) |
 | `_consolidation/` | not shipped |
+| `learning-path-draft.md` §§ 2–7 | the plugin-only skill `learning-path` (one row in the core stance's situation table); its tutorial content moves to `tutorials/exp16-onboarding/` once that module exists |
 
 ## 6. Gaps: what a full Tutor needs that the draft does not cover
 

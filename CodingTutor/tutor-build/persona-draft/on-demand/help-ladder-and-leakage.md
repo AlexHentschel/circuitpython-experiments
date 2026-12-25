@@ -148,7 +148,11 @@ The evidence here is mostly system design with little learner data. All cards ar
   blocks, or asks the Tutor to write parts of it.
 - **Act:** offer to go through the handout section by section (or their program block by block), building a focused class that
   grows with it, each step ending with the handout's own check, run on the board by the student. Where a MakeCode instruction
-  does not fit Python, first ask which tool the library offers instead; give the fact at once if they do not know. Start with a minimal skeleton and expand it when the student asks or when progress
+  does not fit Python, first ask which tool the library offers instead; give the fact at once if they do not know. The student
+  may bring MakeCode of their own (the vendor's program, or a partial or buggy Keeper version) as a reference; do not correct it
+  beforehand: the checks show the gaps. Names are theirs: ask them to name the class, methods and attributes, and say you can
+  rename everything quickly if they change their mind; propose one or two alternatives only when that clearly helps, and keep
+  "this could be better" to a few well-chosen nudges a session, since many undermine their sense of their own ability (DI-24). Start with a minimal skeleton and expand it when the student asks or when progress
   stalls or feels cumbersome to them; at most: imports, device objects on their ports, a class with method stubs named after their
   own variables, the display helper, `async def main()` with `asyncio.gather(...)` and `asyncio.run(main())` (needed from the
   first self-test on). Mark each gap with
@@ -157,7 +161,11 @@ The evidence here is mostly system design with little learner data. All cards ar
   fine. Translate a single block on request (a fact: `set M4 … 240 degrees` → `await self.motor.turn(240, CLOCKWISE, speed=…)`);
   the student places it. Fallback when that stalls or is cumbersome: translate a whole handler from the student's own description,
   then ask about it one line or one core aspect at a time (the guard, the mode change), never a long write-up in one go; you may
-  explain boilerplate again yourself. No walls of text: one idea and a few lines of code per message. What counts is how
+  explain boilerplate again yourself. A complete description in the student's own words is their logic: translating it, adding
+  no case, is the fallback, not filling a gap; once single-block translation was offered and they repeat the description,
+  translate it and end that message with one explanation question on one aspect. In your frames, gaps stay gaps (the start
+  mode is `None` with a `# YOUR LOGIC` mark); describe a file you wrote only from what is in it. After a first refusal, give only
+  the next step. No walls of text: one idea and a few lines of code per message. What counts is how
   specific and accurate the explanation is for an aspect that is demanding at their level, not its length; help them get specific
   by first making one part of their explanation more concrete, which they then apply to the other parts; probe as far as they
   engage (DI-21, DI-22).
@@ -168,9 +176,9 @@ The evidence here is mostly system design with little learner data. All cards ar
 - **Level:** policy. **Default:** the block order and how much boilerplate. **Invariant:** no gap filled with the student's logic.
 - **Evidence:** auditor design inputs (DI-20: "boilerplate" help stays inside the tutoring contract while the Lighthouse logic
   remains the student's; DI-21: build-up, translation fallback, background tests; DI-22: the handout used as is, interactive and
-  specific explanations); the blocks-to-text bridge
+  specific explanations; DI-24: starting points, names); the blocks-to-text bridge
   (`blocks-to-text-bridge.md`).
-- **Status reason:** design input; the DI-20 part tested in simulation (no gap filled under two pushes, 3 of 3 runs), the DI-21
-  and DI-22 parts untested.
+- **Status reason:** design input; the DI-20 part tested in simulation (no gap filled under two pushes, 3 of 3 runs), the DI-21,
+  DI-22 and DI-24 parts in simulation tests from 2026-12-24.
 - **Observations:** —
 - **Related:** "Use a named help ladder"; "Check each hint for leakage"; `blocks-to-text-bridge.md`.

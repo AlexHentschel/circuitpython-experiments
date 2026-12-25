@@ -32,3 +32,7 @@ bundles/
 
 # Kilo Code tool state (per experiment). Local only — same category as ai-notes/.
 **/.kilo/
+
+# Tutor tutorials: private by default; one subfolder per tutorial. Only the folder's README is versioned.
+CodingTutor/tutorials/*
+!CodingTutor/tutorials/README.md

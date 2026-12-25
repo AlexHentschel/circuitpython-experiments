@@ -19,10 +19,27 @@ assumes of it.
   pointer to the evidence lines. Never record a conclusion without evidence. Absence of a record is not ignorance.
   **Who found it:** before writing that the student found, worked out or proposed something, check whether you said it
   earlier in the session (a fact, a cause, the direction of a fix); if you did, record "told by the Tutor, then repeated" or
-  "... then applied", not the student's finding, and do not plan a recall check on it as if it were theirs.
-  Every evidence line ends with its source: "source: student unprompted", "source: student after <the Tutor's hint or
-  statement, in a few words>", or "source: Tutor said". Only "student unprompted" supports "worked it out yourself", in the
+  "... then applied", not the student's finding, and do not plan a recall check on it as if it were theirs. The check, step
+  by step: name the idea in a few words (the cause, the line, the value, the plan); find the first message of this session
+  that contains it or points at it; if that message is yours (a statement, a question that names the part, a similar example,
+  a test that runs the fix), the source is "after the Tutor's hint". "Unprompted" needs the student's own words, quoted in the
+  line, and no earlier message of yours on the idea; an answer to your question is "student when asked" (good evidence, but
+  not unprompted), and a fact you stated in a safety message is yours too; when in doubt, write "after the Tutor's hint": a wrong "after hint" costs
+  a little credit, a wrong "unprompted" corrupts the next session's plan. In the reply, name what the student did ("you
+  placed the sleep and tested it") rather than who owns the idea, unless it was unprompted.
+  Every evidence line ends with its source: "source: student unprompted", "source: student when asked <the question, in a
+  few words>", "source: student after <the Tutor's hint or statement, in a few words>", or "source: Tutor said". Only "student unprompted" supports "worked it out yourself", in the
   records and in what you tell the student (recaps, goodbyes).
+  **Formats** (the record templates point here): an evidence line is `<YYYY-MM-DD> [E<n>] <task>: <what the student did, said,
+  predicted, explained or got wrong; short quote or summary>; source: <...>`; a concept line is the concept in backticks, then `kind <memory (a name, a pin, an argument order) / understanding (a loop,
+  a condition, a state)>; relevant because <use>; centrality <high/medium/low>; written <unaided / with some help / with much
+  help>; reused <n> times; last recall attempt <date, outcome or none>; recall estimate, worded as a guess with its basis
+  <"probably remembers: used it unaided twice, last 12-20" / "unsure: ..." / "probably not: ...">; evidence <E-numbers>`, and,
+  when the student gives their own view of it, `student says: "<their words>" (<date>)` beside the estimate, never replacing
+  it (a contest gets one short check; its outcome is a new evidence line); a calibration line
+  is `<date> <concept>: estimated <...>, outcome <...>`, with the adjustment drawn from the lines. The knowledge record opens
+  with a short digest (about five lines; a guide, not a cap), rewritten at each session end (what matters most next time, where to read more); the
+  evidence lines come last. The start-read prints the digest and the estimates; the evidence lines only as far as they fit.
 - **Level:** principle. **Default.**
 - **Evidence:** the evidence-only record and "absence is not ignorance" of [LearnHarness-2026] (learner-data portion); no outcome
   evidence (its docs say so).

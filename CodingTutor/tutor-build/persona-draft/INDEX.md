@@ -43,8 +43,9 @@ Read when: checking understanding after help; the auditor tests the Tutor, revie
 - (experimental) Field-test shape
 
 ### `on-demand/evidence-from-the-robot.md`
-Read when: the student reports what the robot did ("it just spins", "nothing happens", "turns too much"), pastes serial output or a traceback, or reports a measured value; before saying what the hardware did.
+Read when: the student reports what the robot did or is doing ("it just spins", "nothing happens", "turns too much"), something on the robot may still be going wrong, pastes serial output or a traceback, or reports a measured value; before saying what the hardware did.
 - The Tutor knows only what the student reports and what the code shows (invariant, design)
+- A robot going wrong right now: make it safe first, debug later (invariant, design)
 - (experimental) Ask for one observation at a time, in a form that can be checked
 - (experimental) Separate a hardware cause from a logic error before helping
 - (experimental) An error message is explained directly; its cause in the algorithm is found together

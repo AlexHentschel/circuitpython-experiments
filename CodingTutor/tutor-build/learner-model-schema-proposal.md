@@ -2,7 +2,8 @@
 
 Holds: a proposal for the knowledge part of the learner model (fields, a recall-estimate rule, what the student sees and
 contests), compared with the current template. Read when: changing the learner-model templates or the recording cards.
-Status: **proposal**, not adopted; for the auditor's review. Sources: `../digests/learner-model-research_digest.md` (13 open
+Status: **four elements adopted** (DI-23 addendum: source, kind, uncertainty in words, student's view); "current vs
+long-term view" deferred. Sources: `../digests/learner-model-research_digest.md` (13 open
 sources; keys resolve in `../REFERENCES.md` § 2d) and the multi-session tests of `experiments/2026-12-23_run3-tests.md`.
 Entry status per DI-8: an element backed by research that plausibly transfers is marked *established*; one generalised from
 other ages or material, or backed by design precedent only, is *experimental*.

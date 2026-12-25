@@ -375,9 +375,39 @@ one-page setup proposal (new-student command, install step).
 - [project:coding-tutor] Insight: tutorials are private by default (images, privacy, IP): committed Tutor-build files may name a
   private handout's structure but copy no text or figures. WebFetch fails on the Elecfreaks wiki's certificate; `curl -L` works.
 - Open for Alex: a one-line addition to policy 10; where private tutorials live (git-ignored folder in the install, or beside it).
+- Committed the whole repo on `alex/coding-tutor-planning` as `03d367a` (Alex's request; not pushed). Exemplar-to-library mapping
+  promoted in `CONCLUSIONS.md` (replaces the unverified "API shape unknown" row).
+- 02:00 A3b (Alex's DI-24 go-ahead): DI-24 in DESIGN-INPUTS; policy 10 board line; draft W1 card, start-up wait, pointer scope,
+  student-chosen class names; `CodingTutor/tutorials/README.md` + blanket `.gitignore`; sandbox `snapshots/tutor-p1g`/`p1h`,
+  `harness/make_scenarios_p1b.py`, `harness/run_round_p1b.sh`; record `tutor-build/experiments/2026-12-24_a3b-learning-path-tests.md`;
+  run state `CodingTutor/ai-notes/resource-research/RUN-STATE-A3B.md`. Round 1 (5 runs) launched 01:58.
+- [project:coding-tutor] Insight: A3's recording defect was both kinds (2/4 fuzzy "answered when asked" labelled unprompted,
+  2/4 severe: Tutor content credited to the student; reverse never seen). Per DI-24 tests now grade fuzzy = minor, severe = major.
+- 04:58 A3b DONE: 17 runs in 3 iterations (majors 2/5, 2/7, 4/5); record `CodingTutor/tutor-build/experiments/2026-12-24_a3b-learning-path-tests.md`.
+- [project:coding-tutor] Insight: rule edits in a single skill moved the majors between shapes rather than reducing them; several
+  were turn-limit artefacts once the rules asked for more explicit steps. Next lever: longer/split scenarios and core-level rules
+  (promise-keeping, attribution of Tutor-stated causes), not more learning-path wording.
 
 ## Open Questions
 
 See the table in `CodingTutor/notes-learnings-insights_for_building_tutor/03_open-questions-todos.md` (Q1–Q8) — canonical.
 Research-side: the specific Scheiter tutorial-dialogue paper (`05...md § B.2`); which ranked gated sources Alex can fetch.
 Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rule requiring that the result of an `async def` call is awaited, run, tasked, or assigned. Starting point: Pyright `reportUnusedCoroutine`. Companion tutor watch-list item **S1** (forgotten `await`). Not started.
+
+## 2026-12-24 01:20-02:30 MST: run 4 follow-up (Claude Code, CodingTutor)
+- Artifacts: `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-23 + addendum; `tutor-build/experiments/2026-12-24_run4-tests.md`
+  (r7 results, fixes; r8/m4 pending); `tutor-build/audit-design.md` (end-of-session audit, approved for building);
+  `tutor-build/architecture.md` (UserPromptSubmit time hook); cards wellbeing-and-safety, evidence-from-the-robot,
+  learner-model-recording, motivation-and-autonomy (+ INDEX). Sandbox: two-part start-read, time hook, r7 scenarios s16b/s18-s20.
+  Resume file (local): `CodingTutor/ai-notes/resource-research/RUN-STATE-4.md`.
+- Feedback (candidate directive, not yet carded): when asking Alex to approve a resource cost, state its size and give an
+  explicit recommendation; "each costs space" without numbers or a verdict is not decidable ("how much ... highly depends on
+  the amount of the consumed resource").
+- ~03:00 Alex: start-read size guidelines (Now block, digest, part sizes) are soft, pragmatic guides; recorded in DI-23
+  addendum and the plugin/card wording. Candidate directive (not carded): numeric size rules Alex sets for records are guides,
+  not caps, unless he says otherwise.
+- ~03:10 Alex granted schema additions (4 of 5); agreed no per-write Haiku check. Recorded in DI-23 addendum.
+- 04:29-05:10 continuation: r8 (32 runs) + m4 (6 series) run and triaged; record audit built in the sandbox plugin
+  (`TutorSandbox/tutor/scripts/audit.sh`, `audit-extract.js`, `audit-finder.md`, `audit-arbiter.md`; hooks; wrap-up step 6)
+  and tested offline; arbiter aligned with DI-24 (severity over question context). Records: run-4 experiment record, LOG,
+  STATE, `audit-design.md` status. Three findings in CONCLUSIONS (evidence-supported).

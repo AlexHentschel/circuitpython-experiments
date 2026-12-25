@@ -101,6 +101,9 @@ Two fresh chats, which can run in parallel:
    point to one structural step, an end-of-session or pre-send check by a separate model call; it needs a decision before it is
    built and tested. **A3 is granted** (anchors: DI-20) and runs in its own chat under
    `PLAN-next.md` § 5, "Running A3 in its own chat".
+   **Run 4 (2026-12-24, 01:20 to about 05:00 MST): done** (`experiments/2026-12-24_run4-tests.md`, LOG entry): second A1
+   iteration, robot safety, distress replies, two-part start-read, the record audit built in the sandbox and tested offline.
+   Next: a labelled set for the audit; the parent-question ambiguity (LOG entry, "Open for the auditor").
 2. **Decisions chat with Alex:** in this order, by how much autonomous work each unlocks:
    (a) open questions 3 to 5 above;
    (b) anchors for the learning path: which Exp16 projects first, what the students know from MakeCode;

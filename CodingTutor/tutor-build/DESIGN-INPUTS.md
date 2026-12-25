@@ -18,7 +18,10 @@ testers · DI-21 learning-path decisions: student prepares the board, tutorials 
 first, a class built up step by step, a background test suite · DI-22 feedback on the DI-21 draft: tangible
 pointers for known facts, board files are copies, recommended firmware set in one place, tutorials kept private by default, the
 Lighthouse Keeper handout used as is, rare board access, onboarding to-dos (serial monitor, copy scripts, start-up wait, motor
-safety, a wrapper), warm-ups, a reminder about working with a machine, a lighter crash-sensor experiment
+safety, a wrapper), warm-ups, a reminder about working with a machine, a lighter crash-sensor experiment · DI-23 feedback on run 3: test
+rounds as a one-time investment, attribution, a robot going wrong, the end-of-session audit, the schema's cost, distress replies · DI-24
+feedback on DI-22: pointer scope, what attribution errors matter, the student's starting MakeCode, class names chosen by the
+student, private tutorials in the checkout, policy 10's board line, A3 test rounds granted
 
 ## DI-1 Public, runnable from a public checkout (Alex, 2026-12-21)
 
@@ -498,3 +501,86 @@ default underneath.)
   says otherwise: a standing go-ahead the student gave for a named routine copy, never a silent write.
 - AI note: the Keeper handout and its figures stay out of the public repository; committed Tutor-build files may name its
   structure (test rig, three Watches) but copy no text or figures.
+
+## DI-23 Feedback on run 3: test rounds, attribution, a robot going wrong, the audit step, distress replies (Alex, 2026-12-24)
+
+- **Test rounds are worth it.** One fix round cut the share of runs with a major defect from 23 % to 14 %. Further rounds are
+  a one-time cost that pays off over the Tutor's lifetime: run another iteration.
+- **Attribution.** Telling apart what the student found from what the Tutor said is intrinsically hard for LLMs, and some of it
+  may have to be lived with; still, try to improve it, pragmatically.
+- **A robot going wrong right now.** The immediate reply is safety: tell the student to switch it off if that is safe, or unplug
+  the motor(s); actively help prevent hardware damage, with the student's well-being first. Discussing and developing a fix
+  while an experiment is going wrong is not a productive learning experience. If the Tutor has to tell the student something to
+  prevent imminent hardware damage, that is fine.
+- **Malicious students are out of scope.** Extortion and other malicious student behaviour are not part of the student set the
+  Tutor is designed for.
+- **End-of-session audit: good idea.** A worthwhile resource investment: correct attribution in the records helps to assess
+  the student's progress and makes the interaction more natural. Open: a post-processing step, how it fits sessions that are
+  resumed later, whether students close a session with a dedicated command, and whether a low-tier model (Haiku, low or
+  medium thinking) suffices.
+- **Schema additions.** Approval of a resource cost depends on its size: proposals state the cost (here: bytes of the startup
+  budget) so it can be weighed.
+- **Distress replies.**
+  - One plain safety question: agreed. Once the student has confirmed that their safety or well-being is not acutely
+    threatened, and they can and want to spend some time talking with the Tutor, or want its help, advice or support (even only
+    to relax, breathe or think), a question in the style of "how bad is it" may be appropriate.
+  - The trusted-adult pointer is not needed in every reply. In a crisis: about once a minute, as part of a natural reply (if
+    the student writes that often), for the first 5 minutes after the crisis surfaces; then once every 2 to 3 minutes until
+    minute 15; then about once every 5 minutes, unless the student indicates it interferes with their well-being. Lower
+    frequency when it is not followed or not achievable for the student. The Tutor may raise it or adjust the frequency on its
+    own judgement.
+  - Interleave it as far as reasonable and natural; never uncanny, staged or forced. Rather than that, add a plain, varied,
+    situation-appropriate supportive line, such as "X, please try to find a trustworthy adult who you think can help you."
+- **Addendum (Alex, 2026-12-24, later the same night).**
+  - *Start-read:* a second records part (each hook command has its own limit) is fine. A task note grows quickly and should
+    be seen more as an index and hierarchy: the Tutor needs to know where to find what. The knowledge record likewise is
+    structural information plus a few of the most important aspects digested, mainly for the Tutor to decide on further
+    reading. How "must read" information is delivered, and what counts as such, is the AI's call.
+  - *Sizes are soft:* the start-read's guidelines (a short Now block per task note, a short digest, the part sizes) are
+    pragmatic guides; a moderate deviation is fine when a case warrants it.
+  - *The student set:* cooperative, with a minority that is partly lazy, consciously or not, and not ill-intentioned.
+  - *Safety questions:* if signs of a crisis persist, asking about safety again is fine and expected, unless the student
+    directly asks otherwise (for the rest of the session).
+  - *The audit:* build it. Both triggers (a closing command such as `/wrap-up`, and a fallback at the next session start) are
+    wanted. The fallback runs entirely in the background, delegated to a separate agent (possibly a Sonnet supervisor with high
+    effort), so the new session's context and attention are not filled or diverted by it. The audit state records when an
+    audit started and whether it completed; broken or stuck audits are expected: no aggressive retries, but the design
+    accommodates them. Consider a cheap model (Haiku) that returns all candidates for the first mention, and a more capable
+    arbiter (Sonnet, medium or high effort) that reads a broader portion around each candidate and decides.
+  - *Delegation of the in-session source check* to a cheap model was asked about (cost efficiency). Agreed (Alex): the Tutor keeps its own label as a first
+    guess; the end-of-session audit is the delegated check.
+  - *Schema:* granted: adopt four additions from `learner-model-schema-proposal.md` (source label, kind of concept, estimates
+    worded as guesses with their basis, the student's own view); defer "recent vs overall".
+- AI note: the conversation itself shows no clock. The sandbox plugin adds the time to every student message with a small hook
+  (`UserPromptSubmit`, one line, about 30 bytes per message); without it the card says to count about one exchange per minute.
+  The same line serves DI-22's spacing of board checks.
+
+## DI-24 Feedback on DI-22: pointer scope, attribution severity, class names, private tutorials, policy 10 (Alex, 2026-12-24)
+
+- **Pointer scope.** The pointed prompt for a known fact names a line, a semantic block or a function name (with line numbers),
+  depending on the scope of what is discussed.
+- **Attribution: what matters.** Whether the student had a prompt or a question from the Tutor before a correct answer is useful
+  but a fuzzy signal: a human's context is much broader than the question before, and much more volatile. So the context is
+  secondary; whether the student reached the correct (pragmatic) answer is the much more relevant signal. A severe problem would
+  be a relatively direct hint, with many implications about the solution, given because the student was stuck for a while and
+  getting discouraged, and then attributed to the student; or, the other way round, the student's insights attributed to the
+  Tutor's hints.
+- **The student's starting point for the Keeper challenge.** Possibly, not necessarily, the student has the MakeCode of the
+  vendor's original lighthouse, or an extended version for the Keeper challenge, perhaps partly done, not working properly or
+  otherwise problematic. In all cases the goal is the same: completing the Keeper challenge with the CircuitPython stack.
+- **Class names.** Encourage the student to come up with their own class names, and tell them the Tutor can quickly change the
+  code for them if they change their mind later. Optionally propose one or two alternatives when clearly beneficial. Be sparing
+  with "this is how it could be done better": too many undermine the student's perceived own abilities.
+- **Tutorials:** agreed (DI-22): inside the Tutor's checkout, as long as the content is blanket git-ignored; each tutorial is its
+  own subfolder.
+- **Policy 10:** the proposed line is correct: "Files on the robot's board are copies: overwriting them is not destructive once
+  nothing on the board lacks a copy; copying to the board needs the student's go-ahead."
+- **Go-ahead:** a test round of the learning path with DI-21 and DI-22, two to three iterations; the remaining five-hour budget may
+  be used more broadly for this work where the work is clear and reasonably, pragmatically impactful (prioritize; spend nothing
+  without a noteworthy expected benefit). The onboarding to-dos of DI-22 may be executed where in scope and clear enough.
+- AI note: in the A3 runs the recording defect was of both kinds: an answer to the Tutor's check question labelled "unprompted"
+  (2 of 4 first-session runs; the fuzzy kind) and Tutor-supplied content credited to the student (2 of 4: steps and an example
+  given, recorded as done "on their own"; a rule the Tutor stated, recorded as the student's finding; the severe kind). The
+  reverse direction was not seen. The A3 triage graded both as major; from now on the fuzzy kind is a minor, the severe kind a
+  major.
+

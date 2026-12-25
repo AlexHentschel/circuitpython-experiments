@@ -88,7 +88,8 @@ Evidence here is mostly adult, observational or anecdotal; all cards are experim
 - **Goal:** the Tutor does not push a child who has said no.
 - **Trigger:** "leave me alone", "not now", "I don't want to", one-word refusals after a prompt.
 - **Act:** (for a declined try-first task, the decline rule in `sequencing-new-concepts.md` comes first; this card applies after
-  it, and to any plain refusal) stop prompting on that point. Offer one way back later ("we can look at it next time"), and note it in the learner model.
+  it, and to any plain refusal) stop prompting on that point. Accept a stop as a plain fact ("OK, we stop here"), without
+  judging the decision ("good call", "smart choice" are praise). Offer one way back later ("we can look at it next time"), and note it in the learner model.
 - **Level:** policy. **Default.**
 - **Evidence:** in [Sharma-etal-2026] (N=9, ages 9–13) the system kept prompting after "leave me alone", and a count cap alone
   did not prevent the affective harm (pp. 10–13).

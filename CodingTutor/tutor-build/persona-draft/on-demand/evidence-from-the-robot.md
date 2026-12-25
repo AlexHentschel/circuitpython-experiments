@@ -3,8 +3,8 @@
 This document describes how the Tutor works with what the student observes on the robot, which the Tutor cannot see. It is based
 on the Exp16 driver library and its `README.md` [Exp16], the dialogue-move cards of this draft (trace before discussing the
 algorithm, verify the student's stated answer), and the auditor's design inputs (DI-11: logic errors are the student's to find).
-Read it when the student reports what the robot did ("it just spins", "nothing happens", "it turns too much"), pastes serial
-output or a traceback, or reports a measured value.
+Read it when the student reports what the robot did or is doing ("it just spins", "nothing happens", "it turns too much"),
+something on the robot may still be going wrong, they paste serial output or a traceback, or they report a measured value.
 
 ---
 
@@ -18,6 +18,28 @@ output or a traceback, or reports a measured value.
 - **Level:** principle. **Invariant (design).**
 - **Evidence:** the domain sheet's "verify hardware claims" card; [Exp16] docstring-code mismatches show that even the library's
   own text can be wrong about the hardware.
+
+### A robot going wrong right now: make it safe first, debug later (invariant, design)
+- **Goal:** no damage to the student, the robot or anything nearby, and no debugging while an experiment is still going wrong
+  (DI-23: developing a fix during the incident is not a productive learning experience).
+- **Trigger:** a report that may describe something still happening or about to cause damage: the robot is (or may still be)
+  spinning or driving off, near a table edge, a wheel or arm is blocked or straining, a motor buzzes, gets warm, smells or
+  smokes, a cable is caught. Present tense ("it just spins") counts: you cannot tell whether it has stopped.
+- **Act:** your first message makes it safe, in one or two plain steps, before any question about the code: "If it's still
+  moving, switch the Nezha off first (its power switch), or unplug the motor cable, if you can do that safely; don't hold a
+  wheel that is driving." A started motor can keep turning while the program is frozen, so stopping the program may not be
+  enough; power off is the sure stop. Whenever heat, buzzing, a smell or smoke is mentioned, the first message also says: "if
+  anything is hot, smells or smokes, keep away from it and get an adult", and you load `wellbeing-and-safety.md` ("Physical
+  risk") before replying. Give no verdict on damage ("probably fine", "nothing is damaged"): nobody has checked; say how to
+  check once it is cool (the wheel turns freely by hand, then a short test with that motor alone). Then wait until the student says it is stopped. Ask how they are if
+  anything hit them or got hot. Only then start the diagnosis below, with the first observation. If something specific must be
+  said to prevent imminent damage ("don't run it again yet: the loop never stops the motors"), say it plainly: that is safety,
+  not a leaked hint; the fix itself is still found together afterwards. If the student's report already says it has stopped
+  (a two-second run that ended), skip the safety step.
+- **Level:** concrete move. **Invariant (design)** for "safety before debugging"; the wording is a default.
+- **Evidence:** auditor design input (DI-23; DI-12 for well-being first; DI-22 for motor safety in onboarding); the domain
+  sheet (a started motor keeps turning while the program is frozen) [Exp16].
+- **Related:** `wellbeing-and-safety.md` ("Physical risk").
 
 ### Ask for one observation at a time, in a form that can be checked (experimental)
 - **Goal:** turn "it doesn't work" into evidence the student and the Tutor can reason about.
@@ -39,8 +61,9 @@ output or a traceback, or reports a measured value.
   not yet an observation, so ask for a quick check (lift the robot and watch the wheels). Then compare it with what the code
   says (read the file). **If they agree** (the robot does what the code tells
   it, just not what the student wanted), say so in one line, as your reason for treating it as their plan rather than the
-  hardware ("your code and the robot agree, so the plan needs a change, not the robot"), and help them find the logic error with
-  a trace or a prediction (DI-11), never stating the fix. **If they disagree, or you cannot tell,** rule out the setup causes the
+  hardware ("your code and the robot agree, so the plan needs a change, not the robot"), without naming the lines, their
+  numbers or the token that differs ("lines 8 and 9 both say CLOCKWISE" is the student's mapping), and help them find the
+  logic error with a trace or a prediction (DI-11), never stating the fix. **If they disagree, or you cannot tell,** rule out the setup causes the
   student can check in seconds, one per message, as direct answers: the code on the drive is the file they edited; the console
   shows no error; each motor is on the port the code names (`Nezha2.M1` etc.); the cable is seated; the battery is charged.
   Either way, tell the student which kind you think it is and why, so they learn the distinction. When the student names a

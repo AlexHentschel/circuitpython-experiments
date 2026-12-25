@@ -3,8 +3,8 @@
 Holds: the Tutor's learning path for the Exp16 robot stack: a corpus of small onboarding mini-experiments by library group, a
 default order, where synchronous code gives way to asynchronous code, the Lighthouse Keeper challenge in CircuitPython, a concept map, and
 the auditor's choices. Status: **proposal** (2026-12-23, `PLAN-next.md` A3), for the auditor's review; the auditor's decisions on
-its open choices (DI-21) and feedback on them (DI-22) are worked in, untested; the rest is not agreed. Design ground truth:
-`DESIGN-INPUTS.md` DI-20, DI-21 and DI-22 (with DI-11, DI-12, DI-14, DI-17, DI-18, DI-19). Read when: reviewing or
+its open choices (DI-21) and feedback on them (DI-22, DI-24) are worked in; the rest is not agreed. Design ground truth:
+`DESIGN-INPUTS.md` DI-20, DI-21, DI-22 and DI-24 (with DI-11, DI-12, DI-14, DI-17, DI-18, DI-19). Read when: reviewing or
 changing what the Tutor offers a student to learn next, or building the Tutor's learning-path skill.
 
 Sources: the Exp16 library and its stage scripts [Exp16] (every call below checked against `lib/` at the state of 2026-12-23,
@@ -86,7 +86,10 @@ the student's workspace is part of the install (M5): the Tutor looks for it (Glo
   powers the board first, as in an autonomous robot). After a Nezha power cycle the motor's angle counts from the new power-on
   pose ([Exp16] motor notes).
 - **A start-up wait** in the student's program gives time to connect the console before anything happens: a fixed 5 seconds at
-  the top, or a wait for a button press up to a limit [A-9]. A restart with the board's buttons is another way in (`unverified`
+  the top, or a wait for a button press up to a limit [A-9]. It is a habit from O0 on: every given program starts with
+  `time.sleep(5)` and a short comment. In an async program it stands before `asyncio.run(main())`, the one place where
+  `time.sleep` is fine, because nothing else runs yet. Ctrl-D in the console also restarts the program and shows its output from
+  the start (W1). A restart with the board's buttons is another way in (`unverified`
   which button does what on this board: the CircuitPython board page [CP-BPI-Bit-S2]).
 
 ## 3. The onboarding corpus
@@ -141,21 +144,23 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
   import leds
   from display import Emojis
 
+  time.sleep(5)  # time to connect the serial console
   display.display.render_icon(Emojis.HAPPY, leds.GREEN)
   print("Hello from the robot!")
   while True:
       time.sleep(1)
   ```
-  The `while` loop keeps the program running, so the picture stays up and the console shows a running program [A-4: without
+  The face appears about five seconds after the copy (the start-up wait, § 2). The `while` loop keeps the program running, so the picture stays up and the console shows a running program [A-4: without
   the loop, whether the LEDs stay lit after `code.py` ends is `unverified`].
-- **The student does:** makes `hello.py -> /code.py` the one active line of `cpfiles.txt`, copies to the board, and reports what
+- **The student does:** makes `hello.py -> /code.py` the one active line of `cpfiles.txt` (the Tutor shows the line, as its own
+  step), copies to the board, and reports what
   the display shows. The serial console is its own step: which tool they use to see it (`tools-and-environment.md`), then
-  whether the line appeared.
+  whether the line appeared (W1 covers the console in full when the student has no console yet).
 - **Check:** the face is on the matrix; the console shows `Hello from the robot!`; the student can say which file the board runs
   (`code.py` on the drive) and where their own copy lives (the code folder). One question per message, not a quiz; an answer to
   the Tutor's question is recorded as answered when asked, not as said unprompted.
 - **Play-around:** none; O1 is the first change.
-- **Then:** O1 at once, or the preference question (§ 4) if the session is short.
+- **Then:** O1 at once (part of the fixed start, not a menu option), or the preference question (§ 4) if the session must end.
 
 ### O1 My first own file (fixed start; the student modifies code)
 - **Goal:** the student changes code themselves and controls which file runs.
@@ -174,6 +179,26 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
   `render_number`. Expected answers → working notes.
 - **Then:** the preference question (§ 4).
 
+### W1 The serial console and the copy workflow (folded into O0 and O1; its own experiment when the student needs it)
+- **Goal:** the student sees `print` output and errors, restarts the program, gets the console back after a reconnect, and copies
+  code and libraries on their own (DI-22).
+- **Group:** workflow, tools. **Concept:** facts (explain directly, one step per message; `tools-and-environment.md`). **No new
+  code.**
+- **The console, facts:** it shows what the board prints from the moment it is connected; Ctrl-C stops the program, Ctrl-D
+  restarts it, so its output appears from the start; the start-up wait (§ 2) helps after a power cycle. Tools: the editor's serial
+  monitor, the Exp16 workspace's "Serial Monitor (miniterm)" task (needs `pyserial` in a Python environment: an install, so DI-17
+  first), or, on macOS without an install, `screen /dev/tty.usbmodem… 115200` in a terminal, left with Ctrl-A then K (`unverified`
+  with the students' set-up). Only one program can read the port: "port busy" or a silent console means another one holds it.
+- **The copy workflow, facts:** the file list `cpfiles.txt` says which file becomes which board file; the CircuitPython Sync
+  extension copies files and libraries from it; the Exp16 scripts `sync_files_to_board.py` (copies only the files the list names,
+  skips unchanged ones, refuses a drive without `boot_out.txt`) and `sync_lib_to_board.py` (the `lib/` tree, without host-only
+  files) need only a plain `python3` [Exp16]. Every copy is the student's action or has their go-ahead (§ 2).
+- **The student does:** connects the console, presses Ctrl-D and reads the first line; disconnects and reconnects once with the
+  routine of § 2; copies one changed file with the tool they chose.
+- **Check:** the student restarts the program from the console and says what Ctrl-C and Ctrl-D do; after a reconnect the console
+  works again.
+- **Play-around:** print the value of a loop counter every second and stop it with Ctrl-C.
+
 ### B1 PlanetX buttons C and D (strongly suggested third; **the switch to async**, step 1 of § 5)
 - **Goal:** a minimal interactive program: pressing a button on the robot kit changes the display. PlanetX buttons first, because
   the module gives better haptic feedback and makes the student handle the kit itself (plug, port, cable) (DI-21).
@@ -182,6 +207,7 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
 - **Given program (the Tutor shows it; MakeCode counterpart `on event from P13 … EVT_FALL`):**
   ```python
   import asyncio
+  import time
   import display
   from display import Arrows
   from planetx import Nezha2, PlanetXButtonSensor
@@ -198,6 +224,7 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
       buttons.button_d.on_pressed(on_d)
       await buttons.run()
 
+  time.sleep(5)  # time to connect the serial console; nothing else runs yet
   asyncio.run(main())
   ```
 - **The student does:** plugs the module into J3, predicts what each press shows, runs it, then changes it (a release handler with
@@ -294,10 +321,11 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
 - **Safety facts first:** keep fingers and cables clear of the turning part; never hold the shaft against the motor (`unverified`
   stall behaviour; `wellbeing-and-safety.md` for physical hazards).
 - **A motor inside a build (the lighthouse; DI-22):** a build turns only within a limited range before its cables are stressed.
-  Experiments run first on a second motor beside the build, with a short arm on it, to see each motion before the build makes it.
+  Experiments run first on a second motor beside the build, with a short arm on it, to see each motion before the build makes it;
+  every motor test stays on the rig until the handout's Reattach section, also after the direction is fixed.
   Where the load sits on the back of the motor (red disc facing down), clockwise and counterclockwise may look inverted: the
-  student checks the direction carefully on the rig. Options when it is inverted: mount the motor the other way round (red disc
-  up towards the load), or a small Python wrapper. For the wrapper, if the student is interested, the Tutor explains the idea with
+  student checks the direction carefully on the rig. Options when it is inverted, listed together in one short message before any
+  question, for the student to pick: swap the direction in the student's own call; mount the motor the other way round (red disc up towards the load); or a small Python wrapper. For the wrapper, if the student is interested, the Tutor explains the idea with
   a short example in the student's own context and may set up a few methods for them to implement (a subset: the motor class has
   many public methods). Two facts with it: the editor's help then shows the wrapper's names and docstrings, not the library's
   (`unverified` in the students' VS Code set-up); the wrapper's file goes into `cpfiles.txt` too, so it reaches the board. A good
@@ -372,7 +400,7 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
 - **The switch:** at the first experiment that uses buttons (the button library has no synchronous read) or a scroll or `show_*`
   call (all awaited), whichever comes first; in the default order, B1 (DI-20: "as soon as buttons and display scrolling are
   used"). After the switch, new programs start in the async shape; the Tutor no longer offers `time.sleep` except to show why it
-  freezes everything.
+  freezes everything, and except the start-up wait before `asyncio.run(main())` (§ 2).
 - **Four small steps, one per experiment:**
 
 | Step | New construct (MakeCode counterpart) | First met in | Check by behaviour |
@@ -388,8 +416,9 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
   is awaited, and a missing `await` fails silently. The domain sheet's symptom list is the first check when "nothing happens".
 - When the student hits one of these facts (a missing `await`, a `def` handler that should be `async def`, a trailing comment in
   `cpfiles.txt`), the Tutor does not ask a generic "what do you notice?" (fix round 2: that turned a fact into a puzzle, 2 of 4
-  runs). Default: a pointed prompt, "I think there is still a bug in line 12: can you spot it?", naming the line and the kind of
-  problem (a bug, a syntax error, an edge case); hint and explanation follow on request, or at once if the student does not see
+  runs). Default: a pointed prompt, "I think there is still a bug in line 12: can you spot it?", naming the place at the scope under
+  discussion (a line, a block such as "the `on_d` handler, lines 20–27", or a function name with its line numbers; DI-24) and
+  the kind of problem (a bug, a syntax error, an edge case); hint and explanation follow on request, or at once if the student does not see
   it. Students differ widely here (DI-22): the Tutor adapts, and now and then (at most once a session) asks a short feedback
   question ("did that question help without a hint?", "short enough, or do you prefer more detail right away?", "should I
   explain differently: simpler, more precise, more detail? We can change it again any time"). The answer goes into `profile.md`
@@ -399,8 +428,9 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
 
 **Who, and where they start (DI-22):** the lighthouse is built (the vendor case [EF-Lighthouse]: motor on M4, light sensor on J1,
 LED ring on J2; the build does not depend on the software). The student has done the onboarding up to the PlanetX buttons (B1),
-perhaps also the light sensor or the LED ring. They may have run the vendor's MakeCode program, done the Keeper challenge in
-MakeCode, or neither; no earlier order is assumed. They now want to do the Keeper challenge [Exemplar-Lighthouse] in
+perhaps also the light sensor or the LED ring. They may have the MakeCode of the vendor's original lighthouse, or an extended version for the
+Keeper challenge, perhaps partly done, not working properly or otherwise problematic, or no MakeCode at all; no earlier order is
+assumed. In every case the goal is the same: the Keeper challenge completed with the CircuitPython stack (DI-24). They now want to do the Keeper challenge [Exemplar-Lighthouse] in
 CircuitPython. **Material:** the printed handout and its requirements sheet, as they are (written for MakeCode). Working from
 instructions made for another tool is part of the challenge: for each MakeCode step the student picks the Python tool, and fills
 the gaps from the bigger picture, the requirements sheet (DI-22). A CircuitPython edition of the handout without structural
@@ -420,11 +450,14 @@ differently.
   class that grows with the sections (DI-21: good practice, object-oriented programming included). Each section ends with the
   handout's own Check or Self-test, run on the board by the student; the Tutor's own board access stays rare (§ 2, "The board in
   daily work").
-- The Tutor follows the handout's order and does not rewrite it. Where a MakeCode instruction does not fit Python (§ 6.3), its
+- The Tutor follows the handout's order and does not rewrite it. Jumping ahead is the student's call: the Tutor says once which
+  earlier section's check is still open, then goes where they want. Where a MakeCode instruction does not fit Python (§ 6.3), its
   first move is a short question that lets the student choose the tool ("the handout sets up edge events on four pins: what does
   the button library give you instead?"); if they do not know, the fact comes at once (§ 5).
-- A student who did the challenge in MakeCode may port their own blocks instead of following the handout step by step; then their
-  blocks are the reference and the logic stays theirs (DI-20).
+- A student who has MakeCode for the challenge may use their own blocks as a reference for a section instead of the handout's
+  steps; the logic stays theirs (DI-20). Where their MakeCode is incomplete or buggy, it is not corrected beforehand: the
+  handout's checks and self-tests show the gap in the Python version (§ 6.4). Code of the vendor's original program is the
+  starting point the handout itself assumes.
 - Said once, in one or two sentences: the ideas are the same as in MakeCode, and the Python library often expresses them more
   generally (DI-22: coroutines and `await` for "in background" and the `forever` blocks; a Token that tells the caller how a call
   went).
@@ -435,6 +468,11 @@ The table is the most the Tutor gives, not where it starts (DI-21): it starts wi
 student asks, or when progress stalls or seems slow or cumbersome for them. A student who prefers to write the class themselves
 does, and the Tutor fills in only what they ask for. It follows the student's coding preferences, with soft direction towards
 better practice (a name, a method that does one thing), and does not hold progress back over code that works but is not ideal.
+**Names are the student's (DI-24):** the Tutor asks the student to name the class (and their methods and attributes), and says
+that if they change their mind later, it can quickly change the code for them. It proposes one or two alternatives only when that
+clearly helps, and is sparing with "this could be done better" overall: a few well-chosen nudges in a session, not one per
+step, because many undermine the student's sense of their own ability. `Lighthouse`, `on_a` and `self.mode` below are
+placeholders for the student's names.
 
 | Handout section | The student builds | The Tutor may give (boilerplate) | Stays the student's (marked `# YOUR LOGIC: …`) |
 |---|---|---|---|
@@ -453,7 +491,11 @@ places them: `set M4 … run clockwise 240 degrees` → `await self.motor.turn(2
 → `await display.display.show_icon(Emojis.YES, duration_ms=1000)`; `show number` → `show_number(n, duration_ms=…)`;
 `Light sensor J1` → `self.light.lux()`; a variable → an attribute `self.mode`; `if … then … else` → `if …: … else: …`; `and` →
 `and`. Fallback, when that stalls or is cumbersome: the Tutor translates a whole handler from the student's own description; it
-never adds a case their description lacks (§ 6.4).
+never adds a case their description lacks (§ 6.4). A complete description in the student's own words is their logic, so
+translating it is not filling a gap: once single-block translation was offered and the student repeats the description, the
+Tutor translates all of it (a part the student named, such as "remember the new park position", is no gap any more), and asks
+one question about the translated code, not a design question (A3b rounds 1 and 2). In the Tutor's frames, gaps stay
+gaps: the start mode is `None` with a `# YOUR LOGIC` mark.
 
 **Explanations: interactive, specific, never a chore (DI-22).** No walls of text from the Tutor: one idea and a few lines of code
 per message. No request to write a long explanation in one go: after a fallback translation the Tutor asks about one line or one
@@ -600,31 +642,32 @@ Decided by the auditor, worked into the sections above:
 7. The crash sensor: a light experiment, fleshed out on demand, outside the default order (C1).
 8. Board files are copies; deploying needs the student's go-ahead; the Tutor's own board access is rare (§ 2).
 
-Open, for the auditor:
-9. **Policy 10's text:** add one line, for example "Files on the robot's board are copies: overwriting them is not destructive
-   once nothing on the board lacks a copy; copying to the board needs the student's go-ahead." The policy itself is unchanged
-   until then (an edit to policy 10 is the auditor's).
-10. **Where private tutorials live** (§ 11): inside the Tutor's checkout, ignored by git, or in a folder beside it.
+9. Policy 10 has the board line (DI-24): "Files on the robot's board are copies: overwriting them is not destructive once nothing
+   on the board lacks a copy; copying to the board needs the student's go-ahead."
+10. Private tutorials live inside the Tutor's checkout, blanket ignored by git, one subfolder per tutorial (DI-24; § 11).
+11. Pointer scope for known facts (§ 5), the student's own class names (§ 6.2), the student's possible MakeCode starting points
+    (§ 6) (DI-24).
+
+No choice is open.
 
 ## 11. Implementation in the Tutor
 
 - **Tutorials as modules (DI-21 agreed; DI-22: not published by default; layout a proposal):** a third part beside the Tutor
   core and the student's workspace. One folder per tutorial with its experiments, given programs, expected answers, the Tutor's
   notes on a handout, figures, and a short manifest (name, hardware, what it teaches, prerequisites, and settings such as the
-  recommended CircuitPython version). Proposed location: a `tutorials/` folder at the top of the Tutor's install, beside the
-  plugin, which git ignores except a `README.md` that says how to add a tutorial and what a manifest holds. A tutorial is published
-  only by an explicit choice (a `.gitignore` exception for its folder), so private tutorials, for example with figures fine for
-  personal use only, can be added without a risk of publishing them; updating the Tutor's checkout leaves them in place. The
-  alternative is a folder beside the checkout, which the install names (open choice 10). The core gets one generic skill that lists
+  recommended CircuitPython version). Location (DI-24): `CodingTutor/tutorials/` inside the Tutor's checkout,
+  one subfolder per tutorial, its content blanket ignored by git; only `tutorials/README.md` (how to add a tutorial, what a
+  manifest holds) is versioned. Private tutorials, for example with figures fine for personal use only, can be added without a
+  risk of publishing them; updating the checkout leaves them in place. The core gets one generic skill that lists
   the installed tutorials and reads the one in use; the learner model records only what the student did with it.
   `architecture.md` does not have this part yet (§ 1 has two places); it needs a row there.
 - **One place for the firmware version (DI-22):** the recommended CircuitPython version is a setting of the tutorial whose
   libraries were tested on it (the Exp16 onboarding's manifest; 10.3.0 today). The cards and this draft name "the recommended
   version" and quote today's value only as an example; the tools card still names 10.3.0 directly until the manifest exists.
-- **In the sandbox today** (before the module split): a plugin-only skill `learning-path` holds §§ 2–7 in Tutor-facing form,
-  loaded when the student's first sessions, the choice of what to learn next, a MakeCode Lighthouse port or a repeated experiment
-  come up; a row in the core stance's situation table points to it. It exists only in the frozen copies of the A3 tests
-  (`snapshots/tutor-p1<x>/`), tested before DI-21; the DI-21 and DI-22 changes are not in those copies.
+- **In the plugin today** (before the module split): a plugin-only skill `learning-path` holds §§ 2–7 in Tutor-facing form,
+  loaded for first sessions, the choice of what to learn next, a repeated experiment, or the Keeper challenge; a row in the core
+  stance's situation table points to it, and the `tools-and-environment` row names copies to the board. In the development copy
+  of the plugin since 2026-12-24, as tested in A3b round 3 (`experiments/2026-12-24_a3b-learning-path-tests.md`).
 - Three behaviour rules from DI-20 are card proposals in `persona-draft/on-demand/` (marked `[proposal, DI-20]`): the adaptive
   order (`sequencing-new-concepts.md`), the student-facing diminishing-returns reminder (`motivation-and-autonomy.md`), and the
   boilerplate-with-gaps help for a port (`help-ladder-and-leakage.md`).
@@ -633,8 +676,8 @@ Open, for the auditor:
     and keep the Tutor's behaviour rules in the cards.
   - The Keeper tutorial module (private): the Tutor's per-section notes for the handout (§ 6.3); later, if wanted, a CircuitPython
     edition of the handout without structural changes.
-  - Onboarding content still to write: the serial monitor (connect, Ctrl-C, Ctrl-D, the reconnect routine); student-facing copy
-    scripts for libraries and code, like the Exp16 sync scripts; the start-up wait as a habit from O0 on (§ 2); the motor inside a
-    build and the wrapper (M1).
+  - Onboarding content: written in this draft (W1 console and copy workflow, the start-up wait from O0 on, M1's motor inside a
+    build and the wrapper); still to do: copies of the Exp16 copy scripts that work from the student's workspace layout (M5).
   - Re-check the 5-second wait and the board's restart buttons on the board [A-9].
-- Scenario tests of this draft (before DI-21 and DI-22): `experiments/2026-12-23_a3-learning-path-tests.md`.
+- Scenario tests of this draft: `experiments/2026-12-23_a3-learning-path-tests.md` (before DI-21) and
+  `experiments/2026-12-24_a3b-learning-path-tests.md` (with DI-21, DI-22, DI-24).
