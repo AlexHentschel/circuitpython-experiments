@@ -1,16 +1,16 @@
 """PlanetX Smart Motor on a Nezha Pro motor connector (M1-M4).
 
-The motor turns on its own after you send a command. ``turn``, ``go_to`` and ``go_home``
-wait until that motion finishes, and other tasks keep running during the wait.
-``stop`` holds the motor shaft immediately where it is.
+The motor turns on its own after you send a command. ``turn``, ``go_to`` and ``go_home`` wait until that motion finishes,
+and other tasks keep running during the wait. `stop`` holds the motor shaft immediately where it is.
 
 Convention of ``CLOCKWISE`` direction:
 Look at the PlanetX smart motor's red disk, with the white motor body behind the red disk and the shaft pointing towards you.
 The shaft has two ends. One end sits in the motor. The other end is where the motor's power goes to the driven equipment, for example a gear
 or a wheel. In engineering that end is called the "shaft end" or "drive end". You are at the shaft end, looking along the shaft towards the motor.
 ```
-                                     ↺ COUNTERCLOCKWISE rotation
-                                                angle decreases
+    motor's home
+      position                       ↺ COUNTERCLOCKWISE rotation
+       ⋮                                        angle decreases
    ╭───────╮                                                   ↖ //
    │ ◜ ● ◝ │                                                    // ↘ ↻ CLOCKWISE rotation: angle increases
    │ ● + ●⋯│⋯ student-defined zero point                      ⋯⨂⋯⋯⋯⋯⋯⋯⋯⋯
@@ -19,8 +19,8 @@ or a wheel. In engineering that end is called the "shaft end" or "drive end". Yo
    │       │
    ╰───────╯
 ```
-``CLOCKWISE`` turns the disk the way the hands of a clock turn, and ``COUNTERCLOCKWISE`` turns it the other way.
-Right-hand rule: point your right thumb along your line of sight, from the shaft end into the motor. Your fingers curl ``CLOCKWISE``.
+``CLOCKWISE`` and ``COUNTERCLOCKWISE`` are the driections when looking at the motor's red disk, with the white motor body behind the red disk.
+Right-hand rule: point your right thumb along your line of sight, from the shaft end into the motor. You will notice that fingers curl ``CLOCKWISE``.
 This right-hand rule is the common way to say which direction of a rotation is "positive". With the thumb along our line of sight, positive is
 ``CLOCKWISE``: ``angle()`` grows while the shaft turns ``CLOCKWISE``.
 ```
@@ -33,7 +33,7 @@ This right-hand rule is the common way to say which direction of a rotation is "
     await asyncio.sleep(2)      # let it run for 2 seconds
     motor.stop()                # then stop it; without the wait the motor would stop right away and the shaft would barely move
 
-    token = await motor.turn(340, CLOCKWISE)  # 340 is how far to turn: 340 degrees, at full speed
+    token = await motor.turn(340, CLOCKWISE)  # turn 340° clockwise at full speed
     if token.was_completed and not token.is_expired:
         # this move finished, and the shaft is still where that move left it
 ```
@@ -415,9 +415,7 @@ def _check_speed(speed: int, stop_allowed: bool = False) -> None:
             "Pass CLOCKWISE or COUNTERCLOCKWISE as the direction"
         )
     if speed < _MIN_SPEED and not (stop_allowed and speed == 0):
-        raise ValueError(
-            f"Motor speed must be at least {_MIN_SPEED} (percent of top speed), but got '{speed}': slower, the motor may not turn at all"
-        )
+        raise ValueError(f"Motor speed must be at least {_MIN_SPEED} (percent of top speed), but got '{speed}': slower, the motor may not turn at all")
 
 
 def _check_amount(amount: int) -> None:
@@ -517,7 +515,7 @@ class _MotorController:
     # about 4 ms. Nothing else improves. Two reads of different motors still take turns, because the controller has one reply buffer. The 4 ms
     # wait for the reply stays shared, because a frame for any motor during that wait can wipe the reply. ``turn`` sends the target speed with its
     # move, a frame for the whole controller. If a program ever needs a cool-down per motor, it is one
-    # stamp per motor beside ``_read_after``, set in ``command`` and checked in the reads (``Notes/motor-zero-read-open-items.md``, section 1).
+    # stamp per motor beside ``_read_after``, set in ``command`` and checked in the reads (``Notes/motor-review-todo.md``, "Deferred: a pause per motor").
 
     def __init__(self, bus: I2CBus, address: int) -> None:
         self._device = I2CDevice(address, port=bus)  # opens the bus; a failure raises before anything is shared
@@ -527,7 +525,7 @@ class _MotorController:
         self._readers = asyncio.Lock()
         self.retries = 0  # how many reads have been discarded and made again so far, for tests and benches
         # How many angle reads had an all-zero first reply and a nonzero second one: a stray zero that the zero retry caught. Kept to decide
-        # whether the retry is still needed (``Notes/motor-zero-read-open-items.md``, section 3).
+        # whether the retry is still needed (``Notes/motor-review-todo.md``, "Deferred: drop the zero-angle retry once the library is mature").
         self.stray_zeros = 0
         # The target speed (``0x77``) the controller holds, as sent (percent times 9), or ``None`` while it is not known: at the start of the
         # program and after a failed write. No other frame this file sends changes the setting: after a target speed of 30 percent, a start,
@@ -912,8 +910,7 @@ class PlanetXSmartMotor:
                     started = True
                 elif ((now - sent) & _TICKS_MASK) >= _START_LIMIT_MS:
                     self.stop()
-                    raise MotorError(f"motor M{self._index} does not turn: is a motor plugged into M{self._index}? Is the shaft held, or "
-                                     "the speed too low?")
+                    raise MotorError(f"motor M{self._index} does not turn: is a motor plugged into M{self._index}? Is the shaft held, or the speed too low?")
             if before is not None:
                 moved = abs(count - before[1])
                 elapsed = (now - before[0]) & _TICKS_MASK

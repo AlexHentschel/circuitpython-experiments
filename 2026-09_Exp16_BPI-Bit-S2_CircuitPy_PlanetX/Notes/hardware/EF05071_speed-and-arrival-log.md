@@ -8,7 +8,7 @@ conclusions C21 and C22). A reader with no chat history starts at "Status and ho
 | Item | State | Done for now (2026-12-22 00:45): 25 of 30 deployments used. V4 done (runs 22 to 25, hardware note C29): on the Nezha with firmware V 1.0.3 the library checks and the stress script pass (0 stray zeros); no start failed at 4 to 8 percent, but some did at 1 to 3 percent. The hands-on checks are done (runs 19 to 21, hardware note C28): a switched-off Nezha raises `RuntimeError` (no pull-ups) when the first motor is created; the count is the true shaft angle and the jump after the zero command is short (by about 9 degrees already at 120 degrees from home); `go_home` stops within about 4 degrees of the home marks; V2 back to the mark PASS; a braked turn completes. Earlier: the lowest speed of 8 percent is built and checked (runs 17 and 18); run 16 (Alex, by hand) answered which low speeds `start` and `turn` turn the shaft at (section 6, item 11); run 14 checked the start check (empty ports raise `MotorError`); run 13 (E11, low speeds) is the data for the stillness rule (section 6, item 10). The library of 2026-12-21 with one read cool-down of 6 ticks (D-ZR32) passed `code_stage4c.py` (26 experiments, run 10) and the stress script (run 11, 0 stray zeros). Runs 5 and 8 found the zero-read state with the short cool-down of D-ZR31 (fixed; hardware note C24). The probes P5 to P7 and the `try` benchmark are answered. Every result is `evidence-supported` on one Nezha (V 1.0.2) |
 |---|---|
 | Last updated | 2026-12-22 |
-| Goal | Settle the three questions of the first library run with board probes (P1 to P4 of `Notes/motor-zero-read-open-items.md`, section 2), fix the library (`turn`'s speed limit order, the end-of-turn rule), re-run `code_stage4c.py` E0 to E9 and `code_stage4e.py` |
+| Goal | Settle the three questions of the first library run with board probes (P1 to P4, archived in `Notes/archive/motor-zero-read-open-items.md`, section 2), fix the library (`turn`'s speed limit order, the end-of-turn rule), re-run `code_stage4c.py` E0 to E9 and `code_stage4e.py` |
 | Who runs the board | The AI, by Alex's grants of 2026-12-20 (10 deployments to the BPI-Bit-S2) and 2026-12-21 (10 more, then another 10; a limit against hundreds of deployments in a few hours): at most 30 (ledger below). The AI writes files to the board with `scripts/sync_files_to_board.py --manifest <a temporary manifest>` (never by editing `.vscode/cpfiles.txt`) and reads the serial console with `scripts/read_serial_log.py` (read-only) |
 | Zero-read state | If a run reports dead reads (every angle 0), stop and ask Alex to switch the Nezha off and on; go on only after he confirms |
 | State | In progress (2026-12-21): 9 of 10 deployments used; runs 5 and 8 died (zero-read state), run 9 with the long cool-down passed; run 5 (library of 2026-12-21) passed E0 to E10 once, then failed the E10 repeat (ledger row 5). Probes P1 to P4 answered (run 1); fixes A and B built and passed on the board (runs 2 to 4: `code_stage4c.py` E3, E8, E9 twice each, two stress runs). Every result is `evidence-supported` on one Nezha (V 1.0.2) |
@@ -72,7 +72,7 @@ before the write with `scripts/read_serial_log.py --duration <s>` (read-only). I
 program: then one Ctrl-D (byte `0x04`) on the serial port soft-reboots it; a small capture script that sends that byte and then only reads
 was used for it (not in the repository: `serial.Serial(port, 115200).write(b"\x04")`, then read lines). The raw capture goes to `Notes/hardware/logs/` with a header.
 
-**Probes** (the questions of `Notes/motor-zero-read-open-items.md`, section 2):
+**Probes** (the questions archived in `Notes/archive/motor-zero-read-open-items.md`, section 2):
 
 | Probe | Question | Trials | Measure |
 |---|---|---|---|
@@ -130,7 +130,7 @@ port 4, moves of both: 881 to 889 (both high); 90 to port 3 and 30 to port 4: 27
   percent 0. The count also jitters by about 3 tenths during a slow turn (a reading 3 tenths below the one before). "Two equal reads" cannot tell
   rest from a speed below about 5 percent.
 
-Consequences (proposals in `Notes/motor-zero-read-open-items.md`, section 2): fix A (send the limit right before the move) is enough for
+Consequences (proposals archived in `Notes/archive/motor-zero-read-open-items.md`, section 2): fix A (send the limit right before the move) is enough for
 relative moves; fix B uses the raw count (end error 0.6 degrees, well inside the 3 degree margin), not the speed reply and not "two equal reads";
 `go_to`'s speed argument has no effect on the board (absolute moves ignore the limit), which is a question for Alex (section 6).
 
@@ -299,7 +299,7 @@ V3 a lightly braked turn completes (a firm hold was not run: a risk to the gears
      the `OSError` a failed write would raise; the library comment says so). V4 done (runs 22 to 24, hardware note C29): the library checks,
      the stress script and E13 on the V 1.0.3 Nezha all pass.
    - **Decided** (Alex agreed, 2026-12-22; D-ZR37, D-ZR38). (a) The zero retry (a read of all zero bytes is read once more): stress runs on both Nezhas now
-     show 0 stray zeros (one run each), against the condition "several stress runs on both Nezhas" (open items, section 3). AI recommendation:
+     show 0 stray zeros (one run each), against the condition "several stress runs on both Nezhas" (`Notes/motor-review-todo.md`, "Deferred: drop the zero-angle retry once the library is mature"). AI recommendation:
      keep it until the library is otherwise final, then drop it after one more stress run per Nezha; it costs one extra read (7 to 10 ms) only
      when a real angle is exactly 0, and guards only against a cause not yet known. (b) The lowest speed: on V 1.0.3 no
      start failed at 5 percent (0 of 100) where V 1.0.2 failed 36 of 100. The library reads the firmware version, so the limit could depend on

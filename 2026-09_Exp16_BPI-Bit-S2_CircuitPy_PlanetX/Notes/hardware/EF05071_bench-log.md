@@ -3,7 +3,7 @@
 The run-by-run record of the raw-frame bench `code_stage4d.py`: method, every run with its code version and Nezha state, the results of each
 experiment, the hypotheses they support or refute, and the open questions. The digested conclusions (C1 to C20) and the earlier probe series S1 to
 S3 are in `Notes/hardware/EF05071_smart-brick-motor.md`. What the results change in the library: `Notes/motor-async-read-plan.md` (section 2.4,
-facts B1 to B14; gates in section 6) and `Notes/motor-zero-read-open-items.md`. Raw serial logs: `Notes/hardware/logs/`.
+facts B1 to B14; gates in section 6), `Notes/motor-review-todo.md` (open motor work), and the archived `Notes/archive/motor-zero-read-open-items.md`. Raw serial logs: `Notes/hardware/logs/`.
 
 Status of every finding here: `evidence-supported` at most (one Nezha, one MCU board, small counts). Nothing is `verified`.
 
@@ -494,7 +494,7 @@ Every hypothesis the bench tested is settled; what remains open is explanation o
    further run of this bench is planned. The library is refactored (commit `63b283f`); its board runs, and the probe `code_stage4f.py` on the speed limit and the end of a turn, are in
    the experiment log `Notes/hardware/EF05071_speed-and-arrival-log.md`.
 2. **Board tests needed before the motor library counts as ready** (Alex, 2026-12-20: several motors controlled at once by concurrent tasks is a
-   planned student use), tracked in `Notes/motor-zero-read-open-items.md`, section 2. All answered: moves during the drive home and up to 200 ms after
+   planned student use), archived in `Notes/archive/motor-zero-read-open-items.md`, section 2. All answered: moves during the drive home and up to 200 ms after
    it are lost, and a start parks the shaft just past home until a stop (M15, M20); a stop halts a relative move in every unit (M16, PASS); the split
    of the jump lies a few degrees below +180, per motor and not sharp, and the first counts after the command are not the pose beyond about 155
    degrees (M17, M19).

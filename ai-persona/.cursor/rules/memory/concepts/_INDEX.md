@@ -105,11 +105,11 @@ One line per concept across all evidenced domains. This is the retrieval skeleto
 ### `microbit-compat.md` — `[domain:microbit-compat]`, `evidence-supported` (seeded 2026-12-18)
 - **Pin names `P0`–`P20` on micro:bit-format boards and accessories ("goldfinger")** — one standard edge connector; the MCU pin behind a `Pn` differs per board (BPI-Bit-S2: `P13` = `board.IO13` = ESP32 `GPIO36`).
 
-### `nezha.md` — `[domain:nezha]` `[cross-experiment]`, decode `evidence-supported` / on-device `unverified` (seeded 2026-09-14)
-- **Nezha Pro connector names** — vendor diagram labels J1–J4 "GPIO Interface", the I2C ones "IIC Interface", M1–M4 "Motor Interface"; student docs say "GPIO interface ports". `evidence-supported` …
-- **Nezha V2 smart-motor I2C protocol (8-byte frame @ `0x10`, header `FF F9`)** — full opcode table in `nezha.md`.
-- **Speed limit `0x77` is one setting; absolute moves ignore it; how a turn ends (2026-12-20)** — limit and move back to back; compare the cumulative count, not steps modulo one turn.
-- **No catalog motor-driver IC identified (2026-12-02)** — opcodes are firmware (angle, encoder, version), not a TB6612-class register map.
+### `nezha.md` — `[domain:nezha]` `[cross-experiment]`, `evidence-supported` (V 1.0.2 & V 1.0.3; 2026-12-26)
+- **Nezha Pro connector names** — J1–J4 "GPIO Interface", blue I2C "IIC Interface", M1–M4 "Motor Interface".
+- **Smart-motor I2C (`0x10`, `FF F9`)** — confirmed opcodes, shared bus, `0x47`=deg/s, turning sense, IC/UART/USB-C.
+- **Zero-read bug & pacing** — same-motor cmd→read kills reads until power cycle; 6-tick (> 3.9 ms) cool-down + lock + counter.
+- **Speed limit `0x77`, home & 8 % floor** — one limit (`0x5D` ignores it); count=true angle; V 1.0.2 vs V 1.0.3 shift.
 
 ### `sensors.md` — `[domain:sensors]` `[cross-experiment]`, formula `evidence-supported` / on-device `unverified` (seeded 2026-09-28)
 - **PlanetX light sensor lux curve (default 10 AnalogIn samples)** — MakeCode map 0..200 → 0..1600 and 200..1023 → 1600..14000, integer.

@@ -56,9 +56,9 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 | Local vendor snapshots (`source.txt`-pinned) | exp16 `ai-notes/Elecfreaks-Repos/<folder>/` — **GitHub remains canonical**; local is an offline alternate. Folder name is a misnomer: one of three trees is BPI-STEAM, not ElecFreaks. **Not present locally:** `pxt-PlanetX`, `pxt-nezha2`, `BPI-BIT-Hardware`, `BPI-BIT-Webduino`, `webbit_i18n`. **Freshness:** before using a local tree, compare `source.txt` SHA to GitHub default-branch HEAD; if they differ, **notify Alex** (do not silently refresh). Expected stale window: months. Last checked **2026-09-14** — all three matched `master`. Pins: `PlanetX_MicroPython` `268740c` (elecfreaks, 2025-06-07); `EF_Produce_MicroPython` `c0b3a53` (elecfreaks, 2026-03-13); `MicroPython-Samples` `c03ed50` (BPI-STEAM, 2019-09-03). How-to-check: `GET /repos/{owner}/{repo}/commits/master` vs the SHA in that folder's `source.txt`. |
 | Vendor-vs-Exp16 unpack (display.py, PlanetX modules) | exp16 `ai-notes/vendor-sources/` (gitignored, may vanish) — start `INDEX.md`. Durable one-liners: `concepts/fonts.md` (BananaPi `CharData` ≠ DAL); CONCLUSIONS light-sensor jack constraint. Not a `lib/` port. |
 | PlanetX hardware notes (per element: wiring, pins, levels, source tags, vendor-vs-library differences) | `…/2026-09_Exp16_…/Notes/hardware/README.md` + one file per element (EF05017 button, EF05001 light, EF05015 ring, EF05071 motor) |
-| Motor test bench (E0 to E9, two motors on M3/M4, C go / D stop; not yet run on the board) | `…/2026-09_Exp16_…/code_stage4c.py` |
+| Motor test bench (E0 to E13, two motors on M3/M4, C go / D stop; confirmed on V 1.0.2 & V 1.0.3) | `…/2026-09_Exp16_…/code_stage4c.py` |
 | Shared Nezha2 I2C bus, `I2CDevice`, `MotorPort.i2c` / `motor_controller_address` / `in_use` | `…/2026-09_Exp16_…/lib/planetx/ports.py`, `lib/planetx/i2c.py`, `lib/planetx/motor.py`; tests `tests/test_planetx_i2c.py` |
-| Nezha V2 motor I2C (durable) | **`../../concepts/nezha.md`** — opcode table + MP-vs-MakeCode disputes. Unpack (gitignored): `ai-notes/digests/nezha-v2-motor-protocol.md` |
+| Nezha V2 motor I2C (durable) | **`../../concepts/nezha.md`** — board-confirmed opcodes, zero-read bug pacing, speed limits, firmware diffs. |
 | Working notes (local, gitignored) | `…/2026-09_Exp16_…/ai-notes/` (`INDEX.md`, `NOTES.md`) |
 | Cursor syntax completion (firmware / bundle / own `lib/`; `Emojis` / `Arrows`, was `Icons` until 2026-09-25) | Durable: `../../concepts/tooling.md` concept *Cursor syntax completion*. Unpack (may vanish): `ai-persona/ai-notes/circuitpython-syntax-completion/NOTES.md` |
 | Frozen on-device test milestones (not copied to board) | `…/2026-09_Exp16_…/code_stage0.py` (Stage 0, `b99152b`); live program is `code.py` |
@@ -79,43 +79,13 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
   `../../concepts/planetx-nezha.md` maps it. A new fact about a module, the Nezha board or the BPI-Bit-S2 goes into a concept file (or
   the hub's row for it), with this project as provenance; at exp16 wrap-up, consolidate the hub's exp16-only rows
   (`../../MAINTENANCE_BACKLOG.md` *PlanetX / Nezha V2 knowledge*).
-- Nezha V2 smart motors (I2C `0x10`, 8-byte `FF F9` frame) → `../../concepts/nezha.md` (seeded 2026-09-14; decode evidence-supported, on-device unverified). Unpack: `ai-notes/digests/nezha-v2-motor-protocol.md` (may vanish)
+- Nezha V2 smart motors (I2C `0x10`, 8-byte `FF F9` frame) → `../../concepts/nezha.md` (`evidence-supported`, board-confirmed V 1.0.2 & V 1.0.3).
 
 ## Resumption point
 
-**2026-12-22 — motor library committed as `a00cd0d` (tentative first stable version; Alex: still needs human review and refinement).** All
-board work done on both Nezhas (V 1.0.2 and V 1.0.3; 25 of 30 deployments; hand checks V1 to V3; hardware note C24 to C29). Start at exp16
-`Notes/hardware/EF05071_speed-and-arrival-log.md` (status row; section 6, item 9) and fix plan D-ZR32 to D-ZR38. Board disconnected, rig off.
-Open motor findings from code reading (2026-12-22), to raise with Alex before motor work: exp16 `Notes/motor-review-todo.md` T11
-(incl. whether `start(0)` stops the shaft; a ten-second board test). Non-motor findings (light, crash, ports, LED Token): exp16
-`Notes/library-review-todo.md` L1–L4. Next (Alex leads): his review and refinement; later the zero retry goes (D-ZR37); label the motors before any further board run.
-**Next chat: consolidation round** (Alex, 2026-12-22): one pass over every record of the motor, the Nezha and their experiments, so a cold
-reader finds one current-state source per fact. Repo: `Notes/hardware/EF05071_*.md` (hardware note, bench log, experiment log),
-`Notes/motor-*.md` (async-read plan, zero-read fix plan, open items, review todo), `Notes/hardware/README.md`, `Notes/hardware/logs/`,
-`scripts/nezha_zero_read_probe/*.md`, the docstrings and note references of `lib/planetx/motor.py` and `code_stage4*.py`, stray files
-such as `Notes/2026-12-20_17-37_code_stage4c_output.md`. Persona: `concepts/nezha.md`, `concepts/planetx-nezha.md`, this project's
-CONTEXT, SESSION_LOG, CONCLUSIONS, `ZERO_READ_BUG.md`, the motor entries of `universal/MONITORING.md`, `crossref/`. Inventory and a plan
-first, Alex approves restructuring; no code behaviour changes; no deletes or untracking without a specific grant; no commits.
+**2026-12-26 — motor library tentative stable (`a00cd0d`); motor-notes & persona-memory consolidation pass complete (uncommitted).** Board disconnected, rig off (25/30 deployments done on Nezha V 1.0.2 & V 1.0.3; label motors before any further board run).
+- **Motor notes role split:** `Notes/motor-review-todo.md` is the one home for open motor work (T9–T11, incl. `start(0)` check, plus deferred per-motor pause & dropping the zero retry per D-ZR37); `Notes/motor-zero-read-fix-plan.md` holds settled decisions (D-ZR1 to D-ZR38); `Notes/archive/motor-zero-read-open-items.md` archived. Non-motor review items: `Notes/library-review-todo.md` (L1–L4).
+- **Consistency, indexing & memory cleanup:** C17/digest/plan/T10 aligned to dial check C28; `Notes/hardware/EF05071_smart-brick-motor.md` kept as one cohesive file with a top-of-file `## Index — read selectively`, updated C1–C29 Digest, and 5 `####` topic groups inside `### Conclusions`; `ZERO_READ_BUG.md` shrunk to a current pointer; `CONCLUSIONS.md` motor rows split into concise one-claim rows; `concepts/nezha.md` rewritten to current state; older `CONTEXT.md` and `SESSION_LOG.md` entries moved verbatim to their archive files.
+- **Next (Alex leads):** human review & refinement of `lib/planetx/motor.py` (`Notes/motor-review-todo.md` T9–T11) and commit when ready.
 
-**2026-12-21 — motor: settle, stop at construction, `wait_for_halt`, `MotorError`, 0x77 skip built (host-tested, not on the board).** Start at
-exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md` (status row: next four deployments of the six left; section 6 items 1 to 8), fix
-plan D-ZR21 to D-ZR30. Board disconnected; Alex committed `880150a`. Next: the four board runs (run C of `code_stage4g.py` needs Alex).
-
-**2026-12-20 — motor: board runs 7 to 9 recorded; readiness tests answered; bench work done.** Start at `ZERO_READ_BUG.md`, then exp16
-`Notes/hardware/EF05071_bench-log.md` (runs 1 to 9, H1 to H10) and `Notes/motor-zero-read-fix-plan.md` section 5.7 (go_home: hold 1 s, keep the
-student zero from the count or the jump; D-ZR10). Next: the refactoring round (fix plan section 6); then `code_stage4c.py` on the refactored library.
-
-**2026-12-19 (night) — motor: board runs 1 to 6 recorded; bench work done.** Start at `ZERO_READ_BUG.md`, then exp16
-`Notes/hardware/EF05071_bench-log.md` (every run, results, H1 to H8) and `Notes/motor-zero-read-open-items.md`. M13/M14: turns dropped, path
-byte 3 falling, a stop does not halt `go_home`'s drive, pause stays `+ 6`. Next: Alex commits; then the refactoring round (fix plan section 6); before "ready": the two board tests of open items section 2.
-
-**2026-12-19 — motor: first refactoring round planned and fully decided.** Start at exp16 `Notes/motor-zero-read-fix-plan.md` (work plan:
-motor-controller object, asynchronous reads, review items T1 to T8; decisions D-ZR1 to D-ZR8). An interim fix with blocking reads is in
-`lib/planetx/` (host-tested, uncommitted). Next: implement the round (section 6); Alex runs `code_stage4d.py`, then `code_stage4c.py` on the
-refactored library. No dead-reads detection in the student library (Alex).
-
-**2026-12-16 — motor zero-read bug found and characterized on the board; fix designed, not implemented.** Start at `ZERO_READ_BUG.md` (digest: what to read next, working rules, state). Next: Alex answers the decisions in exp16 `Notes/motor-zero-read-fix-plan.md` section 8; then the library change, host tests, and `code_stage4c.py` E0 to E9 on a power-cycled Nezha. Repo changes on `alex/PlanetX-motor` are uncommitted.
-
-**2026-12-11 — motor test bench and shared I2C bus written, not yet run on the board.** Next: Alex runs `code_stage4c.py` with two motors on M3 and M4 and sends the serial log (bus scan, then `RESULT E<n>` lines); that answers whether motors can run at different speeds at the same time. Library state, the agreed design and the deferred decisions: `SESSION_LOG.md § 2026-12-11`; claims: `CONCLUSIONS.md` rows dated 2026-12-11. Everything is uncommitted on `alex/PlanetX-motor`.
-
-Older resumption entries (before 2026-12-11, newest first): `CONTEXT.history.md` — verbatim, read when a thread above points back; the 2026-12-10 (wrap-up), 2026-12-10 (night) and 2026-12-07/08 entries are its § Moved from CONTEXT.md (2026-12-16).
+Older resumption entries (2026-12-22 and earlier, newest first): `CONTEXT.history.md` — verbatim, read when a thread above points back.

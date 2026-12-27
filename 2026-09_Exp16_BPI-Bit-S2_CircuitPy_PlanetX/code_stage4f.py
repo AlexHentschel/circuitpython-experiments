@@ -7,8 +7,8 @@ script runs once after the board starts (a few minutes), prints its results to t
 What this answers
 -----------------
 The first run of the library bench (``code_stage4c.py``, hardware note series S5) showed that two ``turn`` calls started together ran at one
-speed, that two ``go_to`` calls did too, and that a ``turn`` could end before the shaft had moved. The probes (``Notes/motor-zero-read-open-items.md``,
-section 2):
+speed, that two ``go_to`` calls did too, and that a ``turn`` could end before the shaft had moved. The probes (archived in
+``Notes/archive/motor-zero-read-open-items.md``, section 2):
 
   P3  absolute moves and the limit: one absolute move ``0x5D`` of about 300 degrees at limits 20, 50 and 100 percent, and the same relative move
       ``0x70`` for comparison. Does an absolute move follow the speed limit at all?

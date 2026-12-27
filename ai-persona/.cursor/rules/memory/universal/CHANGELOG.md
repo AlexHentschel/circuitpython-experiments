@@ -6,6 +6,15 @@ Provenance log for **structural changes** to the memory system — new files, sc
 
 Evolution-vocabulary reminder (from `00-memory-system.mdc § Evolution vocabulary`): `extend` · `refine` · `abstract` · `simplify` · `generalize` · `split` · `compact`.
 
+## 2026-12-26 — exp16 motor-consolidation pass (`compact`, `refine`, `split`)
+
+Alex-approved consolidation pass across exp16 motor records and persona memory (items 1–7; item 3 kept `EF05071_smart-brick-motor.md` as one file with a top-of-file selective-reading index + topic-grouped conclusions instead of splitting):
+- **`projects/circuitpython-exp16-planetx/CONTEXT.md`** `21,964 → 17,593 B` (`12.0%` headroom under `20,000 B` budget): moved 7 older `§ Resumption point` entries (`2026-12-22` down to `2026-12-11`) verbatim into `CONTEXT.history.md § Moved from CONTEXT.md (2026-12-26)`.
+- **`projects/circuitpython-exp16-planetx/SESSION_LOG.md`** `91,725 → 36,711 B`: moved 25 entries (`2026-12-19 (night)`, incl. the interleaved `2026-12-20` USB-C entry, down to `2026-12-11`; `55,048 B`) verbatim and in original order into `SESSION_LOG.archive.md § Moved from SESSION_LOG.md (2026-12-26)`.
+- **`projects/circuitpython-exp16-planetx/CONCLUSIONS.md`** `87,960 → 68,785 B`: refactored the 9 long mixed-status motor rows (up to 6.5 KB/row) into 11 concise one-claim rows under `## Evidence-Supported` and 2 concise rows under `## Unverified`, pointing to exp16 `Notes/hardware/EF05071_smart-brick-motor.md` and `concepts/nezha.md`.
+- **`projects/circuitpython-exp16-planetx/ZERO_READ_BUG.md`** `7,096 → 1,830 B`: replaced stale pre-fix narrative with a current-state pointer table.
+- **`concepts/nezha.md`** `21,076 → 11,018 B` (and `concepts/_INDEX.md` `20,460 → 20,276 B`): rewritten as current-state board-confirmed claims on V 1.0.2 & V 1.0.3, preserving every domain fact.
+
 ## 2026-12-18 — wrap-up of cycle 2026-12-16 (`extend`)
 
 - Organised account `projects/ai-tooling/lifecycle-kit/archive/2026-12-16_EXPERIMENT-LOG.md`; verbatim records (about 110 KB) in

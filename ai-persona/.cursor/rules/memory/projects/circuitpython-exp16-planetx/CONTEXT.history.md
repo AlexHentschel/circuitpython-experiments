@@ -2,6 +2,45 @@
 
 Resumption-point entries moved out of `CONTEXT.md` on 2026-12-09 (cycle 2026-12) to keep the session-start digest within budget; verbatim, newest first. Older status-digest and entry-point text: § Moved from CONTEXT.md (2026-12-09). Current state: `CONTEXT.md` § Resumption point.
 
+## Moved from CONTEXT.md (2026-12-26)
+
+Moved verbatim during the 2026-12-26 motor-notes and persona-memory consolidation pass to bring `CONTEXT.md` back under its 20 KB budget with headroom; newest first.
+
+**2026-12-22 — motor library committed as `a00cd0d` (tentative first stable version; Alex: still needs human review and refinement).** All
+board work done on both Nezhas (V 1.0.2 and V 1.0.3; 25 of 30 deployments; hand checks V1 to V3; hardware note C24 to C29). Start at exp16
+`Notes/hardware/EF05071_speed-and-arrival-log.md` (status row; section 6, item 9) and fix plan D-ZR32 to D-ZR38. Board disconnected, rig off.
+Open motor findings from code reading (2026-12-22), to raise with Alex before motor work: exp16 `Notes/motor-review-todo.md` T11
+(incl. whether `start(0)` stops the shaft; a ten-second board test). Non-motor findings (light, crash, ports, LED Token): exp16
+`Notes/library-review-todo.md` L1–L4. Next (Alex leads): his review and refinement; later the zero retry goes (D-ZR37); label the motors before any further board run.
+**Next chat: consolidation round** (Alex, 2026-12-22): one pass over every record of the motor, the Nezha and their experiments, so a cold
+reader finds one current-state source per fact. Repo: `Notes/hardware/EF05071_*.md` (hardware note, bench log, experiment log),
+`Notes/motor-*.md` (async-read plan, zero-read fix plan, open items, review todo), `Notes/hardware/README.md`, `Notes/hardware/logs/`,
+`scripts/nezha_zero_read_probe/*.md`, the docstrings and note references of `lib/planetx/motor.py` and `code_stage4*.py`, stray files
+such as `Notes/2026-12-20_17-37_code_stage4c_output.md`. Persona: `concepts/nezha.md`, `concepts/planetx-nezha.md`, this project's
+CONTEXT, SESSION_LOG, CONCLUSIONS, `ZERO_READ_BUG.md`, the motor entries of `universal/MONITORING.md`, `crossref/`. Inventory and a plan
+first, Alex approves restructuring; no code behaviour changes; no deletes or untracking without a specific grant; no commits.
+
+**2026-12-21 — motor: settle, stop at construction, `wait_for_halt`, `MotorError`, 0x77 skip built (host-tested, not on the board).** Start at
+exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md` (status row: next four deployments of the six left; section 6 items 1 to 8), fix
+plan D-ZR21 to D-ZR30. Board disconnected; Alex committed `880150a`. Next: the four board runs (run C of `code_stage4g.py` needs Alex).
+
+**2026-12-20 — motor: board runs 7 to 9 recorded; readiness tests answered; bench work done.** Start at `ZERO_READ_BUG.md`, then exp16
+`Notes/hardware/EF05071_bench-log.md` (runs 1 to 9, H1 to H10) and `Notes/motor-zero-read-fix-plan.md` section 5.7 (go_home: hold 1 s, keep the
+student zero from the count or the jump; D-ZR10). Next: the refactoring round (fix plan section 6); then `code_stage4c.py` on the refactored library.
+
+**2026-12-19 (night) — motor: board runs 1 to 6 recorded; bench work done.** Start at `ZERO_READ_BUG.md`, then exp16
+`Notes/hardware/EF05071_bench-log.md` (every run, results, H1 to H8) and `Notes/motor-zero-read-open-items.md`. M13/M14: turns dropped, path
+byte 3 falling, a stop does not halt `go_home`'s drive, pause stays `+ 6`. Next: Alex commits; then the refactoring round (fix plan section 6); before "ready": the two board tests of open items section 2.
+
+**2026-12-19 — motor: first refactoring round planned and fully decided.** Start at exp16 `Notes/motor-zero-read-fix-plan.md` (work plan:
+motor-controller object, asynchronous reads, review items T1 to T8; decisions D-ZR1 to D-ZR8). An interim fix with blocking reads is in
+`lib/planetx/` (host-tested, uncommitted). Next: implement the round (section 6); Alex runs `code_stage4d.py`, then `code_stage4c.py` on the
+refactored library. No dead-reads detection in the student library (Alex).
+
+**2026-12-16 — motor zero-read bug found and characterized on the board; fix designed, not implemented.** Start at `ZERO_READ_BUG.md` (digest: what to read next, working rules, state). Next: Alex answers the decisions in exp16 `Notes/motor-zero-read-fix-plan.md` section 8; then the library change, host tests, and `code_stage4c.py` E0 to E9 on a power-cycled Nezha. Repo changes on `alex/PlanetX-motor` are uncommitted.
+
+**2026-12-11 — motor test bench and shared I2C bus written, not yet run on the board.** Next: Alex runs `code_stage4c.py` with two motors on M3 and M4 and sends the serial log (bus scan, then `RESULT E<n>` lines); that answers whether motors can run at different speeds at the same time. Library state, the agreed design and the deferred decisions: `SESSION_LOG.md § 2026-12-11`; claims: `CONCLUSIONS.md` rows dated 2026-12-11. Everything is uncommitted on `alex/PlanetX-motor`.
+
 ## Moved from CONTEXT.md (2026-12-20, night)
 
 **2026-12-20 (late) — motor: refactoring committed (`63b283f`), notes consolidated; waiting for Alex's board run.** Start at exp16

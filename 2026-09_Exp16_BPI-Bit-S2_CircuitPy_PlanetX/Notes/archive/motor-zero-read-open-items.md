@@ -1,5 +1,8 @@
 # Motor reads: deferred options and the revisits that wait for board results
 
+> **Archived 2026-12-26.** Open motor work (including the two deferred options from sections 1 and 3) now lives in `Notes/motor-review-todo.md`;
+> decisions live in `Notes/motor-zero-read-fix-plan.md`. All board-readiness tests in section 2 are complete. Retained for history.
+
 Companion of `Notes/motor-zero-read-fix-plan.md` (work plan of the first refactoring round, with its decisions) and `Notes/motor-async-read-plan.md`
 (analysis and board experiments, with its decisions). This file keeps only what is still open: two deferred design options (sections 1 and 3) and the
 board tests that must pass before the library counts as ready. Remove an item when it is resolved and record the resolution in the plan it belongs to.

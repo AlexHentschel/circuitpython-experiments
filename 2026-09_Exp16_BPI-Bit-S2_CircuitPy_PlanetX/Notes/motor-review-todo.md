@@ -1,8 +1,8 @@
 # Review TODO list for `lib/planetx/motor.py`
 
-Items from the review of `lib/planetx/motor.py` that are not done yet. Remove an item when it is done. T1 to T8 were done in the first refactoring
-round (work plan `Notes/motor-zero-read-fix-plan.md`); T9 and T10 are naming and comment items that the round did not take.
-Related: `Notes/motor-zero-read-open-items.md` (deferred options and the revisits after the board run). TODO comments already in the code:
+The one home for open work on `lib/planetx/motor.py`: unresolved review items (T9 to T11) and deferred design options. Remove an item when it is
+done. Decisions already made live in `Notes/motor-zero-read-fix-plan.md` (D-ZR1 to D-ZR38; T1 to T8 were done in the first refactoring round).
+The former `motor-zero-read-open-items.md` is archived at `Notes/archive/motor-zero-read-open-items.md`. TODO comments already in the code:
 `grep -n TODO lib/planetx/motor.py`.
 
 **How an item points at code.** A refactoring can shift lines and rename functions, so line numbers are left out. Each item gives several
@@ -47,8 +47,8 @@ markers; if one has gone, the others still locate it:
   1. "power-on" means a power cycle of the Nezha. A restart of only the BPI-Bit-S2 keeps the count (said further down in the same block, not here).
   2. "until the first `go_home()`" is missing. After it, count 0 is the home, so the motor's "own zero point" is not a fixed place; it
      moves with that command.
-  3. It sits in one bullet with the home and so blurs two different things: count 0 can be anywhere and changes, the home is a pose built into
-     the motor that never changes and survives power cycles (different for each motor).
+  3. It sits in one bullet with the home and so blurs two different things: count 0 can be anywhere and changes, the home is a marked pose built into
+     every motor (thin lines on the body and red disk) that never changes and survives power cycles (C15, C28).
   4. The diagram shows only a "motor zero point" and a "student zero point"; the home is not in it, and "zero point / zero mark / zero of
      this count" name three different things in the three places above.
 - **Todo (Alex)**: open the block with three independent concepts, each with a one-sentence definition, then the existing detail:
@@ -99,8 +99,67 @@ on the board. Check each against the board before changing code. A cold session 
      complement for reverse, as a large number. Which one is unverified.
    - **Snippet**: `return self._read2[0] | (self._read2[1] << 8)`.
 
+## Deferred: a pause per motor
+
+Alex expects gains with several motors from a pause per motor. One board fact limits them: the controller has one reply buffer for all motors (a
+second read request before the fetch replaces the first reply, 60 of 60), so reads of different motors cannot share their 4 ms wait for the reply,
+with any pause rule.
+
+Where a pause per motor helps, and where not (analysis from the code and the board facts; no new measurement):
+
+| Situation | Whole-controller pause (now) | Pause per motor |
+|---|---|---|
+| A read of M3 right after a stop, start or relative move of M4 | waits up to about 4 ms before its request (async plan S14) | no wait: **the only gain** (a command for M4 inside M3's pending read passed at 2 ms, 20 trials) |
+| Two reads of different motors | take turns (one reply buffer) | the same |
+| A frame for M4 while M3's read waits for its reply (asynchronous read) | M3's reply is discarded and read again (the frame can wipe it) | the same: that wait stays per controller |
+| `turn` or `go_to` of M4 when the target speed changes, then a read of M3 | waits: sends the target speed (`0x77`), a frame for the whole controller | the same |
+| `turn` or `go_to` of M4 when `0x77` is skipped (same target speed), then a read of M3 | waits up to about 4 ms | no wait (same single gain as a bare relative move) |
+| Commands for any motors one after another | no wait | no wait |
+
+So reading one motor while commanding the other works in both schemes, and commands never wait. The gain is at most about 4 ms per read that
+happens to follow another motor's stop, start or relative move within 4 ms. Example: one task polls M3 every 23 ms, another stops or starts M4
+every 100 ms; about 1 command in 6 lands in front of a read, which costs about 0.3 ms per command on average. With blocking reads that time is lost
+to the loop; with asynchronous reads it is only latency, because the wait yields.
+
+Evidence for the safety of a pause per motor is already there: no lasting failure in 559 pairs of a command for one motor and a read or command for
+the other, and 300 reads alternating with a stop for the other motor without one. A likely cost, not established: single zero replies (the next
+read 20 ms later was right) appeared only next to a relative move of the other motor: 2 in 279 checked reads right after it (about 0.7 percent) and
+1 in 30 reads with the move sent inside the read's window. Reads with no command before them (500), right after the speed limit (300), and the check
+read after each pair of a move for one motor and a move for the other (200) gave none. Three events are thin evidence (roughly a 1 in 20 chance that
+the grouping is luck), only the pause 0 was tested, and whether the whole-controller pause of about 4 ms already prevents them is unknown. With a
+pause per motor such reads would go at pause 0, so this rate would apply; the zero-angle retry of the asynchronous read would catch them, a
+blocking read would return them. Settling it would take about 300 checked reads of the other motor right after a move, at pause 0 and at 4 ms. No
+board test is needed to decide now; the benefit is small. Recommendation: stay with the whole-controller pause; switch (a local change in
+`_MotorController`, one stamp per motor beside `_read_after`, fix plan R2) only if a program with several motors shows reads waiting after other
+motors' commands, and measure it then with `code_stage4e.py`.
+
+**A shorter cool-down for plain commands: rejected on the board.** 3 ticks (more than 1.5 ms) after a plain command drove the controller into the
+zero-read state in 2 of 2 runs; the library has 6 ticks after every command (fix plan D-ZR32, hardware note C24). Not worth measuring shorter
+lengths (Alex, 2026-12-21): the gain is at most about 1.5 ms of latency on a read right after a command.
+
+## Deferred: drop the zero-angle retry once the library is mature
+
+**Question.** An angle read whose reply is all zero bytes is made once more, and the second reply is accepted (`_MotorController.read`,
+`retry_zero`; `read_blocking` does the same). Should this retry go, now that the library is hardened against the zero-read bug?
+
+**What the retry catches.** Before the hardening, the board gave single stray zero replies (2 in 559 pairs of a command for one motor and a read
+of the other; and a stop frame landing between a read request and its fetch wiped the reply). Today the pause after every command and the frame
+count around every read keep both causes out: a disturbed read is discarded and made again before its bytes are looked at. So the retry guards
+only against a cause that is not known yet.
+
+**What it costs.** A count of exactly 0 is a real value: after power-on, and at the end of `go_home` (its wait polls the count down to 0). Each
+such read costs one more read, about 7 to 10 ms. It also cannot tell a real 0 from the zero-read state: in that state the second reply is 0 too,
+and is accepted. So it never detects the bug; at most it hides a single stray zero.
+
+**Decision and status (fix plan D-ZR30, D-ZR37; Alex, 2026-12-21 and 2026-12-22).** Keep the retry until the library is otherwise final, then drop
+it and its counter (`_MotorController.stray_zeros`, printed by `code_stage4e.py`) after one more stress run per Nezha (V 1.0.2 and V 1.0.3) with 0
+stray zeros. So far: one stress run on V 1.0.2 and one on V 1.0.3 with the 6-tick cool-down, both with 0 stray zeros. If any stray zero appears in
+future stress runs, keep the retry and look for the cause.
+
 ## Order and dependencies
 
 - T9 and T10 are independent of the rest; do them together, they use the same two frame names.
-- T11 needs board checks first; item 1 is a ten-second test.
-- The board run of the refactored library (`code_stage4c.py` E0 to E9, then `code_stage4e.py`) does not depend on them.
+- T11 needs board checks first; item 1 (`start(0, …)`) is a ten-second test.
+- Dropping the zero-angle retry waits until the library is otherwise final, then needs one more `code_stage4e.py` stress run per Nezha (V 1.0.2 and
+  V 1.0.3) with 0 stray zeros.
+- A pause per motor stays deferred unless a multi-motor program hits noticeable read latency behind another motor's commands.

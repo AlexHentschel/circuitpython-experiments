@@ -1656,7 +1656,7 @@ async def m14_pause_3ms(b):
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------
-# M15 to M20: the board tests that must pass before the library counts as ready (``Notes/motor-zero-read-open-items.md``, section 2), and how
+# M15 to M20: the board tests that must pass before the library counts as ready (archived in ``Notes/archive/motor-zero-read-open-items.md``, section 2), and how
 # precisely a program can keep its own zero across the zero command (``Notes/motor-zero-read-fix-plan.md``, section 5.7)
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Shared rules. A trial that needs a count measured from home starts with a zero command (``_home``). The motor under test alternates between M3

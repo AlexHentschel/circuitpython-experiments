@@ -1,21 +1,22 @@
 # `PlanetXSmartMotor`: the zero-read fix and asynchronous waits — work plan of the first refactoring round
 
-Work plan for the session that refactors the motor driver. A reader with no chat history starts at "How to use this document".
+Work plan for the session that refactors the motor driver. This document is concluded and holds the decisions (D-ZR1 to D-ZR38). Open motor work
+(review items T9 to T11 and deferred options) lives in `Notes/motor-review-todo.md`. A reader with no chat history starts at "How to use this document".
 Companions: `Notes/motor-async-read-plan.md` (the analysis of asynchronous reads: costs, options, the read algorithm with its correctness
-argument, the board experiments and their gates), `Notes/motor-zero-read-open-items.md` (questions still open and the revisits that wait for
-board results), `Notes/motor-review-todo.md` (the open review items of `motor.py`, T9 and T10), and the evidence in
-`Notes/hardware/EF05071_smart-brick-motor.md`, section "Board findings: the zero-read bug" (called "the hardware note"; conclusions C1 to C20,
+argument, the board experiments and their gates), `Notes/motor-review-todo.md` (the one home for open motor work), the archived
+`Notes/archive/motor-zero-read-open-items.md`, and the evidence in
+`Notes/hardware/EF05071_smart-brick-motor.md`, section "Board findings: the zero-read bug" (called "the hardware note"; conclusions C1 to C29,
 runs S1-n, S2-n, S3-n).
 
 ## Status
 
 | Item | State |
 |---|---|
-| Last updated | 2026-12-20 |
+| Last updated | 2026-12-26 |
 | Library now | The refactored library (host-tested against a model of the controller, 1478 tests; on the board since 2026-12-20, Status "Round"): `_MotorController` in `lib/planetx/motor.py` holds the pause stamps, the frame counter, the reader lock and the hold of `go_home`; `I2CDevice` (`lib/planetx/i2c.py`) is generic again; the reads of `PlanetXSmartMotor` are coroutines; `go_home` keeps the student zero and `home_position()` exists. Tests: `tests/test_planetx_zero_read_gate.py` (the model, the rules, the stress script on a virtual clock) |
 | Round | Steps 1 to 7 of the work order (section 6) are built, host-tested and committed. Step 8, the board run, is done on one Nezha (V 1.0.2, 2026-12-20): the first `code_stage4c.py` run found two defects of `turn`; probes settled their cause, both are fixed (D-ZR19 to D-ZR21), and then `code_stage4c.py` and twice `code_stage4e.py` passed (experiment log `Notes/hardware/EF05071_speed-and-arrival-log.md`). `go_to` is now a relative move at its speed (D-ZR22), host-tested, not yet run on the board. Open: a board run of `code_stage4c.py` E7 and E8 for the new `go_to`; the probe `code_stage4g.py` (the target speed after power-on); a repeat on the V 1.0.3 Nezha |
 | Decisions | D-ZR1 to D-ZR9 are Alex's; D-ZR10 to D-ZR18 are details the AI decided under Alex's grant to decide details (section 7) |
-| Board | The raw-frame bench `code_stage4d.py` ran nine times (experiment log `Notes/hardware/EF05071_bench-log.md`) and settled every board question of this round, the readiness tests included (open items, section 2). `code_stage4c.py` ran twice on the library (hardware note, series S5 and S6), `code_stage4e.py` twice (S6); raw logs in `Notes/hardware/logs/`. Alex copies files and sends logs; the AI writes nothing to the board (section 6, step 8) |
+| Board | The raw-frame bench `code_stage4d.py` ran nine times (experiment log `Notes/hardware/EF05071_bench-log.md`) and settled every board question of this round, the readiness tests included (archived in `Notes/archive/motor-zero-read-open-items.md`, section 2). `code_stage4c.py` ran twice on the library (hardware note, series S5 and S6), `code_stage4e.py` twice (S6); raw logs in `Notes/hardware/logs/`. Alex copies files and sends logs; the AI writes nothing to the board (section 6, step 8) |
 | Evidence | `evidence-supported`: one Nezha (firmware V 1.0.3), one MCU board, small counts. Nothing is `verified` |
 
 ## How to use this document
@@ -70,8 +71,8 @@ Each rule is testable on the host with the controller model (section 5.6).
   about 4 ms (stamp `+6`: more than 3.9 ms), as in the vendor's code: two absolute moves of one motor 1 ms apart killed the reads on the board, 2 ms
   apart did not (hardware note, C14). The zero command (`0x1D`) gets the plain pause: reads 0 to 8 ms after it stayed alive (C15). A new stamp never shortens a running pause. Commands after
   commands and reads after reads need no pause (F5).
-- **R2. One pause for the whole controller.** All four motors share it (F3, F7). A pause per motor is a deferred option (open items, section
-  2): the controller object keeps it a local change (one stamp per motor beside the whole-controller stamp), without a general channel mechanism.
+- **R2. One pause for the whole controller.** All four motors share it (F3, F7). A pause per motor is a deferred option (`Notes/motor-review-todo.md`,
+  "Deferred: a pause per motor"): the controller object keeps it a local change (one stamp per motor beside the whole-controller stamp), without a general channel mechanism.
 - **R3. Read exclusivity by detection.** Between a read request and its fetch another task may send a command (commands never wait, R6). The read
   counts every frame sent to the controller and compares the count before its request and before its fetch; any frame in between discards the
   reply (F6, F7). No `await` between the check and the request, nor between the check and the fetch.
@@ -123,7 +124,7 @@ only gain of a pause per motor is a read of one motor that comes within about 4 
 go at once instead of waiting up to about 4 ms. Nothing else improves: two reads of different motors still take turns (one reply buffer); the 4 ms wait
 for the reply stays shared (a frame for any motor during that wait can wipe the reply); `turn` sends the speed limit first, a frame for the whole
 controller; `go_to` holds every frame for 4 ms anyway. A pause per motor, if a program ever needs it, is one stamp per motor beside the
-whole-controller stamp (open items, section 1).
+whole-controller stamp (`Notes/motor-review-todo.md`, "Deferred: a pause per motor").
 
 Methods:
 
@@ -171,7 +172,7 @@ of the tick counter. The stress test runs `code_stage4e.py` on a virtual-time ev
 ### 5.7 Home and the student frame (Alex, 2026-12-20)
 
 The motor's home is of little use as a student reference: the zero command never unwinds counted turns (a conveyor belt that needs several turns
-cannot be reset by it), and the home is a different pose in every motor (hardware note, C15, C17). The vendor's MakeCode blocks also reset the
+cannot be reset by it), and the home is a fixed marked pose on every motor (thin lines on the body and red disk; hardware note, C15, C17, C28). The vendor's MakeCode blocks also reset the
 student's relative zero at every "set servo to zero" and offer no block that moves to the relative zero (C19). So the library keeps the home in
 the background:
 
@@ -179,12 +180,12 @@ the background:
   turn (an absolute move, C16; it does not unwind counted turns either).
 - `go_home()` drives the shaft home and waits as today, but **does not move the student's zero**: it shifts `_zero_offset` by d - C, where C is the
   count just before the zero command and d the shaft's signed distance from home at the command (the motor frame then counts from home: old count =
-  new count + C - d). The jump J the motor shows right after the command is only about d: a few degrees short up to 150 degrees from home, capped near
-  +157 and -162 degrees, and on the minus side near half a turn first about -102 degrees (C17; M18, M19). So: (1) J = the read of largest size among
+  new count + C - d). The jump J the motor shows right after the command is only about d: already about 9 degrees short at 120 degrees from home (C28), capped near
+  +157 and -162 degrees, and on the minus side near half a turn first about -102 degrees (C17, C28; M18, M19). So: (1) J = the read of largest size among
   reads every few ms from the command until the count starts to move (the shaft rests about 40 ms); its sign is the side the motor takes. (2) If this
   object has already run `go_home` (the count counts from home), d = C wrapped to that side (into 0 to 3599 tenths or -3599 to 0), which is exact; if
   that d and J differ by more than about 30 degrees, the Nezha was power-cycled in between and (3) applies. (3) Otherwise (the first `go_home`, the
-  count counts from the power-on pose) d = J: the student zero then moves by J's error, a few degrees, up to about 22 degrees from more than 155
+  count counts from the power-on pose) d = J: the student zero then moves by J's error — up to ~9 degrees already at 120 degrees, up to about 22 degrees from more than 155
   degrees away from home (recognizable: J at the cap or in the -102 phase). No read before the command can avoid this: before the first zero command
   no read tells where home is (C17). The docstring says so and gives the remedy: call `set_zero()` after the first `go_home()` when an exact zero
   matters.
@@ -263,28 +264,28 @@ the background:
 | D-ZR27 | `MotorError(RuntimeError)`, exported by `planetx`: raised by the settle cut-off and by a read that other code keeps disturbing | Alex, 2026-12-21 |
 | D-ZR28 | `async wait_for_halt(timeout=1.0) -> bool`: same stillness rule, sends nothing, takes no token, leaves `_may_move` as it is. A property for the current token: future extension | Alex, 2026-12-21 |
 | D-ZR29 | The target speed frame `0x77` is skipped when `_MotorController.target_speed` holds the same value; it starts `None` and is forgotten only after a failed write: `code_stage4g.py` P6 (log deployment 7) found that no other frame the library sends changes the setting. A Nezha power cycle while the board runs is not worked around | Alex, 2026-12-21 |
-| D-ZR30 | `_MotorController.stray_zeros` counts angle reads whose first reply was 0 and the repeat not; `code_stage4e.py` prints it. The zero retry is dropped once several stress runs on both Nezhas show 0 (open items, section 3) | Alex, 2026-12-21 |
+| D-ZR30 | `_MotorController.stray_zeros` counts angle reads whose first reply was 0 and the repeat not; `code_stage4e.py` prints it. The zero retry is dropped once several stress runs on both Nezhas show 0 (`Notes/motor-review-todo.md`, "Deferred: drop the zero-angle retry once the library is mature") | Alex, 2026-12-21 |
 | D-ZR31 | Superseded by D-ZR32. It set two read cool-downs: 3 ticks (more than 1.5 ms) after a plain command, 6 ticks after a command sent while a read request waited for its fetch | Alex, 2026-12-21 |
-| D-ZR32 | One read cool-down: `_COOLDOWN_TICKS` = 6 (more than 3.9 ms) after every command; `_request_open` removed. The short one of D-ZR31 let the controller go into the zero-read state in 2 of 2 board runs, 6 ticks passed (hardware note C24; open items, defect D). Alex: a check of 1.5 and 2.5 ms is not worth it (the gain is at most about 1.5 ms of latency on a read right after a command) | Alex, 2026-12-21 |
+| D-ZR32 | One read cool-down: `_COOLDOWN_TICKS` = 6 (more than 3.9 ms) after every command; `_request_open` removed. The short one of D-ZR31 let the controller go into the zero-read state in 2 of 2 board runs, 6 ticks passed (hardware note C24; archived `Notes/archive/motor-zero-read-open-items.md`, defect D). Alex: a check of 1.5 and 2.5 ms is not worth it (the gain is at most about 1.5 ms of latency on a read right after a command) | Alex, 2026-12-21 |
 | D-ZR33 | Start check in the end-of-turn wait of `turn` and `go_to`: a shaft that has not moved by more than 1 degree (`_STARTED_TENTHS`) within 0.5 s (`_START_LIMIT_MS`) of the move frame gets a stop and `MotorError` (no motor in the port, a held shaft, a speed too low, dead reads), instead of a wait for ever; a stall in the middle of a turn still waits without limit. Board: E12, run 14 (empty ports raised after 578 to 613 ms) | Alex, 2026-12-21 |
 | D-ZR34 | One lowest speed for `start`, `turn`, `go_to` and `go_zero`: 8 percent (`_MIN_SPEED`, "for now"); a speed from 1 to 7 raises `ValueError` before anything is sent; `start(0)` still stops the shaft, and a `turn` or `go_to` at 0 raises too (it could never arrive; AI detail, Alex agreed). Data: `start` did not move the shaft in 36 of 100 starts at 5 percent, 3 of 100 at 6, 0 of 100 at 7 and 8 (hardware note C27). The low-speed benches (`code_stage4c.py` E11, E13; `code_stage4h.py`) replace the check for themselves. Board: run 18 | Alex, 2026-12-21 |
 | D-ZR35 | The stillness rule keeps its quiet window `_STILL_MS` = 20 ms (2 tenths). With 20 ms it took a shaft driven at 1 or 2 percent for still (6 of 20 traces, up to 24 ms within 2 tenths); since D-ZR34 no command drives a shaft below 8 percent, and at 7 percent the longest such stretch was 9 ms. Left: in 1 of 20 stops the rule missed the last 0.6 degrees of a coast (harmless for `turn` and `go_to`, small for `set_zero`); 50 ms would catch it at about 30 ms more per wait after a stop (hardware note C25; experiment log section 6, item 10) | Alex, 2026-12-21 |
 | D-ZR36 | The library's comments follow the hands-on checks (hardware note C28): a switched-off Nezha fails when the bus is opened, with `RuntimeError` from `busio` (no pull-ups), not with `OSError` at the first stop; the jump after the zero command is short by about 9 degrees already at 120 degrees from home (the comments said "a few degrees"); `go_home` stops within about 4 degrees of the home marks and the count reads 0 there. No code change: construction raises either way and leaves the port free | AI detail, 2026-12-22 |
-| D-ZR37 | Keep the zero retry (a read of all zero bytes is read once more) until the library is otherwise final; then drop it after one more stress run per Nezha with 0 stray zeros (so far one run each on V 1.0.2 and V 1.0.3, 0 stray zeros; open items, section 3) | Alex agreed, 2026-12-22 |
+| D-ZR37 | Keep the zero retry (a read of all zero bytes is read once more) until the library is otherwise final; then drop it after one more stress run per Nezha with 0 stray zeros (so far one run each on V 1.0.2 and V 1.0.3, 0 stray zeros; `Notes/motor-review-todo.md`, "Deferred: drop the zero-angle retry once the library is mature") | Alex agreed, 2026-12-22 |
 | D-ZR38 | One lowest speed of 8 percent for every Nezha, not a limit per firmware: on V 1.0.3 starts failed only up to 3 percent (V 1.0.2: up to 6), but students meet both boards, and a limit that changes with the board is hard to explain (hardware note C29) | Alex agreed, 2026-12-22 |
 
 ## 8. Risks and unknowns
 
 - One Nezha and one MCU board carry every count; a second Nezha would make the evidence much stronger.
-- Not tested on the board: a speed read (`0x47`) right after a command; 400 kHz; load on the shaft; long idle periods; a stream of commands faster
-  than the pause (F11); whether the count or the jump is the true angle (C17; M12 by eye favours the count).
+- Not tested on the board: a speed read (`0x47`) right after a command; 400 kHz; load on the shaft (beyond gentle fingertip braking, C28); long idle periods; a stream of commands faster
+  than the pause (F11).
 - A task that commands a motor every few milliseconds exhausts the read budget of every motor (R2, R4): the read raises instead of hanging.
 - A `turn` or `go_to` on a port with no motor raises `MotorError` after about 0.5 s (D-ZR33; board run 14); the empty port reads 0 for angle
   and speed after a move (`code_stage4g.py` P7). A shaft that does not stand still within 1 s after a stop makes `turn` and `go_to` raise `MotorError`.
 - `turn` ends when the count is within 3 degrees of its target, and the board ended relative moves within 0.6 degrees of it; a load that stops the
   shaft short after it started (untested) makes `turn` wait for ever, as there is no timeout by decision (section 1); a shaft that does not
   start at all raises (D-ZR33).
-- The student zero after the first `go_home` is off by the error of the jump: a few degrees, up to about 22 degrees from more than 155 degrees
+- The student zero after the first `go_home` is off by the error of the jump: up to ~9 degrees already at 120 degrees from home (C28), up to about 22 degrees from more than 155 degrees
   away from home (5.7). Later `go_home` calls keep it exact. The docstring of `go_home` names the remedy (`set_zero()` afterwards).
 
 ## 9. Evidence index

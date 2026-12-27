@@ -3,10 +3,10 @@
 Living document. Update the status block and the decision log whenever something is learned or decided; keep older reasoning only where it still
 explains a decision. A reader with no chat history should be able to continue from "How to continue".
 
-Companion documents: `Notes/motor-zero-read-fix-plan.md` (the fix of the zero-read bug; its gate is the base of this design), `Notes/motor-zero-read-open-items.md`
-(decisions and open questions of both plans, known errors) and the evidence in
-`Notes/hardware/EF05071_smart-brick-motor.md`, section "Board findings: the zero-read bug" (called "the hardware note" below; run IDs such as S3-16
-and conclusions such as C8 are from there).
+Companion documents: `Notes/motor-zero-read-fix-plan.md` (the fix of the zero-read bug and its decisions; its gate is the base of this design),
+`Notes/motor-review-todo.md` (the one home for open motor work and deferred options), the archived `Notes/archive/motor-zero-read-open-items.md`,
+and the evidence in `Notes/hardware/EF05071_smart-brick-motor.md`, section "Board findings: the zero-read bug" (called "the hardware note" below;
+run IDs such as S3-16 and conclusions such as C8 are from there).
 
 ## Status
 
@@ -14,7 +14,7 @@ and conclusions such as C8 are from there).
 |---|---|
 | Last updated | 2026-12-20 |
 | Reference code | `lib/planetx/motor.py`: `_MotorController` (the pause stamps, the frame counter, `read`, `read_blocking`, the hold of `go_home`) and `PlanetXSmartMotor`; `lib/planetx/i2c.py` is the generic `I2CDevice`. Look functions up by name |
-| Phase | analysis finished; **asynchronous reads are built** (host-tested, 2026-12-20; Alex, 2026-12-19: later projects orchestrate several motors) in the first refactoring round, which is concluded; its work plan is `Notes/motor-zero-read-fix-plan.md`. Board runs 1 to 6 of `code_stage4d.py` (2026-12-19; experiment log `Notes/hardware/EF05071_bench-log.md`) settled the design: settle 4 ms, no gap bound, commands act inside a window, a pause of about 4 ms after a command (B11, S14; about 3 ms is not safe enough, M14). The read design needs no further bench run; runs 7 to 9 answered the readiness tests of the motor commands (`Notes/motor-zero-read-open-items.md`, section 2) |
+| Phase | analysis finished; **asynchronous reads are built** (host-tested, 2026-12-20; Alex, 2026-12-19: later projects orchestrate several motors) in the first refactoring round, which is concluded; its work plan is `Notes/motor-zero-read-fix-plan.md`. Board runs 1 to 6 of `code_stage4d.py` (2026-12-19; experiment log `Notes/hardware/EF05071_bench-log.md`) settled the design: settle 4 ms, no gap bound, commands act inside a window, a pause of about 4 ms after a command (B11, S14; about 3 ms is not safe enough, M14). The read design needs no further bench run; runs 7 to 9 answered the readiness tests of the motor commands (archived in `Notes/archive/motor-zero-read-open-items.md`, section 2) |
 | Verdict | No conceptual blocker found. The case for async rests on **recovered CPU capacity**, not stop latency (section 2.3). The asynchronous read and the fix of the zero-read bug are **one mechanism** (section 4): a motor-controller object with a pause stamp, a frame counter and a reader lock |
 | Next action | Done on the board for the V 1.0.2 Nezha (2026-12-20): the asynchronous reads ran in `code_stage4c.py` and twice in the stress script `code_stage4e.py` with no zero-read state and no read error, about 220 disturbed reads made again per stress run (experiment log `Notes/hardware/EF05071_speed-and-arrival-log.md`). Left: the repeat on the V 1.0.3 Nezha; the optional M5 comparison (G4) |
 | Board rule | The AI never writes to the board. Bench experiments M2, M7, M8, M9, M14, M18 and M19 can kill the reads (the Nezha then needs a power cycle by Alex) and run last |
@@ -291,7 +291,7 @@ this design:
 | M8 | the hold after `0x5D` | about 4 ms, as the vendor's code |
 | M9, M11 to M13 | what `0x1D` does, its pause | no extra pause; it drives home, drops the turns, ignores a stop (`go_home`) |
 | M10, M13 | `go_to`'s wait and the path bytes | nearest pose, no unwinding; path bytes as MakeCode |
-| M15, M16 | commands during the drive home, a stop during `turn` (open items, section 2) | moves during the drive home are lost, so `go_home` holds later commands of its motor (fix plan, 5.7); a stop halts `turn` in every unit |
+| M15, M16 | commands during the drive home, a stop during `turn` (archived `Notes/archive/motor-zero-read-open-items.md`, section 2) | moves during the drive home are lost, so `go_home` holds later commands of its motor (fix plan, 5.7); a stop halts `turn` in every unit |
 | M17 to M20 | the half-turn edge, how precisely `go_home` can keep the student zero, and when a move acts after the drive home (fix plan, 5.7) | split a few degrees below +180; the jump is capped near +157 and -162 degrees, so the count before the command is the exact value when it counts from home, the jump otherwise; moves act from 400 ms after arrival, so `go_home` holds 1 s |
 
 ## 6. Gates and early exit

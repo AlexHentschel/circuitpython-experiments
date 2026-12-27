@@ -6,17 +6,6 @@ Created 2026-06-15 (first entry).
 
 ## Open items
 
-- [ ] **exp16 `CONCLUSIONS.md` past one read (87,918 B on 2026-12-16)**: the motor rows of 2026-12-11 … 2026-12-16 reach 6.5 KB per cell
-  and mix `evidence-supported` and `unverified` sub-claims inside § Unverified. Options for the exp16 chat with Alex: a topic file for the
-  motor findings (the way `ZERO_READ_BUG.md` digests them), or moving the mixed rows by their main status. Not done by cycle 2026-12-16:
-  the file was under active edit.
-  Alex's answer (2026-12-18): steps 1, 2 and 4 in the next exp16 session (the `Pn` row is already seeded as `concepts/microbit-compat.md`); step 3 is replaced by the item *PlanetX / Nezha V2
-  knowledge* below. Proposal given to Alex (2026-12-16): (1) one claim per row, about 600 B, with run tables and timings of rows on
-  the zero-read bug and turning sense moved to the repo note `Notes/hardware/EF05071_smart-brick-motor.md` and a pointer left; (2) split
-  each mixed-status row, moving its `evidence-supported` part to § Evidence-Supported; (3) move the device facts that hold beyond exp16
-  (vendor cool-down in MakeCode, turning sense, IEC 60034-8 definition, measured speeds) to `concepts/nezha.md` with exp16 provenance —
-  placement is Alex's call; (4) check whether the row on early zero reads on the first Nezha is explained by the back-to-back-frame row.
-  Steps 1–3 bring the file to about 65 KB.
 - [ ] **PlanetX / Nezha V2 knowledge: consolidate the exp16 sources into concept files** (opened 2026-12-18, Alex's decision). The
   hub `concepts/planetx-nezha.md` maps every subject (ports, smart motor, zero-read bug, turning sense, LED ring, light sensor, buttons,
   vendor code, driver API, BPI-Bit-S2 host-board findings) to a concept section or, where none exists yet, to the exp16 repo notes and
@@ -45,6 +34,7 @@ Created 2026-06-15 (first entry).
 
 ## Completed
 
+- [x] **exp16 `CONCLUSIONS.md` past one read (87,960 → 68,785 B, 2026-12-26)**: refactored the 9 long mixed-status motor rows into 11 concise one-claim rows under `## Evidence-Supported` and 2 concise rows under `## Unverified` (early 2026-12-11 first-Nezha zero reads noted as matching the back-to-back-frame signature without direct re-proof; `GS` bus loss remains `unverified`), pointing to exp16 `Notes/hardware/EF05071_smart-brick-motor.md` and `concepts/nezha.md`. Logged in `universal/CHANGELOG.md § 2026-12-26`.
 - [x] **Claude Code sessions do not read rules `00` and `02`** (found 2026-12-18; needs Alex: the fix is in the hook, outside the
   persona). Cursor loads all six `alwaysApply: true` rules; the Claude Code SessionStart hook (`~/Development/claude-code/hooks/
   ai-persona-session-start.sh`) injects `03` and `06` and names only `01` and `04` to read, so `00-memory-system.mdc` (file roles,

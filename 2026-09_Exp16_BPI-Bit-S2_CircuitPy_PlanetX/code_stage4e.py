@@ -27,7 +27,7 @@ The first line after the title gives the firmware version of the Nezha motor con
 The last line is ``RESULT STRESS PASS`` or ``RESULT STRESS FAIL`` with a summary. Above it, the counts: reads, turns that finished, turns cut
 short by a stop, stops sent, ``retries`` (reads that another task disturbed, and that the library made again; a few hundred are normal), and
 ``stray zeros`` (angle reads whose first reply was 0 and the repeat was not: what the library's zero retry caught; the retry may be dropped if
-several runs show 0, ``Notes/motor-zero-read-open-items.md``, section 3).
+several runs show 0, ``Notes/motor-review-todo.md``, "Deferred: drop the zero-angle retry once the library is mature").
 A read error is a read that raised ``RuntimeError`` because other code kept sending commands: it should not happen at this rate of stops.
 """
 
