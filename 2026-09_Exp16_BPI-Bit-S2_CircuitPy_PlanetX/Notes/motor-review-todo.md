@@ -2,6 +2,7 @@
 
 The one home for open work on `lib/planetx/motor.py`: unresolved review items (T9 to T11) and deferred design options. Remove an item when it is
 done. Decisions already made live in `Notes/motor-zero-read-fix-plan.md` (D-ZR1 to D-ZR38; T1 to T8 were done in the first refactoring round).
+Host-test coverage of T11 and of untested motor paths (`SECONDS`, `go_zero`, short `turn`): `Notes/test-coverage-gap-analysis.md` (tree pin in `Notes/test-redundancy-analysis.md`).
 The former `motor-zero-read-open-items.md` is archived at `Notes/archive/motor-zero-read-open-items.md`. TODO comments already in the code:
 `grep -n TODO lib/planetx/motor.py`.
 
@@ -79,7 +80,7 @@ on the board. Check each against the board before changing code. A cold session 
    - **Snippet**: `if left <= _ARRIVED:` / `return`, before the `started` check.
 3. **`turn(…, unit=SECONDS)` skips the stop-first and does-it-start checks** that the `turn` docstring promises.
    - **Function**: `PlanetXSmartMotor.turn`.
-   - **Behavior**: the `SECONDS` branch sends the move and waits the time; it does not call `_start_count` (which stops a turning shaft and
+   - **Behavior**: the `SECONDS` branch sends the move and waits the time; it does not call `_halt_and_read_tenths` (which stops a turning shaft and
      waits for it to stand still) and does not check that the shaft starts, so no `MotorError` for an unplugged motor or a held shaft.
    - **Snippet**: `if unit == SECONDS:` / `self._send_move(wire_direction, amount, SECONDS, speed)`.
 4. **A forced direction near the target turns a full turn.**

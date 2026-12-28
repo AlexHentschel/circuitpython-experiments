@@ -3,6 +3,7 @@
 Open findings outside `lib/planetx/motor.py` (motor items: `Notes/motor-review-todo.md`). Remove an item when it is done. Found by
 reading the code at commit `a00cd0d` (2026-12-22, while distilling material for the CodingTutor project) and re-checked against
 the code on 2026-12-23; none was run on the board. A cold session picking up work on these modules should raise them with Alex.
+Host-test coverage of L2/L3 and related sensor edges: `Notes/test-coverage-gap-analysis.md` (tree pin in `Notes/test-redundancy-analysis.md`).
 
 Each item gives several markers, as in `Notes/motor-review-todo.md`: **Function** (name at the time of writing), **Behavior** (what the
 code does, in words that survive a rename), **Snippet** (exact text for `grep`), **Touches**.

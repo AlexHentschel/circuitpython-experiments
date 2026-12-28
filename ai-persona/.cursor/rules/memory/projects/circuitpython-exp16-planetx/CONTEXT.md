@@ -38,6 +38,8 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 | What | Path |
 |------|------|
 | Project README (goal, hardware, tests, deploy) | `…/2026-09_Exp16_…/README.md` |
+| Host-test redundancy analysis (2026-12-27; tests unchanged) | `…/2026-09_Exp16_…/Notes/test-redundancy-analysis.md` |
+| Host-test coverage-gap analysis (2026-12-27; tests unchanged) | `…/2026-09_Exp16_…/Notes/test-coverage-gap-analysis.md` |
 | Goal / working prefs | `…/2026-09_Exp16_…/Notes/overall_goal.md` |
 | Goldfinger pinout (CC BY-SA, unmodified) | `…/Notes/bpi_bit_v2_goldfinger.jpg` + `bpi_bit_v2_goldfinger.jpg.license` — silk / marketing; electrical schematic is the next row |
 | BPI-Bit-S2 schematic (vendor names **BIT-Lite** / **BIT-V2** / wiki **Bit_Lite**) | Official BananaPi Bit-S2 docs link [BPI-BIT-Lite-Doc `sch/BPI-BIT-Lite-V0.2.pdf`](https://github.com/BPI-STEAM/BPI-BIT-Lite-Doc/blob/main/sch/BPI-BIT-Lite-V0.2.pdf) (repo MIT; README is one line). **This generation (ESP32-S2FN4R2), not** original-bit `BPI-BIT-Hardware`. Title block: `ESP32-S2-BIT Lite` / `BPi-Webduino-Bit`; KiCad `BPI-BIT-Lite-ESP32-S2.sch` + `Sensor.sch`; 25× WS2812B, BTN-A/B, LUM, buzzer, USB-C, goldfinger `BIT-P0`…`P20`. File renamed from `BPI-BIT-V2-V0.2.pdf` (commit `775cf99`, 2022-08-02). Pin-level SoT remains CP `pins.c` + goldfinger JPEG until a schematic net is independently decoded. **Local alternate (may vanish, no `source.txt`):** exp16 `ai-notes/BPI-Bit-S2_Hardware/BPI-BIT-Lite-V0.2.pdf` — blob `ea1335e` size **183103** bytes; last checked **2026-09-14** matches `main`. How-to-check: `GET /repos/BPI-STEAM/BPI-BIT-Lite-Doc/contents/sch/BPI-BIT-Lite-V0.2.pdf` size/sha vs local file; if different, notify Alex (do not silently replace). |
@@ -82,6 +84,8 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 - Nezha V2 smart motors (I2C `0x10`, 8-byte `FF F9` frame) → `../../concepts/nezha.md` (`evidence-supported`, board-confirmed V 1.0.2 & V 1.0.3).
 
 ## Resumption point
+
+**2026-12-27 — host-test analyses written; tests unchanged.** Redundancy: exp16 `Notes/test-redundancy-analysis.md` (no large bloat). Coverage gaps: exp16 `Notes/test-coverage-gap-analysis.md` (SECONDS / `go_zero` / T11 edges; do not add tests unless asked). **Analysed tree:** branch `alex/coding-tutor-planning`, HEAD `f14014f`, plus uncommitted `lib/planetx/motor.py` and the three motor test files; SHA-256 pin in the redundancy record § Analysed tree. Also linked from exp16 `README.md` § Further reading and `tests/README.md`. Motor review is still the open human thread (below).
 
 **2026-12-26 — motor library tentative stable (`a00cd0d`); motor-notes & persona-memory consolidation pass complete (uncommitted).** Board disconnected, rig off (25/30 deployments done on Nezha V 1.0.2 & V 1.0.3; label motors before any further board run).
 - **Motor notes role split:** `Notes/motor-review-todo.md` is the one home for open motor work (T9–T11, incl. `start(0)` check, plus deferred per-motor pause & dropping the zero retry per D-ZR37); `Notes/motor-zero-read-fix-plan.md` holds settled decisions (D-ZR1 to D-ZR38); `Notes/archive/motor-zero-read-open-items.md` archived. Non-motor review items: `Notes/library-review-todo.md` (L1–L4).

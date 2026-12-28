@@ -4,6 +4,37 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: entries older than `2026-12-20` (314 entries `2026-09-20` to `2026-12-10` moved 2026-12-16; 25 entries `2026-12-11` to `2026-12-19 (night)` plus the interleaved `2026-12-20` USB-C entry moved 2026-12-26) live verbatim, in original order, in `SESSION_LOG.archive.md`. Search there for older dates.
 
+## 2026-12-27 (evening, documentation) — pin the analysed tree; make the test analyses findable
+
+- [project:circuitpython-exp16-planetx] Alex: document the version the two host-test analyses used, and make a cold AI find them from
+  records and logs. Tests and `lib/` not edited.
+- Pin: branch `alex/coding-tutor-planning`, HEAD `f14014fdae5cc7b7094e4a2c4c7d3f47c2305311`, dirty `lib/planetx/motor.py` (SHA-256
+  `7cb449b9…0c96`) and motor tests; full table in exp16 `Notes/test-redundancy-analysis.md` § Analysed tree. Suite still 1521 collected.
+- Find paths added: exp16 `README.md` § Further reading; `tests/README.md`; `Notes/motor-review-todo.md`; `Notes/library-review-todo.md`;
+  this log; `CONTEXT.md` § Resumption point.
+
+## 2026-12-27 (evening) — host-test functional coverage gaps; tests not changed
+
+- [project:circuitpython-exp16-planetx] Alex asked for functional coverage / edge-case gaps, consulting decided coverage and agreed
+  logic vs bugs. Record: exp16 `Notes/test-coverage-gap-analysis.md`. Tests and `lib/` not edited by this pass. Suite still 1521 passed
+  (43.90 s) on the working tree (uncommitted motor edits).
+- Main gaps: no host test of `turn(..., unit=SECONDS)`, `go_zero` happy path, `turn` of ≤3°, or `go_to` forced direction at the target
+  (T11.2–T11.4 confirmed by host probe). Light on I2C/motor port raises `AttributeError` (L2); crash on I2C binds SDA (L3).
+- Do not reopen decided non-coverage: F5, F6 (audit xfail is gone; current tests expect `OverflowError`), Unicode whitespace,
+  brightness/color checks, display pin lock.
+- Pointer added on the redundancy record. Motor review remains Alex's next thread.
+
+## 2026-12-27 — host-test redundancy analysis; tests not changed
+
+- [project:circuitpython-exp16-planetx] Alex asked for a pragmatic analysis of host-test redundancies: only large bloat from a large
+  cross-section of overlapping tests; do not consolidate; do not change tests. Record: exp16 `Notes/test-redundancy-analysis.md`.
+- Measured: 1521 passed in 43.57 s; 0 identical test bodies; 4 short near-duplicate pairs. Two files hold 1118/1521 collected tests
+  (`test_display_core_host.py` 602, `test_planetx_drivers.py` 516). Verdict: size is coverage breadth (noun matrices, layered oracles,
+  FakeBus vs `NezhaModel`, display vs strip), not copy-paste. Do not start a consolidation pass unless Alex asks.
+- Thin spot noted, not a redundancy: `go_zero` is only hit in driver argument checks (`go_zero` = `go_to(0)`).
+- Session-start health: `universal/MONITORING.md` still 32,341 B (> 30 KB); already on `MAINTENANCE_BACKLOG.md`. `CONTEXT.md` 17,547 B
+  before this resumption edit. Tests and `lib/` untouched. Motor review remains Alex's next thread.
+
 ## 2026-12-26 — motor notes: review list is the one home for open work; open-items note archived
 
 - [project:circuitpython-exp16-planetx] Alex approved making `Notes/motor-review-todo.md` the single home for open motor work (review items

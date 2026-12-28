@@ -1,5 +1,7 @@
 # Host tests
 
+**Analysis records (2026-12-27; tests unchanged):** redundancy `Notes/test-redundancy-analysis.md`; functional coverage gaps `Notes/test-coverage-gap-analysis.md`. Both pin the analysed tree (HEAD `f14014f` plus uncommitted motor edits). Read those before shortening the suite or adding coverage.
+
 Run from the experiment root, on any desktop CPython with `pytest` and `pytest-asyncio`:
 
 ```bash
