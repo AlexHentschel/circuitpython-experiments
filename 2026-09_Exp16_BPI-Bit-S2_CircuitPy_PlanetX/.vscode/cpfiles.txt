@@ -95,7 +95,11 @@ readme.txt
 # Motor hands-on tests: first a Nezha switched off at the start (red cross; switch it on, press A), then six steps:
 # 1-4 = pointer on M3 back on its mark after 1 turn at 30 % and 2 turns at 100 %, out and back; 5-6 = M3's shaft held or braked at 20 %
 # (held before C: MotorError expected; braked mid-turn: D ends a hang). A / B previous / next step, C run, D stop
-code_stage4i.py -> /code.py
+# code_stage4i.py -> /code.py
+
+# Motor moves of 1 to 3 degrees (T11 item 2 of Notes/motor-review-todo.md): scrolls PRESS A and waits for button A, then about 3 minutes, ends by itself: turn(1, 2, 3) at 8, 10, 50
+# and 100 percent, both directions, 3 repetitions, on M3 and then M4; then the speed-sign check (T11 item 6). Run once per Nezha (V 1.0.3, V 1.0.2)
+code_stage4j.py -> /code.py
 
 # Benchmarks
 # ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁

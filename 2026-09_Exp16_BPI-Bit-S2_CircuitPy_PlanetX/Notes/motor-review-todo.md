@@ -82,19 +82,19 @@ on the board. Check each against the board before changing code. A cold session 
    - **Snippet**: `if left <= _ARRIVED:` / `return`, before the `started` check.
    - **Decided (Alex, 2026-12-28), not yet applied; low priority, little human time**:
      - `turn(0, …)` completes at once without sending a frame, as `go_to` does within half a degree.
-     - A move of 1 to 3 degrees is sent as now, and its wait ends when the shaft has covered half the move and then stands still,
-       instead of "within `_ARRIVED`". A shaft that was turning before (a running `start`, coasting) is already handled:
+     - **Board check done (2026-12-28; hardware note C30; experiment log runs 26 to 28, `code_stage4j.py`, both Nezha firmware versions):**
+       a move of 2 or 3 degrees turned the shaft in 192 of 192 trials and covered half of its amount within 54 ms; a move of 1 degree did not
+       turn it in 9 of 96 (V 1.0.3 8 of 48, V 1.0.2 1 of 48).
+     - A move of 2 to 5 degrees is awaited until the shaft has covered half of it: the tolerance is half of the move, at most `_ARRIVED`, so
+       6 degrees and more are unchanged. A move of 1 degree is sent and not awaited, and the docstrings of `turn` and `go_to` say that the
+       shaft sometimes (about 1 time in 10) does not turn. No `ValueError` for small moves: a target within the motor's accuracy (about
+       3 degrees) does not warrant an error. A move of 3 degrees or less leaves `_may_move` set, so that the next `turn` or `go_to` stops the
+       shaft and waits for stillness before it reads its start (a precaution against an unbounded wait; a maintainer comment says why).
+       `_START_LIMIT_MS` (0.5 s) stays the stall protection, as in every other move: a move of 2 or 3 degrees that never turns raises
+       `MotorError` after 0.5 s. A shaft that was turning before (a running `start`, coasting) is already handled:
        `_halt_and_read_tenths` stops it and waits for stillness before the start count is read and the move is sent.
-     - No `ValueError` for small moves: a target within the motor's accuracy (about 3 degrees) does not warrant an error.
-     - **Only if the board check confirms** that moves of 1 to 3 degrees are executed reliably, on both Nezha boards (v1.0.2 and
-       v1.0.3). Otherwise the code stays as it is and the docstring says honestly what a small move does. A normal small move must
-       end as soon as the shaft stood still after covering half of it (tens of milliseconds), never after a fixed wait;
-       `_START_LIMIT_MS` (0.5 s) is only the stall protection, as in every other move.
-     - Board check: folded into the T11 board session, no separate investigation (`turn` of 1, 2, 3 degrees at speeds 10, 50, 100,
-       on both boards: does the shaft move, and where does it end).
-     - **In progress (2026-12-28):** a separate chat designs the board check (one script, both Nezha boards, little of Alex's time) and,
-       depending on the result, proposes either the small-turn wait or the docstring wording. Nothing in `lib/planetx/motor.py`
-       changes without Alex's `apply`; the driver review runs in parallel.
+     - Status: the change (constant `_SENT_ONLY`, `_wait_turned`, `_arrived`, two docstrings) and 42 host tests are written and pass on a copy
+       of the repository; `lib/planetx/motor.py` itself changes only on Alex's `apply`.
 3. **`turn(…, unit=SECONDS)` skips the stop-first and does-it-start checks** that the `turn` docstring promises.
    - **Function**: `PlanetXSmartMotor.turn`.
    - **Behavior**: the `SECONDS` branch sends the move and waits the time; it does not call `_halt_and_read_tenths` (which stops a turning shaft and
@@ -126,12 +126,14 @@ on the board. Check each against the board before changing code. A cold session 
      holds). Expected size: a progress stamp and one comparison in `_wait_turned`.
 6. **`speed()` and `angular_velocity()` never return a negative value.**
    - **Function**: `PlanetXSmartMotor._read_speed_count`.
-   - **Behavior**: the reply is decoded as unsigned, so a counter-clockwise shaft reads as a positive speed, or, if the motor sends two's
-     complement for reverse, as a large number. Which one is unverified.
+   - **Behavior**: the reply is decoded as unsigned, so a counter-clockwise shaft reads as a positive speed. Board check (2026-12-28, hardware
+     note C30): the reply carries the magnitude only, 467 to 471 degrees per second at 50 percent in both directions, on both Nezha firmware
+     versions; no two's-complement value appeared.
    - **Snippet**: `return self._read2[0] | (self._read2[1] << 8)`.
-   - **Decided (Alex, 2026-12-28), not yet applied**: both report a sign, positive for clockwise (the direction in which `angle()`
-     grows). The decoding follows a board check (read the speed while turning counterclockwise): two's complement means a signed
-     decode; magnitude only means the sign comes from the count.
+   - **Decided (Alex, 2026-12-28), not yet applied**: `speed()` and `angular_velocity()` stay unsigned (the magnitude), and their docstrings
+     say that the reply has no direction. The direction can come from two `angle()` reads. A separate method for a signed velocity (two count
+     reads around the speed read, about 15 ms more; unreliable below about 40 degrees per second, where 8 ms moves the count by less than its
+     noise) is an option, not planned.
 
 **Stop before a `MotorError` (best effort, not a guarantee):** a check that raises while a move may drive the shaft sends a stop first,
 as the start check in `_wait_turned` already does, so that a shaft a student held does not turn on when it is let go. It cannot be
@@ -151,7 +153,7 @@ names below (`grep` over `tests/`), so the renames touch only this file.
 - `stop()` during the drive home stays as it is (dropped silently, documented): pulled back by Alex on 2026-12-28, because a
   student's stop button pressed during homing would otherwise crash the program, and `deinit()` would need its own path.
 - T11.1 `start(0)` sends the stop frame; T11.2 `turn(0)` completes at once; T11.4 the forced-direction case; T11.3 the stop-first for `SECONDS`
-  (no start check); T11.5 (stall check) is pulled back; the small-turn wait and T11.6 (speed sign) wait for their board checks.
+  (no start check); T11.5 (stall check) is pulled back; the small-move wait (T11.2) is decided after its board check and proposed; T11.6 is decided too (speed stays unsigned, docstring only).
 
 **B. Mechanical, behaviour unchanged unless stated:**
 1. `_check_open()`: one helper for the five copies of `raise RuntimeError("PlanetXSmartMotor: this motor was deinitialized; …")`

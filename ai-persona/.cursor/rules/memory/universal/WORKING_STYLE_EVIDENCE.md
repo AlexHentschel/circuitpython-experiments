@@ -658,6 +658,30 @@ high-assurance persona never reads its 265 KB style catalog whole (generated ind
 concept with a small index; adopted here as "no file budget for the catalogs, the index is the read path, each card capped" (staged in
 the cycle 2026-12-16 candidate, `v8`). The experiment of 2026-12-10 is what made this a one-step change.
 
+### A hardware bench that a human and an AI run together starts on a button press behind a scrolling message and ends on a display cue
+
+Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `experimental`.
+
+- 2026-12-28 (exp16 deployments 27 and 28, `code_stage4j.py`, moves of 1 to 3 degrees): the bench started by itself on the write, so my serial
+  capture began after the run had started and was then stopped early; the first 8 KB of run 27 were all that survived (M4 results and the speed
+  sign lost). Alex: "Change the script to not auto-start by wait for button press (scroll message). This will give us time to coordinate."
+  Built: header and firmware version printed, then `PRESS A` scrolling until button A, then the motor number on the display, then a green check
+  or red cross at the end. In run 28 the capture was running before the deploy, the header was in the log before the press (Alex pressed early,
+  harmless), and the end cue told Alex when to report. Alex afterwards: "no problems, everything worked as planned and intended. PRESS A message
+  was good for coordination of experiment, human operator and AI. Let's memorize this as a good pattern." Related: the end cue was first added
+  because Alex asked for "anything on the display that tells me that the experiment is done".
+
+### Show a proposed text change as a Before and an After in quote blocks, the changed words in bold, and the explanation outside the quotes
+
+Card: `WORKING_STYLE.md` § Communication Style · `[user]` · status `experimental`.
+
+- 2026-12-28 (exp16 `lib/planetx/motor.py`, docstring of `_MIN_SPEED`): the standing instruction for the motor review is "Before/After with the
+  changes in bold". Alex asked twice for the format: "please highlight before and after changes in bold (do not format as code block in your
+  answer where that shows formatting instructions verbatim)" and "present paragraph / block before and after with changes highlighted in bold.
+  Do not format it as code block." When I first answered with bold inside running prose, he suggested: "You should show it as a quote? that would
+  visually separate the paragraphs from your explanation." Applied in the next answer: two quote blocks, bold changes, explanation below. Alex:
+  "That was exactly the presentation that is most helpful for me. Please remember."
+
 ### Fix a slip in the user's edit. Do not restore what the edit removed
 
 Card: `WORKING_STYLE.md` (moved from `CODING_PRINCIPLES.md`, 2026-12-09) § Core Principles · `[user]` · status `experimental`.

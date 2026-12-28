@@ -4,6 +4,32 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: entries older than `2026-12-20` (314 entries `2026-09-20` to `2026-12-10` moved 2026-12-16; 25 entries `2026-12-11` to `2026-12-19 (night)` plus the interleaved `2026-12-20` USB-C entry moved 2026-12-26) live verbatim, in original order, in `SESSION_LOG.archive.md`. Search there for older dates.
 
+## 2026-12-28 (evening) — constant comments in `motor.py` converted to docstrings (standalone step, Alex's request)
+
+- [project:circuitpython-exp16-planetx] exp16 `lib/planetx/motor.py`, constants `_MIN_SPEED` to `_COMPLETED_MASK`: each `#` comment block or inline comment above or
+  beside a constant is now a docstring below it (IDE hover text). Wording unchanged; four constants that shared a comment and `_HALF_TURN` got a one-line
+  docstring. Suite 1534 passed, `mpy-cross` ok (29 bytes smaller). Alex was editing the `_MIN_SPEED` docstring himself (my proposed wording: V 1.0.2
+  counts, V 1.0.3 clause; not applied). The small-move patch is unaffected except its `_SENT_ONLY` comment block, to be rewritten as a docstring on "apply".
+
+## 2026-12-28 (afternoon) — board check of moves of 1 to 3 degrees (T11 item 2): bench built, two Nezha boards run
+
+- [project:circuitpython-exp16-planetx] Artifacts (uncommitted): exp16 `code_stage4j.py` (bench: `turn` of 1, 2, 3 degrees at 8, 10, 50, 100 percent, both
+  directions, 3 repetitions, M3 then M4; per move delay, time to half the amount, end, stillness; speed-sign check; display cue; waits for button A),
+  `tests/test_code_stage4j.py` (9 tests), `.vscode/cpfiles.txt` entry, raw log `Notes/hardware/logs/2026-12-28_14-28_code_stage4j_run26_V103.txt`.
+  `lib/planetx/motor.py` not edited. Written later the same day with Alex's yes: ledger rows 26 to 28 (`Notes/hardware/EF05071_speed-and-arrival-log.md`, 28 of 30
+  deployments used), hardware note C30, `scripts/analysis/small_moves_4j.py`, raw logs of runs 26, 27 (partial) and 28 in `Notes/hardware/logs/`, T11 items 2 and 6 and the T12
+  line in `Notes/motor-review-todo.md`. Proposal for `motor.py` (patch, 42 tests, maintainer comment on `_arrived`) is in the exp16 `ai-notes/2026-12-28_small-moves-proposal/`; waits for Alex's `apply`.
+- Findings, `evidence-supported`, [domain:nezha-smart-motor]: on V 1.0.3 moves of 2 and 3 degrees: 0 failures in 96 moves (each covered half its amount),
+  1 degree failed 8 of 48 (no movement above count noise; 6 of 8 counterclockwise, 6 of 8 on motor D). V 1.0.2 (partial log, then a green check on
+  the full run): 2 and 3 degrees 0 failures in 56 logged moves; 1 degree 2 of 28. The speed reply `0x47` carries the magnitude only (469 to 471
+  both ways at 50 percent; the count falls or rises by about 21 degrees). Decision (Alex): moves of 2 and 3 degrees are awaited until half the amount
+  is covered (tolerance `min(_ARRIVED, tenths // 2)`, written as an `if`); a 1 degree move is sent and not awaited, docstring says it may not turn;
+  `speed()` stays unsigned (a signed velocity would be a separate method). Not yet applied to `motor.py`.
+- Process lessons: (a) start the serial capture before the human deploys, and never kill a capture whose stdout is redirected to a file (the
+  buffered tail is lost: run 27's M4 results and speed-sign lines are gone; a redeploy with the capture running is deployment 28); (b) a bench that
+  starts by itself is hard to coordinate: a display message and a button press (`PRESS A`) give the human the start; (c) a verdict rule written
+  before the data (all of 1 to 3 degrees on both boards) was split by amount once the data came: re-read the rule against the data.
+
 ## 2026-12-28 — motor and sensor decisions recorded (from a CodingTutor chat; no code changed)
 
 - [project:circuitpython-exp16-planetx] Decisions with Alex, recorded only: exp16 `Notes/motor-review-todo.md` T11 (decided / pulled

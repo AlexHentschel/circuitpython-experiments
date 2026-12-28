@@ -138,88 +138,111 @@ SECONDS = const(3)
 # degrees d (σ = 10 * d), and the relative move of ``go_to`` carries its distance rounded to whole degrees.
 # ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── #
 
-
-# The lowest speed, in percent of top speed, that ``start``, ``turn`` and ``go_to`` accept (Alex, 2026-12-21: one value for all). Below it
-# ``start`` often does not turn the shaft at all: within 2 s it did not move 36 of 100 shafts at 5 percent, 3 of 100 at 6 and none of 100 at 7
-# and at 8, mostly counterclockwise and mostly one of the two motors (``Notes/hardware/EF05071_smart-brick-motor.md``, C27). A relative move
-# turned at 1 percent too, but in small jumps (C26 there).
-_MIN_SPEED = const(8)
-_FULL_TURN = const(3600)  # tenths of a degree in one full turn. All angles inside the class are counted in tenths of a degree.
+_FULL_TURN = const(3600)
+"""tenths of a degree in one full turn. All angles inside the class are counted in tenths of a degree."""
 _HALF_TURN = const(1800)
-_MAX_AMOUNT = const(65535)  # the frame holds the amount of a relative move in two bytes (``[5]`` high, ``[7]`` low), so 0xFFFF is the largest
-# A move counts as arrived within this many tenths of a degree (3°) of its target: the motor's stated accuracy is about 3°, and a relative
-# move ended within 0.6° of its target on the board (``Notes/hardware/EF05071_smart-brick-motor.md``, C23).
+"""Tenths of a degree in half a turn. All angles inside the class are counted in tenths of a degree."""
+
+_MIN_SPEED = const(8)
+"""The lowest speed, in percent of top speed, that ``start``, ``turn`` and ``go_to`` accept (one value for all of them). Below it ``start``
+often does not turn the shaft at all. On the Nezha with firmware V 1.0.2 it did not move within 2 s in 36 of 100 starts at 5 percent and in
+3 of 100 at 6 percent, mostly counterclockwise and mostly one of the two motors (``Notes/hardware/EF05071_smart-brick-motor.md``, C27). In
+comparison, 0 of 100 starts failed at 7 percent and 0 of 100 at 8 percent; firmware V 1.0.3 failed only below 5 percent (C29). A relative move
+turned at 1 percent too, but in small jumps (C26 there)."""
+
+_MAX_AMOUNT = const(65535)
+"""the frame holds the amount of a relative move in two bytes (``[5]`` high, ``[7]`` low), so 0xFFFF is the largest"""
+
 _ARRIVED = const(30)
-# ``turn`` and ``go_to`` poll every ``_poll_ms`` while the move is far from the end, and back to back (each read takes about 7 ms) once the
-# estimated time to the end is less than this many milliseconds.
+"""A move counts as arrived within this many tenths of a degree (3°) of its target: the motor's stated accuracy is about 3°, and a relative
+move ended within 0.6° of its target on the board (``Notes/hardware/EF05071_smart-brick-motor.md``, C23)."""
+
 _NEAR_MS = const(50)
-# ``supervisor.ticks_ms()`` counts milliseconds modulo 2**29. All stamp arithmetic in this file is done modulo that period, so it survives the wrap.
+"""``turn`` and ``go_to`` poll every ``_poll_ms`` while the move is far from the end, and back to back (each read takes about 7 ms) once the
+estimated time to the end is less than this many milliseconds."""
+
 _TICKS_MASK = const(0x1FFFFFFF)
-# The cool-down of the read requests. At the end of every command the controller object sets a cool-down that applies only to read requests: a read
-# request that would go out within it waits until it has passed; a read that comes after the cool-down has passed does not wait at all (simplified:
-# a command sent while a read waits, or between a read's request and its fetch, makes that read wait or start again; see ``_MotorController.read``).
-# The cool-down lasts ``_COOLDOWN_TICKS`` ticks of ``supervisor.ticks_ms()``, which advances in irregular steps of 0.79 to 1.95 ms, so n ticks
-# last more than (n - 1) x 0.79 ms: 6 ticks, more than 3.9 ms.
-# The binding cases, all in ``Notes/hardware/EF05071_smart-brick-motor.md``:
-# - a command for a turning motor that went out while a read request of that motor waited for its fetch: the next request needs more than 2.6ms
-#   (2.62 ms killed the reads once, 3.05 to 3.17 ms passed 114 of 114, 3.5 ms and more every trial; see C13 in `Notes/hardware/EF05071_smart-brick-motor.md`);
-# - a plain command for a turning motor, such as a stop, then a read: a cool-down of more than 1.5 ms (3 ticks) let the reads die in 2 of 2 runs
-#   of ``code_stage4c.py``, 6 ticks passed (C24);
-# - a command for a motor at rest, then a read: about 0.5 ms is enough (250 us killed the reads, 500 us passed 25 rounds; C4).
-# The go-home command ``0x1D`` does not need a longer read cool-down(C15). The absolute move ``0x5D`` would need abroader rule (blocking commands too,
-# not just reads; see its entry in the frame list below), but this library does not send opcode ``0x5D``.
+"""``supervisor.ticks_ms()`` counts milliseconds modulo 2**29. All stamp arithmetic in this file is done modulo that period, so it survives the wrap."""
+
 _COOLDOWN_TICKS = const(6)
-# A stamp further ahead than this many ticks has passed: the subtraction wrapped. An old stamp can look due again only after a full period of the
-# counter (about 6.2 days), and then costs one extra wait.
+"""The cool-down of the read requests. At the end of every command the controller object sets a cool-down that applies only to read requests: a read
+request that would go out within it waits until it has passed; a read that comes after the cool-down has passed does not wait at all (simplified:
+a command sent while a read waits, or between a read's request and its fetch, makes that read wait or start again; see ``_MotorController.read``).
+The cool-down lasts ``_COOLDOWN_TICKS`` ticks of ``supervisor.ticks_ms()``, which advances in irregular steps of 0.79 to 1.95 ms, so n ticks
+last more than (n - 1) x 0.79 ms: 6 ticks, more than 3.9 ms.
+The binding cases, all in ``Notes/hardware/EF05071_smart-brick-motor.md``:
+- a command for a turning motor that went out while a read request of that motor waited for its fetch: the next request needs more than 2.6ms
+  (2.62 ms killed the reads once, 3.05 to 3.17 ms passed 114 of 114, 3.5 ms and more every trial; see C13 in `Notes/hardware/EF05071_smart-brick-motor.md`);
+- a plain command for a turning motor, such as a stop, then a read: a cool-down of more than 1.5 ms (3 ticks) let the reads die in 2 of 2 runs
+  of ``code_stage4c.py``, 6 ticks passed (C24);
+- a command for a motor at rest, then a read: about 0.5 ms is enough (250 us killed the reads, 500 us passed 25 rounds; C4).
+The go-home command ``0x1D`` does not need a longer read cool-down(C15). The absolute move ``0x5D`` would need abroader rule (blocking commands too,
+not just reads; see its entry in the frame list below), but this library does not send opcode ``0x5D``."""
 _MAX_COOLDOWN_TICKS = const(8)
-# Between a read request and its fetch: the reply is ready after 2 ms (3 ms while the motor turns), and ``sleep_ms(4)`` lasts at least 3.7 ms.
+"""A stamp further ahead than this many ticks has passed: the subtraction wrapped. An old stamp can look due again only after a full period of the
+counter (about 6.2 days), and then costs one extra wait."""
+
 _SETTLE_MS = const(4)
-_INTERFERENCES = const(5)  # a read gives up when other code has disturbed it more than this many times
-# The shaft counts as still when every read since the start of a quiet stretch has stayed within ``_STILL_TENTHS`` of that stretch's first read
-# for at least ``_STILL_MS`` (reads back to back, about every 8 ms; a read further away starts a new stretch). One pair of equal reads is not
-# enough: the count moves in steps of 2 to 3 and 5 to 6 tenths with noise of 2 to 3 tenths (``Notes/hardware/EF05071_smart-brick-motor.md``,
-# C23 and C25). Why 20 ms suffices: a shaft driven at 7 percent stayed within 2 tenths for at most 9 ms, at 11 percent never, and nothing drives
-# a shaft below ``_MIN_SPEED`` (8 percent); at 1 and 2 percent, which the library refuses, it stayed so for up to 24 ms (C25 there). What 20 ms
-# can miss is the tail of a coast: in 1 of 20 stops the count stayed flat for more than 20 ms before a last step of 0.6 degrees, harmless for
-# ``turn`` and ``go_to`` (``_ARRIVED`` is 3 degrees) and small for ``set_zero``; 50 ms would catch it, at about 30 ms more per wait after a stop
-# (``Notes/hardware/EF05071_speed-and-arrival-log.md``, section 6, item 10). The speed reply ``0x47`` is no better signal: it fell to 0 only 190
-# to 330 ms after the count had stopped (C23 of the hardware note).
+"""Between a read request and its fetch: the reply is ready after 2ms (3ms while the motor turns), and ``sleep_ms(4)`` lasts at least 3.7ms."""
+_INTERFERENCES = const(5)
+"""a read gives up when other code has disturbed it more than this many times"""
+
 _STILL_TENTHS = const(2)
+"""The shaft counts as still when every read since the start of a quiet stretch has stayed within ``_STILL_TENTHS`` of that stretch's first read
+for at least ``_STILL_MS`` (reads back to back, about every 8 ms; a read further away starts a new stretch). One pair of equal reads is not
+enough: the count moves in steps of 2 to 3 and 5 to 6 tenths with noise of 2 to 3 tenths (``Notes/hardware/EF05071_smart-brick-motor.md``,
+C23 and C25). Why 20 ms suffices: a shaft driven at 7 percent stayed within 2 tenths for at most 9 ms, at 11 percent never, and nothing drives
+a shaft below ``_MIN_SPEED`` (8 percent); at 1 and 2 percent, which the library refuses, it stayed so for up to 24 ms (C25 there). What 20 ms
+can miss is the tail of a coast: in 1 of 20 stops the count stayed flat for more than 20 ms before a last step of 0.6 degrees, harmless for
+``turn`` and ``go_to`` (``_ARRIVED`` is 3 degrees) and small for ``set_zero``; 50 ms would catch it, at about 30 ms more per wait after a stop
+(``Notes/hardware/EF05071_speed-and-arrival-log.md``, section 6, item 10). The speed reply ``0x47`` is no better signal: it fell to 0 only 190
+to 330 ms after the count had stopped (C23 of the hardware note)."""
 _STILL_MS = const(20)
-# A ``turn`` or ``go_to`` that has to wait for the shaft to stand still before it starts (after an unfinished move) gives up after this long and
-# raises ``MotorError``. A stop coasts 7 to 11 degrees at 30 percent and 23 to 41 degrees at 100 percent (``code_stage4d.py`` M16); the wait
-# for stillness after it took 91 to 195 ms on the board, the 20 ms quiet window included (``code_stage4c.py`` E10,
-# ``Notes/hardware/EF05071_speed-and-arrival-log.md``, deployments 9 and 10), so only a shaft that is held, turned by hand or driven by a load
-# reaches this.
+"""How long, in milliseconds, the reads must stay within ``_STILL_TENTHS`` for the shaft to count as still."""
 _SETTLE_LIMIT_MS = const(1000)
-# If the shaft has not moved by more than ``_STARTED_TENTHS`` within ``_START_LIMIT_MS`` after a ``turn`` or ``go_to`` move frame, the library
-# stops the motor and raises ``MotorError``: no motor in the port, a held shaft, a speed too low to turn it, or dead reads, all of which would
-# otherwise make the wait hang. The slowest turning shaft on the board moved 1 degree in about 45 ms (1 percent; at 1 percent one motor did not
-# turn at all; ``Notes/hardware/EF05071_smart-brick-motor.md``, C25). A shaft that stops later, in the middle of a move, is waited for without
-# limit.
+"""A ``turn`` or ``go_to`` that has to wait for the shaft to stand still before it starts (after an unfinished move) gives up after this long and
+raises ``MotorError``. A stop coasts 7 to 11 degrees at 30% top speed and 23 to 41 degrees at 100% (``code_stage4d.py`` M16); the wait
+for stillness after it took 91 to 195 ms on the board, the 20 ms quiet window included (``code_stage4c.py`` E10,
+``Notes/hardware/EF05071_speed-and-arrival-log.md``, deployments 9 and 10), so only a shaft that is held, turned by hand or driven by a load
+reaches this."""
+
 _STARTED_TENTHS = const(10)
+"""If the shaft has not moved by more than ``_STARTED_TENTHS`` within ``_START_LIMIT_MS`` after a ``turn`` or ``go_to`` move frame, the library
+stops the motor and raises ``MotorError``: no motor in the port, a held shaft, a speed too low to turn it, or dead reads, all of which would
+otherwise make the wait hang. The slowest turning shaft on the board moved 1 degree in about 45 ms (1 percent; at 1 percent one motor did not
+turn at all; ``Notes/hardware/EF05071_smart-brick-motor.md``, C25). A shaft that stops later, in the middle of a move, is waited for without
+limit."""
 _START_LIMIT_MS = const(500)
-# After ``go_home`` (``0x1D``), the motor drops moves during the drive home and shortly after arrival (estimated worst case ~0.9s after sending
-# ``0x1D``; see ``Notes/hardware/EF05071_smart-brick-motor.md``, C17–C19). Therefore ``go_home`` holds back further commands for that same motor
-# (other motors and reads are unaffected) until the shaft reaches home and at least ``_HOME_MIN_DURATION_MS`` (1000ms, matching the vendor's 1s wait)
-# have elapsed since ``0x1D`` was sent.
+"""How long, in milliseconds, after a move frame the shaft may stay within ``_STARTED_TENTHS`` of its start before the library stops the
+motor and raises ``MotorError``."""
+
 _HOME_MIN_DURATION_MS = const(1000)
-# Maximum time ``go_home`` waits for the shaft to reach home after ``0x1D`` before raising ``MotorError`` (unless closed via ``deinit``). Unloaded
-# worst-case duration to reach home is ~0.5-0.6s, so 2000ms leaves generous headroom under mechanical load or low battery while catching a jammed shaft.
+"""After ``go_home`` (``0x1D``), the motor drops moves during the drive home and shortly after arrival (estimated worst case ~0.9s after sending
+``0x1D``; see ``Notes/hardware/EF05071_smart-brick-motor.md``, C17–C19). Therefore ``go_home`` holds back further commands for that same motor
+(other motors and reads are unaffected) until the shaft reaches home and at least ``_HOME_MIN_DURATION_MS`` (1000ms, matching the vendor's 1s wait)
+have elapsed since ``0x1D`` was sent."""
 _HOME_TIMEOUT_MS = const(2000)
-_HOLD_POLL_MS = const(11)  # poll interval while waiting for a hold to clear (prime, avoids wake-up bunching with 10/20/50ms timers)
-# After the go-home command the count jumps at once to about the shaft's distance from home and stays there while the shaft rests, about 40 ms
-# (``Notes/hardware/EF05071_smart-brick-motor.md``, C17). ``go_home`` reads it for at most this long, and stops as soon as a read is smaller than the
-# largest one by more than ``_JUMP_MOVING`` tenths of a degree: the count runs down to 0 from then on.
+"""Maximum time ``go_home`` waits for the shaft to reach home after ``0x1D`` before raising ``MotorError`` (unless closed via ``deinit``). Unloaded
+worst-case duration to reach home is ~0.5-0.6s, so 2000ms leaves generous headroom under mechanical load or low battery while catching a jammed shaft."""
+
 _JUMP_WINDOW_MS = const(80)
+"""After the go-home command the count jumps at once to about the shaft's distance from home and stays there while the shaft rests, about 40 ms
+(``Notes/hardware/EF05071_smart-brick-motor.md``, C17). ``go_home`` reads it for at most this long, and stops as soon as a read is smaller than the
+largest one by more than ``_JUMP_MOVING`` tenths of a degree: the count runs down to 0 from then on."""
 _JUMP_MOVING = const(50)
-# If ``go_home()`` has run earlier, the motor's internal zero position is equal to its home position. If the approximate difference between the
-# internal zero position and the home position exceeds ``_SAME_FRAME_TOLERANCE`` (30°, in tenths; the ``go_home`` jump under-reports by up to
-# ~22°), we assume the Nezha was power-cycled in between and its internal zero position may now differ from home (see ``_keep_student_zero``).
+"""Tenths of a degree: ``go_home`` stops reading the jump once a read is smaller than the largest one by more than this (see ``_JUMP_WINDOW_MS``)."""
 _SAME_FRAME_TOLERANCE = const(300)
-# Bit masks for ``Token._state`` (same two-bit convention as ``leds.Token``; see ``Token`` below).
+"""If ``go_home()`` has run earlier, the motor's internal zero position is equal to its home position. If the approximate difference between the
+internal zero position and the home position exceeds ``_SAME_FRAME_TOLERANCE`` (30°, in tenths; the ``go_home`` jump under-reports by up to
+~22°), we assume the Nezha was power-cycled in between and its internal zero position may now differ from home (see ``_keep_student_zero``)."""
+
+_HOLD_POLL_MS = const(11)
+"""poll interval while waiting for a motor hold to clear (prime, avoids wake-up bunching with 10/20/50ms timers)"""
+
 _EXPIRED_MASK = const(1)
+"""Bit 0 of ``Token._state``: a later command has taken the motor (``Token`` has two bits, the same convention as ``leds.Token``; the other is ``_COMPLETED_MASK``)."""
 _COMPLETED_MASK = const(2)
+"""Bit 1 of ``Token._state``: the command completed on its own (the other bit is ``_EXPIRED_MASK``)."""
 
 
 class MotorError(RuntimeError):

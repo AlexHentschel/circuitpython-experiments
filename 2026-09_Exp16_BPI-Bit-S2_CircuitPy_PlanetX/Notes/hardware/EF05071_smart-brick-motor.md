@@ -2,7 +2,7 @@
 
 Encoder motor with a built-in controller, driven over I2C through the Nezha2 board. Library: `PlanetXSmartMotor` (`lib/planetx/motor.py`).
 Source tags: see [README.md](README.md). The wire protocol (frame layout and opcodes) is documented in the docstrings of `lib/planetx/motor.py`;
-this note holds the hardware facts and board evidence around it (conclusions **C1–C29** across Nezha firmware **V 1.0.2** and **V 1.0.3**).
+this note holds the hardware facts and board evidence around it (conclusions **C1–C30** across Nezha firmware **V 1.0.2** and **V 1.0.3**).
 
 ## Index — read selectively
 
@@ -11,13 +11,13 @@ Read this table and `### Digest: read this first` to decide whether you need dee
 | Section / anchor | Covers (decide whether to read) | Role & size |
 |---|---|---|
 | `## Specification [wiki]` & `## Wiring` | Electrical/mechanical ratings, RJ11 M1–M4 → shared I2C `0x10` bus | Reference, ~25 lines |
-| `### Digest: read this first` | Current-state takeaways across C1–C29 (bug, pacing, motion, speed, home, V 1.0.2 vs V 1.0.3); sufficient for most tasks | Summary, ~12 lines |
+| `### Digest: read this first` | Current-state takeaways across C1–C30 (bug, pacing, motion, speed, home, V 1.0.2 vs V 1.0.3); sufficient for most tasks | Summary, ~12 lines |
 | `### Glossary` | Definitions of *frame, pause (`gr`/`gw`), pair, round, sticky vs transient zero, wiped reply, early fetch, canary, life* | Reference, ~17 lines |
 | `#### C1–C10` (`**C1.`–`**C10.`) | Zero-read bug trigger (same-motor cmd→read), harmless pairs, pause curve, MakeCode 4 ms pre-wait, unexplained `GS` bus loss | Conclusions, ~35 lines |
 | `#### C11–C14` (`**C11.`–`**C14.`) | Read settle (2–3 ms), 100 ms validity, 7.2 ms blocking cost, single reply buffer, late-cmd wipe, interrupted-read pause (> 2.6 ms), `0x5D` back-to-back kill | Conclusions, ~35 lines |
 | `#### C15–C20` (`**C15.`–`**C20.`) | Zero/home command `0x1D` (marked home, drops turns, stop ignores it, lost moves), `0x5D` path bytes, unwrapped angle count & jump cap, `stop` coasting, MakeCode & MicroPython driver gaps | Conclusions, ~85 lines |
 | `#### C21–C24` (`**C21.`–`**C24.`) | Controller-wide speed limit `0x77` (`0x5D` ignores it), turn arrival & polling, 3-tick (1.5 ms) cool-down failure vs 6-tick (> 3.9 ms) hold | Conclusions, ~45 lines |
-| `#### C25–C29` (`**C25.`–`**C29.`) | Low-speed `start` weakness & 8 % floor, 20 ms stillness window, printed-dial check (count = true angle), switched-off Nezha `RuntimeError`, braked turn, V 1.0.3 full pass & ~3 % low-speed shift | Conclusions, ~65 lines |
+| `#### C25–C30` (`**C25.`–`**C30.`) | Low-speed `start` weakness & 8 % floor, 20 ms stillness window, printed-dial check (count = true angle), switched-off Nezha `RuntimeError`, braked turn, V 1.0.3 full pass & ~3 % low-speed shift, moves of 1 to 3 degrees, the speed reply carries no sign | Conclusions, ~65 lines |
 | `### Consequences for the library` | How `_MotorController` / `lib/planetx/motor.py` implements these rules + board pass summary (decisions live in `Notes/motor-zero-read-fix-plan.md`) | Design link, ~35 lines |
 | `### Uncertainty` & `### Next steps` | Untested edges (e.g. `0x47` right after cmd, 400 kHz, heavy load, MakeCode raw reproduction) and remaining open checks | Open edges, ~30 lines |
 | `## Open hardware questions` | Earlier hardware questions, now marked answered with source pointers | Archive/summary, ~20 lines |
@@ -59,6 +59,7 @@ Observed 2026-12-11 through 2026-12-22 (series S1–S6 and deployments 1–25) o
 - **Speed limit `0x77` & `0x5D` (C14, C16, C21, C23).** `0x77` is one controller-wide setting (power-on default 100 %); relative moves (`0x70`) latch it at their frame (~9.2–10.6 deg/s per %); `start` (`0x60`) carries its own speed (~11.3 deg/s per %); absolute moves (`0x5D`) **ignore `0x77`** (~1030 deg/s), never unwind turns, follow MakeCode path bytes (`1` short, `2` CW, `3` CCW), and need ≥ 2 ms (vendor 4 ms) before a next frame (1 ms killed, C14). The library therefore implements `go_to` as a relative `0x70` move.
 - **Angle count & zero/home command `0x1D` (C15, C17, C18, C28).** The count is an unwrapped signed 32-bit tenth-degree value that grows CLOCKWISE, starts at `0` at Nezha power-on, and **is the true shaft angle** (printed-dial check V1: within 1–3° in `7/7` moves, C28). `0x1D` drives the shaft the short way (~640 deg/s, ~0.5 s) to the **same fixed marked home pose on every motor** (thin lines on body and red disk), drops counted turns, and sets count to `0` within ~4° of the mark; its initial jump is short (~9° already at 120°) and capped near +157/-162° (split a few degrees below +180°). `0x1D` needs no pre-read pause, ignores `stop`, and drops moves sent during the drive or ≤ 200 ms after arrival (`go_home()` holds commands for 1 s).
 - **Stopping, stillness & low-speed floor (C18, C22, C25–C27, C29).** `stop` halts `start`, `0x5D`, and `0x70` (coasting 7–41°). On V 1.0.2, low-speed `start` failed `36/100` at 5 % and `3/100` at 6 % (`0/200` at 7–8 %; weakness followed one motor across a port swap); V 1.0.3 shifted failures down ~3 % (`0/400` at 5–8 %, failing at 1–3 %). The library enforces a uniform **8 %** minimum speed and a **20 ms** stillness window (valid at ≥ 8 %, where driven quiet stretches are ≤ 9 ms).
+- **Small moves & the speed reply (C30).** A relative move of 2 and 3 degrees turned the shaft in `192/192` trials on V 1.0.2 and V 1.0.3 (half of the amount covered 25–54 ms after the frame); a move of 1 degree did not in `9/96` (V 1.0.3 `8/48`, V 1.0.2 `1/48`). The speed reply `0x47` is the magnitude only (467–471 in both directions at 50 %); the sign is in the count.
 - **Switched-off Nezha & braked shaft (C28).** Because the Nezha powers the I2C pull-ups, opening `busio.I2C` while the Nezha is switched off raises `RuntimeError: No pull up found on SDA or SCL` (`2/2`). Light fingertip braking on a `turn` slows the shaft without tripping an error once it starts moving.
 - **Vendor drivers (C10, C19, C20).** MakeCode `pxt-nezha2` avoids the bug with a built-in 4 ms busy-wait before `readAngle`/`readSpeed` and 4 ms after `0x5D`; MicroPython `Nezha_V2.py` omits both and reads negative angles 169.6° off. Raw MakeCode trigger recipe (not run): `scripts/nezha_zero_read_probe/MAKECODE.md`.
 - **Reproduce & test hygiene.** Use `scripts/nezha_zero_read_probe/` (each kill costs one Nezha power cycle). Do not redo the 0–1 ms gap bracket, the same-motor first-pair control (`3/3`), or long identical forth-and-back move series (vary moves, stay below ~100 repeats).
@@ -82,7 +83,7 @@ Observed 2026-12-11 through 2026-12-22 (series S1–S6 and deployments 1–25) o
 
 ### Conclusions
 
-Each line states what the evidence supports, with the run IDs of the catalogue. Grouped into five topic blocks; C1–C29 numbering is unchanged.
+Each line states what the evidence supports, with the run IDs of the catalogue. Grouped into five topic blocks; C1–C30 numbering is unchanged.
 
 #### C1–C10: Zero-read bug trigger, pause curve & MakeCode pre-wait
 
@@ -290,7 +291,7 @@ Each line states what the evidence supports, with the run IDs of the catalogue. 
     (314 stops among polls). In the zero-read state the controller still acts on commands: both shafts turned on relative moves, starts and stops
     while every reply was 0 (Alex watched).
 
-#### C25–C29: Low-speed 8 % floor, dial check & firmware V 1.0.3
+#### C25–C30: Low-speed 8 % floor, dial check, firmware V 1.0.3 & moves of 1 to 3 degrees
 
 25. **C25. The count at low speed and after a stop from it** (`code_stage4c.py` E11, experiment log deployment 13, Nezha V 1.0.2, 2026-12-21; 40
     traces of 1 s read back to back, about every 8 ms; `evidence-supported`; analysis `scripts/analysis/e11_traces.py`). (1) Low speeds run faster
@@ -355,6 +356,23 @@ Each line states what the evidence supports, with the run IDs of the catalogue. 
     runs 24 and 25: Alex unplugged and replugged the motors for charging and for the change of Nezha and may have swapped them. So this fits
     one weaker motor (Alex has seen one motor weaker before; with the deliberate swap of C27 the weakness followed the motor), but it does not
     show it. The lowest speed of 8 percent keeps a margin on both. For later runs: label the motors, and log which one is in which port.
+30. **C30. Moves of 1 to 3 degrees, and the speed reply has no sign** (`code_stage4j.py`, experiment log deployments 26 to 28, 2026-12-28, motors C on
+    M3 and D on M4; `evidence-supported`; analysis `scripts/analysis/small_moves_4j.py`; raw logs `Notes/hardware/logs/2026-12-28_*_code_stage4j_run2[678]*.txt`).
+    `turn` of 1, 2 and 3 degrees at 8, 10, 50 and 100 percent, both directions, 3 repetitions: 72 moves per motor, 144 per run. After `turn` returned,
+    the count was read back to back for 250 ms, with times counted from the move frame (`0x70`). Run 26 on the Nezha V 1.0.3 (on for an unknown time,
+    not power-cycled before), run 28 on the Nezha V 1.0.2 (power-cycled before); run 27 (V 1.0.2) was captured only in part (the first 84 moves) and
+    ended with the script's PASS verdict. (1) **2 and 3 degrees: 0 of 192 moves failed** (runs 26 and 28; none in the 56 more of run 27's log): the
+    count ended 14 to 28 tenths from the start for 2 degrees and 25 to 39 tenths for 3 degrees, and the shaft had covered half of the amount 25 to 54
+    ms after the move frame (runs 27 and 28), at every speed down to 8 percent, in both directions, on both motors. The count stood still 19 to 159 ms
+    after the frame; a second read 400 ms later differed by 0.3 degree once. (2) **1 degree: 9 of 96 moves did not turn the shaft** (the count stayed
+    within the noise of 3 tenths from the start): V 1.0.3 8 of 48 (M3 2, M4 6; counterclockwise 6, clockwise 2; at 8, 10, 50, 100 percent 1, 5, 2, 0),
+    V 1.0.2 1 of 48 (M4, counterclockwise, 100 percent), and 2 of 28 in run 27's partial log. The moves that turned ended 0.5 to 1.9 degrees from the
+    start. The difference between the two runs is not separated into firmware and power state (run 26 was not power-cycled). (3) **The speed reply
+    `0x47` carries the magnitude only:** 10 sets of 5 reads while the shaft turned 3 turns at 50 percent, in each direction, on both motors, on both
+    firmware versions, read 467 to 471 degrees per second counterclockwise and clockwise alike, while the count fell or rose by 20.2 to 21.7 degrees
+    over the reads. Two's-complement values (about 65 000) never appeared. So the direction comes from two count reads, not from the speed reply.
+    Consequence for the library (Alex, 2026-12-28): a move of 2 or 3 degrees is awaited until half of it is covered; a move of 1 degree is sent and
+    not awaited; `speed()` and `angular_velocity()` stay unsigned (a separate signed velocity method is an option, built from two count reads).
 
 ### Rig and procedure (reproduction)
 
