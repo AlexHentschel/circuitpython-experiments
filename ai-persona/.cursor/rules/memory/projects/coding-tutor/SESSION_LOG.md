@@ -493,3 +493,10 @@ Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rul
 - 12-26 19:11 continuation cron cancelled (Alex via the consolidation chat); batch resumed: audit lever (a) iteration 2 (variants a2, ab2) launched; sandbox `real-world/install-guide.md` marked superseded for the developer pre-test (student-facing guide belongs to the setup package).
 - 12-26 19:32 audit session-tag lever stopped at cap (ab2 P 0.80 / R 0.47 vs old 0.59 / 0.59; cause: finder skips lines about earlier sessions); plugin audit unchanged, Tutor tag instructions reverted; records: batch7 record § 1, audit-design § 7, STATE, CONCLUSIONS. E1 trusted round launched 19:33.
 - 12-26 19:40 E1 done: permission prompts with the allow-list (simulated trusted) 2/58 turns (3 %) vs 10/47 (21 %) before; left: `ls /Volumes` outside the workspace. Batch 7 done (records: batch7 record, STATE, LOG).
+
+## 2026-12-28 (night): motor curriculum moved to the refactored exp16 driver (DI-31)
+
+- [project:coding-tutor] Alex: follow the driver as the 2026-12-28 refactoring leaves it; `go_to` and `set_zero()` fundamental, the rest advanced; plugin updated before any human test
+  time; an overnight simulation round only on his explicit go-ahead (silence is not approval). Recorded as `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-31; edited (uncommitted)
+  `learning-path-draft.md` (new M3, § 11 rewritten), `persona-draft/on-demand/exp16-domain-sheet.md`, `STATE.md`, `LOG.md`; sandbox `tutor/skills/learning-path` and
+  `exp16-domain-sheet` (plugin still 0.1.0: bump only right before Alex reinstalls). Open with Alex: a library-side wait for an angle / Token-like `wait_for_halt`.

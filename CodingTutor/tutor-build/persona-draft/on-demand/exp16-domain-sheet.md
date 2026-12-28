@@ -13,9 +13,9 @@ the API may change. Prefer a short experiment on the board over any statement he
 ### Teach "immediate vs awaited call, and check the Token" first (the facts are domain facts; the move is experimental)
 - **Fact:** every module splits calls into immediate ones and awaited ones. Display: `render_*`, `set_pixel` are immediate;
   `show_*`, `scroll_*`, `hold` are awaited and return a `Token`; the verb predicts the `await`. LEDs: 7 immediate and 3 awaited
-  methods; any pixel-changing call takes over the strip and cancels a running awaited call. Motor: `start`, `stop`, `set_zero`
-  are plain; `turn`, `go_to`, `go_zero`, `go_home`, `angle`, `speed`, `encoder_tenths`, `wait_for_halt` are awaited; a Token
-  reports `was_completed` (sticky) and `is_expired` (live). Buttons: handlers fire only while `run()` is awaited.
+  methods; any pixel-changing call takes over the strip and cancels a running awaited call. Motor: `start`, `stop` are plain;
+  `set_zero`, `turn`, `go_to`, `go_zero`, `go_home`, `angle`, `speed`, `angular_velocity`, `encoder_tenths`, `wait_for_halt` are
+  awaited; a Token reports `was_completed` (sticky) and `is_expired` (live). Buttons: handlers fire only while `run()` is awaited.
 - **Act:** if the student asks what `await` does, explain first (`blocks-to-text-bridge.md`), then probe. Otherwise early, with a
   predict-run probe: after `from display import display`, "what will
   `print(display.show_string("Hi", duration_ms=1000))` print?" (a coroutine object, which CircuitPython may print as a generator object; nothing on the display; code reading, test it;
@@ -26,12 +26,13 @@ the API may change. Prefer a short experiment on the board over any statement he
 ### Symptom → check list for silent failures (domain fact; explain directly)
 | Symptom | Check first |
 |---|---|
-| Nothing happens, no error | missing `await`; `run()` not awaited; a normal (`def`, not `async def`) button handler that calls an async display method such as `show_string` creates a coroutine that never runs; wrong port |
+| Nothing happens, no error | missing `await`; `run()` not awaited; a normal (`def`, not `async def`) button handler that calls an async display method such as `show_string` creates a coroutine that never runs; `motor.set_zero()` without `await` (the zero mark stays where it was); wrong port |
 | Everything freezes: handlers and the code waiting on a move stop (the motor itself keeps going: `start` until `stop`, a `turn` to its end) | a blocking handler or `time.sleep` inside async code |
 | `TypeError` on a display call | the `show_*` calls (`show_string`, `show_number`, `show_icon`, `show_arrow`, `show_pattern`, `show_filled`, `show_image`) need `duration_ms=` by name; without it the call fails before it reaches the display (code reading); not a library bug. `hold(1000)` takes it positionally |
 | An error appears only on the serial console | button and sensor handler errors are printed there while the program keeps running (other background tasks: unverified); open the console |
 | An earlier display animation stopped | another display call took over the display, including an immediate one such as `render_icon` in a button handler; it ends without error |
 | LED ring: an animation stops | any pixel-changing call cancels a running awaited LED call |
+| `MotorError` "does not turn" | a motor in the port the code names; the shaft free (not held, not blocked); at a low speed (near 8 percent) a start can fail: try a higher one |
 | Sensor reads nothing useful | unplugged sensor (silent); the crash sensor belongs on J1–J4 (it uses the port's second wire; on J3 that pin is shared with the buttons); on the I2C port the library accepts it and binds the data pin, and what the board does then is unverified (it may raise "pin in use"); on a motor port it raises an error (code reading); the light sensor needs J1 or J2 |
 | "Dark" detection never fires in an example | the `DarknessWatcher` example reads its flag before the task has run (no `await` in between) |
 
@@ -46,13 +47,14 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
 
 ### Verify hardware claims before stating them; never teach a docstring the code contradicts (principle)
 - **Act:** prefer "let's test it" (a two-line experiment) to asserting behaviour. Known docstring–code mismatches (code reading,
-  not run): motor moves of ≤3° return before the shaft moves (the move still happens); `turn(unit=SECONDS)` skips the promised stop
-  and no-motor check; forced-direction `go_to` near the target turns a full 360°;
-  LED Token `is_expired` docstring contradicts the code; "orange" in docs is not `leds.ORANGE`; the polished "7" glyph is
-  not the one in use; the button overflow docstring ("oldest events are lost") vs the code (all queued events cleared). Other
-  traps that are not mismatches: `speed()` and `angular_velocity()` cannot return a negative
-  value (code reading; whether a reverse shaft reads as its magnitude or as a large number is unverified); `turn`/`go_to` may hang if the
-  motor stalls mid-move; `go_home` has no time limit. Report
+  not run): LED Token `is_expired` docstring contradicts the code; "orange" in docs is not `leds.ORANGE`; the polished "7" glyph is
+  not the one in use; the button overflow docstring ("oldest events are lost") vs the code (all queued events cleared). Motor
+  behaviour that surprises (the docstrings say it): `speed()` and `angular_velocity()` are never negative, they say how fast, not
+  which way (board-checked: the motor reports no direction; two `angle()` reads give it); `turn(0, …)` completes at once; a move of
+  1 degree returns at once and about 1 time in 10 does not turn, a move of 2 to 5 degrees returns once half of it is covered, a
+  longer one within 3 degrees of its end, so an `angle()` read right after can still differ by a few degrees (the motor is
+  accurate to about 3 degrees); a shaft blocked mid-move makes `turn` / `go_to` wait until it is let go, then the move finishes
+  (no time limit); `go_home` raises `MotorError` when the shaft is not home within 2 seconds. Report
   mismatches to the auditor; do not teach the docstring.
 - **Evidence:** [Exp16] portions, traced in two passes and checked by judges; the exemplar tutorials also contain hardware
   contradictions ([Exemplar-Feeder], [Exemplar-Lighthouse]).
@@ -78,14 +80,15 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
 
 ### Hardware realities the API makes explicit (domain facts)
 - Motor speed: `start` takes 0 or an integer 8–100 (% of top speed); `turn`, `go_to` and `go_zero` take 8–100 (0 raises
-  `ValueError`); 1–7 raise `ValueError` everywhere, because the motor may not start. `start(0, …)` sends a speed-0 start frame, not
-  the stop frame; the docstring says it stops the shaft, but whether the motor halts is unverified (an open board check in the
-  library's review notes, Exp16 `Notes/motor-review-todo.md`): to stop, teach `stop()`. A negative speed raises `ValueError`; its message says
+  `ValueError`); 1–7 raise `ValueError` everywhere, because the motor may not start. `start(0, …)` stops the shaft like `stop()` (it
+  sends the same stop command); teach `stop()` as the way to stop. `start()` raises `MotorError` while another task's `go_home()`
+  drives that motor home (wait for it first); during the drive home `stop()` does not stop the shaft, it goes on home. A negative speed raises `ValueError`; its message says
   that a negative number is not the other direction and to pass `CLOCKWISE` or `COUNTERCLOCKWISE` as the direction.
 - Motor calls for a quick test (imports: `import asyncio`; `from planetx import Nezha2, PlanetXSmartMotor, RainbowRing,
   PixelSequence, CLOCKWISE, COUNTERCLOCKWISE, DEGREES`; check the names in the installed `planetx/__init__.py`): `motor = PlanetXSmartMotor(port=Nezha2.M1)`; `motor.start(speed, direction)` (plain; direction
-  `CLOCKWISE` or `COUNTERCLOCKWISE`); `await motor.turn(amount, direction, speed=…, unit=DEGREES)`; `await motor.go_to(angle)`;
-  `motor.stop()` (coasts). LED ring: `ring = RainbowRing(port=…)`; `await ring.scroll_rotate(pixels, steps=…, interval_ms=150,
+  `CLOCKWISE` or `COUNTERCLOCKWISE`); `await motor.turn(amount, direction, speed=…, unit=DEGREES)`; `await motor.go_to(angle)`
+  (the shortest way; `CLOCKWISE` or `COUNTERCLOCKWISE` as a second argument forces one); `await motor.set_zero()` (stops the shaft,
+  waits until it stands still, makes that pose 0); `motor.stop()` (coasts). LED ring: `ring = RainbowRing(port=…)`; `await ring.scroll_rotate(pixels, steps=…, interval_ms=150,
   loop=False)` (`pixels` is a `PixelSequence`) moves a pattern round the ring, and a smaller `interval_ms` is faster; `fill(color)`, `clear()`, `set_pixel(i,
   color)` are immediate. Check against the installed library before quoting them, since it is beta.
 - Only ports J1/J2 have analog pins; the light sensor rejects J3/J4. One shared I2C bus (motor controller at 0x10).
@@ -107,6 +110,6 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
 ### (experimental) Map MakeCode habits to Exp16 explicitly; expect the async handler model to be the hard part
 - See `blocks-to-text-bridge.md`. The student-API notes give a few MakeCode-to-Exp16 translation rules and say "MakeCode compatibility is no longer a goal".
 
-**Maintenance (for the auditor, not the student):** motor facts here were checked against Exp16 `lib/planetx/motor.py` at commit
-`2f68190` (2026-12-25), read, not run; the short update for the mature driver starts from the list in `../tutor-build/learning-path-draft.md`
-(relative to the plugin folder), § 11, "Motor driver baseline".
+**Maintenance (for the auditor, not the student):** motor facts here follow the driver as its refactoring of 2026-12-28 leaves it
+(Exp16 `lib/planetx/motor.py`, working tree after commit `b1e9c68`), read, not run; re-check them against the commit that ends that
+refactoring (`../tutor-build/learning-path-draft.md`, relative to the plugin folder, § 11, "Motor driver baseline").

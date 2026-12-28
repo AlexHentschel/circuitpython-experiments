@@ -101,6 +101,7 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 - Plans, open decisions and findings about a plan go into the repo… — does my reply hold a plan, questions… — [user] · 1 · exp · L138
 - Before a hardware run whose result may hinge on what the human… — before a deployment, could a failure… — [user] · 2 · exp · L139
 - A hardware bench that a human and an AI run together starts on a… — will a human deploy a bench while an… — [user] · 1 · exp · L140
+- A kickoff or handoff prompt for a fresh chat is delivered as one… — am I about to give the human a text… — [user] · 1 · exp · L141
 
 ## CODING_PRINCIPLES.md
 

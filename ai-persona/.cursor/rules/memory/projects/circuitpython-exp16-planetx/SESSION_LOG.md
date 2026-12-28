@@ -4,6 +4,21 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: entries older than `2026-12-20` (314 entries `2026-09-20` to `2026-12-10` moved 2026-12-16; 25 entries `2026-12-11` to `2026-12-19 (night)` plus the interleaved `2026-12-20` USB-C entry moved 2026-12-26) live verbatim, in original order, in `SESSION_LOG.archive.md`. Search there for older dates.
 
+## 2026-12-28 (late night) — catch-up chat: CodingTutor motor records brought in line with the exp16 decisions
+
+- [project:coding-tutor] [cross-experiment] With Alex's yes, updated (uncommitted) CodingTutor `tutor-build/DESIGN-INPUTS.md` (DI-30: new small-move and
+  speed-sign addendum; the earlier addenda point to it) and `tutor-build/learning-path-draft.md` § 11 (motor update list): moves of 2 to 5 degrees awaited until
+  half covered, 1 degree sent only, `turn(0)` no-op for every unit; `speed()` / `angular_velocity()` stay unsigned (C30); `go_home` raises `MotorError` 2 s after
+  the zero command (`_HOME_TIMEOUT_MS`, since exp16 `b483695`). Left for the curriculum update after the driver settles: the M2 trap line in the draft and the
+  domain sheet `persona-draft/on-demand/exp16-domain-sheet.md` ("`go_home` has no time limit", small moves).
+
+## 2026-12-28 (night) — phase transition: refactoring of the unreviewed `motor.py` band goes to a fresh chat (no-plan handoff)
+
+- [project:circuitpython-exp16-planetx] Alex decided to run the refactoring (T12 B1 to B6, T11 items 1 to 4 and 6, the small-move change) in a different, cold-AI chat. State for it:
+  exp16 `ai-notes/2026-12-28_motor-refactoring-handoff/HANDOFF.md` (decisions, order of 5 steps, rules, board routine) beside exp16 `Notes/motor-review-todo.md` T12. Decided
+  that day: `turn(0)` no-op for every unit; the whole exp16 folder is the AI's during the refactoring; 10 more deployments granted (29 to 38). Nothing in the band edited yet; the tree was
+  clean; baseline 1534 passed. The `motor.py` "apply" rule still holds.
+
 ## 2026-12-28 (evening) — constant comments in `motor.py` converted to docstrings (standalone step, Alex's request)
 
 - [project:circuitpython-exp16-planetx] exp16 `lib/planetx/motor.py`, constants `_MIN_SPEED` to `_COMPLETED_MASK`: each `#` comment block or inline comment above or

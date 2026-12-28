@@ -1,7 +1,7 @@
 # STATE: current state of the Tutor build
 
 Holds: phase, go-aheads, decisions, open questions, next step. Current state only; history in `LOG.md`.
-Last updated: 2026-12-28 (pre-test set-up done; motor driver moved past the baseline).
+Last updated: 2026-12-28 (pre-test set-up done; motor curriculum moved to the refactored driver, DI-31).
 
 ## Phase
 
@@ -48,7 +48,7 @@ session (`real-world/`). The plugin moves here after Phase C and the auditor's l
 
 - "Initial basic sketch" = the July 2026 conversations and explorations, captured in
   `../notes-learnings-insights_for_building_tutor/01_project-picture.md` and `04_pre-design-considerations-and-research-agenda.md`.
-- Design inputs DI-1 to DI-30 (2026-12-21 to 2026-12-28; index at the top of `DESIGN-INPUTS.md`). New input from Alex goes there as
+- Design inputs DI-1 to DI-31 (2026-12-21 to 2026-12-28; index at the top of `DESIGN-INPUTS.md`). New input from Alex goes there as
   the next DI-n.
 - Terms (2026-12-22): **learner model** = the per-student record (knowledge, preferences incl. preferred tutor working style,
   student-specific Tutor adaptations); **Tutor core** = the shared, upgradable part; **auditor model** = the Tutor's model of the
@@ -58,7 +58,7 @@ session (`real-world/`). The plugin moves here after Phase C and the auditor's l
   status from the research behind them (DI-8).
 - Beta decisions (DI-26): the third party's mood question gets one fixed line; who sees well-being notes; the startup in parts and
   model-invocable procedures accepted, confirm/refute fields deferred; the real-world session in the auditor's own macOS account;
-  the motor curriculum fitted to Exp16 commit `2f68190` (2026-12-25), a short update when the mature driver ships; the allow-list
+  the motor curriculum fitted to Exp16 commit `2f68190` (2026-12-25; replaced by DI-31: it follows the refactored driver); the allow-list
   classes (read-only checks, writes in the Tutor's folders, one fixed command for the template copy).
 - The mood-question area is **closed** after two rounds (DI-26 addendum): the line holds for plain mood questions and closing
   conclusions; mixed follow-ups that ask what the Tutor saw remain a shape to watch in real sessions
@@ -80,20 +80,20 @@ Canonical design questions: `../notes-learnings-insights_for_building_tutor/03_o
    design needs, the folder name removed from prose. The folder itself is not renamed (DI-28).
 5. Resolved (DI-28): the records warning is desired, not required; given when the person takes up the offer.
 6. DI-27's open question (is CircuitPython Sync still needed, or do the copy scripts replace it): `setup-package-notes.md`.
-7. **Motor driver past the baseline.** The curriculum is fitted to Exp16 `2f68190` (DI-26). The driver under review (Exp16
-   `b483695`, 2026-12-28, review in progress) makes `start()` and `set_zero()` awaited (both return a Token),
-   changes `wait_for_halt(timeout=1.0)` (seconds) to `wait_for_halt(timeout_ms=1000)`, and removes the internal blocking reads;
-   `stop()` stays immediate. That breaks M1 as designed ("start / stop, sync",
-   `motor.start(30, CLOCKWISE)` with `time.sleep(2)`), the M4 fact `motor.set_zero()`, the immediate-vs-awaited table and the domain
-   sheet's motor line. A forgotten `await` on `start()` creates a coroutine and does nothing, with no error. Not blocking the
-   pre-test (O0, O1 use no motor); belongs in the short update once the driver review settles (`learning-path-draft.md` § 11).
-   Decided since (DI-30 and addenda): `start()` becomes plain again and raises `MotorError` during another task's `go_home`
-   (`stop()` stays a silent drop there); so M1 stays sync, and only M4's `set_zero()` fact gains an `await`. Driver rule: only
-   confirmed wins with low added complexity. Not yet in the driver code.
+7. **Motor curriculum and the driver (DI-31).** The curriculum draft, the domain sheet and the plugin's `learning-path` and
+   `exp16-domain-sheet` skills follow the driver as its 2026-12-28 refactoring leaves it (Exp16 working tree after `b1e9c68`): plain
+   `start()` / `stop()`, an awaited `set_zero()`, the small-move and `turn(0)` behaviour, unsigned speeds, the 2 s limit of
+   `go_home`; a new experiment M3 teaches `go_to` and `set_zero()` (`learning-path-draft.md` § 3). Left: a short re-check
+   against the commit that ends the refactoring (§ 11), and the version bump of the sandbox plugin before the auditor reinstalls
+   it. Under discussion: a library-side wait for an angle and a Token-like result for `wait_for_halt`.
 
 ## Next step
 
-1. **Alex: the real-world session (Phase C).** Set-up done (Phase above); left: the model choice, then the session by the sandbox
+1. **Before the real-world session (DI-31):** the motor update is in the sandbox plugin (not yet version-bumped); an overnight
+   simulation round may test it, only on the auditor's go-ahead; then the version bump, and the auditor reinstalls the plugin in
+   the test set-up (`claude plugin marketplace update tutor-sandbox`, `claude plugin update tutor@tutor-sandbox --scope project`,
+   with the test config folder set).
+   **Alex: the real-world session (Phase C).** Set-up done (Phase above); left: the model choice, then the session by the sandbox
    prototype's `real-world/session-checklist.md` (checks 1a, 1b passed at set-up), 60 to 90 minutes (O0, O1 on the board). Fixes
    to the sandbox plugin after the install reach the test only with a version bump and a plugin update.
 2. **AI:** done. Permission prompts with the allow-list (trusted workspace, simulated): 2 of 58 Tutor turns (3 %), from 10 of 47

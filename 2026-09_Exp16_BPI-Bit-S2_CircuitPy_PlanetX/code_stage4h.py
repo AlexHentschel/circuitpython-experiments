@@ -80,7 +80,7 @@ class Bench:
         self.started = (kind, speed, time.monotonic_ns() // 1_000_000, counts)
         if kind == "start":
             for motor in self.motors:
-                await motor.start(speed, CLOCKWISE)
+                motor.start(speed, CLOCKWISE)
             print(f"[4h] start({speed}) on both motors; D stops them")
         else:
             print(f"[4h] turn({_AMOUNT}, speed={speed}) on both motors; D stops them")

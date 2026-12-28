@@ -26,7 +26,8 @@ the student's login: a digest first, full records later with a warning · DI-26 
 sees well-being notes, the real-world session, the plugin move and its pre-move review, the motor driver · DI-27 the setup package: board scripts, VS Code
 extensions, editor settings, two layers of directions · DI-28 the records warning is desired, the Keeper challenge's public extent, a
 non-commercial licence · DI-29 the developer pre-test: allow-list approved, manual permission mode · DI-30 motor driver: a plain
-`start()`, an error for `start()` and `stop()` during the drive home
+`start()`, an error for `start()` during the drive home · DI-31 the motor curriculum follows the refactored driver; `go_to` and
+`set_zero()` taught as fundamentals; the plugin updated before the pre-test; an overnight test only on the auditor's go-ahead
 
 ## DI-1 Public, runnable from a public checkout (Alex, 2026-12-21)
 
@@ -701,16 +702,43 @@ Decided for the motor driver review (Exp16 `lib/planetx/motor.py`); no code chan
   awaited. Open in the review: whether a `start()` that raises still takes over the motor (`_acquire()` before or after the check).
 - **Addendum (Alex, 2026-12-28, later): the open motor items** (Exp16 `Notes/motor-review-todo.md` T11, decisions recorded there,
   not yet applied): `start(0)` sends the stop frame; `turn(0)` completes at once, moves of 1 to 3 degrees wait for "half the move
-  covered, then still", no `ValueError` for them (low priority, little human time; one line in the board session); `unit=SECONDS`
+  covered, then still", no `ValueError` for them (low priority, little human time; one line in the board session; changed after the
+  board check, see the small-move addendum); `unit=SECONDS`
   gets the stop-first and start checks; a forced direction within half a degree of the target completes at once; a stall check
   (no progress for half a second during a move: stop, `MotorError`) instead of a timeout; `speed()` and `angular_velocity()` signed,
-  positive clockwise. Every `MotorError` during a move sends a stop first.
+  positive clockwise (changed after the board check: they stay unsigned, see the small-move addendum). Every `MotorError` during a
+  move sends a stop first.
 - **Addendum (Alex, 2026-12-28): port checks for the sensors** (Exp16 `Notes/library-review-todo.md` L2, L3, not yet applied): the
   light sensor on the I2C or a motor port and the crash sensor on any non-J port raise a clear `ValueError`.
 - **Addendum (Alex, 2026-12-28, later): caution principle for the driver.** Only changes that are clearly a consistent win with low
   added complexity. Kept: the plain `start()` with its error during another task's `go_home`, `start(0)` as a stop, `turn(0)`
   completing at once, the forced-direction case, the mechanical cleanups (Exp16 `Notes/motor-review-todo.md` T12). Pulled back:
   `stop()` raising during the drive home (it stays a silent, documented drop: a stop button pressed during homing must not crash a
-  student's program), and the stall check (the "no timeout" decision holds). Waiting for board checks: the small-move wait (only
-  if reliable on both Nezha boards; a separate chat prepares the check) and the speed sign. `unit=SECONDS` (decided later the same
-  day): it stops first like the other units, with no start check; its docstring says so in a student's words. "Stop before a `MotorError`" is best effort, not a guarantee (no stop during the drive home).
+  student's program), and the stall check (the "no timeout" decision holds). The small-move wait and the speed sign waited for
+  board checks; both are settled (next addendum). `unit=SECONDS` (decided later the same day): it stops first like the other
+  units, with no start check; its docstring says so in a student's words. "Stop before a `MotorError`" is best effort, not a
+  guarantee (no stop during the drive home).
+- **Addendum (Alex, 2026-12-28, after the board check): small moves and the speed sign** (Exp16 hardware note C30, board runs 26
+  to 28 on both Nezha firmware versions; decisions in Exp16 `Notes/motor-review-todo.md` T11 items 2 and 6; not yet applied).
+  Board result: moves of 2 and 3 degrees turned the shaft in 192 of 192 trials and covered half their amount within 54 ms; a move
+  of 1 degree did not turn it in 9 of 96. Decided: a move of 2 to 5 degrees is awaited until the shaft has covered half of it (6
+  degrees and more unchanged); a move of 1 degree is sent and not awaited, and the `turn` and `go_to` docstrings say that it
+  sometimes (about 1 time in 10) does not turn; no `ValueError` for small moves; `turn(0)` completes at once for every unit. The
+  speed reply carries the magnitude only, so `speed()` and `angular_velocity()` stay unsigned, and their docstrings say that the
+  reply has no direction (the direction comes from two `angle()` reads).
+
+## DI-31 The motor curriculum follows the refactored driver; `go_to` and `set_zero()` are fundamentals (Alex, 2026-12-28)
+
+- **Update now, to the driver the refactoring will leave.** The motor API is near its end, so the curriculum, the cards and the
+  plugin skills follow the driver as the 2026-12-28 refactoring leaves it (Exp16 `Notes/motor-review-todo.md` T11 and T12, DI-30
+  and its addenda), not a committed baseline; a short re-check follows once the refactoring is committed. This replaces DI-26's
+  "a short update when the mature driver ships".
+- **Scope: the narrow update**, the facts the path already teaches, plus **`go_to` and `set_zero()` without an argument, taught as
+  fundamentals** (AI: a new experiment M3 between M2 and T1, before the Keeper challenge, whose park position needs them).
+- **Advanced, on demand or in later lessons:** `go_home`, `home_position`, `wait_for_halt`, `MotorError`, `set_zero(stop_settle=False)`
+  (AI: `set_zero(degrees)` in the same group). Tutorial development focuses on the Lighthouse Keeper challenge.
+- **The plugin is updated before any human time goes into the Tutor**: the versioned drafts first, then the sandbox plugin with a
+  version bump; the auditor repeats the install steps in the test set-up. The AI advises the next steps once testing is due.
+- **Overnight simulation test:** a full five-hour usage window may go to an unattended test run tonight, but only after the
+  auditor confirms that the work has reached the right point for it. Silence is not approval.
+- **Open, under discussion:** a library-side wait for an angle, and a Token-like result for `wait_for_halt`.

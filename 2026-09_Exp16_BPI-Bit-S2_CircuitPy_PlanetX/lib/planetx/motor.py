@@ -29,7 +29,7 @@ This right-hand rule is the common way to say which direction of a rotation is "
     from planetx import CLOCKWISE, Nezha2, PlanetXSmartMotor
 
     motor = PlanetXSmartMotor(port=Nezha2.M4)
-    await motor.start(10, CLOCKWISE)  # set motor in motion at 10% of the motor's top speed; returns as soon as the command goes out and the shaft keeps turning
+    motor.start(10, CLOCKWISE)  # set motor in motion at 10% of the motor's top speed; returns as soon as the command goes out and the shaft keeps turning
     await asyncio.sleep(2)      # let it run for 2 seconds
     motor.stop()                # then stop it; without the wait the motor would stop right away and the shaft would barely move
 
@@ -155,7 +155,14 @@ _MAX_AMOUNT = const(65535)
 
 _ARRIVED = const(30)
 """A move counts as arrived within this many tenths of a degree (3°) of its target: the motor's stated accuracy is about 3°, and a relative
-move ended within 0.6° of its target on the board (``Notes/hardware/EF05071_smart-brick-motor.md``, C23)."""
+move ended within 0.6° of its target on the board (``Notes/hardware/EF05071_smart-brick-motor.md``, C23). A move of 2 to 5 degrees counts as
+arrived once the shaft has covered half of it (see ``_SENT_ONLY``)."""
+
+_SENT_ONLY = const(10)
+"""A move of this many tenths of a degree (1°) or less is sent and not awaited: on the board it did not turn the shaft in 9 of 96 trials (V 1.0.2 and
+V 1.0.3, runs 26 and 28 of ``Notes/hardware/EF05071_speed-and-arrival-log.md``), and a wait for half of it would then end in ``MotorError``. A move of
+2 to 5 degrees counts as arrived once the shaft has covered half of it, a longer one within ``_ARRIVED`` of its target. A move of 2 and 3 degrees
+turned the shaft in 192 of 192 trials and covered half of its amount within 54 ms (``Notes/hardware/EF05071_smart-brick-motor.md``, C30)."""
 
 _NEAR_MS = const(50)
 """``turn`` and ``go_to`` poll every ``_poll_ms`` while the move is far from the end, and back to back (each read takes about 7 ms) once the
@@ -553,19 +560,20 @@ class _MotorController:
     corresponding defenses:
 
     1. Reply-buffer protection (``_io_lock`` and ``_frames``, controller-wide, ~4ms per read): protects the single shared reply buffer across M1..M4:
-       - Async synchronization (``_io_lock``): every ``async`` operation, i.e. reads (``read``) and async motion commands (``start``, ``turn``,
+       - Async synchronization (``_io_lock``): every ``async`` operation, i.e. reads (``read``) and async motion commands (``turn``,
          ``go_to``, ``go_home``, ``set_zero``, and the pre-settle stop in ``_halt_and_read_tenths``), acquires ``_io_lock``. Only one async I2C
          transaction accesses the hardware controller at a time, so async motion commands wait for an in-flight read instead of wiping its reply.
-       - Sync bypass and frame counter (``_frames``): synchronous stops (``stop``, ``deinit``) cannot ``await`` release of ``_io_lock`` (``stop``
-         should go out immediately). Every frame written to the hardware (motion command or read request) increments ``_frames``. ``read`` records
-         ``_frames`` before sending its request and re-checks it right before fetching the reply (after ``settle_ms``): if a sync stop went out
-         in between, the reply may be wiped, so ``read`` retries (up to ``_INTERFERENCES`` times, then raises ``MotorError``; this should only
-         happen if the controller is bombarded with rapid ``stop()`` calls every few milliseconds).
+       - Sync bypass and frame counter (``_frames``): synchronous commands (``start``, ``stop``, ``deinit``) cannot ``await`` release of
+         ``_io_lock`` (``stop`` should go out immediately, and ``start`` is a plain call). Every frame written to the hardware (motion command or
+         read request) increments ``_frames``. ``read`` records ``_frames`` before sending its request and re-checks it right before fetching
+         the reply (after ``settle_ms``): if a sync command went out in between, the reply may be wiped, so ``read`` retries (up to
+         ``_INTERFERENCES`` times, then raises ``MotorError``; this should only happen if the controller is bombarded with rapid ``start()`` or
+         ``stop()`` calls every few milliseconds).
 
     2. Cool-down (≳ 3.9ms controller-wide after any motion command, implemented through ``_read_after``): prevents the zero-read bug. Every
        sent motion command sets ``_read_after`` to current time plus ``_COOLDOWN_TICKS`` (≳ 3.9ms into the future), and every read waits until
        ``_read_after`` has elapsed before sending its request. ``read`` holds ``_io_lock`` during this wait, so incoming async motion commands
-       queue behind it; sync ``stop``/``deinit`` preempts immediately and extends ``_read_after`` (capped at ``_INTERFERENCES`` interruptions
+       queue behind it; sync ``start``/``stop``/``deinit`` preempts immediately and extends ``_read_after`` (capped at ``_INTERFERENCES`` interruptions
        before raising ``MotorError``). This by itself prevents the zero-read bug (Caution: this only works for commands other than opcode
        ``0x5D`` which this library never uses; see ``Notes/hardware/EF05071_smart-brick-motor.md`` C14).
 
@@ -575,7 +583,7 @@ class _MotorController:
        run freely meanwhile. Because the Nezha V2's hardware motor controller always runs a ``go_home`` to completion, async motion commands for m
        wait until bit m clears (via ``wait_released``). If another motion command arrives for motor m, only the latest acts and the prior command
        waiting expires. Sync ``stop``/``deinit`` frames for m are silently dropped by ``send_frame()`` since the motor ignores stops while homing and
-       stops at home on its own.
+       stops at home on its own. ``start`` (sync) raises ``MotorError`` while bit m is set (``is_held``), before it sends anything.
 
     Ordering invariant: async motion commands always await ``wait_released`` (defense 3) before acquiring ``_io_lock`` (defense 1); no caller
     ever awaits ``wait_released`` while holding ``_io_lock``. This is important, because holding ``_io_lock`` across a ~1s homing wait would
@@ -586,9 +594,9 @@ class _MotorController:
       ``_held`` (``go_home`` itself needs reads to detect arrival).
     - Async motion commands: defense 3 then defense 1 (await ``wait_released``, then acquire ``_io_lock``). Ignore ``_read_after`` (motion
       commands do not trigger the zero-read bug).
-    - Sync motion commands (``stop``, ``deinit``): never wait and bypass ``_io_lock``. If the motor's bit in ``_held`` is set, ``send_frame()``
-      discards the I2C frame without sending it; otherwise it increments ``_frames`` (so any in-flight read retries safely), writes the frame,
-      and sets ``_read_after``."""
+    - Sync motion commands (``start``, ``stop``, ``deinit``): never wait and bypass ``_io_lock``. If the motor's bit in ``_held`` is set,
+      ``start`` raises ``MotorError`` and ``send_frame()`` discards the I2C frame of ``stop`` and ``deinit`` without sending it; otherwise it
+      increments ``_frames`` (so any in-flight read retries safely), writes the frame, and sets ``_read_after``."""
 
     # Reasoning on why the cool-down is for the whole controller and not per motor (Alex, 2026-12-19): The only gain of one cooldown per motor is a read of
     # one motor that comes within about 4 ms after a stop, start or relative move of another motor: it could go at once instead of waiting up to
@@ -646,6 +654,10 @@ class _MotorController:
     def release_commands(self, motor: int) -> None:
         """End the hold of ``motor``."""
         self._held &= ~(1 << motor)  # inverted with all bits set to 1 except the bit with index `motor`
+
+    def is_held(self, motor: int) -> bool:
+        """True while ``motor`` (1 to 4) is held by a ``go_home`` that is driving it home."""
+        return bool(self._held & (1 << motor))
 
     async def wait_released(self, motor: int, token: Token | None = None) -> None:
         """Wait until ``motor`` is no longer held by ``go_home`` (or until ``token``, if given, expires).
@@ -756,7 +768,7 @@ class PlanetXSmartMotor:
     ``home_position()`` reports where that home sits in your reference frame.
     ```
         motor = PlanetXSmartMotor(port=Nezha2.M4)
-        await motor.start(10, CLOCKWISE)  # set motor in motion at 10% of the motor's top speed; returns as soon as the command goes out and the shaft keeps turning
+        motor.start(10, CLOCKWISE)  # set motor in motion at 10% of the motor's top speed; returns as soon as the command goes out and the shaft keeps turning
         await asyncio.sleep(2)      # let it run for 2 seconds
         motor.stop()                # then stop it; without the wait the motor would stop right away and the shaft would barely move
 
@@ -808,8 +820,7 @@ class PlanetXSmartMotor:
         # ``_may_move`` is True while the shaft may still turn: after ``start``, after a move was sent, while a stop coasts, and from here on.
         # It is False once a wait saw the shaft arrive or stand still. A ``turn`` or ``go_to`` that finds it True stops the shaft and waits for it
         # to stand still before it reads its start (``Notes/hardware/EF05071_speed-and-arrival-log.md``, section 6, item 6).
-        _fill(self._buf, self._index, 0, 0x5F, 0, 0xF5, 0)
-        self._controller.send_frame(self._buf)
+        self._send_stop()
         self._may_move = True
         # The following marks the ``MotorPort`` object (the only one for this port, e.g. ``Nezha2.M3``) as taken. A second motor on it raises ``ValueError``
         # in the check at the top of ``__init__``, until ``deinit()`` frees the port:
@@ -825,15 +836,24 @@ class PlanetXSmartMotor:
         self._token = Token()
         return self._token
 
+    def _check_open(self) -> None:
+        """Raise ``RuntimeError`` after ``deinit()``."""
+        if self._closed:
+            raise RuntimeError("PlanetXSmartMotor: this motor was deinitialized; create a new one")
+
     def _send(self, frame: bytearray) -> None:
         """Write the command ``frame`` to the motor controller. Raises ``RuntimeError`` after ``deinit``.
 
         Every frame this class sends without a reply is a command: it goes out at once and sets the cool-down of the read requests (the
         zero-read bug, see ``_MotorController``).
         Callers pass ``self._buf`` after ``_fill``: one pre-allocated frame buffer for all commands, no allocation per command."""
-        if self._closed:
-            raise RuntimeError("PlanetXSmartMotor: this motor was deinitialized; create a new one")
+        self._check_open()
         self._controller.send_frame(frame)
+
+    def _send_stop(self) -> None:
+        """Send the stop frame ``0x5F`` for this motor. Raises ``RuntimeError`` after ``deinit``."""
+        _fill(self._buf, self._index, 0, 0x5F, 0, 0xF5, 0)
+        self._send(self._buf)
 
     async def _read_into(self, opcode: int, dest: bytearray) -> None:
         """Send a read request ``opcode``, wait ``_settle_ms`` (4 ms) for the motor to prepare its answer, then read the answer into ``dest``.
@@ -843,22 +863,21 @@ class PlanetXSmartMotor:
            Use ``_firmware_tenths_from`` to decode the 4-byte value in ``dest``.
          - ``0x47`` (speed) replies with 2 bytes; recommended to provide ``self._read2`` as ``dest``. ``_read_speed_count`` decodes the result.
         Any other ``opcode`` is a command, not a read (for example ``0x5F`` stop or ``0x70`` move), and the motor sends no reply to it."""
-        if self._closed:
-            raise RuntimeError("PlanetXSmartMotor: this motor was deinitialized; create a new one")
+        self._check_open()
         # The controller waits out the cool-down after the last command, if any, and checks that no other frame disturbed the read
         # (``_MotorController.read``).
         # The waits yield, so other tasks run meanwhile, and a command of theirs never waits for this read. A zero angle is read once more.
         request = self._angle_request if opcode == 0x46 else self._speed_request
         await self._controller.read(request, dest, self._settle_ms, opcode == 0x46)
 
+    async def _read_count(self) -> int:
+        """Read the motor's angle count: tenths of a degree, with a sign, not wrapped into one turn."""
+        await self._read_into(0x46, self._read4)
+        return _firmware_tenths_from(self._read4)
+
     async def _motor_angle_tenths(self) -> int:
         """Read the shaft angle in tenths of a degree, 0..3599, as the controller counts it (before ``_zero_offset`` is applied)."""
-        await self._read_into(0x46, self._read4)
-        return _firmware_tenths_from(self._read4) % _FULL_TURN
-
-    def _to_student_reference(self, motor: int) -> int:
-        """Convert a motor angle into the student reference (tenths, 0..3599): ``(motor - zero_offset) % 3600``."""
-        return (motor - self._zero_offset) % _FULL_TURN
+        return await self._read_count() % _FULL_TURN
 
     async def _send_move(self, token: Token, wire_direction: int, amount: int, unit: int, speed: int) -> bool:
         """Send the target speed and then the relative move ``0x70``, back to back under ``_io_lock``.
@@ -877,10 +896,17 @@ class PlanetXSmartMotor:
             self._send(self._buf)
             return True
 
-    def _arrived(self, token: Token) -> None:
-        """Finish a position-tracked move: complete ``token`` unless it expired, and if it completed, count the shaft as standing at its target."""
+    def _arrived(self, token: Token, tenths: int) -> None:
+        """Finish a position-tracked move of ``tenths`` tenths of a degree: complete ``token`` unless it expired, and if it completed, count the
+        shaft as standing at its target, unless the move was small (``_ARRIVED`` or less): its wait ended when half of it was covered or at once, so
+        the shaft may still turn, and the next ``turn`` or ``go_to`` stops it and waits for stillness before it reads its start."""
+        # Maintainer: the wait of a small move ends when half of it is covered, or at once for 1 degree, so the shaft may still turn. If ``_may_move``
+        # were cleared, the next ``turn`` or ``go_to`` would read its start without stopping the shaft, and its move frame would go out about 10 ms later.
+        # The move then ends at the shaft's position when the frame arrives, which can lie up to about 1 degree (estimate, not measured) ahead of that
+        # start read; the wait compares with the read start and accepts only half of a small move, so a move the other way could never end (a move has no
+        # time limit once it runs). A host model with a noiseless shaft did not show this hang. The stop costs about 0.1 s after a small move only.
         token._complete_unless_expired()
-        if token.was_completed:
+        if token.was_completed and tenths > _ARRIVED:
             self._may_move = False
 
     async def _read_until_still(self, token: Token | None, limit_ms: int) -> tuple[bool, int]:
@@ -889,12 +915,10 @@ class PlanetXSmartMotor:
         Still means: the count has changed by at most ``_STILL_TENTHS`` over at least ``_STILL_MS``. Returns ``(still, count)`` with the last
         count read (tenths, not wrapped). ``still`` is False after an expired ``token`` (the caller checks it) and after ``limit_ms``."""
         started = _ticks_ms()
-        await self._read_into(0x46, self._read4)
-        count = _firmware_tenths_from(self._read4)
+        count = await self._read_count()
         quiet_count, quiet_since = count, _ticks_ms()
         while not (token is not None and token.is_expired):
-            await self._read_into(0x46, self._read4)
-            count = _firmware_tenths_from(self._read4)
+            count = await self._read_count()
             now = _ticks_ms()
             if abs(count - quiet_count) > _STILL_TENTHS:
                 quiet_count, quiet_since = count, now
@@ -915,13 +939,12 @@ class PlanetXSmartMotor:
         # (``Notes/hardware/EF05071_speed-and-arrival-log.md``, section 6, item 6). After a move that arrived, the count is final 20 to 50 ms
         # after the arrival and was at most 1.1 degrees behind it on the board (C23 of the hardware note), well inside ``_ARRIVED``: no settle.
         if not self._may_move:
-            await self._read_into(0x46, self._read4)
-            return None if token.is_expired else _firmware_tenths_from(self._read4)
+            count = await self._read_count()
+            return None if token.is_expired else count
         async with self._controller._io_lock:  # awaits if busy; re-check ``token.is_expired`` afterwards
             if token.is_expired:
                 return None
-            _fill(self._buf, self._index, 0, 0x5F, 0, 0xF5, 0)
-            self._send(self._buf)
+            self._send_stop()
         still, count = await self._read_until_still(token, _SETTLE_LIMIT_MS)
         if token.is_expired:
             return None
@@ -944,8 +967,7 @@ class PlanetXSmartMotor:
         ``deinit()``, ``TypeError`` if ``timeout_ms`` is not an integer, and ``ValueError`` if ``timeout_ms < 0``."""
         # It leaves ``_may_move`` as it is: a move sent just before may not have started yet (the shaft starts 6 to 47 ms after the frame), so a
         # still shaft here does not mean that no command drives it.
-        if self._closed:
-            raise RuntimeError("PlanetXSmartMotor: this motor was deinitialized; create a new one")
+        self._check_open()
         if type(timeout_ms) is not int:
             raise TypeError(f"wait_for_halt(): 'timeout_ms' must be an integer, got '{timeout_ms}'")
         if timeout_ms < 0:
@@ -967,6 +989,8 @@ class PlanetXSmartMotor:
     async def _wait_turned(self, token: Token, start: int, target: int) -> None:
         """Poll the motor's own count until it is within ``_ARRIVED`` of ``target`` (tenths of a degree, not wrapped), or ``token`` expires.
 
+        A move of ``_SENT_ONLY`` or less is not waited for. A move of less than twice ``_ARRIVED`` counts as arrived once the shaft has covered half of it.
+
         Far from the end the wait between polls is ``_poll_ms``; once the time to the end, estimated from the last two reads, is less than
         ``_NEAR_MS``, the polls follow each other at once. Call it right after the move frame: when the count has not moved by more than
         ``_STARTED_TENTHS`` from ``start`` within ``_START_LIMIT_MS``, the motor is stopped and ``MotorError`` raised.
@@ -975,14 +999,19 @@ class PlanetXSmartMotor:
         # and two turns are 3600 tenths apart, and no poll interval is too long. A reading a few tenths behind the start, against the direction
         # of the move, changes nothing; such readings came at the start of 7 of 18 turns on the board (C23 there), and a sum of steps modulo one
         # turn counted each as almost a full turn (C22 there). A relative move ended within 0.6 degrees of its target on the board, well inside ``_ARRIVED``.
+        amount = abs(target - start)
+        if amount <= _SENT_ONLY:
+            return
+        arrived = amount // 2
+        if arrived > _ARRIVED:
+            arrived = _ARRIVED
         before = None  # (ticks, count) of the previous poll
         sent = _ticks_ms()
         started = False
         while not token.is_expired:
-            await self._read_into(0x46, self._read4)
-            count = _firmware_tenths_from(self._read4)
+            count = await self._read_count()
             left = abs(target - count)
-            if left <= _ARRIVED:
+            if left <= arrived:
                 return
             wait = self._poll_ms
             now = _ticks_ms()
@@ -1013,7 +1042,8 @@ class PlanetXSmartMotor:
         This takes a few milliseconds for the motor to prepare its answer. Write ``await`` before the call: ``degrees = await motor.angle()``, so other tasks can
         run while the motor prepares its answer. Does not stop or replace a move that is already running.
         """
-        return _normalized_degrees_from_tenths(self._to_student_reference(await self._motor_angle_tenths()))
+        # convert reference frame from motor (angle α) → student reference (angle σ): σ = (α - _zero_offset) % 3600
+        return _normalized_degrees_from_tenths(await self._motor_angle_tenths() - self._zero_offset)
 
     async def encoder_tenths(self) -> int:
         """The motor's own angle count: a whole number of tenths of a degree, with a sign, and not wrapped into one turn.
@@ -1032,8 +1062,7 @@ class PlanetXSmartMotor:
         Checked on two motors: ``CLOCKWISE`` makes the count rise, and the count keeps growing past 3600 (it reached 8188) instead of
         starting again at 0 after one turn. Not yet checked: that ``COUNTERCLOCKWISE`` makes the count fall below 0 from the zero pose.
         """
-        await self._read_into(0x46, self._read4)
-        return _firmware_tenths_from(self._read4)
+        return await self._read_count()
 
     async def _read_speed_count(self) -> int:
         """Read the raw speed reply: 2 bytes, little-endian, unsigned (degrees per second according to the vendor; E1 checks the unit)."""
@@ -1044,6 +1073,8 @@ class PlanetXSmartMotor:
     async def speed(self) -> float:
         """Reads how fast the shaft is turning, in rotations per second (rps).
 
+        The result is never negative: it says how fast the shaft turns, not in which direction. To find the direction, read ``angle()`` twice
+        and see whether the angle grew (``CLOCKWISE``) or fell (``COUNTERCLOCKWISE``).
         One rotation per second means the shaft makes one full turn each second.
         360 degrees per second is 1 rotation per second.
         The result changes in steps of 0.01 rotation per second. One such step is 3.6 degrees per second,
@@ -1059,6 +1090,8 @@ class PlanetXSmartMotor:
     async def angular_velocity(self) -> int:
         """Reads how fast the shaft is turning, in degrees per second.
 
+        The result is never negative: it says how fast the shaft turns, not in which direction. To find the direction, read ``angle()`` twice
+        and see whether the angle grew (``CLOCKWISE``) or fell (``COUNTERCLOCKWISE``).
         Angular velocity here is how many degrees the shaft turns each second.
         360 degrees per second is one full turn each second. ``speed`` reports that full turn as 1 rotation per second.
         ``speed`` changes in steps of 0.01 rotation per second, which is 3.6 degrees per second.
@@ -1083,8 +1116,7 @@ class PlanetXSmartMotor:
         # coasting 7 to 11 degrees at 30 percent, 23 to 41 at 100 percent, ``code_stage4d.py`` M16), and is ignored during the drive home
         # (``Notes/hardware/EF05071_smart-brick-motor.md``, C18).
         self._acquire()
-        _fill(self._buf, self._index, 0, 0x5F, 0, 0xF5, 0)
-        self._send(self._buf)
+        self._send_stop()
 
     def deinit(self) -> None:
         """Stop the shaft and give the motor port back, so a new ``PlanetXSmartMotor`` can be created on it.
@@ -1127,12 +1159,12 @@ class PlanetXSmartMotor:
             raise TypeError(f"degrees must be an integer or None, got {degrees!r}")
         if type(stop_settle) is not bool:
             raise TypeError(f"stop_settle must be a bool, got {stop_settle!r}")
-        if self._closed:
-            raise RuntimeError("PlanetXSmartMotor: this motor was deinitialized; create a new one")
+        self._check_open()
         if not stop_settle:
             if degrees is None:
                 self._zero_offset = await self._motor_angle_tenths()
             else:
+                # convert reference frame from student (angle σ) → motor reference (angle α): α = (_zero_offset + σ) % 3600
                 self._zero_offset = (self._zero_offset + degrees * 10) % _FULL_TURN
             token = Token()
             token._expire()
@@ -1151,34 +1183,35 @@ class PlanetXSmartMotor:
             if self._may_move:
                 if await self._halt_and_read_tenths(token) is None:
                     return token
+            # convert reference frame from student (angle σ) → motor reference (angle α): α = (_zero_offset + σ) % 3600
             self._zero_offset = (self._zero_offset + degrees * 10) % _FULL_TURN
         token._complete_unless_expired()
         return token
 
-    async def start(self, speed: int, direction: int) -> Token:
-        """Start turning, and return while the shaft keeps going.
+    def start(self, speed: int, direction: int) -> Token:
+        """Start turning, and return at once while the shaft keeps going. No ``await`` before the call.
 
-        ``speed`` is 8-100, a percent of top speed, or 0, which stops the shaft. 100 is the fastest speed this command can request; below 8
-        the motor may not turn at all, so a speed from 1 to 7 raises ``ValueError``. The shaft keeps going until ``stop`` or another command.
+        ``speed`` is 8-100, a percent of top speed, or 0, which stops the shaft just like ``stop()``. 100 is the fastest speed this command can
+        request; below 8 the motor may not turn at all, so a speed from 1 to 7 raises ``ValueError``. The shaft keeps going until ``stop`` or
+        another command.
         ``was_completed`` stays false, because the shaft is still turning. ``is_expired`` becomes true when ``stop`` or another command takes
         the motor, interrupting the motion.
-        Normally returns right away; if another task's ``go_home()`` is still holding this motor, waits until that finishes before starting
-        (unless another command takes over first, in which case the returned token has ``is_expired`` true and nothing is sent).
+        Raises ``MotorError`` while another task's ``go_home()`` is still driving this motor home: wait for that ``go_home()`` to finish first.
         """
         wire_direction = _encode_direction_to_byte(direction)
-        _check_speed(speed, True)
-        if self._closed:
-            raise RuntimeError("PlanetXSmartMotor: this motor was deinitialized; create a new one")
+        _check_speed(speed, stop_allowed=True)
+        self._check_open()
+        if speed == 0:  # the stop frame that ``stop()`` sends, also dropped while the motor drives home
+            self.stop()
+            return self._token
+        # A synchronous command like ``stop``: it takes no lock, and the controller makes a read that it disturbs start again (``_frames``).
+        # It must not expire the token of a ``go_home`` that is driving the motor, so the check comes before ``_acquire``.
+        if self._controller.is_held(self._index):
+            raise MotorError(f"motor M{self._index} is driving home: wait for go_home() to finish before start()")
         token = self._acquire()
-        await self._controller.wait_released(self._index, token)
-        if token.is_expired:
-            return token
-        async with self._controller._io_lock:  # awaits if busy; re-check ``token.is_expired`` afterwards
-            if token.is_expired:
-                return token
-            _fill(self._buf, self._index, wire_direction, 0x60, speed, 0xF5, 0)
-            self._may_move = True
-            self._send(self._buf)
+        _fill(self._buf, self._index, wire_direction, 0x60, speed, 0xF5, 0)
+        self._may_move = True
+        self._send(self._buf)
         return token
 
     async def turn(self, amount: int, direction: int, *, speed: int = 100, unit: int = DEGREES) -> Token:
@@ -1186,38 +1219,47 @@ class PlanetXSmartMotor:
 
         ``unit`` is ``DEGREES``, ``TURNS``, or ``SECONDS``. ``amount`` is a whole number from 0 to 65535 in that unit.
         ``speed`` is 8-100, a percent of top speed; a lower value raises ``ValueError`` (below 8 the motor may not turn at all).
+        The motor is accurate to about 3 degrees. A move of 1 degree is sent and the call returns at once; the shaft turns a moment later, and
+        about 1 time in 10 it does not turn at all. A move of 2 to 5 degrees returns as soon as the shaft has covered half of it, a moment before
+        the shaft stops. A longer move returns when the shaft is within 3 degrees of its end.
         Returns a token. ``was_completed`` is true when the wait ended on its own.
         ``is_expired`` means another command took over. A later command can set
         ``is_expired`` and leaves ``was_completed`` as it was.
         If the shaft may still be turning (after ``start``, after ``stop``, or while another move runs), the motor is stopped first and the
         turn starts once the shaft stands still, about a tenth of a second later. ``MotorError`` is raised when it does not stand still within
-        1 second (the shaft is held or turned by hand), and when the shaft does not start to turn within half a second: then the motor is
-        stopped first (no motor in that port, the shaft held, or a speed too low to turn it).
+        1 second (the shaft is held or turned by hand), and, for ``DEGREES`` and ``TURNS``, when the shaft does not start to turn within half a
+        second: then the motor is stopped first (no motor in that port, the shaft held, or a speed too low to turn it). With ``SECONDS`` the
+        shaft runs for that long at ``speed``, and nothing checks that it turns.
+        An ``amount`` of 0 turns nothing: the call completes at once and does not stop a shaft that is turning.
         """
         _check_amount(amount)
         if unit not in (DEGREES, TURNS, SECONDS):
             raise ValueError("unit must be DEGREES, TURNS, or SECONDS")
         wire_direction = _encode_direction_to_byte(direction)
         _check_speed(speed)
+        self._check_open()
         token = self._acquire()
         await self._controller.wait_released(self._index, token)  # another task's ``go_home`` of this motor is still running: its commands wait
         if token.is_expired:
             return token
-        if unit == SECONDS:
+        if amount == 0:  # zero degrees, zero turns and zero seconds are nothing to turn: no frame goes out, and the call completes at once
+            token._complete_unless_expired()
+            return token
+        start = await self._halt_and_read_tenths(token)  # the count before the move, not wrapped, with the shaft standing still
+        if start is None:  # another task took the motor while this one waited for its first read: the move is not sent
+            return token
+        if unit == SECONDS:  # only the stop and the stillness matter here: a timed turn has no target count, and no start check
             if not await self._send_move(token, wire_direction, amount, SECONDS, speed):
                 return token
             await self._wait_seconds(token, amount)
             token._complete_unless_expired()
             return token
         tenths = amount * _FULL_TURN if unit == TURNS else amount * 10
-        start = await self._halt_and_read_tenths(token)  # the count before the move, not wrapped, with the shaft standing still
-        if start is None:  # another task took the motor while this one waited for its first read: the move is not sent
-            return token
         if not await self._send_move(token, wire_direction, amount, unit, speed):
             return token
         # Clockwise makes the count rise (measured on two motors).
         await self._wait_turned(token, start, start + tenths if direction == CLOCKWISE else start - tenths)
-        self._arrived(token)
+        self._arrived(token, tenths)
         return token
 
     async def go_to(self, angle: int, direction: int = SHORTEST, *, speed: int = 100) -> Token:
@@ -1225,7 +1267,10 @@ class PlanetXSmartMotor:
 
         ``direction`` defaults to the shortest way. Pass ``CLOCKWISE`` or ``COUNTERCLOCKWISE`` to force a direction; the shaft then turns up to
         almost a full turn. ``speed`` is 8-100, a percent of top speed, as on ``turn``. A shaft that already stands within half a degree of
-        ``angle`` does not turn, and the call completes at once.
+        ``angle`` (on either side) does not turn whatever the direction, and the call completes at once.
+        The motor is accurate to about 3 degrees. If ``angle`` is 1 degree away, the move is sent and the call returns at once; the shaft turns
+        a moment later, and about 1 time in 10 it does not turn at all. If ``angle`` is 2 to 5 degrees away, the call returns as soon as the
+        shaft has covered half of the way, a moment before the shaft stops. A longer way returns when the shaft is within 3 degrees of ``angle``.
         ``was_completed`` and ``is_expired`` mean the same as on ``turn``, and so do the stop and wait for a shaft that may still be turning
         and the ``MotorError`` when the shaft does not start to turn.
         """
@@ -1234,6 +1279,7 @@ class PlanetXSmartMotor:
         _check_speed(speed)
         if direction not in (SHORTEST, CLOCKWISE, COUNTERCLOCKWISE):
             raise ValueError("direction must be SHORTEST, CLOCKWISE, or COUNTERCLOCKWISE")
+        self._check_open()
         token = self._acquire()
         await self._controller.wait_released(self._index, token)  # another task's ``go_home`` of this motor is still running: its commands wait
         if token.is_expired:
@@ -1245,21 +1291,23 @@ class PlanetXSmartMotor:
         if start is None:
             return token
         # ``ahead``: how far ``angle`` lies from the shaft in the CLOCKWISE direction (count rising), in tenths, 0..3599.
+        # convert reference frame from student (angle σ) → motor reference (angle α): α = (_zero_offset + σ) % 3600
         ahead = (self._zero_offset + angle * 10 - start) % _FULL_TURN
+        nearest = ahead if ahead <= _HALF_TURN else ahead - _FULL_TURN  # the signed distance of the shortest way, in tenths
+        if abs(nearest) < 5:  # within half a degree: the shaft stands at the angle already, whatever the direction; nothing to send
+            token._complete_unless_expired()
+            return token
         if direction == CLOCKWISE:
             way = ahead
         elif direction == COUNTERCLOCKWISE:
-            way = ahead - _FULL_TURN if ahead else 0
+            way = ahead - _FULL_TURN
         else:
-            way = ahead if ahead <= _HALF_TURN else ahead - _FULL_TURN
+            way = nearest
         degrees = (abs(way) + 5) // 10  # the frame carries whole degrees: this is the one place where the motor angle is rounded
-        if degrees == 0:  # the shaft stands still at the angle already (``_halt_and_read_tenths`` stopped anything that still turned): nothing to send
-            token._complete_unless_expired()
-            return token
         if not await self._send_move(token, _encode_direction_to_byte(CLOCKWISE if way > 0 else COUNTERCLOCKWISE), degrees, DEGREES, speed):
             return token
         await self._wait_turned(token, start, start + degrees * 10 if way > 0 else start - degrees * 10)
-        self._arrived(token)
+        self._arrived(token, degrees * 10)
         return token
 
     async def go_zero(self, direction: int = SHORTEST, *, speed: int = 100) -> Token:
@@ -1282,9 +1330,9 @@ class PlanetXSmartMotor:
         mark never changes when the power goes off, calling ``go_home()`` at startup always returns the motor shaft to that same position
         after a restart. Afterwards, ``home_position()`` reports that home angle in your reference frame (set by ``set_zero()``).
         The shaft usually takes the short way at a fixed fast speed (about two turns per second; the speed of earlier moves does not
-        apply) and is ready to accept new commands when ``go_home`` returns (typically in about 1s). Meanwhile, other tasks' motion
-        commands on this motor (``start``, ``turn``, ``go_to``, ``go_zero``, ``go_home``, and ``set_zero``) wait until ``go_home``
-        returns. Note: ``stop`` does not interrupt the drive home (the motor ignores ``stop`` and other motion commands while homing).
+        apply) and is ready to accept new commands when ``go_home`` returns (typically in about 1s). Meanwhile, other tasks' ``turn``, ``go_to``,
+        ``go_zero``, ``go_home`` and ``set_zero`` on this motor wait until ``go_home`` returns, and their ``start`` raises ``MotorError``.
+        Note: ``stop`` does not interrupt the drive home (the motor ignores ``stop`` and other motion commands while homing).
 
         Returns a ``Token``: once the drive home starts, the motor cannot be interrupted, so ``Token.was_completed`` becomes true when the shaft
         arrives; ``Token.was_completed`` stays false only if another command took over before the drive started (or ``deinit()`` was called).
@@ -1306,6 +1354,7 @@ class PlanetXSmartMotor:
         # the drive home (calling ``stop`` still expires the token by taking ownership), and other commands for this motor sent during the
         # drive or 0 to 200ms after arrival are lost or misbehave (new commands are accepted from 400ms onwards again). Therefore
         # ``_controller`` holds this motor for at least ``_HOME_MIN_DURATION_MS`` via ``hold_commands_for`` (see ``_MotorController``).
+        self._check_open()
         token = self._acquire()
         await self._controller.wait_released(self._index, token)  # another ``go_home`` of this motor may still be in progress currently; wait for it to complete
         if token.is_expired:
@@ -1335,10 +1384,10 @@ class PlanetXSmartMotor:
             # stopped mid-drive, ``token.is_expired`` does not change this loop: arrival sets COMPLETED and clears ``_may_move`` either way,
             # and failing to arrive within ``_HOME_TIMEOUT_MS`` (2000ms) raises ``MotorError`` either way.
             while not self._closed:
-                await self._read_into(0x46, self._read4)  # read the raw unwrapped angle count (tenths of degrees)
+                count = await self._read_count()  # the raw unwrapped angle count (tenths of degrees)
                 if self._closed:
                     break
-                if abs(_firmware_tenths_from(self._read4)) <= _ARRIVED:
+                if abs(count) <= _ARRIVED:
                     token._complete()
                     self._may_move = False
                     break
@@ -1408,4 +1457,5 @@ class PlanetXSmartMotor:
         to the motor (no ``await`` needed)."""
         if not self._homed:
             return None
+        # convert reference frame from motor (angle α) → student reference (angle σ): σ = (α - _zero_offset) % 3600, for the home α = 0
         return _normalized_degrees_from_tenths(-self._zero_offset)

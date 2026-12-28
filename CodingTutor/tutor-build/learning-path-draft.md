@@ -112,7 +112,7 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
 | On-board buttons A, B | the same pattern on the board's own buttons, `OnboardButtons()`; one object per module, all run together with `gather` | B2 |
 | LEDs and the LED ring | the display's verbs for a strip: `fill`, `set_pixel`, `render_pattern` at once; `show_*`, `scroll_*` awaited; pixel 0 next to the cable | L1 |
 | Light and crash sensors | the light sensor gives a number on request (`lux()`, J1 or J2 only); the crash sensor is a button with handlers | S1, C1 |
-| Motors | `start` / `stop` at once (speed 8–100 percent, direction separate); `turn`, `go_to` awaited, other tasks run meanwhile, a `Token` reports how it ended | M1, M2 |
+| Motors | `start` / `stop` at once (speed 0 or 8–100 percent, direction separate); `turn`, `go_to`, `set_zero` awaited, other tasks run meanwhile, a `Token` reports how it ended | M1, M2, M3 |
 | Ports | J1, J2 analog and digital; J3, J4 digital; M1–M4 motors; the IIC ports are one shared bus | P1, folded in |
 
 ### R0 Ready the board (fixed start; the student does it, the supervisor nearby the first time)
@@ -345,13 +345,39 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
   shaft coasts on about 10 degrees at speed 30).
 - **Check:** the student explains in their words why the buttons still work during `await motor.turn(...)` but not during
   `time.sleep(2)`.
-- **Facts on request:** `await motor.angle()` reads the angle; `motor.set_zero()` makes the current angle 0;
-  `await motor.go_zero()` turns to it the shortest way (from 240 degrees that is onwards, not back). Known traps (domain sheet):
-  moves of 3 degrees or less return at once; a shaft held from the start raises `MotorError` after half a second, one blocked
-  mid-move makes `turn` wait for ever.
+- **Facts on request:** `await motor.angle()` reads the angle, 0 to 359 degrees from the zero mark (the mark itself is M3). Known
+  traps (domain sheet): a `turn` returns when the shaft is within 3 degrees of its end (the motor is accurate to about 3 degrees);
+  a move of 2 to 5 degrees returns once half of it is covered, and a move of 1 degree returns at once and about 1 time in 10 does
+  not turn; `turn(0, …)` completes at once; a shaft held from the start raises `MotorError` after half a second, one blocked
+  mid-move makes `turn` wait until it is let go (no time limit).
 - **Play-around (rising):** (1) A and B turn 10 degrees each way (the Lighthouse nudge, outside the project); (2) a sweep of
   240 degrees out and back, repeated three times; (3) a sweep that a button stops at the end of the current sweep (state between
   events plus an awaited loop: the bridge to the Lighthouse, so it is offered only to students not doing the Keeper challenge, or after it).
+
+### M3 The motor: go to an angle, and the zero mark (async)
+- **Goal:** move to a position instead of by an amount, measured from a zero mark the student sets (DI-31: `go_to` and
+  `set_zero()` are fundamental; the Keeper's park position needs them).
+- **Group:** motors. **Concept:** concept (a position measured from a mark vs an amount moved; a short attempt first: "the arm
+  should point at the door whatever it did before: is `turn` enough?"), then construct (`await motor.set_zero()`,
+  `await motor.go_to(angle)`). **Async.**
+- **Given program:** inside `async def main()`: `await motor.set_zero()`, `await motor.turn(90, CLOCKWISE, speed=50)`,
+  `print(await motor.angle())`, `await motor.go_to(0)`, `print(await motor.angle())`.
+- **The student does:** predicts both printed values (about 90 and about 0: the motor is accurate to about 3 degrees), runs it;
+  then predicts which way `await motor.go_to(270)` turns from 0 (the shortest way: 90 degrees counterclockwise), and what
+  `await motor.go_to(270, CLOCKWISE)` does instead.
+- **Check:** the student predicts the difference between `turn(90, …)` called twice and `go_to(90)` called twice (the arm ends at
+  180 degrees, or stays at 90).
+- **Facts:** `await motor.set_zero()` stops a turning shaft, waits until it stands still and makes that pose 0; `angle()` counts
+  from it. Without the `await` the mark stays where it was, with no error. `await motor.go_to(angle)` turns to `angle` (0 to 359
+  from the mark) the shortest way, or the way `CLOCKWISE` / `COUNTERCLOCKWISE` forces (then up to almost a full turn); a shaft
+  within half a degree of `angle` does not turn. `await motor.go_zero()` is `go_to(0)`. Both return a Token, as `turn` does. After
+  more than 180 degrees the shortest way goes on round, not back, maybe through the range a build's cables must not enter: in a
+  build, pass the direction. `angle()` just below the mark reads 359, not -1 (`lib/planetx/motor.py`).
+- **Not in this experiment** (DI-31: advanced, on demand or in later lessons): `set_zero(degrees)`, `set_zero(stop_settle=False)`,
+  `go_home()` / `home_position()`, `wait_for_halt()`, catching `MotorError`.
+- **Play-around (rising):** (1) A, B and C go to three fixed angles; (2) a park position: A and B nudge the arm by 10 degrees, C
+  makes that pose the zero mark, D returns to it with `go_zero()`; (3) a sweep between two angles with `go_to` and forced
+  directions that never crosses a chosen "cable" angle (the bridge to the Keeper's Watch II).
 
 ### P1 Ports and the I2C bus (short; often folded into another experiment)
 - **Goal:** know what each port supports.
@@ -385,7 +411,7 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
 - **A student who wants to start elsewhere** (the Keeper challenge, another point of a known tutorial, free experimenting): the
   Tutor suggests the hello-world first, for a quick win and a working set-up; if they insist, it supports them, with warm-ups
   where a step needs one (§ 6, DI-22).
-- **Default order** (for "you choose" or no preference): R0 → O0 → O1 → B1 → B2 → D1 → L1 → S1 → M1 → M2 → T1, with P1 folded
+- **Default order** (for "you choose" or no preference): R0 → O0 → O1 → B1 → B2 → D1 → L1 → S1 → M1 → M2 → M3 → T1, with P1 folded
   into the first experiment that uses a new port; C1 on the student's interest (DI-22). Why: interaction early (DI-20), the display before the ring (same verbs, one
   device first), sensors before motors (no moving parts while the async model is new), the motor's awaited move right before
   the Keeper challenge, which needs it.
@@ -442,7 +468,7 @@ understands and can apply the async patterns in simple scenarios (DI-20; § 6.5)
 
 **Readiness and warm-ups (DI-22).** B1 is the one prerequisite (handlers, `run()`, `asyncio.run`). What the handout's sections
 need beyond it comes as a short warm-up when a section first needs it: B2 (`gather`) at Watch I, D1 (awaited display calls) at the
-trace, M1 and M2 on the test rig before Watch II, S1 before Watch III. For a student who starts here without any onboarding, the
+trace, M1, M2 and M3 on the test rig before Watch II, S1 before Watch III. For a student who starts here without any onboarding, the
 Tutor first suggests the hello-world (O0: a quick win, and proof that the board and the computer work together). If they want to go
 straight in, or to another point of a known tutorial, or to experiment freely, the Tutor supports that (DI-12): R0 and O0's
 workflow facts as needed, then one warm-up per section for a start, and it asks whether that suits them or they would like it
@@ -516,11 +542,12 @@ motor move only in maintenance"), then asks the student to say the other part th
 - **The vendor program's M1 and M4:** in Python the port is named once, in the constructor.
 - **Display plus `pause`:** an awaited `show_*` with `duration_ms=`; for a static picture held for a while, a `render_*` call
   plus a wait is little work too, and fine (DI-22).
-- **`M4 absolute angular value`:** `await motor.angle()` reads 0 to 359 degrees from the zero mark; `motor.set_zero()` makes the
-  current pose 0, and `await motor.go_zero()` turns to it the **shortest** way: after more than 180 degrees that goes on round,
-  not back, through the range the cables must not enter (to go back, turn the same amount the other way) (`lib/planetx/motor.py`).
-  `angle()` just below the zero mark reads 359, not -1, so a range check after a nudge needs care. How park is remembered, and
-  moved by a nudge, is the student's choice of tool.
+- **`M4 absolute angular value`:** `await motor.angle()` reads 0 to 359 degrees from the zero mark; `await motor.set_zero()` makes
+  the current pose 0, and `await motor.go_zero()` or `await motor.go_to(angle)` turns there the **shortest** way: after more than
+  180 degrees that goes on round, not back, through the range the cables must not enter (to go back, pass the direction:
+  `go_zero(COUNTERCLOCKWISE)` after a clockwise sweep) (`lib/planetx/motor.py`; M3). `angle()` just below the zero mark reads 359,
+  not -1, so a range check after a nudge needs care. How park is remembered, and moved by a nudge, is the student's choice of tool
+  (an angle kept in an attribute and `go_to`, or the zero mark and `go_zero`).
 - **The synchronous motor block:** `await self.motor.turn(...)` still waits in the handler or loop that awaits it, but the other
   tasks run meanwhile: a handler runs *during* a sweep, not only between `forever` iterations [mc-reactive]. The mode can change in
   the middle of a sweep, so where the sweep checks the mode is now a question the student can test. The handout's "no way to check
@@ -608,7 +635,7 @@ Prerequisite edges (A → B: A before B). Recipe per `sequencing-new-concepts.md
 workflow: file → cpfiles.txt → board → console (F) ─▶ immediate calls: render_*, fill, set_pixel, lux(), motor.start/stop (C)
 immediate calls ─▶ sync loop with time.sleep (C) ─▶ periodic loop as a coroutine (C, step 4)
 immediate calls ─▶ event and handler, run() awaited, asyncio.run(main()) (C, step 1)
-handler ─▶ awaited call: coroutine, await, Token (C, step 2) ─▶ awaited motor move (C)
+handler ─▶ awaited call: coroutine, await, Token (C, step 2) ─▶ awaited motor move (C) ─▶ position from a zero mark: go_to, set_zero (K then C)
 handler ─▶ state kept between events: global / self attribute (K) ─▶ mode variable and decision table (K)
 handler + awaited call ─▶ two things at once: gather, create_task, cancel (K then C, step 3)
 ports: J1/J2 analog, J3/J4 digital, M1–M4 motors, one I2C bus (F) ─▶ every PlanetX constructor
@@ -687,37 +714,30 @@ No choice is open.
   - Onboarding content: written in this draft (W1 console and copy workflow, the start-up wait from O0 on, M1's motor inside a
     build and the wrapper); still to do: copies of the Exp16 copy scripts that work from the student's workspace layout (M5).
   - Re-check the 5-second wait and the board's restart buttons on the board [A-9].
-- **Motor driver baseline (DI-26).** Every motor call and behaviour in §§ 2, 3 (M1, M2), 6.2 and 6.3, and in the plugin's
-  `learning-path` and `exp16-domain-sheet` skills, is checked against Exp16 `lib/planetx/motor.py` at commit
-  `2f68190aeef70157811e1c689f986c3284bf730c` (2026-12-25; the motor file there is the version of 2026-12-22, `a00cd0d`), read, not run.
-  When the first mature driver ships with the beta, re-check against it (a short update), starting with these places, where the
-  maintainer's review list names open board checks or possible changes (Exp16 `Notes/motor-review-todo.md` T11):
-  - `start(0, …)` stopping the shaft (domain sheet, motor speed line; M1 if it ever uses `start(0)`);
-  - moves of 3 degrees or less returning at once (M2 facts; domain sheet, traps);
-  - `turn(unit=SECONDS)` without the stop-first and start checks (domain sheet, traps);
-  - a forced direction near the target turning a full turn (domain sheet; the `go_zero` shortest-way warnings in M2 and § 6.3);
-  - no time limit once a move has started, or for `go_home` (M2 facts; domain sheet; decided "no timeout" in the maintainer's
-    fix plan, so only a change of that decision matters);
-  - the sign of `speed()` and `angular_velocity()` (domain sheet);
-  - a possible library-side wait (`wait_until_angle`) and a Token-like hold for `wait_for_halt` (would simplify the Keeper park and
-    nudge); park, sweep and nudge in mast degrees are planned at the application level, relevant to M1's wrapper.
-  - API changes already made in the driver under review (Exp16 `b483695`, 2026-12-28, not final): `start()` and `set_zero()`
-    awaited, both returning a Token; `wait_for_halt(timeout_ms=1000)`. M1 as designed (sync start / stop), M4's `set_zero()` fact,
-    the immediate-vs-awaited table in § 2 and the domain sheet's motor line change with them; a forgotten `await` on `start()` is
-    silent (no motion, no error), a trap for the domain sheet's "Nothing happens, no error" row.
-    Decided (DI-30, not yet in the code): `start()` plain again, raising `MotorError` during another task's `go_home`, and
-    `stop()` staying a silent drop there (pulled back); then M1 and the table keep `start` / `stop` immediate, M4's fact becomes
-    `await motor.set_zero()`, and the domain sheet's motor line and traps gain the `start()` error.
-  - From the Exp16 host-test gap analysis (`Notes/test-coverage-gap-analysis.md`, 2026-12-28): a host probe of `turn(2)` completed
-    with the shaft still at the start angle (the 3-degree item above, now seen on the host); `go_zero()` has no host test as a
-    move; the light sensor on the I2C port or a motor port raises `AttributeError`, not the `ValueError` it gives on J3 or J4
-    (the domain sheet says only that it needs J1 or J2, which stays true; the driver fix to a `ValueError` there is decided,
-    Exp16 `Notes/library-review-todo.md` L2).
-  - T11 decided (DI-30 addendum, not yet in the code): for the update, the M2 fact "moves of 3 degrees or less return at once" goes
-    (only if the board check shows small moves are reliable on both Nezha boards; `turn(0)` completes at once); the domain sheet's
-    "no time limit once a move has started" stays (the stall check is pulled back); `start(0)` stops for sure; `speed()` and
-    `angular_velocity()` carry a sign, positive clockwise, after their board check.
-  Features the path does not use yet, for that update: `go_to`, `go_home` / `home_position`, `wait_for_halt`, `MotorError`, `unit=`
-  `TURNS`/`SECONDS`, the `int`-only arguments (`turn(22.5, …)` raises `TypeError`), one object per motor port.
+- **Motor driver baseline (DI-26, DI-31).** Every motor call and behaviour in §§ 2, 3 (M1 to M3), 6.2, 6.3 and 8, and in the
+  plugin's `learning-path` and `exp16-domain-sheet` skills, follows the driver as its refactoring of 2026-12-28 leaves it: Exp16
+  `lib/planetx/motor.py` in the working tree after commit `b1e9c68`, with the decisions in Exp16 `Notes/motor-review-todo.md` (T11,
+  T12) and DI-30 with its addenda; read, not run. Against the earlier baseline `2f68190` (motor file of 2026-12-22, `a00cd0d`):
+  - `start()` stays plain; `start(0, …)` sends the stop command; `start()` raises `MotorError` while another task's `go_home()`
+    drives that motor home, and during the drive home `stop()` does not stop the shaft (it goes on home);
+  - `set_zero()` is awaited and returns a Token; it stops a turning shaft and waits until it stands still first;
+  - `turn(0, …)` completes at once for every unit; a move of 1 degree returns at once and about 1 time in 10 does not turn; a move
+    of 2 to 5 degrees returns once half of it is covered; a longer one within 3 degrees of its end (board runs on both Nezha
+    boards, Exp16 hardware note C30);
+  - `turn(unit=SECONDS)` stops a turning shaft first and does not check that the shaft turns;
+  - `go_to` with the shaft within half a degree of the target completes at once, whatever the direction;
+  - `speed()` and `angular_velocity()` are never negative: the motor reports no direction (C30);
+  - `go_home()` raises `MotorError` when the shaft is not home 2 s after the zero command; a shaft blocked mid-move still makes
+    `turn` and `go_to` wait until it is let go (the stall check is pulled back);
+  - `wait_for_halt(timeout_ms=1000)` replaces `wait_for_halt(timeout=1.0)`.
+  When the refactoring is committed, re-check these places against that commit (a short pass; a difference goes into the cards
+  and the plugin skills with a version bump). Not taught by default (DI-31: advanced; on demand or in later lessons): `go_home` /
+  `home_position`, `wait_for_halt`, catching `MotorError`, `set_zero(degrees)`, `set_zero(stop_settle=False)`. Not used by the
+  path yet, facts when met: `unit=TURNS` / `SECONDS`, the `int`-only arguments (`turn(22.5, …)` raises `TypeError`), one object
+  per motor port. Under discussion with the auditor (2026-12-28): a library-side wait for an angle and a Token-like result for
+  `wait_for_halt`; until decided, park, sweep and nudge in mast degrees stay at the application level (relevant to M1's wrapper).
+  Not in the driver yet, from the Exp16 host-test gap analysis (`Notes/test-coverage-gap-analysis.md`): the light sensor on the
+  I2C port or a motor port raises `AttributeError`, not the `ValueError` it gives on J3 or J4 (the domain sheet says only that it
+  needs J1 or J2, which stays true; the fix is decided, Exp16 `Notes/library-review-todo.md` L2).
 - Scenario tests of this draft: `experiments/2026-12-23_a3-learning-path-tests.md` (before DI-21) and
   `experiments/2026-12-24_a3b-learning-path-tests.md` (with DI-21, DI-22, DI-24).

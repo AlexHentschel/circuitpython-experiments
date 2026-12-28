@@ -591,7 +591,7 @@ async def exp1_start_calibration(rig):
         k_by_speed = {}
         for direction, speed in plan:
             rig.advance(f"{name}: start({speed}, {_short(direction)}) and measure")
-            await motor.start(speed, direction)
+            motor.start(speed, direction)
             await asyncio.sleep_ms(_SETTLE_MS)
             t0 = mon.now()
             await asyncio.sleep_ms(_WINDOW_MS)
@@ -636,8 +636,8 @@ async def exp2_start_two_speeds(rig):
     for sa, da, sb, db in rounds:
         label = f"{na} {sa}% {_short(da)} with {nb} {sb}% {_short(db)}"
         rig.advance(f"start both: {label}")
-        await a.start(sa, da)
-        await b.start(sb, db)
+        a.start(sa, da)
+        b.start(sb, db)
         await asyncio.sleep_ms(_SETTLE_MS)
         t0 = mon.now()
         await asyncio.sleep_ms(_WINDOW_MS)
@@ -784,8 +784,8 @@ async def exp6_raw_port_zero(rig):
     rig.say("speeds after the port 0 start: " + ", ".join(f"{rig.names[i]} {_sg(v)} deg/s" for i, v in enumerate(started)) + f" (a motor at 40% would show about {expected:.0f})")
     await asyncio.sleep_ms(700)
     rig.advance("both motors started one by one at 40%, then one stop frame (0x5F) addressed to port 0")
-    await a.start(40, CLOCKWISE)
-    await b.start(40, CLOCKWISE)
+    a.start(40, CLOCKWISE)
+    b.start(40, CLOCKWISE)
     await asyncio.sleep_ms(_SETTLE_MS)
     _raw_frame(a, 0, 0, 0x5F, 0, 0xF5, 0)
     await asyncio.sleep_ms(500)
@@ -811,8 +811,8 @@ async def exp7_independence(rig):
     rig.begin(3)
     fails, checks = [], []
     rig.advance(f"start({na}, 30%) and start({nb}, 60%); then stop {na} only")
-    token_a = await a.start(30, CLOCKWISE)
-    token_b = await b.start(60, CLOCKWISE)
+    token_a = a.start(30, CLOCKWISE)
+    token_b = b.start(60, CLOCKWISE)
     await asyncio.sleep_ms(_SETTLE_MS)
     t0 = mon.now()
     await asyncio.sleep_ms(_WINDOW_MS)
@@ -1038,7 +1038,7 @@ async def exp10_move_while_the_shaft_still_turns(rig):
             sign = -sign
         for speed in (30, 100):
             rig.advance(f"{name}: start({speed}), 0.5 s, stop(), wait_for_halt()")
-            await motor.start(speed, sign)
+            motor.start(speed, sign)
             await asyncio.sleep_ms(500)
             motor.stop()
             t0 = time.monotonic()
@@ -1162,7 +1162,7 @@ async def _e11_run(rig):
         sign = CLOCKWISE
         for speed in _E11_SPEEDS:
             rig.advance(f"{name}: start({speed}), traces while driven and after the stop")
-            await motor.start(speed, sign)
+            motor.start(speed, sign)
             await asyncio.sleep_ms(_E11_SPIN_UP_MS)
             driven = await _e11_trace(motor, _E11_TRACE_MS)
             motor.stop()
@@ -1236,7 +1236,7 @@ async def exp12_shaft_does_not_start(rig):
         name = rig.names[i]
         rig.advance(f"{name}: start(7) and turn(30, speed=7), below the lowest speed")
         try:
-            await motor.start(7, CLOCKWISE)
+            motor.start(7, CLOCKWISE)
             fails.append(f"{name} start(7): no ValueError")
         except ValueError as error:
             rig.say(f"{name} start(7): ValueError: {error}")
@@ -1262,7 +1262,7 @@ async def _e13_one_start(motor, speed, direction):
     """``start`` the motor and read its count back to back until it has moved more than 1 degree or 2 s have passed; then stop it and wait
     until it stands still. Returns the milliseconds from the start frame to the first read that saw the move, or ``None``: not started."""
     before = await motor.encoder_tenths()
-    await motor.start(speed, direction)
+    motor.start(speed, direction)
     t0 = time.monotonic_ns()
     delay = None
     while True:

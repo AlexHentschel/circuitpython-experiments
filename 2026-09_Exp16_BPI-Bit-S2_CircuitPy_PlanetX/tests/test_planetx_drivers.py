@@ -582,7 +582,7 @@ async def test_directions_are_shared_and_the_motor_translates_them_to_wire_bytes
             _encode_direction_to_byte(bad)
     bus = FakeBus()
     motor = motor_on(bus, Nezha2.M4, settle_s=0)
-    await motor.start(10, COUNTERCLOCKWISE)
+    motor.start(10, COUNTERCLOCKWISE)
     assert bus.writes[-1][3] == 2
 
 
@@ -681,13 +681,13 @@ async def test_set_zero_stops_a_running_move_and_expires_its_token(motor_on, sle
     """
     bus = FakeBus(default=_tenths(55))
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
-    first = await motor.start(10, CLOCKWISE)
+    first = motor.start(10, CLOCKWISE)
     z1 = await motor.set_zero(45)
     assert first.is_expired is True
     assert first.was_completed is False
     assert z1.was_completed is True and z1.is_expired is False
     assert 0x5F in [frame[4] for frame in bus.writes]
-    second = await motor.start(10, CLOCKWISE)
+    second = motor.start(10, CLOCKWISE)
     writes_before = len(bus.writes)
     z2 = await motor.set_zero()
     assert second.is_expired is True
@@ -830,7 +830,7 @@ async def test_go_to_at_the_angle_after_a_start_stops_settles_and_sends_no_move(
     """
     bus = FakeBus(default=_raw_tenths(453))
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
-    await motor.start(10, CLOCKWISE)
+    motor.start(10, CLOCKWISE)
     token = await motor.go_to(45)
     assert [frame[4] for frame in bus.writes if frame[4] not in (0x46, 0x47)] == [0x60, 0x5F]  # the commands, without the reads
     assert token.was_completed is True
@@ -871,7 +871,7 @@ async def test_stop_expires_start_token_with_one_stop_frame(motor_on):
     """
     bus = FakeBus()
     motor = motor_on(bus, Nezha2.M1, settle_s=0)
-    token = await motor.start(10, CLOCKWISE)
+    token = motor.start(10, CLOCKWISE)
     assert token.is_expired is False
     assert token.was_completed is False
     assert bus.writes[-1][4] == 0x60
@@ -892,10 +892,10 @@ async def test_a_speed_below_the_lowest_raises_and_sends_nothing(motor_on, speed
     and ``go_zero`` raise ``ValueError`` before anything is sent, and the running command keeps the motor."""
     bus = FakeBus()
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
-    held = await motor.start(10, CLOCKWISE)
+    held = motor.start(10, CLOCKWISE)
     sent = len(bus.writes)
     with pytest.raises(ValueError, match="at least 8"):
-        await motor.start(speed, CLOCKWISE)
+        motor.start(speed, CLOCKWISE)
     with pytest.raises(ValueError, match="at least 8"):
         await motor.turn(90, CLOCKWISE, speed=speed)
     with pytest.raises(ValueError, match="at least 8"):
@@ -911,8 +911,8 @@ async def test_start_takes_0_and_the_lowest_speed_and_a_move_takes_the_lowest_bu
     """``start(0)`` stops the shaft and ``start(8)`` turns it; a ``turn`` or ``go_to`` at speed 0 would never arrive, so it raises."""
     bus = FakeBus()
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
-    await motor.start(0, CLOCKWISE)
-    await motor.start(8, CLOCKWISE)
+    motor.start(0, CLOCKWISE)
+    motor.start(8, CLOCKWISE)
     assert [frame[5] for frame in bus.writes[-2:]] == [0, 8]
     with pytest.raises(ValueError, match="at least 8"):
         await motor.turn(90, CLOCKWISE, speed=0)
@@ -930,11 +930,11 @@ async def test_bad_argument_does_not_take_the_motor(motor_on):
     """
     bus = FakeBus()
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
-    held = await motor.start(10, CLOCKWISE)
+    held = motor.start(10, CLOCKWISE)
     with pytest.raises(ValueError, match="speed"):
-        await motor.start(-1, CLOCKWISE)
+        motor.start(-1, CLOCKWISE)
     with pytest.raises(ValueError, match="direction"):
-        await motor.start(10, 9)
+        motor.start(10, 9)
     with pytest.raises(ValueError, match="speed"):
         await motor.turn(10, CLOCKWISE, speed=101)
     with pytest.raises(TypeError):

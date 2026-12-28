@@ -3,6 +3,19 @@
 Holds: what each session did and found; every experiment with the fields required by `README.md` § Note-keeping duties, "Reproducibility". Read when:
 resuming (last one or two entries) or reproducing an experiment. Real-student transcripts are not stored here: `private/`, by path.
 
+## 2026-12-28 (night): motor curriculum moved to the refactored driver (DI-31)
+
+- The auditor's input recorded as DI-31: follow the driver as the 2026-12-28 refactoring leaves it; teach `go_to` and `set_zero()`
+  as fundamentals; `go_home`, `home_position`, `wait_for_halt`, `MotorError` and `stop_settle=False` are advanced; update the plugin
+  before the pre-test; an overnight test only on the auditor's go-ahead. DI-30 got an addendum on the board check of small moves
+  and the speed sign (Exp16 hardware note C30).
+- Updated (versioned): `learning-path-draft.md` (§ 2 motor row; M2 facts and traps; new **M3** "go to an angle, and the zero
+  mark"; default order and Keeper warm-ups with M3; § 6.3 the absolute-angle translation; § 8 concept map; § 11 baseline rewritten
+  as the list of what changed against `2f68190`), `persona-draft/on-demand/exp16-domain-sheet.md` (awaited `set_zero`, the
+  `start(0)` stop, the `MotorError` symptom, the motor behaviour list, the maintenance note). The same changes in the sandbox
+  plugin's `exp16-domain-sheet` and `learning-path` skills (outside this repository); the plugin version is still 0.1.0.
+- Checked against Exp16 `lib/planetx/motor.py` in the working tree (refactoring in progress in another chat), read, not run.
+
 ## 2026-12-28: pre-test set-up (Phase C), batch 7 closed, motor driver drift
 
 - Pre-test set-up on the auditor's machine, 2026-12-26 to 2026-12-27: a VS Code profile "AI Tutor" sets `CLAUDE_CONFIG_DIR` for the

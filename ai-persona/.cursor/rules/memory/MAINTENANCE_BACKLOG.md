@@ -59,6 +59,7 @@ Created 2026-06-15 (first entry).
     with stub headings in the parent, as for `circuitpython-runtime.md` (deferred from cycle 2026-12, I4).
   - [x] **`universal/MONITORING.md` is over its 30 KB budget (30,965 B on 2026-12-10)** and no longer reads whole in one Read call. Split per `00-memory-system.mdc § Maintenance` item 7 (move retired or low-recurrence entries to `MONITORING_ARCHIVE.md`, keep every Trigger and Action). Grew with the exp16 entries of 2026-12-10 (REPL lock-out, helper-parameter history, in-scope edits and its counter-incident).
   - [x] **exp16 `CONTEXT.md` is over its 20 KB budget (21,019 B on 2026-12-16) and its Resumption point does not mention the motor work of 2026-12-15 and 2026-12-16** (zero-read bug, pacing probe). Trim, then add a one-line pointer to `projects/circuitpython-exp16-planetx/ZERO_READ_BUG.md`; until then `projects/_INDEX.md` carries the pointer.
+  - [ ] **`universal/MONITORING.md` is over its 30 KB budget again (32,341 B at the 2026-12-28 SessionStart warning)**: same split as the 2026-12-10 item above (move retired or low-recurrence entries to `MONITORING_ARCHIVE.md`, keep every Trigger and Action). `concepts/_INDEX.md` was 20,276 B on the same day.
   - [ ] **`concepts/_INDEX.md` over its 20 KB budget (20,015 B at the 2026-12-26 SessionStart warning; one index line added the
     same day for the headless-permissions concept).** Same remedy as the earlier `_INDEX` split (long summaries to `_INDEX_DETAIL.md`);
     not trimmed mid-task (coding-tutor beta batch).

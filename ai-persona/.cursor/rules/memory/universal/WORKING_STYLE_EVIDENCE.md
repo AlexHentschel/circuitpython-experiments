@@ -681,6 +681,17 @@ Card: `WORKING_STYLE.md` § Communication Style · `[user]` · status `experimen
   Do not format it as code block." When I first answered with bold inside running prose, he suggested: "You should show it as a quote? that would
   visually separate the paragraphs from your explanation." Applied in the next answer: two quote blocks, bold changes, explanation below. Alex:
   "That was exactly the presentation that is most helpful for me. Please remember."
+- 2026-12-28 (same session, `/handoff-exec-prompt`): I presented the kickoff prompt as a quote block. Alex: "the kickoff prompt are best presented as code blocks to me. For ease of copying (I generally read them in detail. So visual formatting not being rendered in the code block is not a problem.)" Recorded first as an exception on this card, then (below) as its own card.
+
+### A kickoff or handoff prompt for a fresh chat is delivered as one code block with labelled plain-text sections
+
+Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `experimental`.
+
+- 2026-12-28 (exp16, `/handoff-exec-prompt` for the refactoring of `lib/planetx/motor.py`): I gave the kickoff prompt as a quote block with bold labels. Alex: "the
+  kickoff prompt are best presented as code blocks to me. For ease of copying (I generally read them in detail. So visual formatting not being rendered in the code
+  block is not a problem.)" The prompt was re-issued as one code block with the sections TASK, READ FIRST, AUTONOMY, CARRY-FORWARD, FIRST ACTION, HARD STOPS, and Alex
+  then asked: "Please remember the formatting of the kickoff prompt as a best practice." The state the new chat needs went into a handoff note and a session-log entry first
+  (the skill's no-plan mode makes that step load-bearing).
 
 ### Fix a slip in the user's edit. Do not restore what the edit removed
 

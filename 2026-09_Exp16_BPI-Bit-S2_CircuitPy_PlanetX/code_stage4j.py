@@ -1,4 +1,4 @@
-"""On-device bench, Stage 4j: does a move of 1 to 3 degrees turn the shaft reliably? (``Notes/motor-review-todo.md``, T11 item 2.)
+"""On-device bench, Stage 4j: does a move of 1 to 3 degrees turn the shaft reliably? (``Notes/hardware/EF05071_smart-brick-motor.md``, C30.)
 
 Copied to the board as ``/code.py``; the experiment log ``Notes/hardware/EF05071_speed-and-arrival-log.md`` records every run. Run it once on each
 Nezha (firmware V 1.0.2 and V 1.0.3), freshly switched on. Wiring: smart motors on M3 and M4 (``_PORTS``), no load, nothing else. It writes only
@@ -7,12 +7,11 @@ to the serial console and ends by itself, about 3 minutes after you press button
 What this answers
 -----------------
 ``turn(amount, direction, speed=...)`` of 1, 2 and 3 degrees at 8 (the library's lowest speed), 10, 50 and 100 percent, both directions, 3 repetitions
-each (72 moves per motor). The library is used as it is. Today a move of 3 degrees or less returns almost at once (its first read is already within
-3 degrees of the target), so the script measures what the shaft does afterwards: right after ``turn`` returns it reads the count back to back for 250
-ms. A spy on the controller notes the time of the move frame (``0x70``), so every time below counts from that frame.
+each (72 moves per motor). The library is used as it is. A move of 5 degrees or less returns before the shaft has finished (1 degree at once, 2 to 5 degrees at half the amount), so the script measures what the shaft
+does afterwards: right after ``turn`` returns it reads the count back to back for 250 ms. A spy on the controller notes the time of the move frame (``0x70``), so every time below counts from that frame.
 
-The change under test (``Notes/motor-review-todo.md``, T11 item 2): a move of 2 or 3 degrees is sent and awaited until the shaft has covered half of
-it, a 1 degree move is sent and not awaited (1 degree failed 8 of 48 times on V 1.0.3, run 26). So the verdict covers 2 and 3 degrees; 1 degree is
+The rule under test (``_wait_turned`` and ``_SENT_ONLY`` in ``lib/planetx/motor.py``): a move of 2 or 3 degrees is sent and awaited until the shaft has covered
+half of it, a 1 degree move is sent and not awaited (1 degree failed 8 of 48 times on V 1.0.3, run 26). So the verdict covers 2 and 3 degrees; 1 degree is
 only counted.
 
 Per move: ``delay`` (ms until the count has moved 0.4 degrees in the commanded direction), ``half`` (ms until the progress first reaches half the
@@ -22,7 +21,7 @@ degrees), and ``late`` (change of the progress between the end of the trace and 
 amount, ``SLOW`` no ``half`` within ``_HALF_LIMIT_MS``, ``ERR:<name>`` ``turn`` raised, ``OVER`` the move covered more than the amount plus 3 degrees,
 ``LATE`` ``late`` is more than 0.3 degree. For 2 and 3 degrees, ``NOMOVE``, ``SLOW`` and ``ERR`` fail the run; for 1 degree they are only counted.
 
-After the moves of a motor: a table of ``end`` by amount, direction and speed (3 repetitions), and the speed-sign check of T11 item 6 (turn
+After the moves of a motor: a table of ``end`` by amount, direction and speed (3 repetitions), and the speed-sign check (hardware note C30) (turn
 3 times at 50 percent in each direction and read ``angular_velocity()``; the sign shows whether the motor sends a signed value).
 
 Wear (``Notes/hardware/EF05071_speed-and-arrival-log.md``, section 1): amounts, speeds and directions vary and every combination is repeated only
@@ -62,7 +61,7 @@ _TRACE_MAX = 80  # reads kept per trace (a read takes 4.5 to 8 ms)
 _REST_MS = 400  # after the trace: the wait before the last reads (``late``)
 _SPREAD_SPEED = 60
 _SPREAD_DEGREES = (130, 70, 200)  # added to one turn in the spread move of block 1, 2, 3
-_SPEED_SIGN = True  # run the speed-sign check of T11 item 6 after the moves of each motor
+_SPEED_SIGN = True  # run the speed-sign check (hardware note C30) after the moves of each motor
 _TICKS_MASK = 0x1FFFFFFF
 # The noise of the count at rest is 2 to 3 tenths; ``_STILL_TENTHS`` is the library's value for "the count has not changed".
 _STILL_TENTHS = 2
@@ -224,7 +223,7 @@ def _print_table(rig, i):
 
 
 async def _speed_sign(rig, i):
-    """T11 item 6: ``angular_velocity()`` while the shaft turns each way: a raw value near 65536 minus the speed means two's complement."""
+    """The speed-sign check: ``angular_velocity()`` while the shaft turns each way: a raw value near 65536 minus the speed means two's complement."""
     motor = rig.motors[i]
     for direction, name in ((COUNTERCLOCKWISE, "ccw"), (CLOCKWISE, "cw")):
         task = asyncio.create_task(motor.turn(3, direction, speed=50, unit=TURNS))
