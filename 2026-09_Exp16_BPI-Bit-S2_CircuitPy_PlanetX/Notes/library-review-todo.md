@@ -25,6 +25,9 @@ code does, in words that survive a rename), **Snippet** (exact text for `grep`),
   checks its port type and raises a clear `TypeError`; the light and crash sensors do not.
 - **Snippet**: `if port.analog_pin is None:`.
 - **Touches**: `PlanetXCrashSensor.__init__` (same missing type check), tests of the port errors.
+- **Decided (Alex, 2026-12-28), not yet done**: fix in the driver. On `Nezha2.I2C` and the motor ports the light sensor raises the
+  same clear `ValueError` as on J3 and J4 (it needs J1 or J2), not a bare `AttributeError`. The host tests then cover J3, J4, the
+  I2C port and one motor port.
 
 ## L3. The crash sensor accepts the I2C port, and no module checks whether a port is already in use
 
@@ -35,6 +38,11 @@ code does, in words that survive a rename), **Snippet** (exact text for `grep`),
   (README hardware table).
 - **Snippet**: `super().__init__(port.pins[1])`.
 - **Touches**: the `crash.py` and `planetx/__init__.py` docstring examples (J3 vs J4), `ports.py`, `lib/planetx/button.py`.
+- **Decided (Alex, 2026-12-28), not yet done**: a port check in `PlanetXCrashSensor.__init__`, before the pin is bound: anything that
+  is not a `Port` (J1 to J4), i.e. `Nezha2.I2C` or a motor port, raises a clear `ValueError` that names J1 to J4. One `isinstance`
+  test against `Port` from `ports.py` (`I2CBus` and `MotorPort` are separate classes); L2's light-sensor fix can use the same test
+  before its `analog_pin` check. Host tests: I2C port and one motor port raise; J1 to J4 construct. The port-in-use part of L3 stays
+  open.
 
 ## L4. The LED `Token.is_expired` docstring says "before the call completed"; the code also expires completed tokens
 

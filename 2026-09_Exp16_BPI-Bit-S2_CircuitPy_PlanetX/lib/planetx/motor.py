@@ -881,7 +881,6 @@ class PlanetXSmartMotor:
                 break
         return False, count
 
-    # TODO: needs more descriptive name
     async def _halt_and_read_tenths(self, token: Token) -> int | None:
         """Ensure the shaft stands still and return its raw encoder count (tenths, not wrapped), or ``None`` if ``token`` expired meanwhile.
 
@@ -987,7 +986,7 @@ class PlanetXSmartMotor:
             await asyncio.sleep_ms(self._poll_ms)
 
     async def angle(self) -> int:
-        """Reads the current angular position of the motor, measured in degrees from the zero mark: 0°-359°. The angle grows while the shaft turns ``CLOCKWISE``.
+        """Reads the current angular position of the motor, measured in degrees from the zero mark: 0° - 359°. The angle grows while the shaft turns ``CLOCKWISE``.
         This takes a few milliseconds for the motor to prepare its answer. Write ``await`` before the call: ``degrees = await motor.angle()``, so other tasks can
         run while the motor prepares its answer. Does not stop or replace a move that is already running.
         """

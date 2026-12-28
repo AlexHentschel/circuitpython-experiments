@@ -3,6 +3,31 @@
 Holds: what each session did and found; every experiment with the fields required by `README.md` § Note-keeping duties, "Reproducibility". Read when:
 resuming (last one or two entries) or reproducing an experiment. Real-student transcripts are not stored here: `private/`, by path.
 
+## 2026-12-28: pre-test set-up (Phase C), batch 7 closed, motor driver drift
+
+- Pre-test set-up on the auditor's machine, 2026-12-26 to 2026-12-27: a VS Code profile "AI Tutor" sets `CLAUDE_CONFIG_DIR` for the
+  extension through `claudeCode.environmentVariables` (scope machine; works in a profile's settings); checked: fresh login, the
+  config folder fills, none of the auditor's skills or plugins. Workspace from the template; marketplace and plugin entries went
+  into the test config only. Plugin `tutor` 0.1.0 installed with project scope; its cached copy has the same file fingerprint as the
+  sandbox at install time (sha256 over the sorted per-file hashes; the sandbox is not a git repository). Allow-list approved,
+  manual permission mode (DI-29). Found: the test config's model is Haiku (high effort), set during sign-in, not by the set-up;
+  the simulations ran the Tutor on Sonnet. The session itself has not run.
+- Batch 7 reported finished (no jobs left): see the 2026-12-26 batch entry; its "needs the auditor" points 1 and 3 are answered by
+  DI-29, point 2 (`additionalDirectories`) is `STATE.md` open question 3.
+- Motor driver: Exp16 `b483695` (driver review in progress) differs from the curriculum baseline `2f68190` in the student-facing
+  API: `start()` and `set_zero()` are now awaited; `wait_for_halt` takes `timeout_ms`. M1 (sync start / stop), M4's `set_zero()`
+  fact, the immediate-vs-awaited table and the domain sheet's motor line no longer match. Recorded as `STATE.md` open question 7;
+  no curriculum change (DI-26: update once the mature driver ships).
+- Exp16 host-test gap analysis (another chat; Exp16 `Notes/test-coverage-gap-analysis.md`, committed with `527b861`): checked
+  against the curriculum; no statement of the draft or the two skills is contradicted. Three points added to the update list in
+  `learning-path-draft.md` § 11 (the API changes above, `turn(2)` completing at the start angle on the host, the light sensor's
+  `AttributeError` on the I2C and motor ports).
+- Motor API decision (DI-30): a plain `start()`; `start()` and `stop()` raise `MotorError` during another task's `go_home`;
+  `wait_and_start` kept as a named option. A deferred start (handed to `go_home`) was proposed and dropped: invisible to the
+  student. No driver code changed; the driver review applies it.
+- Open motor items T11 1 to 6 and the sensor port checks (Exp16 L2, L3) decided with the auditor and recorded in the Exp16 to-do
+  notes and the DI-30 addenda; curriculum consequences in `learning-path-draft.md` § 11. Nothing applied.
+
 ## 2026-12-26: the auditor's answers on the batch's open points (DI-28)
 
 - Recorded DI-28: the records warning is desired, not required; the Keeper challenge may be referenced, digested and excerpted in

@@ -1,7 +1,7 @@
 # STATE: current state of the Tutor build
 
 Holds: phase, go-aheads, decisions, open questions, next step. Current state only; history in `LOG.md`.
-Last updated: 2026-12-26 (after the autonomous beta batch).
+Last updated: 2026-12-28 (pre-test set-up done; motor driver moved past the baseline).
 
 ## Phase
 
@@ -10,7 +10,11 @@ single-session runs and 34 multi-session series since 2026-12-23); nothing has r
 - Phase A (decisions): **done** (DI-26, DI-27).
 - Phase B (autonomous preparation): **mostly done** on 2026-12-26 (`experiments/2026-12-26_batch7-tests.md`,
   `experiments/2026-12-26_cost-per-session.md`, `pre-move-review.md`); two measurements wait for usage budget (Next step 2).
-- Phase C (one real-world session, the auditor at the board): **next**, needs the auditor.
+- Phase C (one real-world session, the auditor at the board): **set-up done, session not run** (2026-12-27): a VS Code profile
+  whose Claude Code uses its own config folder (`claudeCode.environmentVariables` sets `CLAUDE_CONFIG_DIR`; isolation checked:
+  fresh login, none of the auditor's skills); the workspace from the template; plugin 0.1.0 installed with project scope, its cached
+  copy identical to the sandbox at install time; manual permission mode (DI-29). Open before the run: which model the test config
+  uses (it is set to Haiku; the simulations ran the Tutor on Sonnet).
 - Status for a cold AI per workstream: `handoff-learning-path.md`, `handoff-behaviour-and-records.md` (both 2026-12-26, before the
   batch); the batch's results are in the two experiment records above.
 
@@ -44,7 +48,7 @@ session (`real-world/`). The plugin moves here after Phase C and the auditor's l
 
 - "Initial basic sketch" = the July 2026 conversations and explorations, captured in
   `../notes-learnings-insights_for_building_tutor/01_project-picture.md` and `04_pre-design-considerations-and-research-agenda.md`.
-- Design inputs DI-1 to DI-28 (2026-12-21 to 2026-12-26; index at the top of `DESIGN-INPUTS.md`). New input from Alex goes there as
+- Design inputs DI-1 to DI-30 (2026-12-21 to 2026-12-28; index at the top of `DESIGN-INPUTS.md`). New input from Alex goes there as
   the next DI-n.
 - Terms (2026-12-22): **learner model** = the per-student record (knowledge, preferences incl. preferred tutor working style,
   student-specific Tutor adaptations); **Tutor core** = the shared, upgradable part; **auditor model** = the Tutor's model of the
@@ -69,19 +73,29 @@ Canonical design questions: `../notes-learnings-insights_for_building_tutor/03_o
    account (`experiments/2026-12-26_cost-per-session.md`; the logs do not name that account's plan, so the share on a student's
    plan follows only once the plan is known).
 2. Privacy and consent for logging real students' sessions (parents' consent; what may be stored where).
-3. **The allow-list** in the workspace template (the install guide lists each rule and its class): approve, or name changes; and the
-   permission mode for the real-world session (the extension starts in auto mode since version 2.1.283; the checklist proposes auto
-   for O0, Manual for O1).
+3. **The board's drive under `additionalDirectories`** in the workspace template: would likely remove the last simulated prompt
+   (`ls /Volumes`), but widens what the Tutor can reach. The AI's recommendation: not for the pre-test; count the prompts there
+   first. (Allow-list and permission mode: decided, DI-29.)
 4. **Pre-move review items:** all answered (DI-28): credit by GitHub URL, licence set, Keeper extent, the profile rewritten as
    design needs, the folder name removed from prose. The folder itself is not renamed (DI-28).
 5. Resolved (DI-28): the records warning is desired, not required; given when the person takes up the offer.
 6. DI-27's open question (is CircuitPython Sync still needed, or do the copy scripts replace it): `setup-package-notes.md`.
+7. **Motor driver past the baseline.** The curriculum is fitted to Exp16 `2f68190` (DI-26). The driver under review (Exp16
+   `b483695`, 2026-12-28, review in progress) makes `start()` and `set_zero()` awaited (both return a Token),
+   changes `wait_for_halt(timeout=1.0)` (seconds) to `wait_for_halt(timeout_ms=1000)`, and removes the internal blocking reads;
+   `stop()` stays immediate. That breaks M1 as designed ("start / stop, sync",
+   `motor.start(30, CLOCKWISE)` with `time.sleep(2)`), the M4 fact `motor.set_zero()`, the immediate-vs-awaited table and the domain
+   sheet's motor line. A forgotten `await` on `start()` creates a coroutine and does nothing, with no error. Not blocking the
+   pre-test (O0, O1 use no motor); belongs in the short update once the driver review settles (`learning-path-draft.md` § 11).
+   Decided since (DI-30 and addenda): `start()` becomes plain again and raises `MotorError` during another task's `go_home`
+   (`stop()` stays a silent drop there); so M1 stays sync, and only M4's `set_zero()` fact gains an `await`. Driver rule: only
+   confirmed wins with low added complexity. Not yet in the driver code.
 
 ## Next step
 
-1. **Alex: the real-world session (Phase C).** Install and checklist in the sandbox prototype's `real-world/install-guide.md` and
-   `real-world/session-checklist.md` (a separate VS Code instance with its own profile and a fresh Claude Code config folder under
-   `~/TutorTest/`; nothing in his own set-up changes). About 15 minutes install, 60 to 90 minutes session (O0, O1 on the board).
+1. **Alex: the real-world session (Phase C).** Set-up done (Phase above); left: the model choice, then the session by the sandbox
+   prototype's `real-world/session-checklist.md` (checks 1a, 1b passed at set-up), 60 to 90 minutes (O0, O1 on the board). Fixes
+   to the sandbox plugin after the install reach the test only with a version bump and a plugin update.
 2. **AI:** done. Permission prompts with the allow-list (trusted workspace, simulated): 2 of 58 Tutor turns (3 %), from 10 of 47
    (21 %) before; the two left list `/Volumes` (outside the workspace). The audit's session-tag lever
    stopped at its cap (precision up to 0.80, recall down to 0.47; the plugin's audit unchanged; next fix named in

@@ -4,6 +4,15 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: entries older than `2026-12-20` (314 entries `2026-09-20` to `2026-12-10` moved 2026-12-16; 25 entries `2026-12-11` to `2026-12-19 (night)` plus the interleaved `2026-12-20` USB-C entry moved 2026-12-26) live verbatim, in original order, in `SESSION_LOG.archive.md`. Search there for older dates.
 
+## 2026-12-28 — motor and sensor decisions recorded (from a CodingTutor chat; no code changed)
+
+- [project:circuitpython-exp16-planetx] Decisions with Alex, recorded only: exp16 `Notes/motor-review-todo.md` T11 (decided / pulled
+  back / open per item), new T12 (refactorings before the human review of the `PlanetXSmartMotor` band), and
+  `Notes/library-review-todo.md` L2, L3 (light and crash sensors raise a clear `ValueError` on non-J ports). Key: `start()` plain
+  again, `MotorError` during another task's `go_home`; `stop()` stays a silent drop there; stall check pulled back; small-move wait
+  only after a board check on both Nezha boards (V 1.0.2, V 1.0.3; handed to a parallel chat); `unit=SECONDS` stops first like the
+  other units, no start check, docstring in a student's words (decided later the same day). Cross-ref: CodingTutor `tutor-build/DESIGN-INPUTS.md` DI-30 and addenda.
+
 ## 2026-12-27 (evening, documentation) — pin the analysed tree; make the test analyses findable
 
 - [project:circuitpython-exp16-planetx] Alex: document the version the two host-test analyses used, and make a cold AI find them from

@@ -416,6 +416,15 @@ one-page setup proposal (new-student command, install step).
   `.../consolidation-2026-12-26/config-folder-findings.md` (profiles share the process environment; option: env setting in the
   "AI Tutor" profile only).
 
+## 2026-12-27/28 — developer pre-test set-up; motor drift recorded
+
+- [project:coding-tutor] Pre-test set-up done in a separate VS Code profile with its own Claude Code config folder (isolation
+  checked; plugin 0.1.0 installed, cached copy identical to the sandbox); session not run; open: the test config's model (Haiku;
+  simulations used Sonnet). Records: `tutor-build/DESIGN-INPUTS.md` DI-29 (allow-list approved, manual mode), DI-30 and addenda
+  (motor API decisions; caution principle), `STATE.md` (Phase C, open questions 3 and 7), `LOG.md` 2026-12-28,
+  `learning-path-draft.md` § 11 (driver update list: `b483695` makes `start()`/`set_zero()` awaited; decided to make `start()`
+  plain again).
+
 ## Open Questions
 
 See the table in `CodingTutor/notes-learnings-insights_for_building_tutor/03_open-questions-todos.md` (Q1–Q8) — canonical.

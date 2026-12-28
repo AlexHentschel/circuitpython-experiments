@@ -108,64 +108,65 @@ Lines 1–10: header (file scope, card schema).
 
 - A shared name lives in the module whose scope matches the name… — Does this name's scope reach beyond… — [user] · 0 · exp · L13
 - Take a hot-path saving of about 1% when the edit is local, low… — Is this about 1% of one frame or of… — [user] · 1 · exp · L14
-- Before writing or rewriting code on the board's per-frame path… — Am I writing or restructuring a… — [user] · 2 · exp · L15
-- Student docstrings show correct sample code with a short… — Would a student copy-paste this… — [user] · 1 · exp · L16
-- Type hints name the accepted types; no bare object — Is this parameter object or an… — [user] · 0 · exp · L17
-- Teaching-library waits use asyncio.sleep_ms when the duration is… — Is this wait allowed to yield, and… — [project] · 3 · exp · L18
-- A similar component uses the existing API shape — is this the display's render / show… — [user] · 4 · est · L19
-- A chat clarification of a line also lands beside that line — Would a later reader ask the same… — [user] · 1 · exp · L20
-- A comment describes the code as it is — Does this sentence describe behavior… — [user] · 2 · exp · L21
-- When finishing a half-written comment, finish the author's… — What does the reader need after this… — [user] · 2 · exp · L22
-- Source describes what the file does… — Is this sentence about behavior the… — [user] · 3 · est · L23
-- Provide a correctness argument alongside every non-trivial… — Is the step from version A to… — [universal] · 2 · exp · L24
-- Clarity debt accrues as per-reader tax… — Over this code's expected lifetime… — [universal] · 1 · exp · L25
-- Primitive convenience is justified only when the marginal cost… — Of this primitive's expected… — [universal] · 1 · exp · L26
-- Library primitives do not bake convenience operations into their… — Does every caller pay this… — [user] · 3 · exp · L27
-- Strict input validation on cold call sites is free insurance — human/startup cadence? Discrete or… — [universal] · 2 · est · L28
-- Runtime-validate numeric and enum-like values… — Is this parameter a number, an… — [user] · 0 · exp · L29
-- Split docstring audiences: public docstrings address a student… — would a capable student need this… — [user] · 2 · exp · L30
-- A named binding implies a degree of freedom… — If I assigned this binding another… — [user] · 1 · exp · L31
-- Code uses the symbols its docstring defines… — Does the docstring name quantities… — [user] · 1 · exp · L32
-- Test design follows the bug taxonomy, not line coverage — for each plausible bug class… — [universal] · 4 · est · L33
-- Custom pattern strings render one grid row per source line… — Is this pattern string written as… — [project] · 1 · est · L34
-- Structure milestone/stage test scripts additively, not… — Does this stage's script re-exercise… — [user] · 1 · est · L35
-- Test docstrings state what the test covers and how it proceeds — If I only had this docstring, would… — [user] · 2 · est · L36
-- Library and test code do not embed absolute host filesystem paths — Would this path break if the folder… — [user] · 1 · est · L37
-- Immutable defaults go directly in the signature — Is the default value mutable? — [universal] · 1 · est · L38
-- Function and method docstrings should be self-contained — Can a reader with only this… — [user] · 4 · est · L39
-- Cross-runtime citations require a grounding note — Which of the three runtimes am I… — [user] · 3 · est · L40
-- When localizing a bug in a pipeline, instrument stages before… — would a 20-line probe settle what I… — [universal] · 1 · exp · L41
-- Public object descriptions should describe public contract, not… — is this detail needed for correct… — [user] · 5 · est · L42
-- Docstring quality triage is multi-axis… — I've fixed the axis I noticed… — [user] · 5 · est · L43
-- A lower-level (building-block) method's docstring says what it… — does the docstring name callers or… — [user] · 0 · exp · L44
-- Name a significant quantity by what it is, not by its variable… — Is this function, parameter or… — [user] · 0 · exp · L45
-- Validate user-supplied numbers with an exact type test (type(v)… — Am I about to write isinstance(v… — [user] · 0 · exp · L46
-- In docstrings, comments and error messages drop filler words… — Does this sentence read the same… — [user] · 0 · exp · L47
-- Order docstrings typical-case-first, special/edge-case-second — Does this docstring lead with the… — [user] · 2 · exp · L48
-- Document magic constants honestly… — Does this docstring/comment present… — [user] · 1 · exp · L49
-- Validate symmetrically across paired transformations — does this function have a… — [universal] · 1 · est · L50
-- Type-annotate public function signatures… — can every parameter and return be a… — [user] · 2 · est · L51
-- PEP 585 subscript syntax (Type[X]) is for annotation contexts… — Am I writing Something[X](...)? Is… — [user] · 1 · exp · L52
-- Decompose procedural logic into small, self-contained helpers — What invariant does this block… — [universal] · 1 · exp · L53
-- Comments and documentation target 120–140 characters per line… — does this wrap point read naturally… — [user] · 1 · est · L54
-- Student-facing APIs of the CircuitPython teaching stack stay… — after a board swap, would student… — [project] · 1 · exp · L55
-- Retain reviewed algorithms with localized edits… — Is this a geometry/pin/font hook, or… — [project] · 2 · exp · L56
-- On MCU targets, prefer addition (accumulation) over… — can a loop-body multiply become one… — [user] · 1 · exp · L57
-- Disambiguate a parameter name reused across sibling methods for… — do two methods callers compare side… — [user] · 2 · est · L58
-- Prefer f-strings over str.format()/% for string formatting in… — plain f'…{expr}…', or one of the… — [user] · 1 · est · L59
-- Avoid frequent use of -- (double-hyphen dash) in human-facing… — human or AI reader? If human, does… — [user] · 3 · est · L60
-- State the affirmative fact directly… — if I delete the "not X" / "rather… — [user] · 2 · est · L61
-- A helper becomes a method only if its body actually reads or… — does the body reference… — [universal] · 1 · est · L62
-- Separate build-time policy computation from runtime business… — policy or genuine runtime input?… — [universal] · 1 · est · L63
-- An edge follows the same formula as the common case — Is this edge a value of the same… — [user] · 1 · exp · L64
-- Never place an inline trailing comment on a line that a naive… — does this line's parser strip… — [user] · 1 · est · L65
-- A teaching-library example shows each core case as a named… — does the example use a construct the… — [user] · 2 · exp · L66
-- Do not make a frequent operation pay to spare an infrequent one — Does this change add work on the… — [user] · 1 · exp · L67
-- A composite owns its parts' lifecycle: any operation that ends a… — Can this method on a part release a… — [user] · 1 · exp · L68
-- A test substitution stays off the user-facing signature — If this parameter disappeared, would… — [user] · 5 · est · L69
-- Library code carries no logic that exists only for tests… — Would this line, branch, getattr… — [user] · 1 · est · L70
-- A trivial wrapper does not repeat a check its callee already makes — Is this body a one-call composition… — [user] · 0 · exp · L71
-- Duplicated rules and checks live in one function… — Do two functions check or parse the… — [user] · 1 · exp · L72
-- Device-specific rules live in a device-specific class… — does this rule hold for every user… — [user] · 1 · exp · L73
-- An evidence reference in code names the file it points into, not… — Does this comment cite a conclusion… — [user] · 1 · exp · L74
-- Hoist loop-invariant checks out of loops by specializing the loop — Does this loop condition or body… — [user] · 0 · exp · L75
+- Driver logic for an edge case goes in only when the case is… — Is this case confirmed (board run… — [user] · 1 · exp · L15
+- Before writing or rewriting code on the board's per-frame path… — Am I writing or restructuring a… — [user] · 2 · exp · L16
+- Student docstrings show correct sample code with a short… — Would a student copy-paste this… — [user] · 1 · exp · L17
+- Type hints name the accepted types; no bare object — Is this parameter object or an… — [user] · 0 · exp · L18
+- Teaching-library waits use asyncio.sleep_ms when the duration is… — Is this wait allowed to yield, and… — [project] · 3 · exp · L19
+- A similar component uses the existing API shape — is this the display's render / show… — [user] · 4 · est · L20
+- A chat clarification of a line also lands beside that line — Would a later reader ask the same… — [user] · 1 · exp · L21
+- A comment describes the code as it is — Does this sentence describe behavior… — [user] · 2 · exp · L22
+- When finishing a half-written comment, finish the author's… — What does the reader need after this… — [user] · 2 · exp · L23
+- Source describes what the file does… — Is this sentence about behavior the… — [user] · 3 · est · L24
+- Provide a correctness argument alongside every non-trivial… — Is the step from version A to… — [universal] · 2 · exp · L25
+- Clarity debt accrues as per-reader tax… — Over this code's expected lifetime… — [universal] · 1 · exp · L26
+- Primitive convenience is justified only when the marginal cost… — Of this primitive's expected… — [universal] · 1 · exp · L27
+- Library primitives do not bake convenience operations into their… — Does every caller pay this… — [user] · 3 · exp · L28
+- Strict input validation on cold call sites is free insurance — human/startup cadence? Discrete or… — [universal] · 2 · est · L29
+- Runtime-validate numeric and enum-like values… — Is this parameter a number, an… — [user] · 0 · exp · L30
+- Split docstring audiences: public docstrings address a student… — would a capable student need this… — [user] · 3 · exp · L31
+- A named binding implies a degree of freedom… — If I assigned this binding another… — [user] · 1 · exp · L32
+- Code uses the symbols its docstring defines… — Does the docstring name quantities… — [user] · 1 · exp · L33
+- Test design follows the bug taxonomy, not line coverage — for each plausible bug class… — [universal] · 4 · est · L34
+- Custom pattern strings render one grid row per source line… — Is this pattern string written as… — [project] · 1 · est · L35
+- Structure milestone/stage test scripts additively, not… — Does this stage's script re-exercise… — [user] · 1 · est · L36
+- Test docstrings state what the test covers and how it proceeds — If I only had this docstring, would… — [user] · 2 · est · L37
+- Library and test code do not embed absolute host filesystem paths — Would this path break if the folder… — [user] · 1 · est · L38
+- Immutable defaults go directly in the signature — Is the default value mutable? — [universal] · 1 · est · L39
+- Function and method docstrings should be self-contained — Can a reader with only this… — [user] · 4 · est · L40
+- Cross-runtime citations require a grounding note — Which of the three runtimes am I… — [user] · 3 · est · L41
+- When localizing a bug in a pipeline, instrument stages before… — would a 20-line probe settle what I… — [universal] · 1 · exp · L42
+- Public object descriptions should describe public contract, not… — is this detail needed for correct… — [user] · 5 · est · L43
+- Docstring quality triage is multi-axis… — I've fixed the axis I noticed… — [user] · 5 · est · L44
+- A lower-level (building-block) method's docstring says what it… — does the docstring name callers or… — [user] · 0 · exp · L45
+- Name a significant quantity by what it is, not by its variable… — Is this function, parameter or… — [user] · 0 · exp · L46
+- Validate user-supplied numbers with an exact type test (type(v)… — Am I about to write isinstance(v… — [user] · 0 · exp · L47
+- In docstrings, comments and error messages drop filler words… — Does this sentence read the same… — [user] · 0 · exp · L48
+- Order docstrings typical-case-first, special/edge-case-second — Does this docstring lead with the… — [user] · 2 · exp · L49
+- Document magic constants honestly… — Does this docstring/comment present… — [user] · 1 · exp · L50
+- Validate symmetrically across paired transformations — does this function have a… — [universal] · 1 · est · L51
+- Type-annotate public function signatures… — can every parameter and return be a… — [user] · 2 · est · L52
+- PEP 585 subscript syntax (Type[X]) is for annotation contexts… — Am I writing Something[X](...)? Is… — [user] · 1 · exp · L53
+- Decompose procedural logic into small, self-contained helpers — What invariant does this block… — [universal] · 1 · exp · L54
+- Comments and documentation target 120–140 characters per line… — does this wrap point read naturally… — [user] · 1 · est · L55
+- Student-facing APIs of the CircuitPython teaching stack stay… — after a board swap, would student… — [project] · 1 · exp · L56
+- Retain reviewed algorithms with localized edits… — Is this a geometry/pin/font hook, or… — [project] · 2 · exp · L57
+- On MCU targets, prefer addition (accumulation) over… — can a loop-body multiply become one… — [user] · 1 · exp · L58
+- Disambiguate a parameter name reused across sibling methods for… — do two methods callers compare side… — [user] · 2 · est · L59
+- Prefer f-strings over str.format()/% for string formatting in… — plain f'…{expr}…', or one of the… — [user] · 1 · est · L60
+- Avoid frequent use of -- (double-hyphen dash) in human-facing… — human or AI reader? If human, does… — [user] · 3 · est · L61
+- State the affirmative fact directly… — if I delete the "not X" / "rather… — [user] · 2 · est · L62
+- A helper becomes a method only if its body actually reads or… — does the body reference… — [universal] · 1 · est · L63
+- Separate build-time policy computation from runtime business… — policy or genuine runtime input?… — [universal] · 1 · est · L64
+- An edge follows the same formula as the common case — Is this edge a value of the same… — [user] · 1 · exp · L65
+- Never place an inline trailing comment on a line that a naive… — does this line's parser strip… — [user] · 1 · est · L66
+- A teaching-library example shows each core case as a named… — does the example use a construct the… — [user] · 2 · exp · L67
+- Do not make a frequent operation pay to spare an infrequent one — Does this change add work on the… — [user] · 1 · exp · L68
+- A composite owns its parts' lifecycle: any operation that ends a… — Can this method on a part release a… — [user] · 1 · exp · L69
+- A test substitution stays off the user-facing signature — If this parameter disappeared, would… — [user] · 5 · est · L70
+- Library code carries no logic that exists only for tests… — Would this line, branch, getattr… — [user] · 1 · est · L71
+- A trivial wrapper does not repeat a check its callee already makes — Is this body a one-call composition… — [user] · 0 · exp · L72
+- Duplicated rules and checks live in one function… — Do two functions check or parse the… — [user] · 1 · exp · L73
+- Device-specific rules live in a device-specific class… — does this rule hold for every user… — [user] · 1 · exp · L74
+- An evidence reference in code names the file it points into, not… — Does this comment cite a conclusion… — [user] · 1 · exp · L75
+- Hoist loop-invariant checks out of loops by specializing the loop — Does this loop condition or body… — [user] · 0 · exp · L76

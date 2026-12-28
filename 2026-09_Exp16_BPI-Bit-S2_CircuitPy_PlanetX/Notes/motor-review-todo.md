@@ -73,32 +73,110 @@ on the board. Check each against the board before changing code. A cold session 
      speed 0, not the stop frame (`0x5F`) that `stop()` sends. Whether the firmware halts on a speed-0 start is not stated anywhere.
    - **Snippet**: `_fill(self._buf, self._index, wire_direction, 0x60, speed, 0xF5, 0)`.
    - **Check**: a ten-second board test: `start(50, CLOCKWISE)`, wait, `start(0, CLOCKWISE)`, then read `speed()` or watch the shaft.
+   - **Decided (Alex, 2026-12-28), not yet applied**: `start(0, …)` sends the stop frame (`0x5F`), the one `stop()` sends; speed 0 then
+     stops whatever the firmware does with a speed-0 start. No board check needed.
 2. **A move of 3 degrees or less returns before the shaft moves.**
    - **Function**: `PlanetXSmartMotor._wait_turned` (used by `turn` and `go_to`).
    - **Behavior**: the first poll is already within `_ARRIVED` (3 degrees) of the target, so the wait returns at once; the move still
      happens afterwards. A student who reads `angle()` right after `await motor.turn(2, …)` sees the old angle.
    - **Snippet**: `if left <= _ARRIVED:` / `return`, before the `started` check.
+   - **Decided (Alex, 2026-12-28), not yet applied; low priority, little human time**:
+     - `turn(0, …)` completes at once without sending a frame, as `go_to` does within half a degree.
+     - A move of 1 to 3 degrees is sent as now, and its wait ends when the shaft has covered half the move and then stands still,
+       instead of "within `_ARRIVED`". A shaft that was turning before (a running `start`, coasting) is already handled:
+       `_halt_and_read_tenths` stops it and waits for stillness before the start count is read and the move is sent.
+     - No `ValueError` for small moves: a target within the motor's accuracy (about 3 degrees) does not warrant an error.
+     - **Only if the board check confirms** that moves of 1 to 3 degrees are executed reliably, on both Nezha boards (v1.0.2 and
+       v1.0.3). Otherwise the code stays as it is and the docstring says honestly what a small move does. A normal small move must
+       end as soon as the shaft stood still after covering half of it (tens of milliseconds), never after a fixed wait;
+       `_START_LIMIT_MS` (0.5 s) is only the stall protection, as in every other move.
+     - Board check: folded into the T11 board session, no separate investigation (`turn` of 1, 2, 3 degrees at speeds 10, 50, 100,
+       on both boards: does the shaft move, and where does it end).
+     - **In progress (2026-12-28):** a separate chat designs the board check (one script, both Nezha boards, little of Alex's time) and,
+       depending on the result, proposes either the small-turn wait or the docstring wording. Nothing in `lib/planetx/motor.py`
+       changes without Alex's `apply`; the driver review runs in parallel.
 3. **`turn(…, unit=SECONDS)` skips the stop-first and does-it-start checks** that the `turn` docstring promises.
    - **Function**: `PlanetXSmartMotor.turn`.
    - **Behavior**: the `SECONDS` branch sends the move and waits the time; it does not call `_halt_and_read_tenths` (which stops a turning shaft and
      waits for it to stand still) and does not check that the shaft starts, so no `MotorError` for an unplugged motor or a held shaft.
    - **Snippet**: `if unit == SECONDS:` / `self._send_move(wire_direction, amount, SECONDS, speed)`.
+   - **Decided (Alex, 2026-12-28), not yet applied**: the `SECONDS` branch stops first like `DEGREES` and `TURNS` (one call of
+     `_halt_and_read_tenths` before `_send_move`, its count discarded), so every timed turn starts from rest and turns the same
+     amount each time; cost about 7 ms when the shaft is still, 0.1 to 0.2 s after a running move. **No start check** (it would be a
+     new polling loop; `start` has none either). The docstring says both facts in student-friendly words, written at implementation
+     time (the technical content: it stops a turning shaft first, as the other units do; it does not check that the shaft turns).
 4. **A forced direction near the target turns a full turn.**
    - **Function**: `PlanetXSmartMotor.go_to`.
    - **Behavior**: the docstring says a shaft within half a degree of `angle` does not turn. With `CLOCKWISE`, a target a few tenths behind
      the shaft gives `ahead` near 3600, so the shaft turns almost 360 degrees; with `COUNTERCLOCKWISE`, a target a few tenths ahead does the
      same. Only `SHORTEST` rounds such a target to 0.
    - **Snippet**: `way = ahead` / `way = ahead - _FULL_TURN if ahead else 0`.
+   - **Decided (Alex, 2026-12-28), not yet applied**: a shaft within half a degree of the target, on either side, completes at once
+     whatever the direction, as the docstring says. Half a degree stays the "already there" threshold.
 5. **No time limit once a move has started.**
    - **Function**: `PlanetXSmartMotor._wait_turned` (fixed for `go_home` via `_HOME_TIMEOUT_MS = 2000` raising `MotorError`).
    - **Behavior**: after the start check passes, the loop runs until the shaft arrives or the token expires. A shaft that stalls mid-move
      (held, blocked) keeps the `await` hanging.
    - **Snippet**: `while not token.is_expired:`.
+   - **Pulled back (Alex, 2026-12-28, caution principle: only confirmed wins with low added complexity)**: no change for now; the
+     "no timeout" decision of the fix plan holds. A held shaft makes the wait pause and the move finishes once the shaft is let go.
+     Reopen if a real program shows a stall that matters (the lighthouse mast against its cables). The option was: a stall check, not a timeout. Inside the wait loop,
+     when the count has not moved by more than `_STARTED_TENTHS` for `_START_LIMIT_MS` during a move, send a stop and raise
+     `MotorError` ("motor M<n> stalled: is the shaft blocked?"). Long moves stay unlimited (the "no timeout" decision of the fix plan
+     holds). Expected size: a progress stamp and one comparison in `_wait_turned`.
 6. **`speed()` and `angular_velocity()` never return a negative value.**
    - **Function**: `PlanetXSmartMotor._read_speed_count`.
    - **Behavior**: the reply is decoded as unsigned, so a counter-clockwise shaft reads as a positive speed, or, if the motor sends two's
      complement for reverse, as a large number. Which one is unverified.
    - **Snippet**: `return self._read2[0] | (self._read2[1] << 8)`.
+   - **Decided (Alex, 2026-12-28), not yet applied**: both report a sign, positive for clockwise (the direction in which `angle()`
+     grows). The decoding follows a board check (read the speed while turning counterclockwise): two's complement means a signed
+     decode; magnitude only means the sign comes from the count.
+
+**Stop before a `MotorError` (best effort, not a guarantee):** a check that raises while a move may drive the shaft sends a stop first,
+as the start check in `_wait_turned` already does, so that a shaft a student held does not turn on when it is let go. It cannot be
+guaranteed: during the drive home the motor ignores stops (C18; the motor then ends at home on its own, a bounded move), and after a
+failed bus write no stop goes out either. No separate mechanism; a new check copies the start check's two lines.
+
+## T12. Refactorings to apply before the human review of `PlanetXSmartMotor` (proposed 2026-12-28, not applied)
+
+Scope: the class from its docstring to `go_zero` (the band between the two temporary review banners), which Alex has not reviewed yet.
+Only clear, low-complexity changes; the AI's analysis of the code at `b483695` plus the working tree. No test calls the private
+names below (`grep` over `tests/`), so the renames touch only this file.
+
+**A. Decided items that land in this band** (decisions under T11 and in CodingTutor `tutor-build/DESIGN-INPUTS.md` DI-30):
+- `start()` plain again (no `async`, no `_io_lock`), `MotorError` while another task's `go_home` holds the motor; update the class
+  docstring example (`await motor.start(…)`) and the `_MotorController` docstring's operation classes. Touches about 36 call sites
+  (`code_stage4c.py`, `code_stage4h.py`, three test files).
+- `stop()` during the drive home stays as it is (dropped silently, documented): pulled back by Alex on 2026-12-28, because a
+  student's stop button pressed during homing would otherwise crash the program, and `deinit()` would need its own path.
+- T11.1 `start(0)` sends the stop frame; T11.2 `turn(0)` completes at once; T11.4 the forced-direction case; T11.3 the stop-first for `SECONDS`
+  (no start check); T11.5 (stall check) is pulled back; the small-turn wait and T11.6 (speed sign) wait for their board checks.
+
+**B. Mechanical, behaviour unchanged unless stated:**
+1. `_check_open()`: one helper for the five copies of `raise RuntimeError("PlanetXSmartMotor: this motor was deinitialized; …")`
+   (`_send`, `_read_into`, `wait_for_halt`, `set_zero`, `start`). Also call it at the top of `turn`, `go_to` and `go_home`, before
+   `_acquire()`: today a command on a deinitialized motor expires the token and fails only at its first read (behaviour change: the
+   same `RuntimeError`, raised earlier).
+2. `_send_stop()`: one helper for the three copies of `_fill(self._buf, self._index, 0, 0x5F, 0, 0xF5, 0)` plus `_send` (`__init__`,
+   `_halt_and_read_tenths`, `stop`); also the target of T11.1 and of `deinit`'s own path.
+3. `_read_count()`: one awaited helper returning `_firmware_tenths_from(self._read4)` after `_read_into(0x46, self._read4)`; replaces
+   six such pairs in the band (`_motor_angle_tenths`, `_read_until_still` twice, `_halt_and_read_tenths`, `_wait_turned`,
+   `encoder_tenths`) and one in the reviewed `go_home` loop (a one-line touch there).
+4. `_halt_and_read_tenths` keeps its name (Alex, 2026-12-28): its stale `# TODO` (left over from the earlier name `_start_count`) is already removed. T9's last name is settled
+   too: `_to_student_reference` is inlined (item 6); the other T9 names are already done in the code (`_wait_turned`, `_wait_seconds`, `_motor_angle_tenths`, `_zero_offset`; `_to_motor_reference` gone).
+5. `_check_speed(speed, True)` in `start` → `_check_speed(speed, stop_allowed=True)`.
+6. Inline `_to_student_reference` (Alex, 2026-12-28), as `_to_motor_reference` already is: no helper for either direction. Its one
+   caller `angle()` becomes `_normalized_degrees_from_tenths(await self._motor_angle_tenths() - self._zero_offset)` (the normalizer
+   already wraps, so the helper's `% _FULL_TURN` goes too). Every line that changes the reference frame gets a brief comment naming
+   the direction, the symbol of each angle and the formula of the file's top comment (Alex's wording):
+   `# convert reference frame from motor (angle α) → student reference (angle σ): σ = (α - _zero_offset) % 3600` and
+   `# convert reference frame from student (angle σ) → motor reference (angle α): α = (_zero_offset + σ) % 3600`. Sites: `angle()`, `set_zero(degrees)` (twice), `go_to` (`ahead`),
+   and `home_position()` in the reviewed band (comment only). Supersedes the earlier idea of bringing back `_to_motor_reference`.
+
+**C. Considered and not proposed (diminishing returns):** a helper for the shared prologue `_acquire()` / `wait_released` /
+`if token.is_expired: return token` (five copies, but they diverge once `start` is plain, and the saving is three lines each);
+merging the duplicated examples in the `speed()` and `angular_velocity()` docstrings (rewrite them once with T11.6's sign instead).
 
 ## Deferred: a pause per motor
 

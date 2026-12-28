@@ -701,6 +701,22 @@ No choice is open.
   - the sign of `speed()` and `angular_velocity()` (domain sheet);
   - a possible library-side wait (`wait_until_angle`) and a Token-like hold for `wait_for_halt` (would simplify the Keeper park and
     nudge); park, sweep and nudge in mast degrees are planned at the application level, relevant to M1's wrapper.
+  - API changes already made in the driver under review (Exp16 `b483695`, 2026-12-28, not final): `start()` and `set_zero()`
+    awaited, both returning a Token; `wait_for_halt(timeout_ms=1000)`. M1 as designed (sync start / stop), M4's `set_zero()` fact,
+    the immediate-vs-awaited table in § 2 and the domain sheet's motor line change with them; a forgotten `await` on `start()` is
+    silent (no motion, no error), a trap for the domain sheet's "Nothing happens, no error" row.
+    Decided (DI-30, not yet in the code): `start()` plain again, raising `MotorError` during another task's `go_home`, and
+    `stop()` staying a silent drop there (pulled back); then M1 and the table keep `start` / `stop` immediate, M4's fact becomes
+    `await motor.set_zero()`, and the domain sheet's motor line and traps gain the `start()` error.
+  - From the Exp16 host-test gap analysis (`Notes/test-coverage-gap-analysis.md`, 2026-12-28): a host probe of `turn(2)` completed
+    with the shaft still at the start angle (the 3-degree item above, now seen on the host); `go_zero()` has no host test as a
+    move; the light sensor on the I2C port or a motor port raises `AttributeError`, not the `ValueError` it gives on J3 or J4
+    (the domain sheet says only that it needs J1 or J2, which stays true; the driver fix to a `ValueError` there is decided,
+    Exp16 `Notes/library-review-todo.md` L2).
+  - T11 decided (DI-30 addendum, not yet in the code): for the update, the M2 fact "moves of 3 degrees or less return at once" goes
+    (only if the board check shows small moves are reliable on both Nezha boards; `turn(0)` completes at once); the domain sheet's
+    "no time limit once a move has started" stays (the stall check is pulled back); `start(0)` stops for sure; `speed()` and
+    `angular_velocity()` carry a sign, positive clockwise, after their board check.
   Features the path does not use yet, for that update: `go_to`, `go_home` / `home_position`, `wait_for_halt`, `MotorError`, `unit=`
   `TURNS`/`SECONDS`, the `int`-only arguments (`turn(22.5, …)` raises `TypeError`), one object per motor port.
 - Scenario tests of this draft: `experiments/2026-12-23_a3-learning-path-tests.md` (before DI-21) and

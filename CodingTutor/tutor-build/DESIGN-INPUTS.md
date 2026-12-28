@@ -25,7 +25,8 @@ student, private tutorials in the checkout, policy 10's board line, A3 test roun
 the student's login: a digest first, full records later with a warning · DI-26 beta decisions: a third party's mood question, who
 sees well-being notes, the real-world session, the plugin move and its pre-move review, the motor driver · DI-27 the setup package: board scripts, VS Code
 extensions, editor settings, two layers of directions · DI-28 the records warning is desired, the Keeper challenge's public extent, a
-non-commercial licence
+non-commercial licence · DI-29 the developer pre-test: allow-list approved, manual permission mode · DI-30 motor driver: a plain
+`start()`, an error for `start()` and `stop()` during the drive home
 
 ## DI-1 Public, runnable from a public checkout (Alex, 2026-12-21)
 
@@ -671,3 +672,45 @@ default underneath.)
 - **Addendum (Alex, 2026-12-26, later):** the extension classification is agreed; "Claude Diff & Edit" (`dfarkash.claude-edits-scm`)
   is added as recommended. The install guide is for the student; the auditor's current session is a pre-test of an early alpha
   on his developer machine, a different set-up, kept apart from the student guide.
+
+## DI-29 The developer pre-test: allow-list and permission mode (Alex, 2026-12-27)
+
+- **Allow-list:** the 10 rules of the workspace template are approved as they stand for the pre-test (edits in `records/` and
+  `tutor-notes/`, the fixed `tutor-new-student` command, read-only checks of the Python version, `/Volumes`, the board's drive and
+  the environments folder).
+- **Permission mode:** manual for the first pre-test run, set as the extension's start mode (`claudeCode.initialPermissionMode`) in
+  the test profile; the auditor may switch mode during or after the run.
+- **Not decided:** whether the template lists the board's drive under `additionalDirectories` (`STATE.md`, open question 3).
+
+## DI-30 Motor driver: a plain `start()`, an error during the drive home (Alex, 2026-12-28)
+
+Decided for the motor driver review (Exp16 `lib/planetx/motor.py`); no code change yet, the change lands with the driver review.
+- **`start()` is plain again** (no `await`), like `stop()`: it sends its frame at once, outside `_io_lock` (a frame without a reply,
+  covered by the read's frame counter and cool-down, like `stop()`). The first motor lesson (M1) stays a sync start and stop.
+- **During another task's `go_home` on the same motor, `start()` raises `MotorError`** with a message that says to wait for
+  `go_home()` first. No deferred start: a call that returns must have done what it says (the auditor's point: a start handed over
+  to `go_home` and sent later, or cancelled meanwhile, is invisible to the student). Sequential code never meets the error, because
+  `go_home` ends its hold before it returns.
+- **`stop()` during the drive home raises the same `MotorError`**, instead of being dropped silently. One rule for students: a plain
+  motor call does what it says, or raises. (Pulled back later the same day: see the caution-principle addendum.)
+- **Later, if needed:** an awaited variant `await motor.wait_and_start()` that waits until the motor is free and returns a Token
+  (expired if another command took the motor meanwhile). Added only when a real program needs it (the Keeper challenge, a
+  student's program).
+- AI note: `set_zero()` stays awaited (as in the driver today): it waits for the shaft to settle and reads the count. Student rule:
+  `start` and `stop` only send a command; every motor call that waits for the motor (reads, moves, `set_zero`, `go_home`) is
+  awaited. Open in the review: whether a `start()` that raises still takes over the motor (`_acquire()` before or after the check).
+- **Addendum (Alex, 2026-12-28, later): the open motor items** (Exp16 `Notes/motor-review-todo.md` T11, decisions recorded there,
+  not yet applied): `start(0)` sends the stop frame; `turn(0)` completes at once, moves of 1 to 3 degrees wait for "half the move
+  covered, then still", no `ValueError` for them (low priority, little human time; one line in the board session); `unit=SECONDS`
+  gets the stop-first and start checks; a forced direction within half a degree of the target completes at once; a stall check
+  (no progress for half a second during a move: stop, `MotorError`) instead of a timeout; `speed()` and `angular_velocity()` signed,
+  positive clockwise. Every `MotorError` during a move sends a stop first.
+- **Addendum (Alex, 2026-12-28): port checks for the sensors** (Exp16 `Notes/library-review-todo.md` L2, L3, not yet applied): the
+  light sensor on the I2C or a motor port and the crash sensor on any non-J port raise a clear `ValueError`.
+- **Addendum (Alex, 2026-12-28, later): caution principle for the driver.** Only changes that are clearly a consistent win with low
+  added complexity. Kept: the plain `start()` with its error during another task's `go_home`, `start(0)` as a stop, `turn(0)`
+  completing at once, the forced-direction case, the mechanical cleanups (Exp16 `Notes/motor-review-todo.md` T12). Pulled back:
+  `stop()` raising during the drive home (it stays a silent, documented drop: a stop button pressed during homing must not crash a
+  student's program), and the stall check (the "no timeout" decision holds). Waiting for board checks: the small-move wait (only
+  if reliable on both Nezha boards; a separate chat prepares the check) and the speed sign. `unit=SECONDS` (decided later the same
+  day): it stops first like the other units, with no start check; its docstring says so in a student's words. "Stop before a `MotorError`" is best effort, not a guarantee (no stop during the drive home).

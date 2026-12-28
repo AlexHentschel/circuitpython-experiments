@@ -4,6 +4,14 @@ On-demand companion of `CODING_PRINCIPLES.md` (not a session-start read). One en
 
 ## Core Principles
 
+### Driver logic for an edge case goes in only when the case is confirmed to matter, the fix is reliable, and it adds little code.
+
+Card: `CODING_PRINCIPLES.md` § Core Principles · `[user]` · status `experimental`.
+
+**Direction (full text)**: **(experimental) Driver logic for an edge case goes in only when the case is confirmed to matter, the fix is reliable, and it adds little code.** **Goal**: a teaching driver stays readable; no branch for a case nobody has seen matter, or one the hardware cannot honour. **Evaluate**: "Is this case confirmed (board run, real program, student report), or only found by code reading? Can the fix hold in every state (e.g. a stop during the drive home is ignored by the motor)? Is it a few local lines, or a new loop, state or special path?" **Act**: apply only clear, consistent wins with low added complexity; otherwise prefer an honest docstring, or record the option with its trigger to reopen. When proposing several fixes, sort them by this test before asking.
+
+**Notes**: Alex, exp16 motor driver, 2026-12-28 (from a CodingTutor chat). The AI had proposed a set of fixes for the open motor items (stall check, `stop()` raising during homing, a stop before every `MotorError`, checks for `unit=SECONDS`, a small-move wait with a 0.5 s decision). Alex: "I'm really cautious at this point to add a bunch of logic to the motor driver for edge cases that we don't know matter, or edge cases where we are not really sure we can actually address them. Let's be cautious and only do the things that are clearly confirmed to be a consistent win with low added complexity." He also pointed out that a stop before an error cannot be guaranteed (homing ignores stops). Result: stall check and `stop()`-raises pulled back, the small-move wait gated on a board check on both Nezha boards, the stop-before-error rule reworded as best effort. Status `(experimental)`, one session.
+
 ### A shared name lives in the module whose scope matches the name; student examples use `import module` and `module.NAME`
 
 Card: `CODING_PRINCIPLES.md` § Core Principles · `[user]` · status `experimental`.
@@ -153,6 +161,12 @@ Card: `CODING_PRINCIPLES.md` § Core Principles · `[user]` · status `experimen
 **Direction (full text)**: **(experimental) Split docstring audiences: public docstrings address a student; maintainer detail goes in `#` comments or private-helper docstrings.** **Goal**: a student reading `help()` or the README sees only what they need to *use* a method, while a maintainer still finds the mechanism. **Evaluate**: "Would a capable student need this sentence to call the method correctly? Does it contain a term they have not met (NeoPixel, LUT, RMT, token internals, frame counts)? Is the number derivable from the parameters?" **Act**: public docstring = what happens, what the student must do, one runnable example; no jargon; no assumed `HEIGHT`; omit derivable numbers (frame counts, total durations) unless they change what the student must do; use the project's fixed words ("wipe", "takes over the display", "stays up for the hold duration"). Mechanism, peripheral names and state-machine detail go in `# Maintainer:` comments or the private helper. Simplifications are fine; flag only statements that are significantly wrong. Test files may use terminology if the module docstring defines it.
 
 **Notes**: **Reinforcement 1 (2026-11-22, exp16 `core.py`):** Alex reminded that the top-level module docstring (the introduction `help()` shows) is student-facing too, not exempt as a "whole-module" docstring; mechanism (font package, buffer, LUT) moved to the `# Maintainer notes` block below it. Alex, exp16 `lib/display/core.py` docstring pass (2026-11-17..20): rewrote `loop=True`, `set_rotation`, `deinit`, `hold` and the `show_*`/`scroll_*` docstrings for students; "that's a lot of detail that should hopefully be derivable by a capable student and rarely relevant in practise"; asked to "internalize the audience for our public vs private / maintainer documentation". Terms "marquee"/"pan" are test-only, defined at the top of `tests/test_display_core_host.py`. **Reinforcement 2 (2026-12-10, exp16 `neopixel.py`)**: Alex's working split, unchanged: docstrings are student-facing and carry fenced examples; maintainer reasoning (why one expiry check suffices) goes in `#` comments.
+
+- 2026-12-28 (exp16 motor, from a CodingTutor chat; reinforcement 3): the AI drafted the `turn(…, unit=SECONDS)` docstring line as
+  "`SECONDS` stops the shaft first like the other units, but does not check that it turns (as `start` does not)". Alex: "That's not
+  very student-friendly wording. But agree with the technical message. Just improve wording for student at implementation time."
+  Lesson: even a one-line draft quoted in chat for a public docstring is written in a student's words; keep the technical content
+  as a separate note for the implementer.
 
 ### A named binding implies a degree of freedom; don't extract one the algorithm does not have
 
