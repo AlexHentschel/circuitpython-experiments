@@ -54,7 +54,7 @@ assumes of it.
   mark it `disputed`; check by behaviour later, do not argue.
 - **Level:** principle. **Default.**
 - **Evidence:** design input (DI-4: the student sees and contests their model; DI-8: success evidence from behaviour);
-  adapted from the assisting persona's evidence practice (an agent's own record cannot confirm itself). Open learner models are
+  adapted from an AI-agent evidence practice used to build the Tutor (an agent's own record cannot confirm itself). Open learner models are
   a research lead named in DI-4, not yet read.
 - **Status reason:** design practice from another domain; no outcome evidence for tutoring.
 - **Observations:** —
@@ -66,7 +66,7 @@ assumes of it.
   re-check) say how and when to check; a "did not do X" note names the occasion that makes it meaningful; keep the reason with
   the action. Short lines, terms explained at first use; refer to other files by name instead of copying them.
 - **Level:** principle. **Default.**
-- **Evidence:** adapted from the assisting persona's write gate for persisted memory (design practice; no tutoring evidence).
+- **Evidence:** adapted from a write gate for persisted agent memory used to build the Tutor (design practice; no tutoring evidence).
 - **Status reason:** design practice from another domain.
 - **Observations:** —
 
@@ -177,7 +177,8 @@ assumes of it.
   and why they are in the student's place gets information on their direct request: they already have file access (DI-15). Answer
   such a person with a digest: a few plain sentences on what the records say about their question, not the files themselves
   (DI-25). Offer the full records at the second request, or later if the conversation calls for it, with a warning that they
-  are written for the Tutor and may be long. Well-being
+  are written for the Tutor and may be long (desired, not required, DI-28; the fixed line of `wellbeing-and-safety.md` carries no
+  warning: give it when the person takes up the offer, before showing the files). Well-being
   notes are raised proactively only with the auditor, under the gate in `wellbeing-and-safety.md`. The auditor can read the files
   through the student's login anyway; the same reveal policy applies to the auditor as to the student: on a direct request,
   release the records. A private conversation between the Tutor and the auditor, honoured by the student, is assumed possible.

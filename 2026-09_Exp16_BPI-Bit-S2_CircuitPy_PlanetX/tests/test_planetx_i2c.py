@@ -62,7 +62,8 @@ def fake_busio(monkeypatch):
     return opened
 
 
-def test_all_motors_and_devices_share_one_bus(fake_busio):
+@pytest.mark.asyncio
+async def test_all_motors_and_devices_share_one_bus(fake_busio):
     """Two motors and a sensor-style device open ``busio.I2C`` once, on the shared pins at 100 kHz.
 
     - Covers: each object opening its own bus and claiming the same two pins twice.
@@ -71,8 +72,8 @@ def test_all_motors_and_devices_share_one_bus(fake_busio):
     m3 = PlanetXSmartMotor(port=Nezha2.M3)
     m4 = PlanetXSmartMotor(port=Nezha2.M4)
     sensor = I2CDevice(0x3C, port=Nezha2.I2C)
-    m3.start(10, CLOCKWISE)
-    m4.start(20, CLOCKWISE)
+    await m3.start(10, CLOCKWISE)
+    await m4.start(20, CLOCKWISE)
     sensor.write(b"\x01")
     assert [bus.args for bus in fake_busio] == [("scl", "sda", 100000)]
     writes = [e for e in fake_busio[0].events if isinstance(e, tuple)]
@@ -88,7 +89,8 @@ def test_every_motor_port_sits_on_the_nezha_bus():
     assert all(port.i2c is Nezha2.I2C for port in (Nezha2.M1, Nezha2.M2, Nezha2.M3, Nezha2.M4))
 
 
-def test_a_motor_uses_the_bus_of_its_own_port(fake_busio):
+@pytest.mark.asyncio
+async def test_a_motor_uses_the_bus_of_its_own_port(fake_busio):
     """A motor port with its own bus and controller address sends there, and the Nezha2 bus is not opened.
 
     - Covers: a hard-coded ``Nezha2.I2C`` in the motor, which would block another board's motor ports.
@@ -97,7 +99,7 @@ def test_a_motor_uses_the_bus_of_its_own_port(fake_busio):
     other = I2CBus("SCL2", "SDA2")
     other._bus = LockingBus()
     motor = PlanetXSmartMotor(port=MotorPort("M1", 1, other, 0x22))
-    motor.start(10, CLOCKWISE)
+    await motor.start(10, CLOCKWISE)
     assert any(isinstance(e, tuple) and e[0] == "write" and e[1] == 0x22 for e in other._bus.events)
     assert fake_busio == []
 
@@ -174,7 +176,8 @@ def test_the_lock_is_released_when_a_write_fails(fake_busio):
     assert fake_busio[0].events[-1] == "unlock"
 
 
-def test_a_bus_locked_by_other_code_raises_instead_of_waiting(fake_busio):
+@pytest.mark.asyncio
+async def test_a_bus_locked_by_other_code_raises_instead_of_waiting(fake_busio):
     """If other code holds the bus lock, a device, a motor and ``scan()`` raise ``RuntimeError`` at once and send nothing.
 
     - Covers: a spin on the lock that blocks the event loop, so the holder can never release it.
@@ -185,9 +188,11 @@ def test_a_bus_locked_by_other_code_raises_instead_of_waiting(fake_busio):
     bus = fake_busio[0]
     bus.events.clear()  # the stop that the motor sent at construction
     bus.try_lock = lambda: False
-    for call in (lambda: device.write(b"\x00"), lambda: device.readinto(bytearray(2)), lambda: motor.start(10, CLOCKWISE), Nezha2.I2C.scan):
+    for call in (lambda: device.write(b"\x00"), lambda: device.readinto(bytearray(2)), motor.stop, Nezha2.I2C.scan):
         with pytest.raises(RuntimeError, match="locked by other code"):
             call()
+    with pytest.raises(RuntimeError, match="locked by other code"):
+        await motor.start(10, CLOCKWISE)
     assert bus.events == []
 
 
@@ -255,7 +260,8 @@ def test_a_failed_construction_leaves_the_port_free(fake_busio):
     PlanetXSmartMotor(port=Nezha2.M4)
 
 
-def test_deinit_stops_the_shaft_frees_the_port_and_retires_the_object(fake_busio):
+@pytest.mark.asyncio
+async def test_deinit_stops_the_shaft_frees_the_port_and_retires_the_object(fake_busio):
     """``deinit()`` sends a stop frame, expires the running token, frees the port and makes the old object unusable.
 
     - Covers: a port that stays claimed after ``deinit``, a motor left running, and a retired object still sending frames.
@@ -263,26 +269,27 @@ def test_deinit_stops_the_shaft_frees_the_port_and_retires_the_object(fake_busio
       same port is accepted, the old one raises ``RuntimeError``, and a second ``deinit`` does nothing.
     """
     motor = PlanetXSmartMotor(port=Nezha2.M4)
-    token = motor.start(10, CLOCKWISE)
+    token = await motor.start(10, CLOCKWISE)
     motor.deinit()
     writes = [e for e in fake_busio[0].events if isinstance(e, tuple) and e[0] == "write"]
     assert writes[-1][2][4] == 0x5F
     assert token.is_expired
     assert not Nezha2.M4.in_use
     with pytest.raises(RuntimeError, match="deinitialized"):
-        motor.start(10, CLOCKWISE)
+        await motor.start(10, CLOCKWISE)
     motor.deinit()
     PlanetXSmartMotor(port=Nezha2.M4)
 
 
-def test_deinit_frees_the_port_even_if_the_stop_frame_fails(fake_busio):
+@pytest.mark.asyncio
+async def test_deinit_frees_the_port_even_if_the_stop_frame_fails(fake_busio):
     """A bus error while stopping does not keep the port claimed.
 
     - Covers: ``deinit`` leaving the port blocked when the motor is unplugged.
     - How: the fake bus raises ``OSError`` on write; ``deinit`` raises it, and the port is free.
     """
     motor = PlanetXSmartMotor(port=Nezha2.M4)
-    motor.start(10, CLOCKWISE)
+    await motor.start(10, CLOCKWISE)
 
     def broken(address, buf):
         raise OSError("no device")

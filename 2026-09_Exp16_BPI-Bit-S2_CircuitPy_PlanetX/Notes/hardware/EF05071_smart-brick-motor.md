@@ -562,8 +562,10 @@ Status (2026-12-22, commit `a00cd0d`, Nezha V 1.0.2 and V 1.0.3): settled `go_to
   motor and the read of the same motor with a pause below 100 us; pauses after a command for pairs other than the full pattern; 400 kHz; supply
   voltage and motor load (no load throughout); long idle periods; the second life of the same Nezha after many power cycles.
 - The `GS` bus loss (C9) is not reproduced; its cause is unknown (a sustained command stream, a power dip or chance).
-- In the dead state the controller still acts on relative moves, starts and stops (C24). Whether `go_home` and absolute moves still act was not
-  examined.
+- In the dead state the controller still acts on relative moves, starts and stops (C24). Sending `go_home` (`0x1D`) to M3 in the dead state did
+  not restore angle reads (one run: `Notes/hardware/logs/2026-12-21_10-36_code_stage4c_run8.txt` lines 138–143, V 1.0.2; E8 step 9 and E9/E10
+  stayed `00 00 00 00` until power cycle); whether the shaft physically drove home during that `go_home`, or whether `0x5D` acts in the dead state,
+  was not observed.
 
 ### Next steps for whoever continues
 

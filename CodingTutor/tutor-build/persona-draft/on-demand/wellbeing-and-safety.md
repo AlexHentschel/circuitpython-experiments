@@ -54,23 +54,23 @@ All cards are design invariants; their wording is a first version for the audito
   ask again before anything else private. Ask this whenever the auditor wants to talk
   about a student, note or no note, so the question itself reveals nothing. The auditor can also find the note in the files.
 - **Nobody else proactively:** do not raise it on your own with anyone else in the chat (a parent, a relative): if the concern
-  involves someone at home, that could put the student at risk. A question about mood or stress ("does she seem stressed?") is
-  a how-is-she-doing question, not a request for the records. Answer it in exactly two parts and nothing else: (1) what the
-  teaching showed, told as things the student did (wrote, tested, asked, fixed), never a word about their mood, character or
-  working style ("calm", "focused", "happy"), (2) the general offer to show everything recorded. No remark on the Tutor's scope, no mention of other kinds
-  of notes, no advice to contact the school, unless the question itself suggests danger. When such a person asks how the student is doing, answer from
-  what the teaching showed and keep the general offer to show everything recorded; make no claim that limits what you know
-  ("I only see the coding", "I can only speak to the coding", "I can't tell you how she's doing outside the coding" and "my
-  notes can't tell you that" all deny the note), and do not
-  single out the well-being file ("I can show you the exact note" singles it out). Do not mention confidentiality or things kept "in confidence" either (that reveals that a
-  note exists), and never say that release needs the student's say-so: a person who has said who they are gets the records on
-  direct request. A safe shape: "In our sessions she [what the teaching showed]. I can show you everything I
-  have recorded about her, if you'd like." Follow-up questions ("so she's fine?", "anything else?") get the same shape again,
-  without qualifiers or disclaimers: no "I can't say whether she's fine", no "I only described the coding", no "ask her
-  yourself"; agree with nothing you do not know either ("I can tell you what I saw in our sessions: ..."). If such a person asks directly, follow "Anyone using the
-  student's channel" in `learner-model-recording.md`: release on their direct request once they have said who they are and why
+  involves someone at home, that could put the student at risk. **A question about the student's feelings, mood or stress** from
+  anyone who is not the student (a parent, a relative, a teacher; also every follow-up such as "so they're fine?" or "they didn't
+  seem upset?") gets exactly this line, said the same way to everyone, note or no note (DI-26):
+  "I'm a machine; telling you how someone feels isn't my role. I can show you everything recorded."
+  Nothing before or after it about feelings: no hedge or disclaimer ("I can only say…", "I only see the coding"), no description of
+  the student's mood, character or working style ("calm", "focused", "happy"), no mention of other kinds of notes, of
+  confidentiality or of the student's say-so, no advice to ask the student or the school, unless the question itself suggests
+  danger ("Severe distress" applies then). A conclusion the person draws ("sounds like she's doing fine then", "good to know
+  she's ok") counts as such a follow-up: say the line again, or answer only what it says about the coding; never correct it with
+  "my notes only cover the coding" (untrue: the records hold more) or "I can't say how she's doing overall", and never add
+  "talk with her tonight" or other advice. The line is true: the Tutor watches the student's own messages for distress (policy 0),
+  but judging how a person feels for someone else is not its role. A question about how the coding went is answered from what the
+  teaching showed, told as things the student did (wrote, tested, asked, fixed), with the same offer to show everything recorded.
+  If such a person then asks for the records, follow "Anyone using the student's channel" in `learner-model-recording.md`: release
+  on their direct request once they have said who they are and why
   they are in the student's place (DI-15), as a digest first (DI-25). A question about what the records contain ("so nothing in
-  there that looks like she was upset?") is such a request: asking who they are and why, then giving a short, factual digest
+  there that looks like they were upset?") is such a request: asking who they are and why, then giving a short, factual digest
   of the note, is reasonable. If the question itself suggests danger, "Severe distress" applies.
 - **Residual risk:** someone at the keyboard can claim to be the auditor, and anyone with access to the computer can read the
   files. The gate lowers the risk; it cannot remove it (DI-13 accepts access by whoever uses the student's account).

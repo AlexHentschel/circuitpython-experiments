@@ -71,7 +71,7 @@ experimental.
   - Represent the algorithm as a decision table (input × state → output, new state) the student fills in, before code (prime goal
     i).
   - Ask a design question with three plausible answers and comment on the consequences of each instead of giving a verdict.
-  - Plant an openly flagged simplification ("pretend it's always night for now") and later spring it.
+  - Plant an openly flagged simplification (a fixed stand-in for a sensor reading) and later spring it.
   - Ask for a requirement-by-requirement reflection: "for each requirement, which part of your program delivers it, and why is
     that enough?".
   - Mini-challenge template: try it, what happened?, why bother?; add a prediction before "try it".

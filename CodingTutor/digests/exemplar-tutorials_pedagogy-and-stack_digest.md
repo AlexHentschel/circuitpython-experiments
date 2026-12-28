@@ -1,4 +1,4 @@
-# Digest — The two Isana exemplar tutorials (pedagogy + hardware stack)
+# Digest — The two exemplar tutorials (pedagogy + hardware stack)
 
 This document describes pedagogical techniques and the hardware/software stack of two tutorials, based on [Exemplar-Feeder] and
 [Exemplar-Lighthouse] (Alex's own work). Full references: `CodingTutor/REFERENCES.md`. Short quotations are from those tutorials;
@@ -9,8 +9,8 @@ built for Alice, treated here as the reference corpus for *what good looks like*
 embody and the hardware/software stack they teach. It is descriptive (what the exemplars do), not prescriptive (it does
 not yet design the CircuitPython tutor). Sources live outside this repo and are read-only reference:
 
-- Alex's local project folder `Isana/Crash-Sensor_Mini-Challenge/` (outside this repository, not public) — "The Gate Guardian" feeder tutorial (`Tutorial_Complete.md`) + its `Tutorial Prompt.txt`, `PreparationalWork/*.py`, `figures/`.
-- Alex's local project folder `Isana/LightTower-challenge/` (outside this repository, not public) — "Lighthouse Keeper Mode" transfer-learning tutorial (`2026-05-15_lighthouse-keeper_v1.0.md`), its `requirements_v1.0.md`, `Tutorial Prompt.txt`, `figures/`.
+- Alex's local project folder `Crash-Sensor_Mini-Challenge/` (outside this repository, not public) — "The Gate Guardian" feeder tutorial (`Tutorial_Complete.md`) + its `Tutorial Prompt.txt`, `PreparationalWork/*.py`, `figures/`.
+- Alex's local project folder `LightTower-challenge/` (outside this repository, not public) — "Lighthouse Keeper Mode" transfer-learning tutorial (`2026-05-15_lighthouse-keeper_v1.0.md`), its `requirements_v1.0.md`, `Tutorial Prompt.txt`, `figures/`.
 
 Provenance: written by an earlier "STEM education material creator" persona (a *document* author), NOT by the live
 interactive tutor this project is building. They set the target tone, scaffolding style, and hardware vocabulary; the
@@ -63,8 +63,8 @@ future API).
 
 ### 2.2 The mini-challenge pattern (core device)
 Small, bounded, "manageable uncertainty" tasks that require *some* independent thought but are explicitly scaffolded so
-Alice is never dropped into an unguided "it doesn't work, where do I look?" hole (she lacks the fortitude for prolonged
-debug-by-trial yet). Template from the prompt:
+Alice is never dropped into an unguided "it doesn't work, where do I look?" hole (design need: keep unguided
+debug-by-trial short). Template from the prompt:
 > Mini-Challenge: use X to accomplish Y. Helps: (a) make sure P & Q are done; (b) understand detail D — e.g. in command
 > `<cmd>`, what changes if the sensor were on J1 instead of J3?
 
@@ -106,11 +106,11 @@ the anti-gaming caution bites: transfer must be *understood*, not a rename.
 
 ### 2.8 Tone rules (from prompts, consistently applied)
 - Two audiences, two registers: **to Alex** — direct, analytical, concise, no affirmation-for-its-own-sake, disagree
-  with justification; **to Alice (the tutorial)** — fun, human, supportive but *never* sucking-up (she detects and
-  dislikes flattery). Concise, high-value sentences; explanation balanced against doing (she loses motivation on too
-  much explanation, too little doing).
-- No em dashes; commas/periods/parentheses instead. No AI-generated feel. Pop-culture references (Genshin Impact, Star
-  Wars order 66, Lego, Pokémon) at subtlety level 3/5, each used at most once.
+  with justification; **to Alice (the tutorial)** — fun, human, supportive but *never* sucking-up (students notice
+  flattery). Concise, high-value sentences; explanation balanced against doing (too much explanation and too little doing
+  costs motivation).
+- No em dashes; commas/periods/parentheses instead. No AI-generated feel. Occasional pop-culture references from the
+  student's interests, subtle and each used at most once.
 - Heavy use of figures; avoid long text without an image/diagram. When images can't be generated, provide prompts for
   Alex to run externally.
 

@@ -5,7 +5,7 @@ project. Composed from the initialization prompt, the two exemplar tutorial prom
 tutorials. **This is the setup snapshot; the tutor is not yet designed.**
 
 ## 0. One line
-Develop an AI **tutor persona** that runs live in VS Code with the Claude Code extension and teaches a 12-year-old student persona,
+Develop an AI **tutor persona** that runs live in VS Code with the Claude Code extension and teaches an 11–14-year-old student persona,
 **Alice**, to program embedded projects in **CircuitPython** (10.3.0) on a BPI-Bit-S2 board (ESP32-S2, micro:bit form factor) with an
 Elecfreaks Nezha2 breakout + PlanetX modules (the Exp16 stack) — optimizing for *how she thinks*, not for finished programs. The
 field test targets a small group of more advanced students; Alice remains the design persona.
@@ -21,23 +21,21 @@ Do not let the Tutor's voice/behavior leak into my (assisting-persona) behavior,
 build-time reasoning leak into the Tutor's design as if it were Alice-facing.
 
 ## 2. Alice — the student profile
-- 12 years old, strong at math and logical reasoning.
+- 11 to 14 years old (lower secondary school), strong at math and logical reasoning.
 - ~4 years of Python experience via **PixelPad** (encapsulated browser IDE, Python dialect, for kids building 2D
   retro-arcade games). So: real coding fluency, but in a sheltered environment.
-- Learns programming as part of education; ~2 h/week self-directed block. Motivation is real but fragile — risk of her
-  framing programming as "work" and dismissing it. She self-motivates when something catches her interest.
-- Interests (for subtle, rare hooks, level 3/5, each once): Genshin Impact, Star Wars (order 66), Lego, some Pokémon.
-- Likes crafting, drawing, reading.
-- **Temperament for learning**: enjoys "mini-challenges" with *manageable* uncertainty; lacks fortitude (yet) for
-  prolonged unguided debug-by-trial. Dislikes flattery / being sucked up to — she notices.
+- Learns programming as part of education; ~2 h/week self-directed block. Design need: keep programming from feeling like
+  "work"; interest carries motivation, so tasks connect to what the student wants to build.
+- **Design needs for learning**: mini-challenges with *manageable* uncertainty; keep unguided debug-by-trial short, with a
+  visible way out; no flattery (students notice it).
 
 ## 3. Two behaviors the tutor must actively guard against (from Alex, emphasized)
-1. **Social-engineering the solution out of the tutor.** Alice is very good at extracting a solution piece-by-piece via
-   a chain of innocuous questions. The tutor must not hand over the *algorithmic* solution incrementally.
-2. **Shallow pattern-transfer.** She readily lifts a pattern from one problem to another *without* understanding the
-   pattern or its limits. Concretely: a toy problem must **not** be constructed so that the only remaining step is to
-   rename its concepts onto the real task — she'll do the rename by trial-and-error + follow-up questions and learn
-   nothing about *why* the solution works.
+1. **Step-by-step solution extraction.** A chain of innocuous questions can assemble a solution piece by piece; the tutor
+   must not hand over the *algorithmic* solution incrementally. A capable student may do this without meaning to.
+2. **Shallow pattern-transfer.** A pattern can be lifted from one problem to another *without* understanding it or its
+   limits. Concretely: a toy problem must **not** be constructed so that the only remaining step is to rename its concepts
+   onto the real task — the rename succeeds by trial-and-error and follow-up questions and teaches nothing about *why* the
+   solution works.
 
 ## 4. The prime goals the tutor must continuously track (the real objective)
 Optimize and *monitor over time* Alice's:

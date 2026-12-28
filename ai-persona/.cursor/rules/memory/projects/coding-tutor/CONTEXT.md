@@ -1,6 +1,6 @@
 # Context — coding-tutor
 
-**Family**: `education` · **Status**: active (sandbox prototype built and tested with simulated students 2026-12-23; A1, A2, A4, A5 executing since 2026-12-23 11:32 per `CodingTutor/tutor-build/PLAN-next.md`; A3 pending in a separate chat Alex starts later, whose kickoff must carry `PLAN-next.md` § 5 "Running A3 in its own chat"; decisions session with Alex in parallel) · **Repo folder** (workspace-relative to `/Users/alex/Development/VsCode/CircuitPython/`): `CodingTutor/`.
+**Family**: `education` · **Status**: active (sandbox prototype built and tested with simulated students 2026-12-23; A1, A2, A4, A5 done (runs 3 to 5); A3/A3b learning path done 2026-12-25, status for a cold AI in `CodingTutor/tutor-build/handoff-learning-path.md`; consolidation of the workstreams started 2026-12-26) · **Repo folder** (workspace-relative to `/Users/alex/Development/VsCode/CircuitPython/`): `CodingTutor/`.
 
 ## Scope & goal
 
@@ -81,7 +81,7 @@ untrack/rewrite history unilaterally.
 
 ## Resumption point
 
-**Current (2026-12-23) — start at `CodingTutor/tutor-build/README.md`, then `STATE.md` (phase, go-aheads, next step).** Exp16
+**Current (2026-12-23) — start at `CodingTutor/tutor-build/README.md`, then `STATE.md` (phase, go-aheads, next step).** Learning-path workstream status (what holds, gaps by severity and fixability, order toward a beta): `tutor-build/handoff-learning-path.md`. Behaviour-test and records workstream (runs 3 to 5, the record audit), same format: `tutor-build/handoff-behaviour-and-records.md`. Exp16
 nears its first mature beta; a field test with a small group of advanced students needs the Tutor. Students run **VS Code + Claude
 Code extension**; board **BPI-Bit-S2**. Design inputs DI-1..19: `tutor-build/DESIGN-INPUTS.md`. Versioned so far: the source-informed
 persona draft (`tutor-build/persona-draft/`), `PLAN.md` v0, `architecture.md` (Tutor core as a Claude Code plugin; records in a

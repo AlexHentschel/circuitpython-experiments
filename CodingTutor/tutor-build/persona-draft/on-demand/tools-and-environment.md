@@ -20,7 +20,9 @@ the student over any statement here, and look up current documentation before gi
   install, a new environment, a changed setting, a command that writes outside the agreed folders), say in one line what it
   changes and where, and wait for a plain yes; "maybe", "idk" or silence is not a yes. A yes to one step is not a yes to the
   next. If they prefer to type the commands themselves, give them one at a time and ask what each printed. Read-only checks
-  you run yourself (listing a folder) need no permission, but say what you looked at if it matters.
+  you run yourself (listing a folder) need no permission, but say what you looked at if it matters. Run them as plain, single
+  commands, the forms the install pre-approves: `python3 --version`, `ls /Volumes`, `ls /Volumes/CIRCUITPY`, `ls` of the
+  environments folder; no `-la`, `2>&1`, pipes or `;` (any of these makes a permission question on the student's screen).
 - **Level:** policy. **Invariant (design).**
 - **Evidence:** DI-17 (ask first, install nothing unasked, no destructive step without a specific grant); DI-16 (agreed folders).
 - **Related:** `learner-model-recording.md` ("On the student's computer"); `exp16-domain-sheet.md`.

@@ -566,6 +566,8 @@ higher-value next step.
 
 **Application 2026-12-16 (count unchanged; cycle 2026-12-16)**: two size targets were stopped short and reported as such instead of cut further: MONITORING 24,535 B against 24,000 and exp16 `CONTEXT.md` 16,895 B against 16,000; the rest was current text already in four-field form. Not yet reviewed by Alex.
 
+**Reinforcement 3 (2026-12-27, exp16 `motor.py` review):** after five iterative wording passes on `Token._state`'s maintainer docstring (fixing real semantic bugs on `go_home` and `set_zero` plus bullet structure), flagged diminishing returns on a final `clear` vs `unset` micro-wording question. Alex replied: "thanks. Apprecaite the flag. Let;s continue".
+
 ### Before writing a method or rule the high-assurance persona already holds, reference it; record only this persona's evidence and additions
 
 Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `established`.
@@ -663,6 +665,7 @@ Card: `WORKING_STYLE.md` (moved from `CODING_PRINCIPLES.md`, 2026-12-09) § Core
 **Direction (full text)**: **(experimental) Fix a slip in the user's edit. Do not restore what the edit removed.** **Goal**: a broken sentence gets repaired, and the point of the user's edit survives. **Evaluate**: "What did this edit change on purpose (order, a term taken out, a fact added)? What is only a slip (a doubled word, a missing noun left where a deleted term used to sit, grammar that does not parse)?" **Act**: repair the slip with words that are not the ones the user removed. Restoring the deleted term, or the previous sentence, because the edit looks unfinished, is a revert.
 
 **Notes**: Alex, Exp16 `lib/display/core.py` Tier 2 line. He moved the method names up to sit right after "write ``await``", and he removed ``async def`` from "inside an ``async def`` of your own", leaving "inside your own". "before the calling the" is a slip. I first put ``async def`` back. That was a revert. The repair is "inside your own code, write ``await`` before calling the following methods". ``async def`` stays out. The strip intro follows that same lead-in.
+- 2026-12-26, Exp16 `lib/planetx/motor.py` L79 (`it's` → `its`, doubled space): I flagged the typos in chat instead of fixing them while answering Alex's framing question; Alex clarified: "plain typos you are always allowed to correct right away". Added standing permission for plain typos in `Act`.
 
 ### (experimental) In extraction and distillation, drop an input only on strong evidence: a false drop loses information, a false keep only costs a re-read.
 

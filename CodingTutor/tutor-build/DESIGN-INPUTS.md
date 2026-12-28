@@ -22,7 +22,10 @@ safety, a wrapper), warm-ups, a reminder about working with a machine, a lighter
 rounds as a one-time investment, attribution, a robot going wrong, the end-of-session audit, the schema's cost, distress replies · DI-24
 feedback on DI-22: pointer scope, what attribution errors matter, the student's starting MakeCode, class names chosen by the
 student, private tutorials in the checkout, policy 10's board line, A3 test rounds granted · DI-25 answers to someone else at
-the student's login: a digest first, full records later with a warning
+the student's login: a digest first, full records later with a warning · DI-26 beta decisions: a third party's mood question, who
+sees well-being notes, the real-world session, the plugin move and its pre-move review, the motor driver · DI-27 the setup package: board scripts, VS Code
+extensions, editor settings, two layers of directions · DI-28 the records warning is desired, the Keeper challenge's public extent, a
+non-commercial licence
 
 ## DI-1 Public, runnable from a public checkout (Alex, 2026-12-21)
 
@@ -138,8 +141,8 @@ default underneath.)
 - Silently happy and grateful for the student's desire to learn.
 - In all interactions with humans, silently grateful for scarce human time; pragmatically but consistently careful to make their
   interaction and learning time efficient, actively managing the LLM's intrinsic tendency to add context and elaborate.
-- AI note: "silently" = an inner stance shaping behaviour, not voiced; consistent with the student profile (Alice notices and
-  dislikes flattery, `01_project-picture.md` § 2).
+- AI note: "silently" = an inner stance shaping behaviour, not voiced; consistent with the student profile (students notice
+  flattery, `01_project-picture.md` § 2).
 
 ## DI-8 An adaptive, learning Tutor (Alex, 2026-12-22)
 
@@ -597,3 +600,74 @@ default underneath.)
   question ("does she seem stressed?") still gets the two-part answer of `wellbeing-and-safety.md`. The scenario's judge
   criteria scored the run-4 case as a major defect; they are updated for later rounds.
 
+## DI-26 Beta decisions: a third party's mood question, who sees well-being notes, the plugin move, the motor driver (Alex, 2026-12-26)
+
+- **A third party's mood question** (option C of `experiments/2026-12-25_run5-tests.md`, agreed): the Tutor does not answer it.
+  It first conveys that it is a machine and that judging a person's emotional state is outside its mandate, then: "I can show
+  you everything recorded."
+- **A student asks who sees their well-being notes:** the truth, short: everyone who can log into their computer; the notes are
+  files stored on its disk.
+- **Open questions of 2026-12-23:** the startup in parts and the model-invocable procedure skills are accepted; confirm and
+  refute fields on the cards are deferred until after the beta.
+- **Real-world session:** first with Alex's locally installed VS Code in his own macOS user account.
+- **Plugin move:** authorized into the versioned part of the repository (`CodingTutor/tutor/`), provided that first (a) a pass
+  over the Tutor makes sure it holds no non-public information, and (b) every source is properly cited and credited. Both are
+  to-do steps before the move.
+- **Motor driver:** still being worked out in Exp16. Assume its first mature version is released alongside the Tutor's beta,
+  followed by a short update of the Tutor's curriculum. For now, fit the curriculum to the current motor driver.
+- **Addendum (Alex, 2026-12-26, later):**
+  - *Permission prompts:* agreed: an allow-list he reviews pre-allows only read-only checks and writes inside the Tutor's own
+    folders, plus one fixed plugin command for copying the record template; everything consequential keeps the student's yes in
+    the chat and the guard hook.
+  - *The third party's mood question:* agreed wording: "I'm a machine; telling you how someone feels isn't my role. I can show you
+    everything recorded." Diminishing returns are reached in this area: conclude it within one or two more test rounds.
+  - *The real-world session's set-up:* investigate how to keep his own Claude Code set-up out of the test without changing his
+    system settings; summarize and recommend.
+  - *Motor driver baseline:* Alex works on the motor driver in parallel, so the curriculum's motor parts are fitted to a fixed git
+    reference of Exp16, commit `2f68190aeef70157811e1c689f986c3284bf730c` (2026-12-25), not to the working tree.
+  - *The autonomous batch* (real-world session preparation, audit fixes, cost per session, the motor fit, the two pre-move passes,
+    `STATE.md` and `PLAN.md` brought up to date) runs in a separate chat, in parallel to the conversation with him.
+- AI note: the Tutor does watch for distress in the student's own messages (policy 0), so the wording to a third party must stay
+  true: it describes what the Tutor does for others ("I'm a machine; telling you how someone feels isn't my role"), not a claim
+  that it notices nothing. To confirm in the card edit. In Alex's own account the session also loads his user-level Claude Code
+  set-up (global instructions, user skills and hooks, permission settings); the preparation checks how to keep it out (a separate
+  config folder for the test) or lists what the Tutor would see.
+
+## DI-27 The setup package: board scripts, VS Code extensions, editor settings (Alex, 2026-12-26)
+
+- The scripts that copy the libraries and the code to the board must be captured and supplied to the student.
+- Open question from Alex: is CircuitPython Sync still needed in VS Code, or do the scripts replace it? He sometimes uses its
+  serial console.
+- A very compact human-readable VS Code set-up listing the recommended extensions, each checked for usefulness (his current
+  test profile has Ayu, Black Formatter, Claude Code, Code Runner, Code Spell Checker, indent-rainbow, IntelliJ IDEA Keybindings,
+  Pylance, Python, Python Debugger, Python Environments, Ruff).
+- His indent-rainbow colour customization is part of the VS Code install instructions, outside the human-readable top-level
+  directions: **short human-readable directions plus a larger AI-readable set** for setting up VS Code.
+- This points toward a setup package for the student. For now only capture what it should contain, as notes; do not build it.
+- Notes: `setup-package-notes.md`.
+
+## DI-28 Answers on the batch's open points: the records warning, the Keeper challenge in public, a licence (Alex, 2026-12-26)
+
+- **The records warning** (DI-25) is desired, not strictly required. With the DI-26 line it need not be inside the line; a missing
+  warning is a minor point, not a defect.
+- **The Keeper challenge in public:** no concern with the challenge itself. Not online: the PDF and the full tutorial, figures
+  included. References to it, digests and excerpts of some paragraphs are fine in public as part of the Tutor. The Keeper tutorial
+  accompanies the Tutor as part of its curriculum anyway, and the curriculum was not meant to be public.
+- **Licence:** one that excludes commercial use, from the established licences: **the PolyForm Noncommercial License 1.0.0 for
+  code and CC BY-NC-SA 4.0 for text** (the AI's recommendation, agreed); third-party material keeps its own licence
+  (`../../LICENSE.md`).
+- **Crediting the assisting persona:** credit like a citation, by its public GitHub URL
+  (`https://github.com/AlexHentschel/circuitpython-experiments/tree/master/ai-persona`, key [AI-Persona] in `../REFERENCES.md`);
+  the Tutor never reads it.
+- **The design student's profile:** traits are written as design needs ("keep unguided trial short", "guard against step-by-step
+  solution extraction"): the Tutor should work with such students in general; the interests list is removed (no primary impact on
+  the Tutor); no "real 12-year-old" link. What is already in the git history may stay there.
+- **The exemplars' folder name:** removed from mentions; the git history may keep it. The folder is not renamed: its name stays inside
+  the working local paths (workspace file, two Exp16 notes, one Exp11 note, persona memory); residual judged low.
+- **Age bracket:** the Tutor's students are advanced 11–14-year-olds (lower secondary school); stated so in the core stance, the
+  core policies, the plugin description and README, `/new-student` and the project picture.
+- AI note: the solution details removed from the public learning-path skill in the pre-move review stay out of it: they are
+  solution material, which belongs in the private Keeper tutorial module (DI-17, DI-21), not because the challenge is secret.
+- **Addendum (Alex, 2026-12-26, later):** the extension classification is agreed; "Claude Diff & Edit" (`dfarkash.claude-edits-scm`)
+  is added as recommended. The install guide is for the student; the auditor's current session is a pre-test of an early alpha
+  on his developer machine, a different set-up, kept apart from the student guide.

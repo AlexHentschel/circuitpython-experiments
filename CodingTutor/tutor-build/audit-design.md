@@ -57,14 +57,38 @@ about one to two cents and 25 to 105 seconds for the finder; the arbiter's cost 
 - **State per session** (in `audit-log.md`, one line each): session ID, audited up to message <n>, started <time>,
   completed <time> or failed <reason>, attempts. A resumed session is audited again from message <n + 1> only.
 - **Lock:** one audit per workspace at a time (a lock file with its start time); a second trigger waits for the next start.
+- **Usage limits:** a limit message is logged as "deferred (usage limit)" and ends the run; it does not count as a failure.
+- **Out of the session's attention:** the start-read tells the Tutor not to open or mention `audit-log.md` and `.audit*`
+  unless the student asks for the records or a give-up line shows; the audit's inline marks are part of the corrected records.
 - **Stuck or broken:** an audit with "started" and no "completed" after 30 minutes counts as broken. It is retried once, at a
   later session start, never in a loop; after two failed attempts it is marked "given up" and the startup block shows one line
   for the auditor. A failed audit changes nothing in the records.
 - **Concurrent writes:** the audit edits only lines dated before the current session, so a running session and a running
   audit do not edit the same line.
 
-## 6. Open points
+## 6. Measured (run 5)
 
+Against an Opus reference labeller on 16 series: precision 0.53, recall 0.65; a reading of disputed cases suggests the
+reference is noisy (`experiments/2026-12-25_run5-tests.md`). About a minute per session; no failures in 26 background
+audits between sessions.
+
+## 7. Open points
+
+- **Same-day sessions.** Record lines carry a date, not a session, and the finder gets every record file and is told to skip
+  lines of other sessions. When two sessions share a date and the earlier one is audited after the later one wrote its lines
+  (several sessions pending at a start-up, or an audit run by hand later), the later session's lines are checked against the
+  wrong transcript and marked "not found in the chat" (seen on two copies in `experiments/2026-12-24_a3b-learning-path-tests.md`,
+  last section). The § 5 rule "only lines dated before the current session" has the same gap. Candidate fix: a session tag or a
+  time on every line the Tutor writes (wrap-up and the recording card), and the audit passes only lines with the session's tag;
+  measurable offline with `audit_eval.py` on the existing series. Measured 2026-12-26 (`experiments/2026-12-26_batch7-tests.md`
+  § 1): tag scoping raises precision (0.59 to 0.80 with the recap line and the whole earlier session) but lowers recall (0.59 to
+  0.47), because lines written a session late describe the earlier session; not adopted yet.
+- **The Tutor's own recap.** A loop plan or finding the Tutor restated at the start of a session and the student then repeated
+  is the most frequent "unprompted" over-credit left (m03 in m4, m5 and m6); the audit sees the recap but does not yet treat it as
+  the Tutor's hint. Candidate fix: one line in the finder and arbiter prompts.
+- **Recall 0.65** against a one-reader reference; the reference needs a second reader (or adjudication of the disputed lines)
+  before it serves as a benchmark for prompt changes.
+- **Out of reach:** credit said in the chat ("that's your idea") is not in the records; the audit cannot correct it.
 - Whether a detached `claude -p` started from a hook keeps running when the editor closes (probe on the real install).
 - The arbiter's cost per session, and whether Haiku alone suffices for short sessions.
 - How the audit authenticates: it uses the student's own Claude Code login and counts against the same usage limits.

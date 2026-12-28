@@ -99,6 +99,7 @@ class NezhaModel:
         self.moving = {}  # port -> (time the move started, count at the start, count at the end, tenths per ms) while a timed move runs
         self.home_count = {}  # port -> the count of the motor's home pose in the motor's current frame (0 after a zero command; 0 if absent)
         self.homing = {}  # port -> (time the zero command arrived, the jump, the early reading or None) while the shaft rests and drives home
+        self.home_rate = {}  # port -> tenths/ms override for homing speed (0.0 simulates a jammed shaft; absent uses ``_HOME_TENTHS_PER_MS``)
         self.lost_until = {}  # port -> time until which a command for that motor is lost
         self.lost_commands = []  # (opcode, port, time) of every command that reached the controller and was lost
         self.move_limits = []  # (port, limit value) of every relative move: the limit it took when its frame arrived (board: C23)
@@ -143,7 +144,8 @@ class NezhaModel:
             if elapsed < _REST_MS:
                 self.angles[port] = early if early is not None and elapsed < _EARLY_MS else jump
             else:
-                left = max(0.0, abs(jump) - (elapsed - _REST_MS) * _HOME_TENTHS_PER_MS)
+                rate = self.home_rate.get(port, _HOME_TENTHS_PER_MS)
+                left = max(0.0, abs(jump) - (elapsed - _REST_MS) * rate)
                 self.angles[port] = int(left) if jump > 0 else -int(left)
                 if left == 0:
                     del self.homing[port]
@@ -231,7 +233,8 @@ class NezhaModel:
             jump = max(_JUMP_CAP_MINUS, min(_JUMP_CAP_PLUS, distance))
             self.angles[port] = jump
             self.home_count[port] = 0  # the count counts from home from now on
-            arrival = self.now + (_REST_MS + abs(jump) / _HOME_TENTHS_PER_MS if jump else 0.0)
+            rate = self.home_rate.get(port, _HOME_TENTHS_PER_MS)
+            arrival = self.now + (_REST_MS + abs(jump) / rate if jump and rate > 0 else 0.0)
             self.lost_until[port] = arrival + _LOST_AFTER_ARRIVAL_MS
             if jump:
                 self.homing[port] = (self.now, jump, _EARLY_MINUS if distance < -1500 else None)
@@ -414,14 +417,52 @@ async def test_go_to_waits_after_its_move(nezha):
     healthy(nezha)
 
 
-async def test_set_zero_without_argument_waits_after_its_stop(nezha):
-    """``set_zero()`` sends a stop and then reads the angle it makes the new zero, with a blocking read (it is a plain method)."""
+async def test_set_zero_without_argument_stops_settles_and_sets_resting_zero(nezha):
+    """``set_zero()`` with default ``stop_settle=True`` stops a running move, waits for stillness, and sets 0° to the resting pose."""
     motor = PlanetXSmartMotor(port=Nezha2.M4)
-    motor.set_zero()
-    healthy(nezha)
-    assert len(nezha.request_gaps) == 1
-    assert nezha.sleeps[-1] == 0.004  # the settle wait of the blocking read
+    started = await motor.start(30, CLOCKWISE)
+    await asyncio.sleep_ms(100)
+    token = await motor.set_zero()
+    assert started.is_expired
+    assert token.was_completed and not token.is_expired
     assert await motor.angle() == 0
+    healthy(nezha)
+
+
+async def test_set_zero_stop_settle_false_leaves_running_move_alone(nezha):
+    """``set_zero(stop_settle=False)`` shifts the zero mark on the fly without stopping or expiring a running command."""
+    motor = PlanetXSmartMotor(port=Nezha2.M4)
+    running = await motor.start(30, CLOCKWISE)
+    frames_before = len(nezha.frames)
+    z1 = await motor.set_zero(45, stop_settle=False)
+    assert z1.was_completed and z1.is_expired
+    assert not running.is_expired
+    assert len(nezha.frames) == frames_before  # pure arithmetic: no I2C frame
+    z2 = await motor.set_zero(stop_settle=False)
+    assert z2.was_completed and z2.is_expired
+    assert not running.is_expired
+    assert 0x5F not in [opcode for opcode, _, _ in nezha.frames[frames_before:]]
+    motor.stop()
+    healthy(nezha)
+
+
+async def test_set_zero_preempted_during_settle_leaves_zero_unchanged(nezha):
+    """If another command takes over while ``set_zero()`` is waiting to settle, ``_zero_offset`` stays unchanged and ``was_completed`` is false."""
+    motor = PlanetXSmartMotor(port=Nezha2.M4)
+    await motor.start(30, CLOCKWISE)
+    nezha.hand_turned.add(4)  # keep shaft moving during settle so the stopper wins cleanly
+    original_offset = motor._zero_offset
+
+    async def stopper():
+        await asyncio.sleep_ms(30)
+        motor.stop()
+
+    task = asyncio.create_task(stopper())
+    token = await motor.set_zero()
+    await task
+    assert token.is_expired and not token.was_completed
+    assert motor._zero_offset == original_offset
+    healthy(nezha)
 
 
 @pytest.mark.parametrize("command", ["start", "stop"])
@@ -430,7 +471,7 @@ async def test_a_student_command_then_a_read_stays_healthy(nezha, command, read)
     """A student's ``motor.start(...)`` (or ``stop``) followed by any read of the same motor."""
     motor = PlanetXSmartMotor(port=Nezha2.M4)
     if command == "start":
-        motor.start(30, CLOCKWISE)
+        await motor.start(30, CLOCKWISE)
     else:
         getattr(motor, command)()
     await getattr(motor, read)()
@@ -502,6 +543,26 @@ async def test_the_pause_holds_across_the_wrap_of_the_tick_counter(nezha):
     await motor.angle()
     assert nezha.request_gaps == [(4, 6.0)]
     healthy(nezha)
+
+
+def test_cooldown_constants_and_remaining_boundaries(nezha):
+    """``_COOLDOWN_TICKS`` must not exceed ``_MAX_COOLDOWN_TICKS``, and ``_cooldown_remaining`` must respect boundaries and 2**29 wrap."""
+    cooldown = motor_module._COOLDOWN_TICKS
+    max_cooldown = motor_module._MAX_COOLDOWN_TICKS
+    mask = motor_module._TICKS_MASK
+    assert 0 < cooldown <= max_cooldown
+
+    nezha.now = 100.0
+    assert motor_module._cooldown_remaining(100) == 0
+    assert motor_module._cooldown_remaining(99) == 0
+    assert motor_module._cooldown_remaining(100 + cooldown) == cooldown
+    assert motor_module._cooldown_remaining(100 + max_cooldown) == max_cooldown
+    assert motor_module._cooldown_remaining(100 + max_cooldown + 1) == 0
+
+    # Across the 2**29 wrap boundary:
+    nezha.now = float(mask - 2)
+    assert motor_module._cooldown_remaining((mask - 2 + cooldown) & mask) == cooldown
+    assert motor_module._cooldown_remaining((mask - 3) & mask) == 0
 
 
 async def test_a_failed_command_still_starts_the_pause(nezha):
@@ -582,7 +643,7 @@ async def test_a_command_never_waits_for_a_read(nezha):
 
 
 async def test_a_task_that_keeps_sending_commands_makes_the_read_raise(nezha):
-    """The 4th interference of one read raises ``RuntimeError``: it must not wait for ever on a task that commands every millisecond."""
+    """The 6th interference of one read raises ``RuntimeError``: it must not wait for ever on a task that commands every millisecond."""
     motor = PlanetXSmartMotor(port=Nezha2.M4)
 
     async def pest():
@@ -598,7 +659,7 @@ async def test_a_task_that_keeps_sending_commands_makes_the_read_raise(nezha):
 
 
 async def test_a_command_in_every_window_makes_the_read_raise(nezha):
-    """A task that sends one command into the window of every request of the read ends it too, after the third discarded reply."""
+    """A task that sends one command into the window of every request of the read ends it too, after the fifth discarded reply."""
     motor = PlanetXSmartMotor(port=Nezha2.M4)
 
     async def pest():
@@ -613,8 +674,46 @@ async def test_a_command_in_every_window_makes_the_read_raise(nezha):
     with pytest.raises(RuntimeError, match="other code keeps sending commands"):
         await motor.angle()
     await end(task)
-    assert len(nezha.unread_requests) == 3  # three requests were replaced; the fourth was disturbed too and the read gave up
+    assert len(nezha.unread_requests) == 5  # five requests were replaced; the sixth was disturbed too and the read gave up
     assert nezha.violations == []
+
+
+async def test_async_start_waits_for_in_flight_read_and_respects_stop_while_waiting(nezha):
+    """An async ``start`` during another motor's read waits on ``_io_lock`` instead of wiping the reply; if ``stop`` takes over meanwhile,
+    ``start`` exits without sending ``0x60``."""
+    m3 = PlanetXSmartMotor(port=Nezha2.M3)
+    m4 = PlanetXSmartMotor(port=Nezha2.M4)
+
+    async def starter():
+        return await m4.start(30, CLOCKWISE)
+
+    # 1) start waits for m3's read to finish: zero wiped replies, 0x60 goes out after the read.
+    task = asyncio.create_task(starter())
+    assert await m3.encoder_tenths() == 1000
+    token = await task
+    assert not token.is_expired
+    assert nezha.unread_requests == []
+    assert m3._controller.retries == 0
+    assert [(opcode, port) for opcode, port, _ in nezha.frames] == [(0x46, 3), (0x60, 4)]
+
+    # 2) stop expires the waiting start while it waits on _io_lock: start exits without sending 0x60.
+    nezha.frames.clear()
+    async def start_then_stopped():
+        return await m4.start(40, CLOCKWISE)
+
+    async def stopper():
+        await asyncio.sleep_ms(1)
+        m4.stop()
+
+    t_read = asyncio.create_task(m3.encoder_tenths())
+    await asyncio.sleep_ms(0)  # let m3's read acquire _io_lock and enter its 4 ms settle
+    t_start = asyncio.create_task(start_then_stopped())
+    t_stop = asyncio.create_task(stopper())
+    await asyncio.gather(t_read, t_stop)
+    expired_token = await t_start
+    assert expired_token.is_expired and not expired_token.was_completed
+    assert 0x60 not in [opcode for opcode, _, _ in nezha.frames]
+    healthy(nezha)
 
 
 async def test_two_readers_take_turns_and_every_reply_is_its_own(nezha):
@@ -652,21 +751,6 @@ async def test_a_reader_that_is_cancelled_frees_the_reads(nezha):
         await task
     assert await motor.encoder_tenths() == 1000
     assert len(nezha.unread_requests) == 1
-    healthy(nezha)
-
-
-async def test_a_blocking_set_zero_during_a_read_makes_that_read_repeat(nezha):
-    """``set_zero()`` (a stop and a blocking read) from another task during a read: the read sees both frames and makes its read again."""
-    motor = PlanetXSmartMotor(port=Nezha2.M4)
-    other = PlanetXSmartMotor(port=Nezha2.M3)
-
-    async def zeroer():
-        other.set_zero()
-
-    task = asyncio.create_task(zeroer())
-    assert await motor.encoder_tenths() == 1000
-    await task
-    assert await other.angle() == 0
     healthy(nezha)
 
 
@@ -718,7 +802,7 @@ async def test_go_home_waits_until_the_shaft_is_home_and_keeps_the_student_zero(
     angle of the home, which ``home_position()`` gives."""
     motor = PlanetXSmartMotor(port=Nezha2.M4)
     nezha.angles[4] = 2 * 3600 + 1200  # two turns and 120 degrees from home: the short way is 120 degrees back
-    motor.set_zero(45)
+    await motor.set_zero(45)
     token = await motor.go_home()
     assert token.was_completed and not token.is_expired
     assert abs(await motor.encoder_tenths()) <= 30
@@ -736,9 +820,9 @@ async def test_go_home_from_home_ends_after_the_hold(nezha):
     healthy(nezha)
 
 
-async def test_a_stop_during_go_home_expires_its_token_and_goes_out_when_go_home_returns(nezha):
-    """Another task stops the motor while the shaft drives home: the token is expired and not completed, the shaft goes on home, the stop is held
-    back until ``go_home`` returns (1 s after the zero command), and the student zero is shifted as without the stop."""
+async def test_a_stop_during_go_home_expires_its_token_without_sending_a_delayed_stop(nezha):
+    """Another task stops the motor while the shaft drives home: the shaft still completes the drive home (``was_completed`` is true) while
+    ``is_expired`` reflects that ``stop`` took ownership, no delayed stop frame is queued, and the student zero is shifted as without the stop."""
     motor = PlanetXSmartMotor(port=Nezha2.M4)
     nezha.angles[4] = -1500
     nezha.home_count[4] = -300  # the home lies at count -300 of the power-on frame, so the shaft is 1200 tenths on the minus side of it
@@ -750,10 +834,9 @@ async def test_a_stop_during_go_home_expires_its_token_and_goes_out_when_go_home
     stopper = asyncio.create_task(stop_soon())
     token = await motor.go_home()
     await stopper
-    assert token.is_expired and not token.was_completed
-    zero_command = next(time for opcode, _, time in nezha.frames if opcode == 0x1D)
-    stop_time = next(time for opcode, _, time in nezha.frames if opcode == 0x5F)
-    assert stop_time - zero_command >= 1000  # held until go_home returned
+    assert token.is_expired and token.was_completed
+    zero_index = next(i for i, (opcode, _, _) in enumerate(nezha.frames) if opcode == 0x1D)
+    assert 0x5F not in [opcode for opcode, _, _ in nezha.frames[zero_index:]]
     assert motor._zero_offset == 300  # the zero offset before (0) + the distance from home (-1200) - the count before the command (-1500)
     nezha.now += 1000
     assert abs(await motor.encoder_tenths()) <= 30  # the shaft went on home
@@ -785,7 +868,7 @@ async def test_the_first_go_home_keeps_the_student_zero(nezha):
     nezha.angles[4] = 2000
     nezha.home_count[4] = 1200
     motor = PlanetXSmartMotor(port=Nezha2.M4)
-    motor.set_zero(20)
+    await motor.set_zero(20)
     assert motor.home_position() is None
     await motor.go_home()
     assert motor.home_position() == 100
@@ -813,7 +896,7 @@ async def test_a_second_go_home_keeps_the_student_zero_exactly(nezha):
     nezha.angles[4] = 2000
     nezha.home_count[4] = 700
     motor = PlanetXSmartMotor(port=Nezha2.M4)
-    motor.set_zero(33)
+    await motor.set_zero(33)
     await motor.go_home()
     offset = motor._zero_offset
     home = motor.home_position()
@@ -824,6 +907,32 @@ async def test_a_second_go_home_keeps_the_student_zero_exactly(nezha):
         assert motor.home_position() == home
         assert await motor.angle() == home
     healthy(nezha)
+
+
+def test_keep_student_zero_handles_zero_and_half_turn_seams(nezha):
+    """When already homed, opposite signs across 0° (e.g. +0.2° vs -0.1°) or ±180° (split near half a turn) must still recognize the
+    same reference frame and keep ``_zero_offset`` unchanged; a genuine shift (> 30°) must update ``_zero_offset``."""
+    motor = PlanetXSmartMotor(port=Nezha2.M4)
+    motor._homed = True
+    motor._zero_offset = 1234
+    # Same frame across the 0° seam and ±180° seam (including multi-turn ``before`` values):
+    for before, jump in (
+        (2, -1),
+        (-2, 1),
+        (3600 * 3 + 5, -5),
+        (-3600 * 2 - 5, 5),
+        (1780, -1624),
+        (-1780, 1570),
+        (3600 * 4 + 1780, -1624),
+    ):
+        motor._zero_offset = 1234
+        motor._keep_student_zero(before, jump)
+        assert motor._zero_offset == 1234, (before, jump)
+    # Genuine reference-frame shift (> 30°): must update ``_zero_offset`` by ``jump - before`` mod 3600.
+    for before, jump in ((0, 900), (100, -800), (0, 1800)):
+        motor._zero_offset = 1234
+        motor._keep_student_zero(before, jump)
+        assert motor._zero_offset == (1234 + jump - before) % 3600, (before, jump)
 
 
 async def test_a_go_home_after_a_nezha_power_cycle_uses_the_jump(nezha):
@@ -848,9 +957,9 @@ async def test_set_zero_moves_the_home_position(nezha):
     await motor.go_home()
     assert motor.home_position() == 0
     nezha.angles[4] = 900  # the shaft turns 90 degrees clockwise from home
-    motor.set_zero()
+    await motor.set_zero()
     assert motor.home_position() == 270
-    motor.set_zero(10)  # the pose that reads 10 degrees now becomes the zero: the home reads 10 degrees less
+    await motor.set_zero(10)  # the pose that reads 10 degrees now becomes the zero: the home reads 10 degrees less
     assert motor.home_position() == 260
 
 
@@ -871,7 +980,7 @@ async def test_go_home_returns_one_second_after_the_command_and_holds_turn_until
     move = next(time for opcode, _, time in nezha.frames if opcode == 0x70)
     assert move - zero_command >= 1000
     assert nezha.lost_commands == []
-    assert home_token.is_expired and not home_token.was_completed  # the turn took the motor from go_home's wait
+    assert home_token.is_expired and home_token.was_completed  # homing still physically completed, while the turn took ownership
     assert results[0].was_completed
     healthy(nezha)
 
@@ -908,37 +1017,47 @@ async def test_go_to_waits_for_the_end_of_the_hold_too(nezha):
     healthy(nezha)
 
 
-async def test_start_and_stop_from_another_task_wait_and_go_out_in_order_and_the_other_motor_is_not_held(nezha):
+async def test_start_during_go_home_waits_races_by_token_and_the_other_motor_is_not_held(nezha):
+    """Two ``start`` calls during ``go_home`` wait for the 1 s hold and race by token: the earlier ``start`` is expired and sends nothing,
+    the later ``start`` sends ``0x60`` once ``go_home`` releases the hold; another motor is not held."""
     nezha.angles[4] = 1500
     m4 = PlanetXSmartMotor(port=Nezha2.M4)
     m3 = PlanetXSmartMotor(port=Nezha2.M3)
+    tokens = {}
 
-    async def commander():
+    async def first_start():
         await asyncio.sleep_ms(100)
-        m4.start(30, CLOCKWISE)
-        m3.stop()
-        m4.stop()
-        m4.start(20, COUNTERCLOCKWISE)
+        tokens["first"] = await m4.start(30, CLOCKWISE)
 
-    task = asyncio.create_task(commander())
-    await m4.go_home()
-    await task
+    async def second_start():
+        await asyncio.sleep_ms(150)
+        m3.stop()  # goes out at once while M4 is still held
+        tokens["second"] = await m4.start(20, COUNTERCLOCKWISE)
+
+    tasks = [asyncio.create_task(first_start()), asyncio.create_task(second_start())]
+    home_token = await m4.go_home()
+    await asyncio.gather(*tasks)
+    assert home_token.is_expired and home_token.was_completed
+    assert tokens["first"].is_expired and not tokens["first"].was_completed
+    assert not tokens["second"].is_expired and not tokens["second"].was_completed
     frames = [(opcode, port) for opcode, port, _ in nezha.frames if opcode in (0x60, 0x5F, 0x1D)]
-    assert frames == [(0x1D, 4), (0x5F, 3), (0x60, 4), (0x5F, 4), (0x60, 4)]  # the stop of M3 went out at once, the three of M4 in order
-    zero_command = nezha.frames[[opcode for opcode, _, _ in nezha.frames].index(0x1D)][2]
-    assert [time - zero_command >= 1000 for opcode, port, time in nezha.frames if port == 4 and opcode in (0x60, 0x5F)] == [True] * 3
+    assert frames == [(0x1D, 4), (0x5F, 3), (0x60, 4)]  # M3's stop went out at once; only the winning M4 start went out
+    zero_time = next(time for opcode, _, time in nezha.frames if opcode == 0x1D)
+    start_time = next(time for opcode, port, time in nezha.frames if port == 4 and opcode == 0x60)
+    assert start_time - zero_time >= 1000
     assert nezha.lost_commands == []
 
 
 async def test_a_command_of_a_held_motor_that_was_replaced_is_not_acted_on(nezha):
-    """A ``turn`` held back by ``go_home`` that another task takes the motor from meanwhile does not send its move."""
+    """A ``turn`` held back by ``go_home`` that another task takes the motor from meanwhile exits promptly and does not send its move."""
     nezha.angles[4] = 1500
     motor = PlanetXSmartMotor(port=Nezha2.M4)
     results = []
 
     async def turner():
         await asyncio.sleep_ms(100)
-        results.append(await motor.turn(90, CLOCKWISE))
+        token = await motor.turn(90, CLOCKWISE)
+        results.append((token, nezha.now))
 
     async def stopper():
         await asyncio.sleep_ms(150)
@@ -947,23 +1066,29 @@ async def test_a_command_of_a_held_motor_that_was_replaced_is_not_acted_on(nezha
     tasks = [asyncio.create_task(turner()), asyncio.create_task(stopper())]
     await motor.go_home()
     await asyncio.gather(*tasks)
-    assert results[0].is_expired and not results[0].was_completed
+    token, finished_at = results[0]
+    assert token.is_expired and not token.was_completed
+    assert finished_at < 300  # returned promptly on expiry rather than waiting out the 1 s hold
     assert 0x70 not in [opcode for opcode, _, _ in nezha.frames]
     healthy(nezha)
 
 
-async def test_cancelling_go_home_releases_the_held_commands(nezha):
+async def test_cancelling_go_home_releases_the_hold(nezha):
     nezha.angles[4] = 1500
     motor = PlanetXSmartMotor(port=Nezha2.M4)
     task = asyncio.create_task(motor.go_home())
     for _ in range(3):
         await asyncio.sleep_ms(10)
-    motor.start(10, CLOCKWISE)  # held
+    starter = asyncio.create_task(motor.start(10, CLOCKWISE))
+    await asyncio.sleep_ms(20)
+    assert not starter.done()
     assert 0x60 not in [opcode for opcode, _, _ in nezha.frames]
     task.cancel()
     await asyncio.gather(task, return_exceptions=True)
-    assert 0x60 in [opcode for opcode, _, _ in nezha.frames]  # sent when the hold ended
-    motor.stop()  # goes out at once now
+    live = await starter  # hold ended: the waiting start goes out now
+    assert not live.is_expired
+    assert nezha.frames[-1][0] == 0x60
+    motor.stop()
     assert nezha.frames[-1][0] == 0x5F
 
 
@@ -979,7 +1104,8 @@ async def test_deinit_during_go_home_ends_it_without_an_error(nezha):
     token = await motor.go_home()
     await task
     assert token.is_expired and not token.was_completed
-    assert nezha.frames[-1][0] == 0x5F  # the stop of ``deinit`` was held back and sent when ``go_home`` ended
+    zero_index = next(i for i, (opcode, _, _) in enumerate(nezha.frames) if opcode == 0x1D)
+    assert 0x5F not in [opcode for opcode, _, _ in nezha.frames[zero_index:]]
     assert not Nezha2.M4.in_use
 
 
@@ -1007,6 +1133,48 @@ async def test_go_home_does_not_start_when_another_task_takes_the_motor_during_i
     assert token.is_expired and not token.was_completed
     assert 0x1D not in [opcode for opcode, _, _ in nezha.frames]
     assert motor.home_position() is None
+
+
+async def test_go_home_raises_motor_error_and_releases_hold_when_shaft_is_stalled(nezha):
+    motor = PlanetXSmartMotor(port=Nezha2.M4)
+    nezha.angles[4] = 1200
+    nezha.home_rate[4] = 0.0
+    with pytest.raises(MotorError, match="did not reach home"):
+        await motor.go_home()
+    assert 2000 <= nezha.now < 2200
+    assert motor._may_move
+    assert not (motor._controller._held & (1 << 4))
+    healthy(nezha)
+
+
+async def test_stalled_go_home_still_raises_motor_error_when_expired(nezha):
+    motor = PlanetXSmartMotor(port=Nezha2.M4)
+    nezha.angles[4] = 1200
+    nezha.home_rate[4] = 0.0
+
+    async def stop_soon():
+        await asyncio.sleep_ms(60)
+        motor.stop()
+
+    stopper = asyncio.create_task(stop_soon())
+    with pytest.raises(MotorError, match="did not reach home"):
+        await motor.go_home()
+    await stopper
+    assert 2000 <= nezha.now < 2200
+    assert motor._may_move
+    assert not (motor._controller._held & (1 << 4))
+    healthy(nezha)
+
+
+async def test_slow_go_home_between_hold_and_timeout_completes_without_extra_sleep(nezha):
+    motor = PlanetXSmartMotor(port=Nezha2.M4)
+    nezha.angles[4] = 1300
+    nezha.home_rate[4] = 1.0  # ~1340ms to reach home (> 1000ms hold, < 2000ms timeout)
+    token = await motor.go_home()
+    assert token.was_completed and not token.is_expired
+    assert 1300 <= nezha.now < 1500
+    assert not motor._may_move
+    healthy(nezha)
 
 
 # --- the stress script of the board (``code_stage4e.py``), checked on the model ---
@@ -1140,7 +1308,7 @@ async def test_after_a_completed_turn_the_next_turn_does_not_settle(nezha):
 async def test_a_shaft_that_never_stands_still_raises_motor_error_after_1_s(nezha):
     """A shaft turned by hand after the stop: the settle gives up after about 1 s with ``MotorError`` (also a ``RuntimeError``)."""
     motor = PlanetXSmartMotor(port=Nezha2.M3)
-    motor.start(30, CLOCKWISE)
+    await motor.start(30, CLOCKWISE)
     nezha.hand_turned.add(3)
     started = nezha.now
     with pytest.raises(MotorError, match="did not stand still"):
@@ -1158,9 +1326,15 @@ async def test_wait_for_halt_reports_still_and_times_out_while_the_shaft_moves(n
     assert await motor.wait_for_halt() is True
     nezha.hand_turned.add(3)
     started = nezha.now
-    assert await motor.wait_for_halt(timeout=0.2) is False
+    assert await motor.wait_for_halt(timeout_ms=200) is False
     assert 200 <= nezha.now - started < 260
     assert {opcode for opcode, _, _ in nezha.frames[count:]} == {0x46}
+    with pytest.raises(TypeError):
+        await motor.wait_for_halt(timeout_ms=0.2)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        await motor.wait_for_halt(timeout_ms=True)
+    with pytest.raises(ValueError):
+        await motor.wait_for_halt(timeout_ms=-1)
     healthy(nezha)
 
 
@@ -1179,7 +1353,7 @@ async def test_the_target_speed_frame_is_skipped_while_the_controller_holds_that
     assert len(limits()) == 1
     await m4.turn(30, COUNTERCLOCKWISE, speed=80)
     assert len(limits()) == 2
-    m3.start(10, CLOCKWISE)
+    await m3.start(10, CLOCKWISE)
     m3.stop()
     await m3.go_home()
     await m4.turn(30, CLOCKWISE, speed=80)

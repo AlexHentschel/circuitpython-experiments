@@ -149,11 +149,13 @@ Link-only unless noted; nothing stored locally. Access `open`, redistribution `n
 
 | Key | What | Location | Owner |
 |---|---|---|---|
-| [Exemplar-Feeder] | "The Gate Guardian" feeder tutorial (MakeCode era) | Alex's local project folder `Isana/Crash-Sensor_Mini-Challenge/` (outside this repository, not public) | Alex + earlier AI persona |
-| [Exemplar-Lighthouse] | "Lighthouse Keeper Mode" transfer-learning tutorial | Alex's local project folder `Isana/LightTower-challenge/` (outside this repository, not public) | Alex + earlier AI persona |
+| [Exemplar-Feeder] | "The Gate Guardian" feeder tutorial (MakeCode era) | Alex's local project folder `Crash-Sensor_Mini-Challenge/` (outside this repository, not public) | Alex + earlier AI persona |
+| [Exemplar-Lighthouse] | "Lighthouse Keeper Mode" transfer-learning tutorial | Alex's local project folder `LightTower-challenge/` (outside this repository, not public) | Alex + earlier AI persona |
 | [Exp16] | Exp16 CircuitPython driver library and stage scripts for the BPI-Bit-S2, Nezha2 and PlanetX modules (beta) | this repository, `../2026-09_Exp16_BPI-Bit-S2_CircuitPy_PlanetX/` (`README.md`, `lib/`, `Notes/student-api-portability.md`) | Alex + the assisting persona |
+| [AI-Persona] | the assisting AI persona used to build the Tutor (working style, evidence and record-keeping practices, handoff block); credited where the Tutor adapts its practices; the Tutor never reads it | https://github.com/AlexHentschel/circuitpython-experiments/tree/master/ai-persona (this repository, `../ai-persona/`) | Alex |
 
-Access `internal` ([Exp16]: public, in this repository), redistribution: Alex's own work (his call whether/how to publish). Digest: `digests/exemplar-tutorials_pedagogy-and-stack_digest.md`.
+Access `internal` ([Exp16], [AI-Persona]: public, in this repository). Licence of this repository's own work (DI-28, 2026-12-26): code
+under the PolyForm Noncommercial License 1.0.0, text under CC BY-NC-SA 4.0 (`../LICENSE.md`); the exemplar tutorials stay unpublished. Digest: `digests/exemplar-tutorials_pedagogy-and-stack_digest.md`.
 
 ---
 
@@ -170,7 +172,7 @@ Access `internal` ([Exp16]: public, in this repository), redistribution: Alex's 
 | Batch 2 (§2a, 18 PDFs, library access) | publisher copies, author pre-print, e-book chapter, SSRN working paper | gated (except [Kapur-Roll-2023]) | **no** (publisher copyright; [Kapur-Roll-2023] e-book is free to read, redistribution TBD) | no | `materials/papers/*` (git-ignored) |
 | [LearnHarness-2026] snapshot (§2c) | open-source code + prompts | open | **AGPL-3.0**: not committed; no verbatim prompt text in our files beyond short marked quotes | no | `materials/repos/learnharness/` (git-ignored) |
 | Hardware wiki/GitHub refs (§3) | web | open | n/a (link-only) | n/a | — |
-| Exemplar tutorials (§4) | prior work | internal | Alex's own | external | Isana folders |
+| Exemplar tutorials (§4) | prior work | internal | Alex's own | external | local folders (§4) |
 
 ### Recommended actions (Alex's decision)
 1. Keep the transcript and translation local-only (git-ignored; branch history scrubbed).

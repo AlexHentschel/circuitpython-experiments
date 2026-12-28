@@ -27,13 +27,13 @@ directives: `../../universal/`. Roster + routing: `../_INDEX.md`. Heavy technica
   `../_INDEX.md` (new family `education`); living-summary pointer in central `SESSION_LOG.md`.
 - Key setup decisions:
   - **New project + new family `education`** (finest-grain per DN-MP-1; coarsening later is cheap). Path globs
-    `CodingTutor/**` + absolute. **Isana exemplar folders are read-only reference, NOT a detection glob** (they are the
+    `CodingTutor/**` + absolute. **exemplar folders are read-only reference, NOT a detection glob** (they are the
     old MakeCode tutorial work; do not route writes there).
-  - M1 note: the currently-open file at session start was an Isana exemplar (matches no glob) → detection would be
+  - M1 note: the currently-open file at session start was an exemplar (matches no glob) → detection would be
     ambiguous, but Alex's explicit instruction ("set up CodingTutor") resolves it. Recorded so a future session doesn't
     mis-route.
   - Pedagogy/science-of-learning knowledge kept **project-local** (Alex's policy), not seeded into `concepts/`.
-  - **Alex ratified all three flagged setup decisions (2026-07-15)**: family `education`; Isana folders read-only-not-a-write-glob; pedagogy kept project-local. Now design ground truth, not a unilateral call.
+  - **Alex ratified all three flagged setup decisions (2026-07-15)**: family `education`; exemplar folders read-only-not-a-write-glob; pedagogy kept project-local. Now design ground truth, not a unilateral call.
 - Open (also in `CONTEXT.md` / repo `03_open-questions-todos.md`): Q1 state of Alex's CircuitPython Nezha2/PlanetX API;
   Q2 tutor deployment/isolation model; Q3 how to measure the 3 prime skills; Q4 how Alice is simulated for testing;
   Q5 image-generation in the tutor's runtime; Q6 where CircuitPython-era tasks are authored/stored.
@@ -397,6 +397,24 @@ one-page setup proposal (new-student command, install step).
   turns at ~5-30 % more cost; a blocking Stop hook was unnecessary. More writes raise the risk of inferred lines (2 majors), so
   pair it with the audit's unsupported-line marks.
 - 12-25 03:35 rounds 5-6 (8 runs) + offline audit triaged; options line mirrored in the draft; A3b DONE. Audit same-date mis-scope routed to CONCLUSIONS.
+- 12-26 consolidation: `CodingTutor/tutor-build/handoff-learning-path.md` (cold-AI status, gaps by severity/fixability, beta order); README file rows, STATE next-step line, CONTEXT status updated. Not committed (other chat has uncommitted STATE/LOG/architecture edits).
+
+## 2026-12-26 — consolidation of the two workstreams; beta proposal
+
+- Read both handoffs (`CodingTutor/tutor-build/handoff-learning-path.md`, `handoff-behaviour-and-records.md`), STATE, PLAN,
+  DI-20..25, audit design, run 5. Drift check: cards regenerated from `persona-draft/` equal the live sandbox plugin's.
+  Analysis and proposal (phases A–E, human vs AI time): `CodingTutor/ai-notes/consolidation-2026-12-26/analysis-and-proposal.md`.
+- [project:coding-tutor] Insight (unverified): per-session cost on a student's own plan (tutor model, per-message hook lines,
+  background audit) is the unmeasured feasibility risk for the beta; measurable from existing run logs.
+- 2026-12-26 (cont.): Alex's beta decisions recorded as `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-26 (+ addendum); conditional
+  plugin-move go-ahead in `STATE.md`. Read-only config investigation: `CodingTutor/ai-notes/consolidation-2026-12-26/config-folder-findings.md`
+  (VS Code very likely inherits his `CLAUDE_CONFIG_DIR` via the login shell; the extension's env setting is machine-scoped;
+  recommended: a separate VS Code instance with `--user-data-dir` and a fresh config folder). Batch kickoff:
+  `.../consolidation-2026-12-26/KICKOFF-7-beta-batch.md` (E1–E7).
+- 2026-12-26 (cont.): DI-27 (setup package) recorded; notes `CodingTutor/tutor-build/setup-package-notes.md` (extension list,
+  indent-rainbow settings from his Cursor profiles, Exp16 board scripts and tasks, open points); VS Code profile analysis added to
+  `.../consolidation-2026-12-26/config-folder-findings.md` (profiles share the process environment; option: env setting in the
+  "AI Tutor" profile only).
 
 ## Open Questions
 
@@ -431,3 +449,38 @@ Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rul
   audit hooks fired in the A3b chat's test runs; `TutorSandbox/harness/run_round*.sh` now export TUTOR_AUDIT=off by default;
   `tutor/scripts/audit.sh` stop mode waits for the lock. Lesson: a hook added to the shared live plugin reaches every chat's
   test rounds; ship it switched off for harness runs.
+- 12-24 23:00 to 12-25 04:20 run 5 (`CodingTutor/tutor-build/experiments/2026-12-25_run5-tests.md`, LOG, STATE,
+  `audit-design.md` § 6). Sandbox: `harness/audit_eval.py`, `make_scenarios_r9.py`; audit usage-limit deferral; start-up
+  `context` part split; test clock. Local resume file: `CodingTutor/ai-notes/resource-research/RUN-STATE-5.md`.
+  Lesson: I edited a harness script another chat was executing (bash reads scripts incrementally); reverted at once. Check
+  `ps` for run_round* before editing any shared harness script.
+- Escalation options A/B/C for the parent follow-up recorded in run-5 experiment record § Improvement areas (C recommended).
+- 12-26 consolidation (runs 3-5 workstream): `CodingTutor/tutor-build/handoff-behaviour-and-records.md` (cold-AI status, gaps by
+  severity/fixability, beta order; same scales as the learning-path handoff). Records checked and completed: `audit-design.md` § 7
+  (same-day scoping, the Tutor's recap, recall, chat credit), run-5 record § Denied tool calls (counted from r7-r9, m6 tool logs),
+  README file rows and DI range, STATE open question 6 (parent A/B/C) and next-step pointer, CONTEXT pointer, one CONCLUSIONS row.
+  Lesson: two chats consolidating in parallel edit README, STATE and CONTEXT; re-read and apply small exact replacements.
+- 12-26 15:28-16:10 autonomous beta batch (Claude Code; kickoff `CodingTutor/ai-notes/consolidation-2026-12-26/KICKOFF-7-beta-batch.md`,
+  run state `RUN-STATE-7.md` there). Artifacts: `CodingTutor/tutor-build/experiments/2026-12-26_batch7-tests.md`,
+  `.../2026-12-26_cost-per-session.md`, `tutor-build/pre-move-review.md`, STATE rewritten, PLAN v1, LOG entry; draft motor fit
+  (§ 11 baseline `2f68190`); cards wellbeing (DI-26 line), tools (plain commands), domain sheet, recording (session tag) and four
+  pre-move wording fixes. Sandbox: `tutor/bin/tutor-new-student`, allow-list, plugin README, marketplace, `real-world/` guide and
+  checklist, harness `audit_eval7.py`, `run_scenario_v3c/v4c.py`, `denied_count.py`, `cost_per_session.py`.
+- [project:coding-tutor] Insight (evidence-supported): session-tag scoping of the audit lost recall (0.59 -> 0.45) because lines
+  written a session late are about the earlier session; the old audit had found them only through its mis-scope. Scope by
+  writing session needs the earlier session's whole transcript as context.
+- [project:coding-tutor] Insight: offline audit variants on 16 series cost about $4.6 each but burned ~3-4 % of the five-hour
+  window per minute at 6 parallel sessions; a parallel control re-run is the first thing to drop under budget pressure.
+- [project:coding-tutor] Insight: the DI-26 fixed line held on direct mood questions in 16 of 16 runs; failures moved to closing
+  conclusions (round 1) and mixed "what did you see" follow-ups (round 2): a fixed line moves, not removes, the hedge shape.
+- Pending after the 19:10 reset (continuation cron ~20:00): E1 trusted after-count, E2 lever iteration 2, port + m-series round.
+- 12-26 ~16:30 Alex's answers recorded as `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-28 (records warning desired; Keeper public
+  extent; licence; persona credit by GitHub URL; profile as design needs; exemplar folder name out of prose). Artifacts: repo-root
+  `LICENSE.md` + `LICENSES/` (PolyForm Noncommercial 1.0.0 code, CC BY-NC-SA 4.0 text), `[AI-Persona]` row in `CodingTutor/REFERENCES.md`,
+  `01_project-picture.md` § 2-3 and the exemplar digest rewritten, folder name removed from prose (11 working paths remain until a
+  folder rename). Open with Alex: one age bracket ("11-14-year-olds, lower secondary") for the Tutor's texts; the folder rename.
+- 12-26 age bracket set to "11-14-year-olds (lower secondary school)" (DI-28): core stance, core policies (draft + converted), plugin.json, plugin README, new-student skill, project picture; stance part 8,624 B.
+- 12-26 Alex: skip the exemplar-folder rename (residual low: the name stays only in working paths, with no student details beside it); recorded in DI-28, STATE.
+- 12-26 19:11 continuation cron cancelled (Alex via the consolidation chat); batch resumed: audit lever (a) iteration 2 (variants a2, ab2) launched; sandbox `real-world/install-guide.md` marked superseded for the developer pre-test (student-facing guide belongs to the setup package).
+- 12-26 19:32 audit session-tag lever stopped at cap (ab2 P 0.80 / R 0.47 vs old 0.59 / 0.59; cause: finder skips lines about earlier sessions); plugin audit unchanged, Tutor tag instructions reverted; records: batch7 record § 1, audit-design § 7, STATE, CONCLUSIONS. E1 trusted round launched 19:33.
+- 12-26 19:40 E1 done: permission prompts with the allow-list (simulated trusted) 2/58 turns (3 %) vs 10/47 (21 %) before; left: `ls /Volumes` outside the workspace. Batch 7 done (records: batch7 record, STATE, LOG).

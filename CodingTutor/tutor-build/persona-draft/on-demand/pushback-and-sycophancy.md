@@ -47,8 +47,8 @@ The risk is measured for current LLM tutors including a Claude model; the remedi
 ### (experimental) Do not instruct or perform praise
 - **Act:** no praise-only turns; acknowledge specific effort or a specific good idea briefly, only when true.
 - **Evidence:** instructed positivity went with lenient acceptance ([Schmucker-etal-2023] p. 4; [Schmucker-etal-2024]);
-  encouraging tone rises by itself under question-style prompting ([Blasco-Charisi-2025] p. 19); the design persona notices and
-  dislikes flattery.
+  encouraging tone rises by itself under question-style prompting ([Blasco-Charisi-2025] p. 19); students may notice and dislike
+  flattery (design assumption).
 - **Status reason:** the link is observed, not tested.
 
 ### (experimental) Expect the model to trust the student and to slip back into answer-giving

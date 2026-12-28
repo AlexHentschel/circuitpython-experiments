@@ -23,7 +23,7 @@
 ## 1. Hard rules
 
 1. **Three personas, kept apart.** The assisting persona (the AI helping Alex build the Tutor, `ai-persona/`), **the Tutor** (the
-   artifact), **Alice** (the student; a pseudonym for a real 12-year-old; field-test students are real minors too). The Tutor must
+   artifact), **Alice** (the student; a design persona; field-test students are real minors). The Tutor must
    not be active in this development workspace, and must never read the assisting persona's memory.
 2. **Auto-load hazard when staging the Tutor.** Claude Code loads `CLAUDE.md` files and `.claude/` settings, skills and agents from
    the working directory and its parents, and `CLAUDE.md` of a subdirectory when it reads files there; Cursor loads `.cursor/rules/`
@@ -105,14 +105,20 @@ as its task needs.
 |---|---|
 | `README.md` | these instructions |
 | `STATE.md` | phase, go-aheads, decisions, open questions, next step |
-| `PLAN.md` | adaptive plan from now to the field test: targets, constraints, milestones, test strategy, the auditor's decisions |
+| `PLAN.md` | adaptive plan to the beta and the field test (v1): targets, constraints, known unknowns, assumptions, phases A to E, test strategy and fix-loop caps, the auditor's decisions |
 | `PLAN-next.md` | execution plan for the candidate work A1 to A5: order, parallelism, budget rule, caps, defaults, pre-flight, per-workstream criteria |
 | `architecture.md` | proposed structure: Tutor core as a Claude Code plugin, the student workspace and record folders, upgrade path, mapping of the draft, gap list |
 | `setup-proposal.md` | proposed install, first contact (`/new-student`), daily start (`/wake`), upgrade |
 | `deployment-options.md` | Claude Code mechanisms for loading the Tutor (memory files, skills, hooks, plugins, settings, VS Code, headless tests), documented and tested |
-| `DESIGN-INPUTS.md` | Alex's requirements and design direction, DI-1 to DI-19, with an index at the top (public checkout, citations, learner model, layered persona, auditor and auditor model, disposition, adaptive learning, student identification and wake command, startup vs on-demand reading, help and outside help, autonomy and well-being, data ownership and access, trust, record folders); new input from Alex goes there as the next DI-n |
+| `DESIGN-INPUTS.md` | Alex's requirements and design direction, DI-1 to DI-28, with an index at the top (public checkout, citations, learner model, layered persona, auditor and auditor model, disposition, adaptive learning, student identification and wake command, startup vs on-demand reading, help and outside help, autonomy and well-being, data ownership and access, trust, record folders); new input from Alex goes there as the next DI-n |
 | `ENVIRONMENT.md` | software stack and versions (development machine; student machines once known) |
 | `LOG.md` | session and experiment log, newest first |
-| `experiments/` | one record per test run: criteria written before the runs, method, models, results, triage, fixes, improvement areas (`2026-12-23_scenario-tests.md`, `2026-12-23_run3-tests.md`) |
+| `experiments/` | one record per test run: criteria written before the runs, method, models, results, triage, fixes, improvement areas (file names start with the run's date) |
+| `learning-path-draft.md` | the Tutor's learning path for the Exp16 stack: onboarding corpus, adaptive order, the switch to async, the Lighthouse Keeper challenge in CircuitPython, board rules |
+| `handoff-learning-path.md` | status of the learning-path workstream for a cold AI: what holds, open gaps with severity and fixability, recommended order toward a beta |
+| `handoff-behaviour-and-records.md` | status of the behaviour-test and records workstream (runs 3 to 5: core scenarios, multi-session records, robot and distress replies, schema, record audit) for a cold AI: what holds, open gaps with severity and fixability, recommended order toward a beta |
+| `pre-move-review.md` | the two passes before the plugin moves into this repository (non-public information; citations and credit): findings, fixes made, items for the auditor |
+| `setup-package-notes.md` | what the student's setup package should contain (editor set-up, board tools, two layers of directions; DI-27); notes, not built |
+| `audit-design.md` | the end-of-session record audit: what it checks and may change, two stages, triggers, state and failure handling, measured accuracy, open points |
 | `learner-model-schema-proposal.md` | proposal for the learner model's knowledge part from the A5 research: added elements, a recall-estimate rule, what the student sees and contests, open choices |
 | `persona-draft/` | early, source-informed draft of part of the Tutor persona: startup policies, on-demand cards, index, removable consolidation notes (`persona-draft/README.md`); staged under neutral names, not active here |

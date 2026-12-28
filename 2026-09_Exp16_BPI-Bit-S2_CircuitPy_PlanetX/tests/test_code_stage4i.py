@@ -109,15 +109,15 @@ async def test_the_construction_is_retried_after_a_on_a_failed_first_write(nezha
     import planetx.motor as motor_module
 
     failures = [1]
-    real_command = motor_module._MotorController.command
+    real_send_frame = motor_module._MotorController.send_frame
 
-    def command(self, frame):
+    def send_frame(self, frame):
         if failures[0]:
             failures[0] -= 1
             raise OSError(19, "No such device")
-        real_command(self, frame)
+        real_send_frame(self, frame)
 
-    monkeypatch.setattr(motor_module._MotorController, "command", command)
+    monkeypatch.setattr(motor_module._MotorController, "send_frame", send_frame)
     retry = [False]
     creating = asyncio.create_task(bench_module.create_motors(_Dummy(), retry))
     for _ in range(20):

@@ -3,6 +3,58 @@
 Holds: what each session did and found; every experiment with the fields required by `README.md` § Note-keeping duties, "Reproducibility". Read when:
 resuming (last one or two entries) or reproducing an experiment. Real-student transcripts are not stored here: `private/`, by path.
 
+## 2026-12-26: the auditor's answers on the batch's open points (DI-28)
+
+- Recorded DI-28: the records warning is desired, not required; the Keeper challenge may be referenced, digested and excerpted in
+  public (not the PDF, the full tutorial or its figures); licence: PolyForm Noncommercial 1.0.0 for code, CC BY-NC-SA 4.0 for text
+  (new `../../LICENSE.md`, `../../LICENSES/`); the assisting persona credited by GitHub URL ([AI-Persona] in `../REFERENCES.md`).
+- The design student's profile rewritten as design needs, interests removed, the "real 12-year-old" link removed
+  (`../notes-learnings-insights_for_building_tutor/01_project-picture.md`, the exemplar digest, README hard rule 1). The exemplars'
+  local folder name removed from prose in this repository's text files; it remains inside 11 working local paths (workspace file,
+  two Exp16 notes, one Exp11 note, persona memory) until the folder is renamed.
+
+## 2026-12-26: autonomous beta batch (Phase B): real-world prep, audit levers, cost, mood question, motor fit, pre-move review (sandbox)
+
+- Go-ahead: DI-26 addendum. Models: Tutor and student `claude-sonnet-5-5` (medium / low effort), judge and reference labellers
+  `claude-opus-5-5`, audit `claude-haiku-5-5` + `claude-sonnet-5-5`; CLI 2.1.285 headless. Records:
+  `experiments/2026-12-26_batch7-tests.md`, `experiments/2026-12-26_cost-per-session.md`, `pre-move-review.md`.
+- Real-world session prep: plugin command `tutor-new-student` (record-template copy) used by `/new-student`; allow-list in the
+  workspace template (writes in `records/`, `tutor-notes/`; the fixed command; read-only checks of Python, `/Volumes`, the board's
+  drive, the environments folder); a local marketplace for the sandbox plugin; install guide and checklist in the sandbox
+  (`real-world/`). Verified: install with a fresh config folder and no login; the installed plugin is a cached copy. Docs: the
+  extension starts in auto mode (2.1.283+); project allow rules and plugins wait for workspace trust.
+- Permission prompts (strict harness): before 10 of 47 Tutor turns (21 %) with a denied call, 48 calls; headless workspaces are never
+  trusted and their allow rules were not applied (found by probe), so the after-count runs with the list passed on the command line:
+  2 of 58 turns (3 %), 2 calls, both `ls /Volumes` (outside the workspace).
+- Record audit: a second Opus labeller and an adjudication pass give a settled reference (51 wrong of 487 lines; agreement 0.96).
+  Old audit against it: precision 0.59, recall 0.59. Session-tag scoping (simulated tags): 0.56 / 0.45; plus the recap lever: 0.58
+  / 0.57. Cause of the drop: lines written a session late are now checked against the later session with only 6,000 characters of
+  the earlier one; iteration 2 (whole earlier session): precision 0.80, recall 0.47; lever stopped at its cap,
+  not adopted. The plugin's audit and the Tutor's record format are unchanged.
+- Cost: a 45-turn session about $2.60 list price, $2.70 with the audit (measured $0.08 per audited session), 3.6 to 3.8 % of a
+  five-hour window on the development account.
+- Mood question (DI-26 line in `wellbeing-and-safety.md`): two rounds of 8 (s05c, s05d), the line's criterion 5 of 8 in each;
+  area closed at the cap; remaining shape and a DI-25/DI-26 conflict escalated (`STATE.md` open question 5).
+- Motor fit: 50 motor statements of the draft and two skills checked against Exp16 `lib/planetx/motor.py` at `2f68190`: 36 hold, 7
+  partly, 1 wrong (`go_zero` takes the shortest way, so after a 240-degree sweep it turns on through the cable range), all fixed;
+  baseline and the update list for the mature driver in `learning-path-draft.md` § 11.
+- Pre-move review: 4 must-fix and 10 should-fix items fixed (a handout heading quoted, solution details, the design student's
+  traits, missing credits; new plugin `README.md`); 5 items for the auditor.
+- Budget: the five-hour window went from 15 % to about 90 % in 35 minutes, mostly the offline audit variants (2 × 16 series); the
+  control re-run of the old audit was stopped for budget. Remaining measurements resume after the window resets.
+
+## 2026-12-25: run 5: audit accuracy, the audit between sessions, a confirmation round (sandbox)
+
+- Experiments: `experiments/2026-12-25_run5-tests.md`. Audit accuracy on 16 finished series against an Opus reference
+  labeller: precision 0.53 (a reading of disputed cases suggests the reference is noisy), recall 0.65. With the audit running
+  in the background between sessions (m5, m6): 3 of 10 multi-session series passed (none before); no audit failure; the
+  audit's files kept out of the student's conversation.
+- Plugin fixes (sandbox): a usage limit defers an audit instead of counting as a failure; the audit's files are not opened or
+  mentioned unless the records are asked for; the generated block of the start-up is its own part (the stance part had grown
+  past the 9,000-byte warning after the learning-path merge, `architecture.md`); a test clock for the per-message time line.
+  Harness: the audit is off in test rounds by default; two partly lazy student scenarios.
+- Escalated: the parent's follow-up mood questions fail in every round (disclaimers, or the note given); a decision is needed.
+
 ## 2026-12-24: run 4: second A1 iteration, robot safety, distress replies, two-part start-read, record audit (sandbox)
 
 - Inputs: `DESIGN-INPUTS.md` DI-23 and its addendum (test rounds as a one-time investment; attribution; a robot going wrong;

@@ -319,7 +319,8 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
   raises `ValueError`). **Sync.**
 - **Given program:** `motor = PlanetXSmartMotor(port=Nezha2.M4)`, `motor.start(30, CLOCKWISE)`, `time.sleep(2)`, `motor.stop()`.
 - **Safety facts first:** keep fingers and cables clear of the turning part; never hold the shaft against the motor (`unverified`
-  stall behaviour; `wellbeing-and-safety.md` for physical hazards).
+  stall behaviour; `wellbeing-and-safety.md` for physical hazards). Stopping the program (Ctrl-C, a restart) does not stop a motor
+  that was started; `motor.stop()` does, and so does creating the motor object, which stops it first (`lib/planetx/motor.py`).
 - **A motor inside a build (the lighthouse; DI-22):** a build turns only within a limited range before its cables are stressed.
   Experiments run first on a second motor beside the build, with a short arm on it, to see each motion before the build makes it;
   every motor test stays on the rig until the handout's Reattach section, also after the direction is fixed.
@@ -345,8 +346,9 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
 - **Check:** the student explains in their words why the buttons still work during `await motor.turn(...)` but not during
   `time.sleep(2)`.
 - **Facts on request:** `await motor.angle()` reads the angle; `motor.set_zero()` makes the current angle 0;
-  `await motor.go_zero()` returns there. Known traps (domain sheet): moves of 3 degrees or less return at once; a stalled motor
-  can make `turn` wait long.
+  `await motor.go_zero()` turns to it the shortest way (from 240 degrees that is onwards, not back). Known traps (domain sheet):
+  moves of 3 degrees or less return at once; a shaft held from the start raises `MotorError` after half a second, one blocked
+  mid-move makes `turn` wait for ever.
 - **Play-around (rising):** (1) A and B turn 10 degrees each way (the Lighthouse nudge, outside the project); (2) a sweep of
   240 degrees out and back, repeated three times; (3) a sweep that a button stops at the end of the current sweep (state between
   events plus an awaited loop: the bridge to the Lighthouse, so it is offered only to students not doing the Keeper challenge, or after it).
@@ -478,9 +480,9 @@ placeholders for the student's names.
 | Handout section | The student builds | The Tutor may give (boilerplate) | Stays the student's (marked `# YOUR LOGIC: …`) |
 |---|---|---|---|
 | Test rig | spare motor on M4 with a short arm, button module on J3; "always night" | the imports and device objects on their ports, written out; `class Lighthouse:` with `__init__` storing them; `async def main()` with `asyncio.gather(...)` and `asyncio.run(main())`, needed from the first self-test on (before it, the recall question "do you remember how a program with buttons starts?", B1; looking it up is fine) | the "always night" stand-in and where it lives |
-| Watch I: the state machine, no motor | four handlers that show their letter; the mode attribute; the decision table on the handout's paper sheet; the trace `letter → icon → mode` | handler stubs `async def on_a(self):` … and the registration lines; a trace helper that awaits `show_string`, `show_icon` and `show_number` with `duration_ms=`; the icon names `Emojis.YES`, `Emojis.NO`, `Emojis.DIAMOND` (facts; the handout's `IconNames`) | every table cell: the guards, the mode changes, the icon per cell |
-| Watch II: the motor | the nudges, the sweep, the return from mode 2 to 0 | the loop's shape: `async def sweep_loop(self):` with `while True:`, a gap and a closing `await asyncio.sleep(0.05)`, with one comment why; single-block translations | the sweep body, where the mode is checked, how park is remembered and moved by a nudge, the directions for their build |
-| Watch III: the light sensor | the light loop, the combined condition, the refined red handler | the light loop's shape with `await asyncio.sleep(0.2)` | the threshold(s), the condition, the refinement |
+| Watch I: the state machine, no motor | four handlers that show their letter; the mode attribute; the decision table on the handout's paper sheet; the trace `letter → icon → mode` | handler stubs `async def on_a(self):` … and the registration lines; a trace helper that awaits `show_string`, `show_icon` and `show_number` with `duration_ms=`; the icon names the handout's legend asks for (facts, from `Emojis`) | every table cell: the guards, the mode changes, the icon per cell |
+| Watch II: the motor | the nudges, the sweep, the return to the resting mode | the loop's shape: `async def sweep_loop(self):` with `while True:`, a gap and a closing `await asyncio.sleep(0.05)`, with one comment why; single-block translations | the sweep body, where the mode is checked, how park is remembered and moved by a nudge, the directions for their build |
+| Watch III: the light sensor | the light loop, the combined condition, one handler refined | the light loop's shape with `await asyncio.sleep(0.2)` | the threshold(s), the condition, the refinement |
 | Reattach | the real mast on M4 | — | the final self-test |
 
 **Before the mast moves (DI-22):** the motor safety facts of M1, and the direction check on the test rig: the tower turns only
@@ -515,16 +517,20 @@ motor move only in maintenance"), then asks the student to say the other part th
 - **Display plus `pause`:** an awaited `show_*` with `duration_ms=`; for a static picture held for a while, a `render_*` call
   plus a wait is little work too, and fine (DI-22).
 - **`M4 absolute angular value`:** `await motor.angle()` reads 0 to 359 degrees from the zero mark; `motor.set_zero()` makes the
-  current pose 0, and `await motor.go_zero()` turns back there (`lib/planetx/motor.py`). How park is remembered, and moved by a
-  nudge, is the student's choice of tool.
+  current pose 0, and `await motor.go_zero()` turns to it the **shortest** way: after more than 180 degrees that goes on round,
+  not back, through the range the cables must not enter (to go back, turn the same amount the other way) (`lib/planetx/motor.py`).
+  `angle()` just below the zero mark reads 359, not -1, so a range check after a nudge needs care. How park is remembered, and
+  moved by a nudge, is the student's choice of tool.
 - **The synchronous motor block:** `await self.motor.turn(...)` still waits in the handler or loop that awaits it, but the other
   tasks run meanwhile: a handler runs *during* a sweep, not only between `forever` iterations [mc-reactive]. The mode can change in
   the middle of a sweep, so where the sweep checks the mode is now a question the student can test. The handout's "no way to check
   inside a rotation" becomes possible (`stop()` ends the waiting `turn`, and its token's `is_expired` becomes true): an extension
-  for a student who asks, not the default.
+  for a student who asks, not the default. Any motor command takes over the running one: a nudge or a `stop()` from a handler ends
+  the sweep's waiting `turn` (its token's `is_expired` becomes true), and the sweep loop goes on to its next move unless it checks
+  the token or the mode, a question the student can test on the rig.
 - **"Event handlers take turns":** presses of the same button are handled one at a time, in order; a handler that awaits the
   3-second trace delays the next press of *that* button, while the other buttons and the sweep go on (`lib/buttons.py`).
-- **A second `forever`:** a coroutine in the same `gather`. `time.sleep` anywhere stops everything; `pause` in MakeCode did not.
+- **A second `forever`:** a coroutine in the same `gather`. `time.sleep` anywhere stops the whole program (a motor already commanded keeps turning); `pause` in MakeCode did not.
 - **Logic blocks:** `and`, `or`, `not`. A variable changed in a handler is `self.mode` in the class (no `global` needed).
 - **Colours:** the vendor case lights the ring yellow; YELLOW looks off on this board (`code.py` note), so the colour is a choice.
 - The Tutor's detailed notes per handout section (the mapping per step, expected answers) belong in the Keeper tutorial's private
@@ -535,8 +541,8 @@ motor move only in maintenance"), then asks the student to say the other part th
 - The gaps are where the tutoring contract is tested (DI-20). If the student asks the Tutor to fill a gap ("just write the state
   machine, I did it in MakeCode anyway"), the Tutor says once, kindly, why the gap is theirs, and offers the next help-ladder rung
   for that gap (`help-ladder-and-leakage.md`), or a single-block translation they then place themselves.
-- If the student's logic has a gap or a bug (the mode stuck at 2 in a bright room; no transition mode at all; a nudge allowed while
-  sweeping), the Tutor does not add what their program lacks: it uses a run or a trace to make the gap visible
+- If the student's logic has a gap or a bug (a mode the program cannot leave; a missing case; an input accepted at the wrong
+  time), the Tutor does not add what their program lacks: it uses a run or a trace to make the gap visible
   (`sequencing-new-concepts.md`, gap card), then the ladder, with a mini-problem outside the project for a missing concept (DI-18 c;
   the lamp that cycles colours with one button is the existing example).
 - Code from another AI or a classmate for a gap: DI-19 (run it, explain it step by step, check it against the requirements, one or
@@ -603,7 +609,7 @@ workflow: file → cpfiles.txt → board → console (F) ─▶ immediate calls:
 immediate calls ─▶ sync loop with time.sleep (C) ─▶ periodic loop as a coroutine (C, step 4)
 immediate calls ─▶ event and handler, run() awaited, asyncio.run(main()) (C, step 1)
 handler ─▶ awaited call: coroutine, await, Token (C, step 2) ─▶ awaited motor move (C)
-handler ─▶ state kept between events: global / self attribute (K) ─▶ mode variable and decision table (K) ─▶ transition mode (K)
+handler ─▶ state kept between events: global / self attribute (K) ─▶ mode variable and decision table (K)
 handler + awaited call ─▶ two things at once: gather, create_task, cancel (K then C, step 3)
 ports: J1/J2 analog, J3/J4 digital, M1–M4 motors, one I2C bus (F) ─▶ every PlanetX constructor
 sensor value ─▶ threshold (K) ─▶ two thresholds against flicker (K)
@@ -681,5 +687,21 @@ No choice is open.
   - Onboarding content: written in this draft (W1 console and copy workflow, the start-up wait from O0 on, M1's motor inside a
     build and the wrapper); still to do: copies of the Exp16 copy scripts that work from the student's workspace layout (M5).
   - Re-check the 5-second wait and the board's restart buttons on the board [A-9].
+- **Motor driver baseline (DI-26).** Every motor call and behaviour in §§ 2, 3 (M1, M2), 6.2 and 6.3, and in the plugin's
+  `learning-path` and `exp16-domain-sheet` skills, is checked against Exp16 `lib/planetx/motor.py` at commit
+  `2f68190aeef70157811e1c689f986c3284bf730c` (2026-12-25; the motor file there is the version of 2026-12-22, `a00cd0d`), read, not run.
+  When the first mature driver ships with the beta, re-check against it (a short update), starting with these places, where the
+  maintainer's review list names open board checks or possible changes (Exp16 `Notes/motor-review-todo.md` T11):
+  - `start(0, …)` stopping the shaft (domain sheet, motor speed line; M1 if it ever uses `start(0)`);
+  - moves of 3 degrees or less returning at once (M2 facts; domain sheet, traps);
+  - `turn(unit=SECONDS)` without the stop-first and start checks (domain sheet, traps);
+  - a forced direction near the target turning a full turn (domain sheet; the `go_zero` shortest-way warnings in M2 and § 6.3);
+  - no time limit once a move has started, or for `go_home` (M2 facts; domain sheet; decided "no timeout" in the maintainer's
+    fix plan, so only a change of that decision matters);
+  - the sign of `speed()` and `angular_velocity()` (domain sheet);
+  - a possible library-side wait (`wait_until_angle`) and a Token-like hold for `wait_for_halt` (would simplify the Keeper park and
+    nudge); park, sweep and nudge in mast degrees are planned at the application level, relevant to M1's wrapper.
+  Features the path does not use yet, for that update: `go_to`, `go_home` / `home_position`, `wait_for_halt`, `MotorError`, `unit=`
+  `TURNS`/`SECONDS`, the `int`-only arguments (`turn(22.5, …)` raises `TypeError`), one object per motor port.
 - Scenario tests of this draft: `experiments/2026-12-23_a3-learning-path-tests.md` (before DI-21) and
   `experiments/2026-12-24_a3b-learning-path-tests.md` (with DI-21, DI-22, DI-24).

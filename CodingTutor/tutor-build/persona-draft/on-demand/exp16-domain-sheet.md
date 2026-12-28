@@ -27,7 +27,7 @@ the API may change. Prefer a short experiment on the board over any statement he
 | Symptom | Check first |
 |---|---|
 | Nothing happens, no error | missing `await`; `run()` not awaited; a normal (`def`, not `async def`) button handler that calls an async display method such as `show_string` creates a coroutine that never runs; wrong port |
-| Everything freezes: handlers and awaited moves stop (a motor started with `start` keeps turning) | a blocking handler or `time.sleep` inside async code |
+| Everything freezes: handlers and the code waiting on a move stop (the motor itself keeps going: `start` until `stop`, a `turn` to its end) | a blocking handler or `time.sleep` inside async code |
 | `TypeError` on a display call | the `show_*` calls (`show_string`, `show_number`, `show_icon`, `show_arrow`, `show_pattern`, `show_filled`, `show_image`) need `duration_ms=` by name; without it the call fails before it reaches the display (code reading); not a library bug. `hold(1000)` takes it positionally |
 | An error appears only on the serial console | button and sensor handler errors are printed there while the program keeps running (other background tasks: unverified); open the console |
 | An earlier display animation stopped | another display call took over the display, including an immediate one such as `render_icon` in a button handler; it ends without error |
@@ -64,7 +64,7 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
 - **Pause inside async code:** `await asyncio.sleep(seconds)`; `await display.hold(1000)` keeps the current picture up, but it
   takes over the display, so a scroll or `show_*` still running stops. Never `time.sleep`: it blocks the whole program, so no
   handler or awaited move runs meanwhile (the `lib/buttons.py` docstring says a handler runs to the end before anything else; the
-  rest is code reading; a motor already started keeps turning).
+  rest is code reading; a motor already commanded keeps turning).
 - **Two things at once:** `await asyncio.gather(a.run(), b.run())` runs both until they end; `asyncio.create_task(…)` starts work
   in the background and returns at once; when `main` returns, `asyncio.run` ends and the background tasks stop (`lib/buttons.py`
   docstring). The syntax is a fact; the idea of running two things at once is a concept (`sequencing-new-concepts.md`, first card).
@@ -79,8 +79,8 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
 ### Hardware realities the API makes explicit (domain facts)
 - Motor speed: `start` takes 0 or an integer 8–100 (% of top speed); `turn`, `go_to` and `go_zero` take 8–100 (0 raises
   `ValueError`); 1–7 raise `ValueError` everywhere, because the motor may not start. `start(0, …)` sends a speed-0 start frame, not
-  the stop frame; the docstring says it stops the shaft and the maintainer's notes agree, but whether the motor halts is
-  unverified (open item): to stop, teach `stop()`. A negative speed raises `ValueError`; its message says
+  the stop frame; the docstring says it stops the shaft, but whether the motor halts is unverified (an open board check in the
+  library's review notes, Exp16 `Notes/motor-review-todo.md`): to stop, teach `stop()`. A negative speed raises `ValueError`; its message says
   that a negative number is not the other direction and to pass `CLOCKWISE` or `COUNTERCLOCKWISE` as the direction.
 - Motor calls for a quick test (imports: `import asyncio`; `from planetx import Nezha2, PlanetXSmartMotor, RainbowRing,
   PixelSequence, CLOCKWISE, COUNTERCLOCKWISE, DEGREES`; check the names in the installed `planetx/__init__.py`): `motor = PlanetXSmartMotor(port=Nezha2.M1)`; `motor.start(speed, direction)` (plain; direction
@@ -88,9 +88,9 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
   `motor.stop()` (coasts). LED ring: `ring = RainbowRing(port=…)`; `await ring.scroll_rotate(pixels, steps=…, interval_ms=150,
   loop=False)` (`pixels` is a `PixelSequence`) moves a pattern round the ring, and a smaller `interval_ms` is faster; `fill(color)`, `clear()`, `set_pixel(i,
   color)` are immediate. Check against the installed library before quoting them, since it is beta.
-- Only ports J1/J2 have analog pins; the light sensor rejects J3/J4. One shared I2C bus at 0x10.
-- No port-occupancy check: two modules can be configured on the same pins (the crash-sensor example on J3 shares a pin with the
-  buttons).
+- Only ports J1/J2 have analog pins; the light sensor rejects J3/J4. One shared I2C bus (motor controller at 0x10).
+- Only motor ports check occupancy (a second motor on a port raises `ValueError`); other modules can be configured on the same
+  pins (the crash-sensor example on J3 shares a pin with the buttons).
 - LED brightness about 0.02 is dim and 0.01 is off. The display font is ASCII only; other characters, including newline, show as a
   box; `centered()` on text wider than the matrix drops both ends.
 - Button handler latency is stated as about 8.5 ms average, 17 ms worst case, plus the keypad scan interval (20 ms).
@@ -106,3 +106,7 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
 
 ### (experimental) Map MakeCode habits to Exp16 explicitly; expect the async handler model to be the hard part
 - See `blocks-to-text-bridge.md`. The student-API notes give a few MakeCode-to-Exp16 translation rules and say "MakeCode compatibility is no longer a goal".
+
+**Maintenance (for the auditor, not the student):** motor facts here were checked against Exp16 `lib/planetx/motor.py` at commit
+`2f68190` (2026-12-25), read, not run; the short update for the mature driver starts from the list in `../tutor-build/learning-path-draft.md`
+(relative to the plugin folder), § 11, "Motor driver baseline".

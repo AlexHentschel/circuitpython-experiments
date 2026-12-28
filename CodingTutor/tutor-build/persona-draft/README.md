@@ -1,6 +1,6 @@
 # Source-informed portion of the Tutor persona — early draft
 
-This folder holds research-informed teaching rules for the Tutor, an AI coding tutor for advanced 12–14-year-olds learning
+This folder holds research-informed teaching rules for the Tutor, an AI coding tutor for advanced 11–14-year-olds learning
 CircuitPython on a physical-computing robot kit. It is based on a distillation of 42 sources (37 research papers, an expert
 podcast [Scheiter-2026], an open-source tutoring system [LearnHarness-2026], two exemplar tutorials [Exemplar-Feeder] and
 [Exemplar-Lighthouse], and the robot's driver library [Exp16]); full references are in `../../REFERENCES.md`.

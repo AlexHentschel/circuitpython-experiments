@@ -452,7 +452,8 @@ def test_ring_builds_the_firmware_neopixel_on_the_second_wire(monkeypatch):
     assert seen == [("digital", RAINBOW_RING_PIXELS, 0.20, False)]
 
 
-def test_unreplaced_hardware_modules_fail_with_a_clear_message():
+@pytest.mark.asyncio
+async def test_unreplaced_hardware_modules_fail_with_a_clear_message():
     """In the test environment ``analogio``, ``neopixel`` and ``busio`` are ``None`` and say so when used.
 
     - Covers: a test that forgot its fake failing with ``'NoneType' has no attribute ...``.
@@ -463,7 +464,7 @@ def test_unreplaced_hardware_modules_fail_with_a_clear_message():
     with pytest.raises(AssertionError, match="planetx.neopixel.neopixel"):
         RainbowRing(port=StubPort())
     with pytest.raises(AssertionError, match="ports.busio"):
-        PlanetXSmartMotor(port=Nezha2.M4).start(10, CLOCKWISE)
+        await PlanetXSmartMotor(port=Nezha2.M4).start(10, CLOCKWISE)
 
 
 def test_hsl_primary_colors():
@@ -559,7 +560,8 @@ def test_motor_ports_are_indexes():
     assert not hasattr(Nezha2.M4, "pins")
 
 
-def test_directions_are_shared_and_the_motor_translates_them_to_wire_bytes(motor_on):
+@pytest.mark.asyncio
+async def test_directions_are_shared_and_the_motor_translates_them_to_wire_bytes(motor_on):
     """``CLOCKWISE`` and ``COUNTERCLOCKWISE`` are one pair for motor and strip. Only the motor turns them into wire bytes.
 
     - Covers: the strip and the motor disagreeing on the constants; a wire byte leaking out as the student constant.
@@ -580,7 +582,7 @@ def test_directions_are_shared_and_the_motor_translates_them_to_wire_bytes(motor
             _encode_direction_to_byte(bad)
     bus = FakeBus()
     motor = motor_on(bus, Nezha2.M4, settle_s=0)
-    motor.start(10, COUNTERCLOCKWISE)
+    await motor.start(10, COUNTERCLOCKWISE)
     assert bus.writes[-1][3] == 2
 
 
@@ -653,52 +655,64 @@ def test_no_relative_angle_method():
     assert not hasattr(PlanetXSmartMotor, "relative_angle")
 
 
-def test_set_zero_shifts_the_zero_offset_without_encoder_opcode(motor_on):
-    """``set_zero(45)`` stops the motor and does not send opcode 0x1D.
+@pytest.mark.asyncio
+async def test_set_zero_shifts_the_zero_offset_without_encoder_opcode(motor_on):
+    """``set_zero(45)`` on a resting motor shifts the offset without sending opcode 0x1D (and sends no stop or read when already at rest).
 
     - Covers: sending the firmware zero command from ``set_zero``.
-    - How: the only write is opcode ``0x5F``.
+    - How: ``set_zero(45)`` returns a completed, live token and sends no ``0x1D``.
     """
     bus = FakeBus(reads=[_tenths(55)])
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
-    motor.set_zero(45)
-    assert bus.writes[-1][4] == 0x5F
+    token = await motor.set_zero(45)
+    assert token.was_completed is True
+    assert token.is_expired is False
     assert all(frame[4] != 0x1D for frame in bus.writes)
 
 
-def test_set_zero_stops_a_running_move_and_expires_its_token(motor_on):
-    """Both forms of ``set_zero`` stop a running move the way ``stop`` does, and expire the token of that move.
+@pytest.mark.asyncio
+async def test_set_zero_stops_a_running_move_and_expires_its_token(motor_on, sleep_ms_shim):
+    """Both forms of ``set_zero`` with default ``stop_settle=True`` stop a running move, wait for stillness, expire the previous token, and
+    return a completed token.
 
     - Covers: ``set_zero`` leaving a move running while the zero moves under it (a waiting ``go_to`` would then never end).
-    - How: after ``start`` the token is current. ``set_zero(45)`` and then ``set_zero()`` (which reads 55°) each send ``0x5F`` and expire
-      the token that was current before them.
+    - How: after ``start`` the token is current. ``set_zero(45)`` and then ``set_zero()`` (which reads 55°) each send ``0x5F``, settle,
+      expire the token that was current before them, and return a completed token.
     """
-    bus = FakeBus(reads=[_tenths(55)])
+    bus = FakeBus(default=_tenths(55))
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
-    first = motor.start(10, CLOCKWISE)
-    motor.set_zero(45)
+    first = await motor.start(10, CLOCKWISE)
+    z1 = await motor.set_zero(45)
     assert first.is_expired is True
     assert first.was_completed is False
-    assert bus.writes[-1][4] == 0x5F
-    second = motor.start(10, CLOCKWISE)
-    motor.set_zero()
+    assert z1.was_completed is True and z1.is_expired is False
+    assert 0x5F in [frame[4] for frame in bus.writes]
+    second = await motor.start(10, CLOCKWISE)
+    writes_before = len(bus.writes)
+    z2 = await motor.set_zero()
     assert second.is_expired is True
-    assert 0x5F in [frame[4] for frame in bus.writes[2:]]
+    assert z2.was_completed is True and z2.is_expired is False
+    assert 0x5F in [frame[4] for frame in bus.writes[writes_before:]]
 
 
-def test_set_zero_raises_after_deinit(motor_on):
+@pytest.mark.asyncio
+async def test_set_zero_raises_after_deinit(motor_on):
     """``set_zero`` raises ``RuntimeError`` on a motor that was given back, in both forms.
 
     - Covers: a closed motor changing its zero.
-    - How: ``deinit()``, then ``set_zero(45)`` and ``set_zero()`` raise.
+    - How: ``deinit()``, then ``set_zero(45)`` and ``set_zero()`` raise (for both ``stop_settle=True`` and ``stop_settle=False``).
     """
     bus = FakeBus()
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
     motor.deinit()
     with pytest.raises(RuntimeError):
-        motor.set_zero(45)
+        await motor.set_zero(45)
     with pytest.raises(RuntimeError):
-        motor.set_zero()
+        await motor.set_zero()
+    with pytest.raises(RuntimeError):
+        await motor.set_zero(45, stop_settle=False)
+    with pytest.raises(RuntimeError):
+        await motor.set_zero(stop_settle=False)
 
 
 def _move_of(bus):
@@ -717,7 +731,7 @@ async def test_go_to_adds_the_zero_offset_to_the_motor_angle(motor_on):
     """
     bus = FakeBus(reads=[_raw_tenths(100), _raw_tenths(550)])
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
-    motor.set_zero(45)
+    await motor.set_zero(45)
     token = await motor.go_to(10)
     assert _move_of(bus) == (1, 45)
     assert all(frame[4] != 0x5D for frame in bus.writes)
@@ -742,7 +756,7 @@ async def test_angles_inside_the_motor_keep_tenths_and_round_only_in_angle(motor
     reads = [555, 560, 1055, 558, 554]
     bus = FakeBus(reads=[_raw_tenths(count) for count in reads])
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
-    motor.set_zero()
+    await motor.set_zero()
     assert [await motor.angle() for _ in range(4)] == [1, 50, 0, 0]
 
 
@@ -757,7 +771,7 @@ async def test_go_to_rounds_only_the_distance_and_waits_on_the_count_not_wrapped
     start = 2 * 3600 + 100
     bus = FakeBus(reads=[_raw_tenths(555), _raw_tenths(start), _raw_tenths(start + 520), _raw_tenths(start + 560)])
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
-    motor.set_zero()
+    await motor.set_zero()
     token = await motor.go_to(10)
     assert _move_of(bus) == (1, 56)
     assert token.was_completed is True
@@ -816,7 +830,7 @@ async def test_go_to_at_the_angle_after_a_start_stops_settles_and_sends_no_move(
     """
     bus = FakeBus(default=_raw_tenths(453))
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
-    motor.start(10, CLOCKWISE)
+    await motor.start(10, CLOCKWISE)
     token = await motor.go_to(45)
     assert [frame[4] for frame in bus.writes if frame[4] not in (0x46, 0x47)] == [0x60, 0x5F]  # the commands, without the reads
     assert token.was_completed is True
@@ -848,7 +862,8 @@ async def test_turn_adds_up_steps_of_a_fraction_of_a_degree(motor_on, sleep_ms_s
     assert len(reads) - len(bus.reads) == 19
 
 
-def test_stop_expires_start_token_with_one_stop_frame(motor_on):
+@pytest.mark.asyncio
+async def test_stop_expires_start_token_with_one_stop_frame(motor_on):
     """``stop`` expires the token from ``start`` and writes opcode 0x5F once.
 
     - Covers: ``stop`` returning a token, or a waiter sending a second stop.
@@ -856,7 +871,7 @@ def test_stop_expires_start_token_with_one_stop_frame(motor_on):
     """
     bus = FakeBus()
     motor = motor_on(bus, Nezha2.M1, settle_s=0)
-    token = motor.start(10, CLOCKWISE)
+    token = await motor.start(10, CLOCKWISE)
     assert token.is_expired is False
     assert token.was_completed is False
     assert bus.writes[-1][4] == 0x60
@@ -877,10 +892,10 @@ async def test_a_speed_below_the_lowest_raises_and_sends_nothing(motor_on, speed
     and ``go_zero`` raise ``ValueError`` before anything is sent, and the running command keeps the motor."""
     bus = FakeBus()
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
-    held = motor.start(10, CLOCKWISE)
+    held = await motor.start(10, CLOCKWISE)
     sent = len(bus.writes)
     with pytest.raises(ValueError, match="at least 8"):
-        motor.start(speed, CLOCKWISE)
+        await motor.start(speed, CLOCKWISE)
     with pytest.raises(ValueError, match="at least 8"):
         await motor.turn(90, CLOCKWISE, speed=speed)
     with pytest.raises(ValueError, match="at least 8"):
@@ -896,8 +911,8 @@ async def test_start_takes_0_and_the_lowest_speed_and_a_move_takes_the_lowest_bu
     """``start(0)`` stops the shaft and ``start(8)`` turns it; a ``turn`` or ``go_to`` at speed 0 would never arrive, so it raises."""
     bus = FakeBus()
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
-    motor.start(0, CLOCKWISE)
-    motor.start(8, CLOCKWISE)
+    await motor.start(0, CLOCKWISE)
+    await motor.start(8, CLOCKWISE)
     assert [frame[5] for frame in bus.writes[-2:]] == [0, 8]
     with pytest.raises(ValueError, match="at least 8"):
         await motor.turn(90, CLOCKWISE, speed=0)
@@ -915,11 +930,11 @@ async def test_bad_argument_does_not_take_the_motor(motor_on):
     """
     bus = FakeBus()
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
-    held = motor.start(10, CLOCKWISE)
+    held = await motor.start(10, CLOCKWISE)
     with pytest.raises(ValueError, match="speed"):
-        motor.start(-1, CLOCKWISE)
+        await motor.start(-1, CLOCKWISE)
     with pytest.raises(ValueError, match="direction"):
-        motor.start(10, 9)
+        await motor.start(10, 9)
     with pytest.raises(ValueError, match="speed"):
         await motor.turn(10, CLOCKWISE, speed=101)
     with pytest.raises(TypeError):
@@ -933,7 +948,11 @@ async def test_bad_argument_does_not_take_the_motor(motor_on):
     with pytest.raises(ValueError, match="direction"):
         await motor.go_zero(direction=9)
     with pytest.raises(TypeError):
-        motor.set_zero("x")
+        await motor.set_zero("x")
+    with pytest.raises(TypeError):
+        await motor.set_zero(True)
+    with pytest.raises(TypeError):
+        await motor.set_zero(stop_settle=1)
     assert held.is_expired is False
     assert held.was_completed is False
     assert [frame[4] for frame in bus.writes] == [0x60]
@@ -1047,7 +1066,7 @@ async def test_encoder_tenths_is_the_signed_unwrapped_count_and_set_zero_does_no
 
     bus = FakeBus(reads=[_tenths(100), (3 * 3600 + 555).to_bytes(4, "little", signed=True), _tenths(100)])
     motor = motor_on(bus, Nezha2.M3, settle_s=0)  # a second motor in this test needs its own port
-    motor.set_zero()  # reads 100 degrees and makes that the zero mark of ``angle()``
+    await motor.set_zero()  # reads 100 degrees and makes that the zero mark of ``angle()``
     assert await motor.encoder_tenths() == 3 * 3600 + 555
     assert await motor.angle() == 0
 

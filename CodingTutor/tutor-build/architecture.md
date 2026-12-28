@@ -42,8 +42,9 @@ CodingTutor/tutor/
 **Startup tier = SessionStart hook output** (matchers `startup|resume|clear|compact`, so it returns after compaction):
 `core-stance.md`, `core-policies.md`, then a generated block: today's date, the core version, the student folders found, and the
 DI-9 rule applied to them (none: offer `/new-student`; one: assume that student, say so in one line; several: ask); with exactly
-one student folder, that student's start-read records follow. The hook runs the startup script once per part (stance plus
-generated block; policies 0 to 5; policies 6 to 10; records), because Claude Code passes a hook's output to the model in full only
+one student folder, that student's start-read records follow. The hook runs the startup script once per part (stance;
+generated block; policies 0 to 5; policies 6 to 10; records: an index with the must-read files; records: the latest session
+record and the evidence lines), because Claude Code passes a hook's output to the model in full only
 below about 10,000 characters (a larger output reaches it as a 2 KB preview; tested 2026-12-23,
 `experiments/2026-12-23_scenario-tests.md`). Each part stays under 9,000 bytes. The core stance carries a short
 situation-to-skill table, because with the policy summaries in context the model otherwise rarely loads the detailed skills. The

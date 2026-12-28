@@ -1,9 +1,11 @@
-# PLAN: building the Tutor up to the field test (v0)
+# PLAN: building the Tutor up to the field test (v1, toward the beta)
 
-Status: **v0, proposal** (2026-12-23, planning go-ahead in `STATE.md`). Adaptive plan: targets and constraints are fixed unless
-the auditor changes them; approach, milestones and criteria are provisional (`[prov]`) and revised at checkpoints. Structure:
-`architecture.md`; install and sessions: `setup-proposal.md`; requirements: `DESIGN-INPUTS.md`. Detailed plan for the candidate
-work A1 to A5 (regression, multi-session tests, learning-path draft, tools skills, learner-model research): `PLAN-next.md`.
+Status: **v1** (2026-12-26): the milestones are re-cut to the beta phases A to E agreed with the auditor on 2026-12-26 (DI-26);
+known unknowns and assumptions carry what runs 3 to 5, A3/A3b and the beta batch showed. Adaptive plan: targets and constraints are
+fixed unless the auditor changes them; approach, phases and criteria are provisional (`[prov]`) and revised at checkpoints.
+Structure: `architecture.md`; install and sessions: `setup-proposal.md`, `setup-package-notes.md`; requirements: `DESIGN-INPUTS.md`;
+current position: `STATE.md`. Done work: the v0 plan's M1 (sandbox prototype) and M2 (scenario tests) are reached in simulation;
+`PLAN-next.md` (A1 to A5) is executed.
 
 ## Targets (fixed)
 
@@ -17,76 +19,80 @@ work A1 to A5 (regression, multi-session tests, learning-path draft, tools skill
 ## Constraints (fixed)
 
 Public repository, private student data outside it (DI-1); third-party discipline (DI-2); no Tutor files under auto-loaded names in
-any development workspace; no real person named in the Tutor (DI-6); rule status from research (DI-8); real students' data only
-with consent (open question 2 in `STATE.md`).
+any development workspace; no real person named in the Tutor (DI-6); rule status from research (DI-8); private tutorials stay out
+of the public repository (DI-22, DI-24); real students' data only with consent (`STATE.md` open question 2).
 
-## Known unknowns (fixed list of what the plan must resolve; each names where it resolves)
+## Known unknowns
 
-| # | Unknown | Resolves in |
-|---|---|---|
-| KU1 | How plugin skills, hooks and permission prompts behave in the VS Code extension (gap 11) | M5 |
-| KU2 | Which model and plan the students run; whether a cheaper model keeps the rules (Haiku 5.5 leaked a fix in one probe) | M5, auditor |
-| KU3 | Whether the records stay accurate and small over many sessions | M2 (`PLAN-next.md` A2) |
-| KU4 | The learner-model schema and how the recall estimate is calibrated per student (gap 2) | M3 (`PLAN-next.md` A5) |
-| KU5 | The Exp16 learning path: projects, order, concepts (gap 5) | M4 |
-| KU6 | How real 12- to 14-year-olds differ from the simulated student (pace, terse or off-topic messages, testing limits) | M6 |
-| KU7 | Cohort, consent, accounts, who controls settings (gap 10) | M6, auditor |
-| KU8 | How the auditor reviews sessions and improves the core (gap 6) | M3 |
+| # | Unknown | What runs 3–5, A3 and the batch showed | Resolves in |
+|---|---|---|---|
+| KU1 | How the plugin, its hooks and permission prompts behave in the VS Code extension | the extension starts in auto mode since 2.1.283; project allow rules wait for workspace trust (headless runs, never trusted, ignored them); a local marketplace and a project-scope install work with a fresh config folder | C |
+| KU2 | Which model and plan the students run; the cost per session | about $2.60 list price and 3.6 % of a five-hour window (development account) for a 45-turn Sonnet session, audit about $0.08 more (`experiments/2026-12-26_cost-per-session.md`); the students' plan is unknown | C (one real reading), E (cohort) |
+| KU3 | Whether the records stay accurate and small over many sessions | start-read part 1 at most 7.5 KB after four sessions; who-found-what is the main defect; the audit catches about 0.6 of the wrong lines at precision about 0.6 (settled reference) | B (audit levers), E |
+| KU4 | The learner-model schema and the recall estimate | four schema elements adopted (DI-23); calibration per student untested | E |
+| KU5 | The Exp16 learning path | drafted and decided (DI-20 to DI-24); motor parts fitted to Exp16 `2f68190`; real-board facts (A-4, A-9, restart buttons, `screen`) unchecked | C |
+| KU6 | How real 12- to 14-year-olds differ from the simulated student | simulated students are cooperative and brief; lazy-student scenarios fail more (1/6) | E |
+| KU7 | Cohort, consent, accounts, who controls settings | not asked yet | E |
+| KU8 | How the auditor reviews sessions and improves the core | the audit log and the experiment records are the current channel | E |
 
 ## Assumptions register
 
-Load-bearing (LB) assumptions are revisited first when evidence arrives. Status per `README.md` § Note-keeping duties.
-
 | # | Assumption | LB | Status | Invalidated by | Revisit at |
 |---|---|---|---|---|---|
-| AS1 | Simulated students and an LLM judge show whether the Tutor keeps its rules (not whether students learn) | yes | `evidence-supported` (run 2 found real rule defects; every major checked by hand) | the pilot shows failure shapes the tests never showed | M6 |
-| AS2 | The plugin behaves in the VS Code extension as in the headless CLI | yes | `unverified` | an install test where hooks, skills or the guard act differently | M5 |
-| AS3 | Students run a Sonnet-class model | yes | `unverified` | cohort answer or plan limits | M5 |
-| AS4 | Hook output reaches the model in full below about 10,000 characters per hook command | yes | `evidence-supported` (probe on CLI 2.1.285) | a CLI update; re-probe on every new version | each test campaign |
-| AS5 | Start-read records of one student fit the 8,500-byte startup part for weeks of use, or the Tutor reads the rest | no | `unverified` | multi-session tests | M2 |
-| AS6 | The Exp16 student API is stable enough at its first mature beta to build the path on | no | `unverified` | API changes in Exp16 | M4 |
-| AS7 | The auditor's time is available at the M3 to M6 checkpoints | yes | `unverified` | — | each checkpoint |
-| AS8 | Students' usage limits allow sessions of the tested length | no | `unverified` | cohort answer | M6 |
+| AS1 | Simulated students and an LLM judge show whether the Tutor keeps its rules (not whether students learn) | yes | `evidence-supported` (defects found and fixed in five runs; majors move between shapes from round to round, so single-run majors are signals, not rates) | the first real sessions show failure shapes the tests never showed | C, E |
+| AS2 | The plugin behaves in the VS Code extension as in the headless CLI | yes | `unverified`; known difference: auto mode and workspace trust | the real-world session | C |
+| AS3 | Students run a Sonnet-class model | yes | `unverified` | cohort answer or plan limits | E |
+| AS4 | Hook output reaches the model in full below about 10,000 characters per hook command | yes | `evidence-supported` (CLI 2.1.285); every start-up part under 9,000 bytes | a CLI update; re-probe each campaign | D |
+| AS5 | Start-read records fit their parts for weeks of use | no | `evidence-supported` for four sessions | longer use | E |
+| AS6 | The Exp16 student API stays as checked (motor at `2f68190`) until the beta | no | `unverified`; the maintainer lists open board checks and possible changes (`learning-path-draft.md` § 11) | the mature motor driver | before D |
+| AS7 | The auditor's time is available at C and E | yes | `unverified` | — | each phase |
+| AS8 | Students' usage limits allow sessions of 45 to 60 minutes | no | partly measured (KU2) | a real session's reading; the students' plan | C, E |
 
-## Milestones `[prov]`
+## Phases toward the beta `[prov]`
 
-| M | Content | Done when | Needs the auditor |
+| Phase | Content | Done when | Needs the auditor |
 |---|---|---|---|
-| M1 | Sandbox prototype of the plugin and workspace (architecture § 2–3) | a cold session loads it and runs `/new-student` and `/wake` | no |
-| M2 | Behavioural tests with simulated students: scenarios for the contract split, outside AI code, logic errors, tiredness, a parent at the login, the auditor gate, records release, installs | each scenario passes its judge twice in a row, or a fix is filed | no (review of results) |
-| M3 | Close gaps 1–4 and 8 (core stance, learner-model schema, auditor model, routines, tools conversation) | each gap has a reviewed text; tests extended | yes: auditor model content, published working style |
-| M4 | Exp16 learning path (gap 5): first three projects with concepts and mini-problems; an AI draft from the Exp16 code and the two exemplar tutorials comes first (`PLAN-next.md` A3, needs a go-ahead), then the auditor's review | the auditor agrees the path | yes: anchors (which projects first, the students' MakeCode background), review and agreement |
-| M5 | Real install on a clean account in VS Code (gap 11); install guide | plugin, hook and skills verified in the extension | yes: a test account or machine |
-| M6 | Pilot with one student, the auditor present; then the field-test group | consent in place; review after each session | yes: cohort, consent, accounts (STATE questions 1, 2) |
+| A | Decisions: the parent case, who sees well-being notes, the startup and procedures, the set-up of the real-world session, the plugin move's conditions, the motor driver | DI-26 recorded | yes (done) |
+| B | Autonomous preparation: the install allow-list and template-copy command, install guide and checklist; record-audit levers on a settled reference; cost per session; the mood-question line (two rounds at most); the motor fit; the pre-move review; records | each item has its output or a named stop (`STATE.md` Next step 2 lists the two pending measurements) | review of the allow-list and the pre-move items |
+| C | One real-world session: install from the guide into a separate VS Code instance, O0 and O1 on the real board, the checklist, the first real transcript; then analysis and fixes | the checklist answered; fixes filed | yes: about 1.5 to 2 hours |
+| — | Plugin move into `CodingTutor/tutor/` | after C and the auditor's look at `pre-move-review.md` | the look at the review |
+| D | Release gate: freeze as beta 0.2.0; one full sweep of single- and multi-session scenarios (about 70 runs plus m-series) as a gate, not a tuning loop; re-check motor calls if the mature driver has shipped | no new major shape against the last rounds; known shapes listed | review of the result |
+| E | First supervised early tester, then the group: transcripts in `private/`; tuning from real transcripts | consent and accounts in place (open questions 1, 2); review after each session | yes: about 2 hours per session plus organisation |
 
-The plugin moves from the sandbox into the repository (`CodingTutor/tutor/`) only with a go-ahead for setting up the Tutor there.
+Not before the beta: more wording rounds on attribution, the robot diagnosis or spoken credit (diminishing returns shown); the
+tutorial-module restructure; a Haiku tutor (KU2 numbers may reopen it); harness features no phase needs.
 
 ## Test strategy `[prov]`
 
-- **Scenario tests (M2 onward):** a headless cold session loads the plugin in a fresh copy of the workspace template; a second
-  model plays the student from a short scenario card (honest but effort-saving, DI-19); a third model judges the transcript
-  against the named cards and invariants, with a fixed output schema. Run each scenario twice; a fix is accepted when the failing
-  scenario passes and no other scenario regresses.
+- **Scenario tests:** a headless cold session loads a frozen copy of the plugin in a fresh copy of the workspace template; a second
+  model plays the student from a scenario card; a third model judges against named criteria. Single-session harness v3b,
+  multi-session v4b (simulated date); v3c/v4c add a strict permission mode (only what a fresh install allows, plus the template's
+  allow-list) for counting permission prompts.
+- **Record audit:** measured offline against a settled two-reader reference (`experiments/2026-12-26_batch7-tests.md` § 1); a
+  lever is kept only when it moves a measured number.
 - **Cap on the fix loop:** a fix round = fixes, then each failing scenario twice and every other scenario once. At most **3 fix
-  rounds** per test campaign and **3 fix attempts per scenario**; a scenario still failing then is filed as an improvement area
-  with its evidence. Stop earlier on diminishing returns: the remaining majors are new variants of known failure shapes, each in
-  at most one of a scenario's runs, or the next fix would only reword.
-- **What tests cannot show:** learning gains, motivation over weeks, and real hardware behaviour. These come only from M6, with
-  the auditor reviewing sessions.
-- **Models:** the Tutor is tested on the model students will likely run (to confirm in M5); the judge on the strongest model.
+  rounds** per campaign and **3 fix attempts per scenario** (2 where the auditor sets it, as for the mood question); a scenario still
+  failing then is filed as an improvement area with its evidence. Stop earlier on diminishing returns: the remaining majors are new
+  variants of known shapes, each in at most one run, or the next fix would only reword.
+- **What tests cannot show:** learning gains, motivation over weeks, real hardware behaviour, the extension's own behaviour; these
+  come from phases C and E.
+- **Models:** Tutor and simulated student `claude-sonnet-5-5`, judge and reference labellers `claude-opus-5-5`, audit finder
+  `claude-haiku-5-5` and arbiter `claude-sonnet-5-5`; full model IDs (the alias `haiku` means Haiku 4.5).
 
 ## Checkpoints
 
-After each milestone: Observe (results, test pass rates), Evaluate (are the targets still served; are these the right criteria),
-Revise (a named change to this plan, or "no change"), Continue. Stop a line of work when its next step would not change a decision;
-record that call in `LOG.md`.
+After each phase: Observe (results, pass rates, the checklist), Evaluate (are the targets still served; right criteria?), Revise (a
+named change to this plan, or "no change"), Continue. Stop a line of work when its next step would not change a decision; record
+that call in `LOG.md`.
 
 ## Decisions the auditor owns, by when
 
 | Decision | Needed by |
 |---|---|
-| Accept or change `architecture.md` and `setup-proposal.md` | before M3 |
-| Auditor-model content that may be published | M3 |
-| Exp16 learning path | M4 |
-| Test account or machine; which model and plan students use | M5 |
-| Cohort, consent, who controls settings | M6 |
+| The allow-list; the permission mode for the session | C |
+| Pre-move items (persona credit by path, licence, public Keeper structure, the design student's traits, the exemplars' folder name) | the plugin move |
+| DI-25 warning against the DI-26 line | D |
+| Accept or change `architecture.md`, `setup-proposal.md` | D |
+| Auditor-model content that may be published | D |
+| Test account or machine; which model and plan students use | E |
+| Cohort, consent, who controls settings | E |

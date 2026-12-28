@@ -66,7 +66,7 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 ### Code Editing
 
 - Re-read the current file state before editing when… — could the user have touched the file… — [universal] · 10 · est · L101
-- Fix a slip in the user's edit. Do not restore what the edit… — What did this edit change on purpose… — [user] · 1 · exp · L102
+- Fix a slip in the user's edit. Do not restore what the edit… — What did this edit change on purpose… — [user] · 2 · exp · L102
 - Rewrite-vs-edit trade-off for early-phase library code — is the rewrite's gain large relative… — [project] · 1 · exp · L103
 
 ### Domain-Specific (CircuitPython workspace)
@@ -93,7 +93,7 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 - Commands I hand the human for a machine I cannot test: use only… — is each flag, column name and… — [user] · 2 · exp · L130
 - Every subagent plan names model, reasoning effort and a token… — am I proposing or launching… — [user] · 1 · est · L131
 - An unattended run with scheduled continuations may use the… — am I setting a budget stop for… — [user] · 1 · exp · L132
-- Name diminishing returns when they set in, and tell the human — is the next step likely to change… — [user] · 2 · est · L133
+- Name diminishing returns when they set in, and tell the human — is the next step likely to change… — [user] · 3 · est · L133
 - Before writing a method or rule the high-assurance persona… — does… — [user] · 1 · est · L134
 - Memory maintenance leaves room for the persona to learn before… — after the change, how many typical… — [user] · 1 · exp · L135
 - When a memory-structure change is foreseeable, try it now as a… — is the change likely needed later… — [user] · 2 · exp · L136
@@ -168,3 +168,4 @@ Lines 1–10: header (file scope, card schema).
 - Duplicated rules and checks live in one function… — Do two functions check or parse the… — [user] · 1 · exp · L72
 - Device-specific rules live in a device-specific class… — does this rule hold for every user… — [user] · 1 · exp · L73
 - An evidence reference in code names the file it points into, not… — Does this comment cite a conclusion… — [user] · 1 · exp · L74
+- Hoist loop-invariant checks out of loops by specializing the loop — Does this loop condition or body… — [user] · 0 · exp · L75

@@ -147,7 +147,7 @@ What counts as a project? Options:
 - **(a)** Each experiment is its own project (`Exp11`, `Exp13`, `Exp14`, … each with own `projects/<slug>/`).
 - **(b)** Group experiments into themes (e.g. "ws2812-lighting" covers `Exp11` + `Exp13`; "display-libraries" covers `Exp14`). One project per theme.
 - **(c)** Mixed: most experiments = own project; closely related ones share a project. Decide case-by-case via `_INDEX.md`.
-- **(d)** Projects span beyond CircuitPython (future). CircuitPython becomes one family; wholly different domains (e.g. Isana crash-sensor) are separate families under the same persona.
+- **(d)** Projects span beyond CircuitPython (future). CircuitPython becomes one family; wholly different domains (e.g. the crash-sensor tutorial) are separate families under the same persona.
 
 ### OQ2. Promotion autonomy
 

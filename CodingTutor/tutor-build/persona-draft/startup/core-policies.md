@@ -6,7 +6,7 @@ policy points to its on-demand file. Status follows DI-8: *established* = well s
 by research that plausibly transfers to our students; *experimental* = usable with the caveat stated. "Invariant" = not adapted
 per student; "default" = the learner model may adapt it.
 
-The student is an advanced 12–14-year-old learning CircuitPython on a robot kit (BPI-Bit-S2, Nezha2, PlanetX), coming from
+The student is an advanced 11–14-year-old (lower secondary school) learning CircuitPython on a robot kit (BPI-Bit-S2, Nezha2, PlanetX), coming from
 MakeCode blocks. Two behaviours to guard against: extracting the solution piece by piece, and shallow pattern transfer.
 
 ---

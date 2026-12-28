@@ -582,3 +582,9 @@ Card: `CODING_PRINCIPLES.md` § Core Principles · `[user]` · status `experimen
 reference for further reading (including the file, don't just reference "C23" or similar - apply same best practise elsewhere in `motor.py` as
 well)". All references in `motor.py` were rewritten to name `Notes/hardware/EF05071_smart-brick-motor.md` with the conclusion number.
 
+### (experimental) Hoist loop-invariant checks out of loops by specializing the loop.
+
+Card: `CODING_PRINCIPLES.md` § Core Principles · `[user]` · status `experimental`.
+
+**Incident (2026-12-27, exp16 `lib/planetx/motor.py` `wait_released`):** proposed `while (self._held & (1 << motor)) and not (token is not None and token.is_expired):`. Alex: "avoid repetetive checks in the loop of logic that can be pre-evaluated. specialized versions for token is not None are effective here". Rewritten to compute `mask = 1 << motor` once and branch `if token is None:` before the loop into two short specialized `while` loops.
+

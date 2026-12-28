@@ -90,9 +90,9 @@ on the board. Check each against the board before changing code. A cold session 
      same. Only `SHORTEST` rounds such a target to 0.
    - **Snippet**: `way = ahead` / `way = ahead - _FULL_TURN if ahead else 0`.
 5. **No time limit once a move has started.**
-   - **Function**: `PlanetXSmartMotor._wait_turned`; also `_wait_home` (`go_home`).
+   - **Function**: `PlanetXSmartMotor._wait_turned` (fixed for `go_home` via `_HOME_TIMEOUT_MS = 2000` raising `MotorError`).
    - **Behavior**: after the start check passes, the loop runs until the shaft arrives or the token expires. A shaft that stalls mid-move
-     (held, blocked) keeps the `await` hanging; `go_home` has no limit at all.
+     (held, blocked) keeps the `await` hanging.
    - **Snippet**: `while not token.is_expired:`.
 6. **`speed()` and `angular_velocity()` never return a negative value.**
    - **Function**: `PlanetXSmartMotor._read_speed_count`.
@@ -141,7 +141,7 @@ lengths (Alex, 2026-12-21): the gain is at most about 1.5 ms of latency on a rea
 ## Deferred: drop the zero-angle retry once the library is mature
 
 **Question.** An angle read whose reply is all zero bytes is made once more, and the second reply is accepted (`_MotorController.read`,
-`retry_zero`; `read_blocking` does the same). Should this retry go, now that the library is hardened against the zero-read bug?
+`retry_zero`). Should this retry go, now that the library is hardened against the zero-read bug?
 
 **What the retry catches.** Before the hardening, the board gave single stray zero replies (2 in 559 pairs of a command for one motor and a read
 of the other; and a stop frame landing between a read request and its fetch wiped the reply). Today the pause after every command and the frame

@@ -52,6 +52,16 @@
 - Pre-apply review exists only in Manual (`default`) mode: side-by-side native diff, accept/reject, editable before accept; per-change buttons from v2.1.275 (not for diffs over 100 changes). Auto / Edit-automatically / bypass apply without a diff. Setting `claudeCode.initialPermissionMode` (no `auto` value); no diff-display setting.
 - After the fact: the editor's git gutter (compares to the staged index, `unverified` in Cursor) — stage before a session for a clean Claude-only baseline; or `git diff`. Checkpoints ("Rewind code to here") undo per turn but skip Bash-made file changes and usually subagent edits.
 - Kilo Code (rebuilt VS Code extension; docs read 2026-10-20: `kilo.ai/docs/code-with-ai/platforms/vscode/whats-new`, `kilo.ai/docs/code-with-ai/features/checkpoints`): also no documented Cursor-style in-editor highlight. Stronger after-the-fact review than Claude Code: per-message diff badge → Diff Viewer; Agent Manager reviewer (file by file, unified/split, line comments); patch diffs in the permission prompt; sidebar badge with session +/- counts; snapshots per user message (`snapshot` in `kilo.jsonc`; git-ignored files excluded); `/local-review-uncommitted`. Per-hunk accept/reject not documented. Not tried in Cursor.
+- Third-party VS Code add-on for the same gap: see § Claude Diff & Edit below (found 2026-12-26 from the 2026-11-06 review).
+
+### Claude Diff & Edit (`dfarkash.claude-edits-scm`) — VS Code review of Claude Code edits
+
+`evidence-supported` for identity and the 2026-11-06 review (clone + review notes on disk). Not installed on this Mac as of 2026-12-26 (`~/.vscode/extensions` and `~/.cursor/extensions` have no `dfarkash.*`).
+
+- Display name **Claude Diff & Edit**; marketplace id `dfarkash.claude-edits-scm`; repo `github.com/Danielfarkashh/claude-edits-scm`. Depends on `anthropic.claude-code`.
+- Purpose: after-the-fact review of Claude Code's file edits — native diffs, per-hunk Keep/Undo, Claude-vs-you attribution. Reads Claude Code checkpoints (`~/.claude/file-history/`) and session transcripts. Closest VS Code analogue found to Cursor's red/green Keep/Undo overlay.
+- Alex cloned the untrusted source to `/Users/alex/Git/onflow/claude-edits-scm` and asked Claude Code for an exhaustive security review before installing. Review notes: `/Users/alex/Git/ai-notes/claude-edits-scm-security-review/` (INDEX verdict: CLEAN at commit `723920b`, v0.5.6). Residual: reads local transcripts; Keep/Undo can write/delete workspace files on user command; audit covers that commit only.
+- Retrieval cue: "VS Code plugin like Cursor red/green AI diffs", "Claude Edits", "claude-edits-scm".
 
 ### Scheduling a continuation of local work: session-local `CronCreate`, not cloud `/schedule`
 
@@ -233,3 +243,27 @@ These are expected to graduate into real `### concept` entries above once observ
 - **Harness permissions gotcha** `[anticipated]` — the probe must run out-of-sandbox (creates a temp dir) and Cursor auto-review misreads planted probe tokens as "secret exposure"; unattended runs need an `~/.cursor/permissions.json` "always allow" entry naming the exact command + pinned interpreter. Re-issuing such an entry is a permissions grant → human-gated. *To confirm the exact entry shape at calibration.*
 - **Stale expected-reach keys** `[anticipated]` — each probe's "files a good persona should surface" key is layout- and domain-specific; reused keys from another persona/layout are wrong. Regenerate keys against a fresh live inventory at calibration. *To operationalize for this persona's domains.*
 - **Additive-first structural edits win** `[anticipated, cross-experiment candidate]` — prior HA run: every measured discoverability win was additive (new index/hub/back-link), not a destructive move. *To retest here; if it holds, promote toward `universal/PATTERNS.md` via `crossref/BY_PATTERN.md`.*
+
+## Permissions and local plugins in headless tests vs a real install (evidence-supported, 2026-12-26)
+
+[domain:ai-tooling] (1) A headless `claude -p` session in a never-trusted folder did not apply that folder's `.claude/settings.json`
+allow rules: `Bash(tutor-new-student *)` was denied from the project file and allowed from `--allowedTools`; record writes covered
+by `Edit(records/**)` were denied in 3 of 4 runs (probe + 4 harness runs, `--permission-mode dontAsk`, CLI 2.1.285). The docs tie
+project allow rules and project plugins to the workspace trust check, so a harness that tests an install's allow-list must pass
+the list on the command line (simulating trust); the real install must answer the trust question. (2) Plugin `bin/` executables
+are on the Bash tool's PATH (docs; seen working with `--plugin-dir`), so a fixed plugin command can be pre-approved by its bare
+name. (3) `claude plugin marketplace add <folder>` + `claude plugin install <p>@<mkt> --scope project` work with a fresh, empty
+`CLAUDE_CONFIG_DIR` and no login; the install writes `enabledPlugins` into the project settings and caches a copy of the plugin
+under `<config>/plugins/cache/`, so later edits need a version bump and `claude plugin update`. (4) Docs: the VS Code extension
+starts conversations in auto mode since 2.1.283 unless `initialPermissionMode` is set; `Edit(...)` rules cover Write; `//path` is
+absolute, `~/` home, a bare path is relative to the working directory; compound commands are checked part by part.
+Source: coding-tutor beta batch (`CodingTutor/tutor-build/experiments/2026-12-26_batch7-tests.md` § 2).
+
+## Isolating a Claude Code test from the user's own set-up in VS Code (unverified, 2026-12-26)
+
+[domain:ai-tooling] On macOS, VS Code takes the login shell's environment at start-up, so a `CLAUDE_CONFIG_DIR` exported in the
+shell profile reaches its Claude Code extension, which then loads the user's global `CLAUDE.md`, user skills, plugins, hooks and
+model settings into every session. The extension's `claudeCode.environmentVariables` setting has scope `machine` (user settings
+only, not per workspace). Candidate isolation without touching settings: a second VS Code instance started from Terminal with
+`--user-data-dir <folder>` and a fresh `CLAUDE_CONFIG_DIR`; verify in the session with `echo $CLAUDE_CONFIG_DIR` and `/skills`. VS Code profiles separate settings and extensions but not the process environment, so a profile alone does not isolate it; within a test profile, its `claudeCode.environmentVariables` can set the variable (machine scope accepted there: unverified).
+Source: read-only checks for the coding-tutor real-world test (`CodingTutor/ai-notes/consolidation-2026-12-26/config-folder-findings.md`).

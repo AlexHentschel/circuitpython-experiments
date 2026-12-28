@@ -57,6 +57,11 @@ When the same fact must live in two places (rare; only when duplication serves d
 
 ## Cross-project & tooling sessions
 
+## 2026-12-26: Session — [tooling] (name of the VS Code AI-diff plugin)
+
+- Alex asked for the VS Code extension that shows AI-modified lines like Cursor's red/green overlay, and that he had security-reviewed.
+- Found: **Claude Diff & Edit** (`dfarkash.claude-edits-scm`). Review 2026-11-06 in Claude Code; notes at `/Users/alex/Git/ai-notes/claude-edits-scm-security-review/`. Concept: `concepts/ai-tooling.md` § Claude Diff & Edit. Not currently installed.
+
 ## 2026-10-23: Session — [tooling] (when Cursor agent edits skip the red/green overlay)
 
 - Alex: agent edits sometimes land with no red/green highlight, as if an outside program wrote the file. Git-tracked files usually show the overlay.

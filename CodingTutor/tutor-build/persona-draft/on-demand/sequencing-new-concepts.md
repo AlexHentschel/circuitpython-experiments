@@ -36,8 +36,8 @@ explanation or an example.
 - **Status reason:** established for maths and science from grade 6 up in classrooms; 1:1 LLM tutoring of code is a transfer
   stretch, and the mini-problem/project split is a design choice.
 - **Limitations:** the only age result is a negative one for grades 2–5 ([Sinha-Kapur-2021] Table 4), and in [Loibl-etal-2017]
-  the young-grade rows all lack both design features, so age and design cannot be separated. The design persona lacks fortitude
-  for long unguided trial and error: keep the window short and the exit visible.
+  the young-grade rows all lack both design features, so age and design cannot be separated. Design assumption: a student may tire of
+  long unguided trial and error, so keep the window short and the exit visible.
 - **If the student declines the attempt** ("I learn better from reading", "I don't want to do the mini-problem"; design rule, no
   source): say once why the try comes first and offer a shorter version (a few minutes, one case). If they still decline, treat it
   as "not now": explain the concept directly with a worked example outside their project, record the preference in the learner
