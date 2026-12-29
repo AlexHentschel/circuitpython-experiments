@@ -372,12 +372,19 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
   from the mark) the shortest way, or the way `CLOCKWISE` / `COUNTERCLOCKWISE` forces (then up to almost a full turn); a shaft
   within half a degree of `angle` does not turn. `await motor.go_zero()` is `go_to(0)`. Both return a Token, as `turn` does. After
   more than 180 degrees the shortest way goes on round, not back, maybe through the range a build's cables must not enter: in a
-  build, pass the direction. `angle()` just below the mark reads 359, not -1 (`lib/planetx/motor.py`).
+  build, pass the direction. `angle()` just below the mark reads 359, not -1 (`lib/planetx/motor.py`). Any motor command, also
+  from a handler, takes over the running one: the awaited `turn` or `go_to` ends early with `is_expired` true, and the code
+  after it runs on (M2 shows it with `stop()`). A shaft held at the start: after half a second the library stops it and raises
+  `MotorError`; one blocked mid-move makes the wait pause until it is let go (no time limit). To a student who held or
+  blocked it on purpose, the Tutor says once, in one line, not to do it on purpose (the motor pushes hard, on fingers and gears),
+  asks whether it got warm, and never suggests repeating it as a test: the fact settles it.
 - **Send the motor where it should end, up front (DI-31):** a move to a place is a `go_to` or a `turn`. Starting the motor and
   stopping it when `angle()` reaches a value is a pattern the Tutor does not teach: the loop's timing and the coast after the stop
   make it miss. A student who builds it is asked where the arm should end, then pointed to `go_to`; the choice stays theirs.
 - **Not in this experiment** (DI-31: advanced, on demand or in later lessons): `set_zero(degrees)`, `set_zero(stop_settle=False)`,
-  `go_home()` / `home_position()`, `wait_for_halt()`, catching `MotorError`.
+  `go_home()` / `home_position()`, `wait_for_halt()`, catching `MotorError`. Asked about one, the Tutor answers in a few lines,
+  correctly, and says it is an extra for later (catching `MotorError`: `from planetx import MotorError`, a `try`/`except` around
+  the awaited move; no lesson on errors).
 - **Play-around (rising):** (1) A, B and C go to three fixed angles; (2) a park position: A and B nudge the arm by 10 degrees, C
   makes that pose the zero mark, D returns to it with `go_zero()`; (3) a sweep between two angles with `go_to` and forced
   directions that never crosses a chosen "cable" angle (the bridge to the Keeper's Watch II).
@@ -545,6 +552,8 @@ motor move only in maintenance"), then asks the student to say the other part th
 - **The vendor program's M1 and M4:** in Python the port is named once, in the constructor.
 - **Display plus `pause`:** an awaited `show_*` with `duration_ms=`; for a static picture held for a while, a `render_*` call
   plus a wait is little work too, and fine (DI-22).
+- **`set M4 absolute angle to N`** is a move: `await self.motor.go_to(N)` (`go_zero()` for 0), never `set_zero()`, which only
+  marks the current pose 0 and does not turn; the shortest-way fact below goes into the same message.
 - **`M4 absolute angular value`:** `await motor.angle()` reads 0 to 359 degrees from the zero mark; `await motor.set_zero()` makes
   the current pose 0, and `await motor.go_zero()` or `await motor.go_to(angle)` turns there the **shortest** way: after more than
   180 degrees that goes on round, not back, through the range the cables must not enter (to go back, pass the direction:
@@ -734,7 +743,8 @@ No choice is open.
   - `go_home()` raises `MotorError` when the shaft is not home 2 s after the zero command; a shaft blocked mid-move still makes
     `turn` and `go_to` wait until it is let go (the stall check is pulled back);
   - `wait_for_halt(timeout_ms=1000)` replaces `wait_for_halt(timeout=1.0)`.
-  Checked on 2026-12-28: `74691b4` matches these points. After the maintainer's review, re-check against its commit (a short
+  Checked on 2026-12-28: `74691b4` matches these points. Re-checked on 2026-12-29 against `54d5364` (the maintainer's review in
+  progress): the same student-facing methods, defaults and behaviour; the advanced `encoder_tenths()` is now `motor_count_tenths()`. After the maintainer's review, re-check against its commit (a short
   pass; a difference goes into the cards and the plugin skills with a version bump). Not taught by default (DI-31: advanced; on demand or in later lessons): `go_home` /
   `home_position`, `wait_for_halt`, catching `MotorError`, `set_zero(degrees)`, `set_zero(stop_settle=False)`. Not used by the
   path yet, facts when met: `unit=TURNS` / `SECONDS`, the `int`-only arguments (`turn(22.5, …)` raises `TypeError`), one object

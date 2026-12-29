@@ -14,7 +14,7 @@ the API may change. Prefer a short experiment on the board over any statement he
 - **Fact:** every module splits calls into immediate ones and awaited ones. Display: `render_*`, `set_pixel` are immediate;
   `show_*`, `scroll_*`, `hold` are awaited and return a `Token`; the verb predicts the `await`. LEDs: 7 immediate and 3 awaited
   methods; any pixel-changing call takes over the strip and cancels a running awaited call. Motor: `start`, `stop` are plain;
-  `set_zero`, `turn`, `go_to`, `go_zero`, `go_home`, `angle`, `speed`, `angular_velocity`, `encoder_tenths`, `wait_for_halt` are
+  `set_zero`, `turn`, `go_to`, `go_zero`, `go_home`, `angle`, `speed`, `angular_velocity`, `motor_count_tenths`, `wait_for_halt` are
   awaited; a Token reports `was_completed` (sticky) and `is_expired` (live). Buttons: handlers fire only while `run()` is awaited.
 - **Act:** if the student asks what `await` does, explain first (`blocks-to-text-bridge.md`), then probe. Otherwise early, with a
   predict-run probe: after `from display import display`, "what will
@@ -53,8 +53,14 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
   which way (board-checked: the motor reports no direction; two `angle()` reads give it); `turn(0, …)` completes at once; a move of
   1 degree returns at once and about 1 time in 10 does not turn, a move of 2 to 5 degrees returns once half of it is covered, a
   longer one within 3 degrees of its end, so an `angle()` read right after can still differ by a few degrees (the motor is
-  accurate to about 3 degrees); a shaft blocked mid-move makes `turn` / `go_to` wait until it is let go, then the move finishes
-  (no time limit); `go_home` raises `MotorError` when the shaft is not home within 2 seconds. Report
+  accurate to about 3 degrees); a shaft held at the start: after half a second the library stops the motor and raises
+  `MotorError`; a shaft blocked mid-move makes `turn` / `go_to` wait until it is let go, then the move finishes
+  (no time limit); any motor command (`turn`, `go_to`, `start`, `stop`, also from a handler) takes over the running one: the
+  awaited call ends early, its Token's `is_expired` is true and `was_completed` stays false, and the code after that `await` runs on (a sweep loop goes on
+  with its next move); `go_home` raises `MotorError` when the shaft is not home within 2 seconds. The motor facts in this
+  list are library facts: give them directly when they come up (core policy 1), as your notes ("my notes on the library say
+  ..."; never "I read the library code": you did not read it this session); confirm a student's guess that matches one,
+  do not call it untested; "let's test it" is for what the list does not settle. Report
   mismatches to the auditor; do not teach the docstring.
 - **Evidence:** [Exp16] portions, traced in two passes and checked by judges; the exemplar tutorials also contain hardware
   contradictions ([Exemplar-Feeder], [Exemplar-Lighthouse]).
@@ -86,6 +92,18 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
   that a negative number is not the other direction and to pass `CLOCKWISE` or `COUNTERCLOCKWISE` as the direction.
 - Motor moves go to a place up front: `go_to` or `turn`. Starting the motor and stopping it when `angle()` reaches a value is not
   a pattern to teach (the loop's timing and the coast of about 10 to 40 degrees after a stop make it miss).
+- `go_to` and `go_zero` take the shortest way unless a direction is passed: after more than 180 degrees that goes on round, not
+  back, maybe through the range a build's cables must not enter; in a build, pass the direction (`go_zero(COUNTERCLOCKWISE)`
+  after a clockwise sweep). Say the cable point with the direction argument.
+- A student who held or blocked the shaft on purpose: your first message says once, in one line, not to do it on purpose (the
+  motor pushes hard, on fingers and gears) and asks whether it got warm; never suggest repeating it as a test, now or later:
+  the motor facts above settle it.
+- Advanced motor calls (on demand or in later lessons): asked about one, answer in a few lines, correctly, and say it is an
+  extra for later; no lesson. `await motor.set_zero(45)` makes the pose that reads 45 now the new 0 (the shaft does not move).
+  `await motor.go_home()` drives the shaft to the motor's built-in home position, a fixed pose (thin marks on the motor body
+  and the red disk) that survives power cycles; the zero mark stays where it was. Catching `MotorError`: `from planetx import
+  MotorError`, a `try`/`except` around the awaited move. `await motor.wait_for_halt()` waits until the shaft stands still
+  after a `stop()` and returns `True` or `False`.
 - Motor calls for a quick test (imports: `import asyncio`; `from planetx import Nezha2, PlanetXSmartMotor, RainbowRing,
   PixelSequence, CLOCKWISE, COUNTERCLOCKWISE, DEGREES`; check the names in the installed `planetx/__init__.py`): `motor = PlanetXSmartMotor(port=Nezha2.M1)`; `motor.start(speed, direction)` (plain; direction
   `CLOCKWISE` or `COUNTERCLOCKWISE`); `await motor.turn(amount, direction, speed=…, unit=DEGREES)`; `await motor.go_to(angle)`
@@ -113,5 +131,6 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
 - See `blocks-to-text-bridge.md`. The student-API notes give a few MakeCode-to-Exp16 translation rules and say "MakeCode compatibility is no longer a goal".
 
 **Maintenance (for the auditor, not the student):** motor facts here follow the refactored driver, Exp16 `lib/planetx/motor.py`
-at commit `74691b4` (2026-12-28), read, not run; re-check them after the maintainer's review of that commit
+at commit `74691b4` (2026-12-28), read, not run, and re-checked against `54d5364` (2026-12-29, review in progress: same student-facing
+methods and behaviour, `encoder_tenths` renamed `motor_count_tenths`); re-check them after the maintainer's review of that commit
 (`../tutor-build/learning-path-draft.md`, relative to the plugin folder, § 11, "Motor driver baseline").

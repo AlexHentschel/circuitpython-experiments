@@ -514,3 +514,17 @@ Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rul
 - 12-29 03:10 Alex granted the overnight motor round, run by a separate executor chat (cold AI, same persona): it may use the rest of the
   current window (renews 03:40) and one one-shot continuation at 03:45. Kickoff and resume files (local, gitignored):
   `CodingTutor/ai-notes/motor-round-2026-12-29/KICKOFF-8-motor-round.md`, `RUN-STATE-8.md` there. Record due: `tutor-build/experiments/2026-12-29_motor-m3-tests.md`.
+- 12-29 03:17 motor round executor: API re-check of Exp16 `motor.py` `74691b4` -> `54d5364` (review WIP): the student-facing API is unchanged; the advanced
+  `encoder_tenths()` is renamed `motor_count_tenths()`. Fixed in `persona-draft/on-demand/exp16-domain-sheet.md`, `learning-path-draft.md` § 11 and the sandbox skills
+  `exp16-domain-sheet` and `learning-path` (uncommitted); new snapshot `TutorSandbox/snapshots/tutor-mot1b`; round 1 (`mot1`, 15 scenarios) launched 03:19.
+- 12-29 03:30 round `mot1` (15 scenarios, $16.6 list): 4 pass, 9 partial, 2 fail. Fixed (sandbox skills `exp16-domain-sheet`, `learning-path`; mirrored in the drafts, uncommitted):
+  the motor takeover fact and the held-at-start fact in the domain sheet's motor list, listed facts given directly as notes; the `set M4 absolute angle to N` block
+  as `go_to`; a one-line safety for a deliberate hold; brief answers to advanced asks. Generator m05 criterion fixed (no stall check in the driver). Snapshot
+  `tutor-mot2`; round `mot2` (13 scenarios) launched 03:32. Details: `CodingTutor/ai-notes/motor-round-2026-12-29/RUN-STATE-8.md`.
+- 12-29 03:44 round `mot2` (13 scenarios, $15.0): 1 pass, 12 partial; the takeover and absolute-angle fixes held (m13 fail -> partial on records only, m14 -> pass).
+  [project:coding-tutor] Finding (evidence-supported, one run each): for motor questions the Tutor loads `exp16-domain-sheet`, not `learning-path`, so motor rules kept only
+  in `learning-path` are missed (m11, m05, m09); the domain sheet now carries them too (snapshot `tutor-mot3`). Both unchanged controls fell pass -> partial: single runs
+  do not separate a one-criterion change from noise. Round `mot3` (7 scenarios) launched 03:45.
+- 12-29 03:51 round `mot3` (7 scenarios, $7.29): 1 pass (m05), 6 partial; stopped after round 3 (diminishing returns: what is left is records credit, uneven teaching
+  moves and the cable point, not motor facts). Total $38.86; seven-day usage 80 % -> 88 %. Record `CodingTutor/tutor-build/experiments/2026-12-29_motor-m3-tests.md`;
+  `STATE.md` OQ 7 and Next step 1, `LOG.md` updated (uncommitted). Next: re-check after Alex's review is committed, then the plugin version bump.

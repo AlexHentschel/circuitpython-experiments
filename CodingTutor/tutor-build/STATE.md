@@ -84,13 +84,17 @@ Canonical design questions: `../notes-learnings-insights_for_building_tutor/03_o
    `exp16-domain-sheet` skills follow the refactored driver (Exp16 `74691b4`, 2026-12-28; board runs on V 1.0.2 passed): plain
    `start()` / `stop()`, an awaited `set_zero()`, the small-move and `turn(0)` behaviour, unsigned speeds, the 2 s limit of
    `go_home`; a new experiment M3 teaches `go_to` and `set_zero()` (`learning-path-draft.md` § 3). Checked against
-   `74691b4`; left: a re-check after Alex's review of that commit (§ 11), and the version bump of the sandbox plugin before the auditor reinstalls
-   it. No library-side wait for an angle, no Token for `wait_for_halt` (DI-31).
+   `74691b4` and re-checked against `54d5364` (review in progress: same student-facing API, `encoder_tenths` renamed). Simulation
+   round done (`experiments/2026-12-29_motor-m3-tests.md`, three rounds): the motor facts hold after its fixes (takeover, held
+   shaft, the absolute-angle block, advanced calls in the domain sheet); left: general residuals (records credit, uneven teaching
+   moves, the cable point), a re-check after Alex's review is committed (§ 11), and the version bump of the sandbox plugin before
+   the auditor reinstalls it. No library-side wait for an angle, no Token for `wait_for_halt` (DI-31).
 
 ## Next step
 
-1. **Before the real-world session (DI-31):** the motor update is in the sandbox plugin (not yet version-bumped); an overnight
-   simulation round may test it, only on the auditor's go-ahead; then the version bump, and the auditor reinstalls the plugin in
+1. **Before the real-world session (DI-31):** the motor update is in the sandbox plugin (not yet version-bumped); its simulation
+   round (`experiments/2026-12-29_motor-m3-tests.md`) found the motor facts holding after its fixes; next: the short re-check once Alex's motor review is committed,
+   then the version bump, and the auditor reinstalls the plugin in
    the test set-up (`claude plugin marketplace update tutor-sandbox`, `claude plugin update tutor@tutor-sandbox --scope project`,
    with the test config folder set).
    **Alex: the real-world session (Phase C).** Set-up done (Phase above); left: the model choice, then the session by the sandbox

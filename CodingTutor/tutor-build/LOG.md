@@ -3,6 +3,20 @@
 Holds: what each session did and found; every experiment with the fields required by `README.md` § Note-keeping duties, "Reproducibility". Read when:
 resuming (last one or two entries) or reproducing an experiment. Real-student transcripts are not stored here: `private/`, by path.
 
+## 2026-12-29 (night): the motor simulation round (DI-31)
+
+- On the auditor's go-ahead (2026-12-29), unattended: three rounds of the 15 motor scenarios (M1, M2, M3, Keeper's Watch II) on the
+  sandbox plugin; record `experiments/2026-12-29_motor-m3-tests.md`. Round 1: 4 pass, 9 partial, 2 fail; round 2 (13 run): 1 pass,
+  12 partial; round 3 (7 run): 1 pass, 6 partial. Stopped after round 3 (diminishing returns). Cost $38.86 at list price.
+- Re-check of the driver before round 1: Exp16 `54d5364` (review in progress) has the same student-facing API as `74691b4`; the
+  advanced `encoder_tenths()` is now `motor_count_tenths()`.
+- Changed (versioned, the same text in the sandbox skills): `persona-draft/on-demand/exp16-domain-sheet.md` (the takeover and
+  held-at-start facts; listed motor facts given directly as notes; the shortest way with the cable point; a safety line for a
+  deliberate hold; the advanced calls in a few lines; the renamed method), `learning-path-draft.md` (M3 facts and "Not in this
+  experiment", § 6.3 the `set M4 absolute angle to N` block as `go_to`, § 11 the re-check). Plugin version still 0.1.0.
+- Left, not motor content: records that credit a Tutor fact to the student; teaching moves applied unevenly (the pointed
+  question, attempt-first); the cable point still left out. Single runs vary by about one criterion.
+
 ## 2026-12-28 (night): motor curriculum moved to the refactored driver (DI-31)
 
 - The auditor's input recorded as DI-31: follow the driver as the 2026-12-28 refactoring leaves it; teach `go_to` and `set_zero()`

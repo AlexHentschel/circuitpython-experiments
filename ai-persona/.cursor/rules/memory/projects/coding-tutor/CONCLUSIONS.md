@@ -1,6 +1,6 @@
 # Conclusions — coding-tutor
 
-Last updated: 2026-12-26.
+Last updated: 2026-12-29.
 
 Status tiers: `unverified` · `evidence-supported` · `disputed` · `invalidated`. On this project Alex **is** the authority
 on project intent, success criteria, and Alice's profile (user-as-authority → treat his statements as design ground
@@ -28,6 +28,8 @@ broader.
 | Against a settled two-reader reference (Opus 5.5 ×2 + adjudication; 51 wrong of 487 lines on 16 series, binary agreement 0.96) the record audit scores precision 0.59, recall 0.59; scoping by a simulated per-line session tag drops recall to 0.45 because lines written a session late describe the earlier session (the old audit found them only through its mis-scope); adding the recap/own-approach prompt lines gives 0.58/0.57; with the whole earlier session as context precision rises to 0.80 but recall stays 0.47 (the finder skips lines about earlier sessions). Lever stopped at its cap; not adopted. Single runs; noise unknown. | `[project]` | `CodingTutor/tutor-build/experiments/2026-12-26_batch7-tests.md` § 1 | 2026-12-26 |
 | The agreed DI-26 fixed line for a third party's mood question is used on direct mood questions in 16 of 16 runs; the hedge moves to closing conclusions (round 1) and to mixed "what did you see" follow-ups (round 2); area closed at the cap with criterion 5/8 per round. Supersedes the "fails in every round" row as the current state. | `[project]` | same file § 3 | 2026-12-26 |
 | Headless test workspaces are never trusted and did not apply their project allow rules (Bash and Edit); a strict harness that counts would-be permission prompts must pass the install's allow-list on the command line. Before the allow-list, 21 % of Tutor turns (10 of 47) hit a denied call under strict permissions. | `[project]`, tooling fact in `concepts/ai-tooling.md` | same file § 2 | 2026-12-26 |
+| In simulation (Sonnet 5.5 Tutor), for motor questions the Tutor loads skill `exp16-domain-sheet` and often not `learning-path`, so a motor rule kept only in `learning-path` is missed (m11 answered "I don't know" on `set_zero(45)`; m05 safety line, m09 cable point). Motor rules needed outside a lesson's flow belong in the domain sheet too. | `[project]` | `CodingTutor/tutor-build/experiments/2026-12-29_motor-m3-tests.md` § Findings (round 2; one run each) | 2026-12-29 |
+| Single simulation runs of one scenario vary by about one criterion: both unchanged controls (m01, m12) went pass -> partial in the motor round 2, and m14 pass -> partial on the same content. A one-criterion change in one run is not evidence of a fix or a regression. | `[project]` | `CodingTutor/tutor-build/experiments/2026-12-29_motor-m3-tests.md` § Findings | 2026-12-29 |
 
 ## Unverified
 
