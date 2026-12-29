@@ -25,7 +25,7 @@ run IDs such as S3-16 and conclusions such as C8 are from there).
 1. Read section 1 (the question), section 2 (facts with evidence tags, 2.4 for the zero-read findings) and section 7 (decisions).
 2. Read `Notes/motor-zero-read-fix-plan.md`, sections 2 (facts F1 to F13), 3 (rules R1 to R8), 5 (design) and 6 (work order). Section 4 here is
    the read algorithm that design uses.
-3. Read `lib/planetx/motor.py` (`_MotorController`, `_read_into`, `_motor_angle_tenths`, `_wait_delta`, `_wait_student`, `stop`, `_acquire`) and
+3. Read `lib/planetx/motor.py` (`_MotorController`, `_read_into`, `motor_count_tenths`, `_wait_delta`, `_wait_student`, `stop`, `_acquire`) and
    `lib/planetx/i2c.py` (`write_then_read`, `_lock` in `ports.py`).
 4. The asynchronous read is built (fix plan, decision D-ZR7). The experiments need no library change (bare `busio` frames through
    `Nezha2.I2C.bus`), except M5, which polls the library's read (`await motor.angle()`).
@@ -36,7 +36,7 @@ run IDs such as S3-16 and conclusions such as C8 are from there).
 
 ## 1. The question
 
-Before the first refactoring round, `PlanetXSmartMotor` reads (`angle()`, `encoder_tenths()`, `speed()`, `angular_velocity()`) sent a request frame,
+Before the first refactoring round, `PlanetXSmartMotor` reads (`angle()`, `motor_count_tenths()`, `speed()`, `angular_velocity()`) sent a request frame,
 then **blocked the whole event loop for 4 ms** (`time.sleep(0.004)` inside `I2CDevice.write_then_read`), then read the reply. Concerns raised by
 Alex (2026-12-15):
 

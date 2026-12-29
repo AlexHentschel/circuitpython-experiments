@@ -54,6 +54,9 @@ The experiments (digits on the matrix)
      the empty ports M1 and M2; ``start`` and ``turn`` at speed 7     half a second, instead of waiting for ever? speed 7: ValueError?)
  13  start delay: 50 ``start``s per motor at 5, 6, 7 and 8 percent, (from which speed on does ``start`` turn a shaft reliably and at
      both motors at once; the time until the shaft moved 1 degree   once? one lowest speed for the library)
+ 14  command paths of ``motor.py``: ``start`` during ``go_home``,    (do the plain ``start``, ``start(0)``, ``turn(0)``, the stop first of a
+     ``start(0)``, ``turn(0)``, a timed ``turn`` after a running     timed ``turn`` and ``go_to`` next to its target behave as
+     ``start``, ``go_to`` 0.2 degrees from its target, forced way    documented?)
 
 Run them in order: 0 and 1 show that the setup works, 2 to 4 are the main question, 5 and 6 matter if 3 or 4 report a shared speed limit.
 Without buttons: copy ``code_stage4c_autorun.py`` to the board as ``/code.py`` and this file as ``/code_stage4c.py``; it runs the experiments
@@ -917,13 +920,13 @@ async def exp8_single_motor_open_questions(rig):
     await asyncio.sleep_ms(300)
     if not _ok(result):
         fails.append(f"go_to(120) before go_home: {_problem(result)}")
-    before = await motor.encoder_tenths()
+    before = await motor.motor_count_tenths()
     student_before = await motor.angle()
     t0 = time.monotonic()
     token = await motor.go_home()
     seconds = time.monotonic() - t0
     await asyncio.sleep_ms(300)
-    count, now, home = await motor.encoder_tenths(), await motor.angle(), motor.home_position()
+    count, now, home = await motor.motor_count_tenths(), await motor.angle(), motor.home_position()
     zero_note = f"go_home from count {before} (angle() {student_before}): took {seconds:.2f} s, completed {token.was_completed}, count {count}, angle() {now}, home_position() {home}"
     rig.say(zero_note)
     # The student zero stays where it was, so the shaft at home reads the angle of the home, which ``home_position()`` gives (within the 3 degrees of the motor).
@@ -1027,9 +1030,9 @@ async def exp10_move_while_the_shaft_still_turns(rig):
             result = await _timed_turn(rig, i, 90, -sign, 50)
             await first
             await asyncio.sleep_ms(300)
-            at_end = await motor.encoder_tenths()
+            at_end = await motor.motor_count_tenths()
             await asyncio.sleep_ms(300)
-            later = await motor.encoder_tenths()
+            later = await motor.motor_count_tenths()
             took = result["t1"] - result["t0"]
             rig.say(f"{name} {case}: {'ok' if _ok(result) else _problem(result)}, the 90 degree turn took {took} ms, "
                     f"drift after it {later - at_end} tenths")
@@ -1060,16 +1063,16 @@ def _allow_low_speeds():
     the low-speed experiments that measured where that limit lies. Returns the function that puts the library's check back."""
     from planetx import motor
 
-    library_check = motor._check_speed
+    library_check = motor._ensure_valid_speed
 
     def check_0_to_100(speed, stop_allowed=False):
         if type(speed) is not int or speed < 0 or speed > 100:
             library_check(speed, stop_allowed)
 
-    motor._check_speed = check_0_to_100
+    motor._ensure_valid_speed = check_0_to_100
 
     def restore():
-        motor._check_speed = library_check
+        motor._ensure_valid_speed = library_check
 
     return restore
 
@@ -1086,7 +1089,7 @@ async def _e11_trace(motor, duration_ms):
     samples = []
     t0 = time.monotonic_ns()
     while True:
-        count = await motor.encoder_tenths()
+        count = await motor.motor_count_tenths()
         t = (time.monotonic_ns() - t0) // 1000
         samples.append((t, count))
         if t >= duration_ms * 1000:
@@ -1168,7 +1171,7 @@ async def _e11_run(rig):
             motor.stop()
             coast = await _e11_trace(motor, _E11_TRACE_MS)
             await asyncio.sleep_ms(_E11_LATE_MS)
-            late = await motor.encoder_tenths()
+            late = await motor.motor_count_tenths()
             d = _e11_stats(driven)
             c = _e11_stats(coast)
             rule_driven = _e11_still_rule(driven)
@@ -1261,12 +1264,12 @@ _E13_LATE_MS = 300  # a start that took longer than this counts as late in the s
 async def _e13_one_start(motor, speed, direction):
     """``start`` the motor and read its count back to back until it has moved more than 1 degree or 2 s have passed; then stop it and wait
     until it stands still. Returns the milliseconds from the start frame to the first read that saw the move, or ``None``: not started."""
-    before = await motor.encoder_tenths()
+    before = await motor.motor_count_tenths()
     motor.start(speed, direction)
     t0 = time.monotonic_ns()
     delay = None
     while True:
-        count = await motor.encoder_tenths()
+        count = await motor.motor_count_tenths()
         elapsed = (time.monotonic_ns() - t0) // 1_000_000
         if abs(count - before) > _E13_MOVED_TENTHS:
             delay = elapsed
@@ -1320,6 +1323,156 @@ async def _e13_run(rig):
     return "INFO", "not started / late per motor and speed: " + ", ".join(lines)
 
 
+_E14_STOP_FIRST_MS = 60  # a timed turn after a running start must take at least this much longer than one from rest (the board's settle: 109 to 184 ms)
+
+
+async def _timed_ms(awaitable):
+    """Await ``awaitable``; returns ``(its result, milliseconds it took)``."""
+    t0 = time.monotonic_ns()
+    result = await awaitable
+    return result, (time.monotonic_ns() - t0) // 1_000_000
+
+
+async def exp14_command_paths(rig):
+    """The command paths of ``lib/planetx/motor.py`` that the other experiments do not reach. Five steps (on both motors unless noted):
+    1. ``go_home`` runs in a task: during the drive home ``start`` of that motor raises ``MotorError`` (and does not expire ``go_home``'s token),
+       ``start`` of the other motor goes out; after ``go_home`` ``start`` works again.
+    2. ``start(0)`` stops a running shaft (the stop frame), which then stands still.
+    3. ``turn(0)`` in DEGREES, TURNS and SECONDS completes at once and sends nothing; a shaft that was turning keeps turning.
+    4. A timed ``turn`` (SECONDS) after a running ``start`` takes longer than one from rest (it stops the shaft first and waits for stillness),
+       and on the empty port M1 it raises no ``MotorError`` (no start check).
+    5. ``go_to(0, direction)`` with the shaft 0.2 degrees to either side of the target completes at once without turning, for ``CLOCKWISE``,
+       ``COUNTERCLOCKWISE`` and ``SHORTEST``.
+    PASS when every check holds."""
+    rig.mon.stop()  # the background monitor's reads would add to the timings
+    fails = []
+    a, b = rig.motors[0], rig.motors[1]
+    na, nb = rig.names[0], rig.names[1]
+    rig.begin(5)
+
+    rig.advance(f"{na}: go_home in a task; {na}.start during the drive home, {nb}.start meanwhile")
+    home = asyncio.create_task(a.go_home())
+    for _ in range(100):  # until the controller holds the motor: the go-home frame is out (the hold lasts at least 1 s)
+        if a._controller.is_held(a._index):
+            break
+        await asyncio.sleep_ms(10)
+    await asyncio.sleep_ms(100)
+    try:
+        a.start(30, CLOCKWISE)
+        fails.append(f"{na} start during go_home: no MotorError")
+    except MotorError as error:
+        rig.say(f"{na} start during go_home: MotorError: {error}")
+        if "driving home" not in str(error):
+            fails.append(f"{na} start during go_home: unexpected message: {error}")
+    before = await b.motor_count_tenths()
+    b.start(30, CLOCKWISE)
+    await asyncio.sleep_ms(300)
+    moved = await b.motor_count_tenths() - before
+    b.stop()
+    await b.wait_for_halt(1000)
+    rig.say(f"{nb} start during the drive home of {na}: moved {moved} tenths")
+    if moved < 100:
+        fails.append(f"{nb} start during the drive home of {na}: moved only {moved} tenths")
+    token = await asyncio.wait_for(home, 5)
+    rig.say(f"{na} go_home: completed={token.was_completed}, expired={token.is_expired}")
+    if not token.was_completed or token.is_expired:
+        fails.append(f"{na} go_home: completed={token.was_completed}, expired={token.is_expired}")
+    before = await a.motor_count_tenths()
+    a.start(30, CLOCKWISE)
+    await asyncio.sleep_ms(300)
+    moved = await a.motor_count_tenths() - before
+    a.stop()
+    await a.wait_for_halt(1000)
+    rig.say(f"{na} start after go_home: moved {moved} tenths")
+    if moved < 100:
+        fails.append(f"{na} start after go_home: moved only {moved} tenths")
+
+    rig.advance("start(0) after a running start, both motors")
+    for motor, name in zip(rig.motors, rig.names):
+        before = await motor.motor_count_tenths()
+        motor.start(50, CLOCKWISE)
+        await asyncio.sleep_ms(500)
+        running = await motor.motor_count_tenths()
+        token = motor.start(0, CLOCKWISE)
+        still = await motor.wait_for_halt(1000)
+        after = await motor.motor_count_tenths()
+        await asyncio.sleep_ms(300)
+        later = await motor.motor_count_tenths()
+        rig.say(f"{name} start(0): turned {running - before} tenths in 0.5 s, still={still}, drift after the stop {later - after} tenths")
+        if running - before < 300:
+            fails.append(f"{name} start(50) turned only {running - before} tenths in 0.5 s")
+        if not still or abs(later - after) > 5:
+            fails.append(f"{name} start(0): still={still}, count moved {later - after} tenths afterwards")
+        if token.is_expired or token.was_completed:
+            fails.append(f"{name} start(0): token completed={token.was_completed}, expired={token.is_expired}")
+
+    rig.advance("turn(0) in DEGREES, TURNS and SECONDS, then with a turning shaft, both motors")
+    for motor, name in zip(rig.motors, rig.names):
+        count = await motor.motor_count_tenths()
+        for unit, label in ((DEGREES, "DEGREES"), (TURNS, "TURNS"), (SECONDS, "SECONDS")):
+            token, took = await _timed_ms(motor.turn(0, COUNTERCLOCKWISE, unit=unit))
+            rig.say(f"{name} turn(0, unit={label}): completed={token.was_completed}, expired={token.is_expired}, {took} ms")
+            if not token.was_completed or token.is_expired or took > 100:
+                fails.append(f"{name} turn(0, unit={label}): completed={token.was_completed}, expired={token.is_expired}, {took} ms")
+        drift = await motor.motor_count_tenths() - count
+        if abs(drift) > 5:
+            fails.append(f"{name} turn(0): the count moved {drift} tenths")
+        motor.start(30, CLOCKWISE)
+        await asyncio.sleep_ms(300)
+        first = await motor.motor_count_tenths()
+        await motor.turn(0, CLOCKWISE)
+        await asyncio.sleep_ms(200)
+        second = await motor.motor_count_tenths()
+        rig.say(f"{name} turn(0) while the shaft turns: the count moved {second - first} tenths in 0.2 s afterwards")
+        if second - first < 100:
+            fails.append(f"{name} turn(0) stopped a turning shaft (moved {second - first} tenths in 0.2 s)")
+        motor.stop()
+        await motor.wait_for_halt(1000)
+
+    rig.advance(f"{na}: a timed turn from rest and after a running start; the empty port M1")
+    await a.turn(30, CLOCKWISE, speed=50)  # an arrived move: the shaft counts as at rest
+    _, from_rest = await _timed_ms(a.turn(1, CLOCKWISE, speed=30, unit=SECONDS))
+    await a.turn(30, COUNTERCLOCKWISE, speed=50)
+    a.start(50, CLOCKWISE)
+    await asyncio.sleep_ms(300)
+    token, after_start = await _timed_ms(a.turn(1, COUNTERCLOCKWISE, speed=30, unit=SECONDS))
+    await a.wait_for_halt(1000)
+    rig.say(f"{na} turn(1, SECONDS): {from_rest} ms from rest, {after_start} ms after a running start (completed={token.was_completed})")
+    if not 950 <= from_rest <= 1300:
+        fails.append(f"{na} timed turn from rest took {from_rest} ms")
+    if after_start - from_rest < _E14_STOP_FIRST_MS or not token.was_completed:
+        fails.append(f"{na} timed turn after a running start took {after_start} ms (from rest {from_rest}), completed={token.was_completed}")
+    empty = PlanetXSmartMotor(port=Nezha2.M1)
+    try:
+        token, took = await _timed_ms(empty.turn(1, CLOCKWISE, speed=30, unit=SECONDS))
+        rig.say(f"empty port M1 turn(1, SECONDS): completed={token.was_completed}, {took} ms")
+        if not token.was_completed or not 950 <= took <= 1400:
+            fails.append(f"empty port M1 timed turn: completed={token.was_completed}, {took} ms")
+    except MotorError as error:
+        fails.append(f"empty port M1 timed turn: MotorError: {error}")
+    finally:
+        empty.deinit()
+
+    rig.advance("go_to(0, direction) with the shaft 0.2 degrees from its target, both sides, both motors")
+    for motor, name in zip(rig.motors, rig.names):
+        await motor.set_zero()
+        saved = motor._zero_offset
+        for shift in (-2, 2):  # tenths of a degree: the target lies this far from the shaft, in the motor's reference frame
+            for direction, label in ((CLOCKWISE, "CLOCKWISE"), (COUNTERCLOCKWISE, "COUNTERCLOCKWISE"), (SHORTEST, "SHORTEST")):
+                here = await motor.motor_count_tenths()
+                motor._zero_offset = (here + shift) % 3600  # a ``const`` of ``planetx.motor`` is not importable on the board
+                token, took = await _timed_ms(motor.go_to(0, direction, speed=50))
+                drift = await motor.motor_count_tenths() - here
+                rig.say(f"{name} go_to(0, {label}), target {shift:+d} tenths away: completed={token.was_completed}, {took} ms, the count moved {drift} tenths")
+                if not token.was_completed or token.is_expired or took > 400 or abs(drift) > 10:
+                    fails.append(f"{name} go_to(0, {label}) with the target {shift:+d} tenths away: completed={token.was_completed}, {took} ms, moved {drift}")
+        motor._zero_offset = saved
+
+    if fails:
+        return "FAIL", "; ".join(fails)
+    return "PASS", "start during go_home raises, start(0) stops, turn(0) does nothing, a timed turn stops first, go_to next to its target does not turn"
+
+
 EXPERIMENTS = (
     ("rest readings, one small turn per motor", exp0_rest_and_presence),
     ("start at 20/50/100 percent, one motor at a time", exp1_start_calibration),
@@ -1335,6 +1488,7 @@ EXPERIMENTS = (
     ("low speeds: the count while driven and after a stop", exp11_low_speed_coast),
     ("a move whose shaft does not start: empty ports; speed 7", exp12_shaft_does_not_start),
     ("start delay: 50 starts per motor at 5 to 8 percent", exp13_start_delay),
+    ("command paths: start during go_home, start(0), turn(0), timed turn, go_to next to its target", exp14_command_paths),
 )
 
 

@@ -183,3 +183,30 @@ async def test_go_to_half_a_degree_away_still_turns(nezha, count, direction, tur
     token = await bounded(motor.go_to(100, direction, speed=50))
     assert token.was_completed
     assert nezha.angles[3] - count == turned
+
+
+# --- the bench experiment that runs these paths on the board ---
+
+
+async def test_bench_experiment_14_passes_on_the_model(nezha, monkeypatch):
+    """``code_stage4c.py`` E14 on the model: every check of the five steps holds. The model has no empty port M1 (it answers like a motor), so the
+    timed turn there only shows that no ``MotorError`` is raised."""
+    import types
+
+    from test_planetx_zero_read_gate import _bench_with_stub_display
+
+    bench = _bench_with_stub_display(nezha, monkeypatch)
+    monkeypatch.setattr(bench, "time", types.SimpleNamespace(monotonic_ns=lambda: int(nezha.now * 1_000_000)))
+    nezha.timed = True
+    nezha.start_moves = True
+    monkeypatch.setattr(bench, "_E14_STOP_FIRST_MS", 15)  # the model stops a shaft at once, so its settle is short
+    motors = [PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)]
+    lines = []
+    rig = types.SimpleNamespace(
+        motors=motors, names=["M3", "M4"], mon=types.SimpleNamespace(stop=lambda: None),
+        begin=lambda steps: None, advance=lines.append, say=lines.append,
+    )
+    verdict, summary = await asyncio.wait_for(bench.exp14_command_paths(rig), 120)
+    assert verdict == "PASS", (summary, lines)
+    assert sum("MotorError" in line for line in lines) == 1, lines  # the refused start of M3 during its drive home
+    healthy(nezha)

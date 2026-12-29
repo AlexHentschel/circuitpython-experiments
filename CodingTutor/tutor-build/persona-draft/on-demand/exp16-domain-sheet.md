@@ -84,6 +84,8 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
   sends the same stop command); teach `stop()` as the way to stop. `start()` raises `MotorError` while another task's `go_home()`
   drives that motor home (wait for it first); during the drive home `stop()` does not stop the shaft, it goes on home. A negative speed raises `ValueError`; its message says
   that a negative number is not the other direction and to pass `CLOCKWISE` or `COUNTERCLOCKWISE` as the direction.
+- Motor moves go to a place up front: `go_to` or `turn`. Starting the motor and stopping it when `angle()` reaches a value is not
+  a pattern to teach (the loop's timing and the coast of about 10 to 40 degrees after a stop make it miss).
 - Motor calls for a quick test (imports: `import asyncio`; `from planetx import Nezha2, PlanetXSmartMotor, RainbowRing,
   PixelSequence, CLOCKWISE, COUNTERCLOCKWISE, DEGREES`; check the names in the installed `planetx/__init__.py`): `motor = PlanetXSmartMotor(port=Nezha2.M1)`; `motor.start(speed, direction)` (plain; direction
   `CLOCKWISE` or `COUNTERCLOCKWISE`); `await motor.turn(amount, direction, speed=…, unit=DEGREES)`; `await motor.go_to(angle)`
@@ -110,6 +112,6 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
 ### (experimental) Map MakeCode habits to Exp16 explicitly; expect the async handler model to be the hard part
 - See `blocks-to-text-bridge.md`. The student-API notes give a few MakeCode-to-Exp16 translation rules and say "MakeCode compatibility is no longer a goal".
 
-**Maintenance (for the auditor, not the student):** motor facts here follow the driver as its refactoring of 2026-12-28 leaves it
-(Exp16 `lib/planetx/motor.py`, working tree after commit `b1e9c68`), read, not run; re-check them against the commit that ends that
-refactoring (`../tutor-build/learning-path-draft.md`, relative to the plugin folder, § 11, "Motor driver baseline").
+**Maintenance (for the auditor, not the student):** motor facts here follow the refactored driver, Exp16 `lib/planetx/motor.py`
+at commit `74691b4` (2026-12-28), read, not run; re-check them after the maintainer's review of that commit
+(`../tutor-build/learning-path-draft.md`, relative to the plugin folder, § 11, "Motor driver baseline").

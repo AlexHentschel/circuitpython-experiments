@@ -342,6 +342,8 @@ Card: `WORKING_STYLE.md` § Document Authoring · `[user]` · status `experiment
 
 **Notes**: Alex, exp16: I wrote "On MicroPython I believe `__slots__` doesn't enforce anything" while `concepts/circuitpython-runtime.md` § `__slots__` is not implemented (evidence-supported, upstream `adafruit/circuitpython#10517`) was on disk. Alex: "we are working in CircuitPython".
 
+Incident 2 (2026-12-28, exp16 motor review): asked whether `_fill` returning `buf` costs heap, the AI answered "In MicroPython bytecode, returning a reference allocates nothing" although `concepts/circuitpython-runtime-performance.md` § *Name loading* (shared VM, source read on 10.0.x) and § *A Python function or method call is never inlined* (frame on the C stack or the heap) were on disk and cited nothing. Alex: "This is CircuitPython. Internalize the difference and re-evaluate." Re-evaluation: the return itself allocates nothing (shared VM); the nesting `self._send(_fill(...))` raises the caller's operand stack by about 2 slots, which could push a frame past the on-stack limit (10.3.0 value unchecked, so left open).
+
 ### A local toolchain is this experiment's setup, not a library requirement
 
 Card: `WORKING_STYLE.md` § Document Authoring · `[user]` · status `established`.
@@ -707,6 +709,16 @@ Card: `WORKING_STYLE.md` (moved from `CODING_PRINCIPLES.md`, 2026-12-09) § Core
 Card: `WORKING_STYLE.md` § Judgment & Escalation · `[user]` · status `experimental`.
 
 **Notes**: 2026-12-22, coding-tutor, planning the multi-pass research distillation. Asked whether later passes re-read every source or only relevant ones, Alex chose selective re-reads but added: "keep in mind the cost of falsely clasifying a source as low-relevance. processing a low-relevance source again wastes resources; while erroneously dropping a source that is not low-relevance might loose relevant information. So mark sources as \"low-relevance\" conservatively (either very likely low relevance or no additional inforamation gain in two iterations already - which requires comparision of extracted information cross version - maybe you can employ sub-agents to judge the relevance)". Applied in the plan (local working notes, § 6 relevance rules). Related prior practice: the 2026-07 research loop's "inspect-first, dismiss-if-irrelevant; false positives preferred over false negatives" (`CodingTutor/notes-learnings-insights_for_building_tutor/05_research-corpus_iteration-1.md` method note) and the high-assurance M14 run's post-read relevance cull. Scope kept at `[user]` and the extraction/distillation task class (n=1); widen on recurrence in another context.
+
+### (experimental) Apply a small, tested, in-scope edit without asking
+
+Card: `WORKING_STYLE.md` § Judgment & Escalation · `[user]` · status `experimental` (promoted from `MONITORING.md` on 2026-12-28, on the second explicit statement its entry asked for).
+
+- **2026-12-10, exp16 neopixel review (first statement):** twice I asked before a small, tested, reversible fix; Alex: apply such changes autonomously. Counter-incident, same
+  review: after two design questions I changed code and Alex reverted both ("I didn't mean change the code"), hence the card's "a question asks for an answer, not an edit".
+  Full text: `MONITORING_ARCHIVE.md` § Live text of entries compacted 2026-12-16.
+- **2026-12-28, exp16 motor refactoring (second statement):** asked once whether one "apply" per step of the five-step handoff was enough, Alex answered "just apply all, I'll
+  review after". The standing rule "no `motor.py` edit without Alex's apply" was satisfied by that answer, not overridden: the card keeps such rules in force.
 
 ## Retired
 

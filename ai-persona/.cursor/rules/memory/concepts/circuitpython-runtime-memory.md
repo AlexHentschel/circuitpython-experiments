@@ -45,6 +45,8 @@ A packed RGB int (`(r << 16) | (g << 8) | b`, max `0xFFFFFF`) fits a small int o
 
 `micropython.const(expr)` is **parser-recognized**, folded at bytecode compile time. Enabled on CPy by `MICROPY_COMP_CONST (1)` + `MICROPY_COMP_MODULE_CONST (1)` [CPy-src, `py/circuitpy_mpconfig.h`, 2026-04-20]. A leading underscore makes the constant hidden from the module's global dict, so it takes no runtime dict slot [CPy-docs, `shared-bindings/micropython`, 2026-04-20]. Design Guide rules: "Always use via an import", "Limit use to global (module level) variables only", "Only used when the user will not need access to variable and prefix name with a leading underscore" [CPy-docs, Design Guide §"Use of MicroPython const()", 2026-04-20].
 
+**An underscore `const` cannot be imported on the board (2026-12-28).** Because the name is not in the module's dict, `from module import _NAME` raises `ImportError` on CircuitPython, while host tests pass: the host stand-in for `const` returns the value and the name exists as a normal global. Seen in exp16 board run 32 (a bench script importing `_`-prefixed constants of `lib/planetx/motor.py`; no motor moved). `evidence-supported` (one run). Act: a script or test that needs such a value defines its own copy or imports a public name; a host test cannot catch this unless it checks for `_`-prefixed imports.
+
 **A plain `NAME = 2` is not folded (2026-10-20).** `mpy-cross` substitutes the value only for `micropython.const`. After compile, three forms:
 
 | Source | Bytecode at each use | Runtime |

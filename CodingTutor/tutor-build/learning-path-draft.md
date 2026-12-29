@@ -373,6 +373,9 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
   within half a degree of `angle` does not turn. `await motor.go_zero()` is `go_to(0)`. Both return a Token, as `turn` does. After
   more than 180 degrees the shortest way goes on round, not back, maybe through the range a build's cables must not enter: in a
   build, pass the direction. `angle()` just below the mark reads 359, not -1 (`lib/planetx/motor.py`).
+- **Send the motor where it should end, up front (DI-31):** a move to a place is a `go_to` or a `turn`. Starting the motor and
+  stopping it when `angle()` reaches a value is a pattern the Tutor does not teach: the loop's timing and the coast after the stop
+  make it miss. A student who builds it is asked where the arm should end, then pointed to `go_to`; the choice stays theirs.
 - **Not in this experiment** (DI-31: advanced, on demand or in later lessons): `set_zero(degrees)`, `set_zero(stop_settle=False)`,
   `go_home()` / `home_position()`, `wait_for_halt()`, catching `MotorError`.
 - **Play-around (rising):** (1) A, B and C go to three fixed angles; (2) a park position: A and B nudge the arm by 10 degrees, C
@@ -715,8 +718,9 @@ No choice is open.
     build and the wrapper); still to do: copies of the Exp16 copy scripts that work from the student's workspace layout (M5).
   - Re-check the 5-second wait and the board's restart buttons on the board [A-9].
 - **Motor driver baseline (DI-26, DI-31).** Every motor call and behaviour in §§ 2, 3 (M1 to M3), 6.2, 6.3 and 8, and in the
-  plugin's `learning-path` and `exp16-domain-sheet` skills, follows the driver as its refactoring of 2026-12-28 leaves it: Exp16
-  `lib/planetx/motor.py` in the working tree after commit `b1e9c68`, with the decisions in Exp16 `Notes/motor-review-todo.md` (T11,
+  plugin's `learning-path` and `exp16-domain-sheet` skills, follows the refactored driver: Exp16 `lib/planetx/motor.py` at commit
+  `74691b4` (2026-12-28; board runs 29 to 33 on the V 1.0.2 Nezha passed, the final board set on V 1.0.3 follows the maintainer's
+  review), with the decisions in Exp16 `Notes/motor-review-todo.md` (T11,
   T12) and DI-30 with its addenda; read, not run. Against the earlier baseline `2f68190` (motor file of 2026-12-22, `a00cd0d`):
   - `start()` stays plain; `start(0, …)` sends the stop command; `start()` raises `MotorError` while another task's `go_home()`
     drives that motor home, and during the drive home `stop()` does not stop the shaft (it goes on home);
@@ -730,12 +734,13 @@ No choice is open.
   - `go_home()` raises `MotorError` when the shaft is not home 2 s after the zero command; a shaft blocked mid-move still makes
     `turn` and `go_to` wait until it is let go (the stall check is pulled back);
   - `wait_for_halt(timeout_ms=1000)` replaces `wait_for_halt(timeout=1.0)`.
-  When the refactoring is committed, re-check these places against that commit (a short pass; a difference goes into the cards
-  and the plugin skills with a version bump). Not taught by default (DI-31: advanced; on demand or in later lessons): `go_home` /
+  Checked on 2026-12-28: `74691b4` matches these points. After the maintainer's review, re-check against its commit (a short
+  pass; a difference goes into the cards and the plugin skills with a version bump). Not taught by default (DI-31: advanced; on demand or in later lessons): `go_home` /
   `home_position`, `wait_for_halt`, catching `MotorError`, `set_zero(degrees)`, `set_zero(stop_settle=False)`. Not used by the
   path yet, facts when met: `unit=TURNS` / `SECONDS`, the `int`-only arguments (`turn(22.5, …)` raises `TypeError`), one object
-  per motor port. Under discussion with the auditor (2026-12-28): a library-side wait for an angle and a Token-like result for
-  `wait_for_halt`; until decided, park, sweep and nudge in mast degrees stay at the application level (relevant to M1's wrapper).
+  per motor port. No library-side wait for an angle and no Token for `wait_for_halt` (DI-31): the
+  path teaches sending the motor to the right place up front; park, sweep and nudge in mast degrees stay at the application level
+  (relevant to M1's wrapper).
   Not in the driver yet, from the Exp16 host-test gap analysis (`Notes/test-coverage-gap-analysis.md`): the light sensor on the
   I2C port or a motor port raises `AttributeError`, not the `ValueError` it gives on J3 or J4 (the domain sheet says only that it
   needs J1 or J2, which stays true; the fix is decided, Exp16 `Notes/library-review-todo.md` L2).

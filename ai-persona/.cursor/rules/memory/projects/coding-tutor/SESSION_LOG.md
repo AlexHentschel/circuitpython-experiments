@@ -499,4 +499,15 @@ Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rul
 - [project:coding-tutor] Alex: follow the driver as the 2026-12-28 refactoring leaves it; `go_to` and `set_zero()` fundamental, the rest advanced; plugin updated before any human test
   time; an overnight simulation round only on his explicit go-ahead (silence is not approval). Recorded as `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-31; edited (uncommitted)
   `learning-path-draft.md` (new M3, § 11 rewritten), `persona-draft/on-demand/exp16-domain-sheet.md`, `STATE.md`, `LOG.md`; sandbox `tutor/skills/learning-path` and
-  `exp16-domain-sheet` (plugin still 0.1.0: bump only right before Alex reinstalls). Open with Alex: a library-side wait for an angle / Token-like `wait_for_halt`.
+  `exp16-domain-sheet` (plugin still 0.1.0: bump only right before Alex reinstalls). Then decided (Alex): no library-side wait for an angle (wrong pattern: send the motor to the right place up front); no Token for `wait_for_halt` (exp16 D-ZR28 stands).
+- [project:coding-tutor] Planning note for the motor test round: the harness (`TutorSandbox/harness/run_scenario.py`) runs the Tutor in a fresh workspace copy with only the plugin,
+  no exp16 library code, and the simulated student reports board behaviour from the scenario text; so a round can be built while the driver is still being refactored. Guard: just
+  before asking Alex's go-ahead for the overnight run, re-check the student-facing motor signatures and docstrings against the exp16 working tree (or the commit) and fix skills and
+  scenarios first if anything moved.
+- [project:coding-tutor] Motor test round built (sandbox, outside the repo): generator `TutorSandbox/harness/make_scenarios_m3.py` -> `harness/scenarios-m3/` (15 one-session
+  scenarios m01 to m15: M1, M2, M3, Keeper Watch II, on the refactored driver `74691b4`), runner `harness/run_round_m3.sh <snapshot> <parallel> <label>:<id> ...` (harness v4c),
+  frozen plugin `snapshots/tutor-mot1` (`tutor-m3a` is an older, unrelated snapshot: not reused). Trial: label `mot1t`, scenario m15. Also this pass: the "send the motor where it
+  should end, up front" rule in M3, the domain sheet and the plugin's `learning-path` skill; tutor records point at `74691b4`.
+- [project:coding-tutor] Trial `mot1t` m15 (45 s): harness works on `tutor-mot1`; teaching criteria all met, verdict partial only because no record was written (the student card
+  ended without a goodbye, so no wrap-up ran). Fixed in the generator: every m3 card now ends with 'bye'. Overnight plan proposed to Alex (rounds 1 to 3 with fixes, stop at
+  about 90 % of the five-hour window); waiting for his explicit go-ahead.

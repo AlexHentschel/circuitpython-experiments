@@ -16,7 +16,7 @@ markers; if one has gone, the others still locate it:
 
 ## T9. Names of the reference-frame conversions and of `_wait_student`
 
-- **Function**: `PlanetXSmartMotor._wait_student`, `_to_student_reference`, `_motor_angle_tenths`, `_close`, `_wait_delta`, and the field
+- **Function**: `PlanetXSmartMotor._wait_student`, `_to_student_reference`, `_close`, `_wait_delta`, and the field
   `_zero_offset`.
 - **Behavior**: the motor counts angles from its power-on pose (the motor reference), the student's `angle()` counts from the zero mark that
   `set_zero()` set (the student reference). Several methods convert between the two or compare values in one of them.
@@ -29,19 +29,19 @@ markers; if one has gone, the others still locate it:
     student angle, stated in the docstring), `_wait_delta` → `_wait_turned(token, start, amount, direction)`. `_wait_seconds` stays.
   - Name the conversion by result and source, `_student_from_motor(motor)`: the order matches the formula `σ = f(α)` of the file's top comment, and
     "reference" drops out. (The opposite conversion `_to_motor_reference` is gone; `go_to` and `set_zero` add `_zero_offset` themselves.)
-  - Use only the two words `motor` and `student` for the frames, in method names, parameters and comments. `_motor_angle_tenths` and
-    `_zero_offset` already fit.
+  - Use only the two words `motor` and `student` for the frames, in method names, parameters and comments. `_zero_offset` and the
+    comments in `angle()` and `set_zero()` already fit.
 - **Touches**: all callers inside `lib/planetx/motor.py` (`angle`, `_wait_*`), the comments that quote the names, and tests that call the private
   names (search `tests/`).
 
 ## T10. Introduce "motor reference frame", "student reference frame" and "home" as three separate concepts
 
 - **Function**: the comment block at the top of `lib/planetx/motor.py` that starts `Internally we work in UNITS of TENTHS of a DEGREE`; also
-  the class docstring of `PlanetXSmartMotor` and `PlanetXSmartMotor.encoder_tenths`.
+  the class docstring of `PlanetXSmartMotor` and `PlanetXSmartMotor.motor_count_tenths`.
 - **Behavior**: the block explains how the motor's own angle count relates to the student's angle, and where `go_home()` fits.
 - **Snippet**: `The motor has its own zero point (count 0). After power-on it is the position the shaft had then.` followed in the same
   bullet by the sentence on `go_home()` and the home. Similar wording: `The zero mark is initially the position the shaft has when the motor is
-  powered on` (class docstring) and `The zero of this count is the pose the shaft had when the motor was powered on` (`encoder_tenths`).
+  powered on` (class docstring) and `The zero of this count is the pose the shaft had when the motor was powered on` (`motor_count_tenths`).
 - **Check (Alex's question)**: is "After power-on it is the position the shaft had then" correct? Facts, from the board runs the comment itself
   cites (hardware note C15): the count is 0 at the pose the shaft had when the Nezha was switched on, whatever that pose, and this holds until the
   first zero command (`go_home`). So the sentence is right for that case, but it is misleading in four ways:
@@ -57,7 +57,7 @@ markers; if one has gone, the others still locate it:
   - **Home position**: a pose fixed inside each motor, the same after a power cycle; the target of `go_home()`.
   - **Student reference frame**: the zero mark of `angle()`. Its place in the motor frame is `_zero_offset`; `set_zero()` moves it. `go_home()` keeps
     it at the same pose of the shaft (the home moves in the student's frame instead, `home_position()`).
-  Put the home into the diagram. Use the three terms only in these senses in the class docstring and in `encoder_tenths`, and name the
+  Put the home into the diagram. Use the three terms only in these senses in the class docstring and in `motor_count_tenths`, and name the
   Nezha (not "the motor" or "the board") where a power cycle is meant.
 - **Order**: comment and docstring text only. Do it together with T9, which uses the same two frame names.
 
@@ -88,6 +88,8 @@ failed bus write no stop goes out either. No separate mechanism; a new check cop
   differ in what follows, and the saving is three lines each).
 - A separate method for a signed velocity (two count reads around the speed read, about 15 ms more; unreliable below about 40 degrees per second,
   where 8 ms moves the count by less than its noise). `speed()` and `angular_velocity()` stay unsigned; their docstrings say so.
+- `start` returning `None` like `stop`, or a `bool`: `start` keeps returning a `Token`, which a caller can ignore. The token is the only way to
+  ask whether a `start` is still the command driving the shaft (`is_expired`); a `bool` would always be true, because every failure raises.
 
 ## Deferred: a pause per motor
 
@@ -148,10 +150,58 @@ it and its counter (`_MotorController.stray_zeros`, printed by `code_stage4e.py`
 stray zeros. So far: one stress run on V 1.0.2 and one on V 1.0.3 with the 6-tick cool-down, both with 0 stray zeros. If any stray zero appears in
 future stress runs, keep the retry and look for the cause.
 
+## The controller as the one gate: step 1 before the first version ships, step 2 optional
+
+**Status (Alex, 2026-12-28): step 1 (the generic gate `motion`, last bullet of this section) is a to-do before the first version ships, not started. Step 2 (the service methods, table below) is optional and undecided.** Today `PlanetXSmartMotor` builds every frame itself (`_fill`, opcodes `0x46`, `0x47`,
+`0x5F`, `0x60`, `0x70`, `0x77`, `0x1D`) and takes the controller's private `_io_lock` around its async command writes (`_send_move`,
+`_halt_and_read_tenths`, `go_home`), because only the motor can re-check its token after waiting for an in-flight read. The controller therefore
+enforces reads, held motors and the cool-down, but not the lock discipline of async commands. Goal: the controller is the one gate and the one place
+that knows the protocol; the motor passes meaning (motor, direction, amount, token), not frames.
+
+**Step 2: service methods of the controller (proposal).** Tokens are passed in, so the controller re-checks `token.is_expired` after the lock frees up.
+
+| Method | Frames it owns | Replaces |
+|---|---|---|
+| `stop(motor)` (sync, no lock) | `0x5F` | `_send_stop` in `__init__`, `stop()`, `deinit()` |
+| `start(motor, direction, speed)` (sync, no lock; raises while held) | `0x60` | `start()` |
+| `async halt(token, motor) -> bool` | `0x5F` under the lock, `False` if the token expired | the lock in `_halt_and_read_tenths` |
+| `async move(token, motor, direction, amount, unit, speed) -> bool` | `0x77` when `target_speed` differs, then `0x70`, one lock hold | `_send_move`, `_send_limit` |
+| `async go_home(token, motor) -> bool` | `0x1D` and `hold_commands_for` in one lock hold | the lock in `go_home` |
+| `async read_angle(motor)`, `async read_speed(motor)` | `0x46` (with the zero retry), `0x47` | `_read_into`, `_angle_request`, `_speed_request`, `_read4`, `_read2` |
+| `async read_version()` | `0x88` | the manual reads in `code_stage4c.py`, `code_stage4e.py`, `code_stage4j.py` |
+| `send_frame(frame)` (raw tier, stays) | any | bench experiments that send unusual opcodes (`0x5D`, `0x88`) |
+
+`is_held`, `wait_released`, `release_commands` stay. Consequences to settle when it is done:
+
+- **One command buffer per controller.** A command is filled and written without an `await` in between, so one 8-byte buffer serves every motor and
+  both sync and async commands; the per-motor `_buf` goes. Reads need a request that survives the cool-down `await`, but the lock serializes reads,
+  so one read-request buffer per controller is enough; the per-motor `_angle_request` and `_speed_request` go. Document the "no `await` between
+  fill and write" rule where the buffer lives.
+- **Protocol knowledge moves.** `_fill`, the opcode list, `_encode_direction_to_byte`, `_encode_path_to_byte` and `_firmware_tenths_from` belong to
+  the controller section; the motor keeps the student-frame conversions (`_normalized_degrees_from_tenths`, `_zero_offset`).
+- **`_settle_ms` goes with it.** The settle becomes controller-internal (`_SETTLE_MS`), the scripts call `read_version()` and no longer need
+  `motor._settle_ms`; tests that set `settle_s=0` patch the constant instead.
+- **`_may_move`** is set after a gate method returned `True`, with no `await` in between.
+- **Two-frame cases.** `move` keeps the speed and the move frame in one lock hold (a relative move latches the speed current when its frame
+  arrives, C23); two separate gate calls would let another task's `0x77` in between.
+- **Cost.** One more coroutine allocation per gated call than today's `async with` (a few dozen bytes, short-lived). Touches `turn`, `go_to`,
+  `set_zero` and `go_home`; run the board set (`code_stage4c.py`, `code_stage4e.py`, `code_stage4j.py`) on the result. New host tests: a token that
+  expires while a read holds the lock sends nothing; no other task's `0x77` between the speed and the move frame; `go_home` sets the hold in the same
+  step as the frame. Do it before the final board set, so the boards run once.
+- **Step 1, to do before the first version ships (Alex and the AI, 2026-12-28).** One gated
+  primitive, `async motion(token, frame, speed_limit_frame=None) -> bool`: lock, token re-check, optional `0x77` frame (the target-speed frame) when
+  `target_speed` differs, the frame, and the hold when `frame[4] == 0x1D`. The controller already
+  reads `frame[2]` and `frame[4] == 0x77` in `send_frame`, so it adds no new kind of leak, and `_io_lock` becomes private. What stays on the caller:
+  only `0x5F`, `0x60`, `0x70`, `0x1D` frames built with `_fill` (documented, not checked) and a second 8-byte buffer per motor for the `0x77` frame.
+  The controller then offers the motors two async entry points, `read` and `motion`, next to the sync `send_frame` (stop, start, deinit) and the
+  queries `is_held` and `wait_released`; the motor still calls `wait_released` before `motion`. The service methods (step 2) can later be built on
+  `motion`, so step 1 is not thrown away. Host tests as listed under **Cost**; run the board set on the result.
+
 ## Order and dependencies
 
-- **Before the first version ships:** drop the zero-angle retry (section above). The library must be otherwise final first, then one more
-  `code_stage4e.py` stress run per Nezha (V 1.0.2 and V 1.0.3) with 0 stray zeros.
-- **Deferred with no date (Alex, 2026-12-28):** T9, T10, T11.5 and the pause per motor. T11.5 needs a real program that shows a stall that matters;
-  a pause per motor needs a multi-motor program that hits noticeable read latency behind another motor's commands. T9 and T10 are independent
-  of the rest; do them together, they use the same two frame names.
+- **Before the first version ships, in this order:** (1) step 1 of the controller as the one gate (the generic `motion`, section above);
+  (2) drop the zero-angle retry (section above). The library must be otherwise final first, then one more `code_stage4e.py` stress run per Nezha
+  (V 1.0.2 and V 1.0.3) with 0 stray zeros.
+- **Deferred with no date (Alex, 2026-12-28):** T9, T10, T11.5, the pause per motor and step 2 of the controller as the one gate (section above). T11.5
+  needs a real program that shows a stall that matters; a pause per motor needs a multi-motor program that hits noticeable read latency behind
+  another motor's commands. T9 and T10 are independent of the rest; do them together, they use the same two frame names.

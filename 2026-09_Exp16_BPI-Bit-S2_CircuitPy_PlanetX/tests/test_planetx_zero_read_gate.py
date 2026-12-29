@@ -95,6 +95,7 @@ class NezhaModel:
         self.gaps_after_absolute_move = []  # (opcode, ms) of every frame after the last absolute move 0x5D
         self.fail_next_write = False
         self.timed = False  # True: a relative move takes time (see ``moving``); False: the shaft arrives at once
+        self.start_moves = False  # True: a start frame 0x60 turns the shaft (with ``timed``-style travel) until a stop; False: it changes nothing
         self.limit_value = 900  # the speed limit last sent with 0x77: percent of top speed times 9, which is also degrees per second
         self.moving = {}  # port -> (time the move started, count at the start, count at the end, tenths per ms) while a timed move runs
         self.home_count = {}  # port -> the count of the motor's home pose in the motor's current frame (0 after a zero command; 0 if absent)
@@ -218,6 +219,8 @@ class NezhaModel:
                 self.moving[port] = (self.now, self.angles[port], self.angles[port] + delta, self.limit_value / 100)
             else:
                 self.angles[port] += delta
+        elif opcode == 0x60 and self.start_moves:  # start: the shaft runs at ``high`` percent of 900 tenths per second until a stop
+            self.moving[port] = (self.now, self.angles[port], self.angles[port] + (10**9 if arg == 1 else -(10**9)), high * 9 / 100)
         elif opcode == 0x5F:  # a stop halts a move where the shaft is (the count was brought up to date above); no coasting here
             self.moving.pop(port, None)
         elif opcode == 0x77:
@@ -372,12 +375,12 @@ async def test_a_reading_behind_the_start_does_not_end_a_turn(nezha):
     healthy(nezha)
 
 
-async def test_a_turn_of_whole_turns_ends_at_its_count_also_when_polls_are_more_than_a_turn_apart(nezha):
+async def test_a_turn_of_whole_turns_ends_at_its_count_also_when_polls_are_more_than_a_turn_apart(nezha, monkeypatch):
     """Two turns are 7200 tenths of the count, not "back at the start angle": the wait compares the count with start + 7200, so a poll interval
     longer than one turn of travel (here 700 ms at 900 degrees per second) neither ends the turn early nor loses a turn."""
     nezha.timed = True
     motor = PlanetXSmartMotor(port=Nezha2.M3)
-    motor._poll_ms = 700
+    monkeypatch.setattr("planetx.motor._POLL_MS", 700)
     start = nezha.angles[3]
     token = await bounded(motor.turn(2, CLOCKWISE, speed=100, unit=TURNS))
     assert token.was_completed
@@ -386,12 +389,12 @@ async def test_a_turn_of_whole_turns_ends_at_its_count_also_when_polls_are_more_
 
 
 @pytest.mark.parametrize("poll_ms", [29, 41])
-async def test_turn_polls_at_its_interval_far_from_the_end_and_back_to_back_in_its_last_50_ms(nezha, poll_ms):
-    """Alex, 2026-12-20/21: poll every ``_poll_ms`` while the end is far, and at once when the estimated time to the end (from the last two
-    reads) is less than 50 ms, whatever ``_poll_ms`` is. Reads are counted by their request frames; the first one is the start read."""
+async def test_turn_polls_at_its_interval_far_from_the_end_and_back_to_back_in_its_last_50_ms(nezha, monkeypatch, poll_ms):
+    """Alex, 2026-12-20/21: poll every ``_POLL_MS`` while the end is far, and at once when the estimated time to the end (from the last two
+    reads) is less than 50 ms, whatever ``_POLL_MS`` is. Reads are counted by their request frames; the first one is the start read."""
     nezha.timed = True
     motor = PlanetXSmartMotor(port=Nezha2.M3)
-    motor._poll_ms = poll_ms
+    monkeypatch.setattr("planetx.motor._POLL_MS", poll_ms)
     await bounded(motor.turn(720, CLOCKWISE, speed=50))
     polls = [t for opcode, port, t in nezha.frames if opcode == 0x46 and port == 3][1:]
     pairs = list(zip(polls, polls[1:]))
@@ -466,7 +469,7 @@ async def test_set_zero_preempted_during_settle_leaves_zero_unchanged(nezha):
 
 
 @pytest.mark.parametrize("command", ["start", "stop"])
-@pytest.mark.parametrize("read", ["angle", "encoder_tenths", "speed", "angular_velocity"])
+@pytest.mark.parametrize("read", ["angle", "motor_count_tenths", "speed", "angular_velocity"])
 async def test_a_student_command_then_a_read_stays_healthy(nezha, command, read):
     """A student's ``motor.start(...)`` (or ``stop``) followed by any read of the same motor."""
     motor = PlanetXSmartMotor(port=Nezha2.M4)
@@ -616,7 +619,7 @@ async def test_a_stop_from_another_task_during_a_read_is_detected_and_the_read_i
         motor.stop()
 
     task = asyncio.create_task(stopper())  # runs when the read yields in its gap
-    count = await motor.encoder_tenths()
+    count = await motor.motor_count_tenths()
     await task
     assert count == 1000
     assert [(opcode, port) for opcode, port, _ in nezha.frames] == [(0x46, 4), (0x5F, 4), (0x46, 4)]
@@ -635,7 +638,7 @@ async def test_a_command_never_waits_for_a_read(nezha):
         other.stop()
 
     task = asyncio.create_task(stopper())
-    assert await motor.encoder_tenths() == 1000
+    assert await motor.motor_count_tenths() == 1000
     await task
     assert nezha.sleeps == []
     assert [(opcode, port) for opcode, port, _ in nezha.frames] == [(0x46, 3), (0x5F, 4), (0x46, 3)]  # the stop wiped the reply, so the read repeated
@@ -684,7 +687,7 @@ async def test_start_during_another_motors_read_goes_out_at_once_and_that_read_a
     m3 = PlanetXSmartMotor(port=Nezha2.M3)
     m4 = PlanetXSmartMotor(port=Nezha2.M4)
 
-    reader = asyncio.create_task(m3.encoder_tenths())
+    reader = asyncio.create_task(m3.motor_count_tenths())
     await asyncio.sleep_ms(0)  # m3's request is out and its read sits in the settle wait
     token = m4.start(30, CLOCKWISE)  # no ``await``: the frame goes out here
     assert not token.is_expired
@@ -703,7 +706,7 @@ async def test_two_readers_take_turns_and_every_reply_is_its_own(nezha):
     m4 = PlanetXSmartMotor(port=Nezha2.M4)
 
     async def poll(motor, expected):
-        return [await motor.encoder_tenths() for _ in range(6)] == [expected] * 6
+        return [await motor.motor_count_tenths() for _ in range(6)] == [expected] * 6
 
     assert await asyncio.gather(poll(m3, 300), poll(m4, 400)) == [True, True]
     assert nezha.unread_requests == []
@@ -715,7 +718,7 @@ async def test_a_zero_angle_is_read_twice_and_a_zero_speed_once(nezha):
     """A zero angle may be a stray reply, so it is read once more (and then accepted); a zero speed is normal and never read again."""
     nezha.angles[4] = 0
     motor = PlanetXSmartMotor(port=Nezha2.M4)
-    assert await motor.encoder_tenths() == 0
+    assert await motor.motor_count_tenths() == 0
     assert len(nezha.fetch_gaps) == 2
     assert await motor.angular_velocity() == 0
     assert len(nezha.fetch_gaps) == 3
@@ -729,7 +732,7 @@ async def test_a_reader_that_is_cancelled_frees_the_reads(nezha):
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
-    assert await motor.encoder_tenths() == 1000
+    assert await motor.motor_count_tenths() == 1000
     assert len(nezha.unread_requests) == 1
     healthy(nezha)
 
@@ -785,7 +788,7 @@ async def test_go_home_waits_until_the_shaft_is_home_and_keeps_the_student_zero(
     await motor.set_zero(45)
     token = await motor.go_home()
     assert token.was_completed and not token.is_expired
-    assert abs(await motor.encoder_tenths()) <= 30
+    assert abs(await motor.motor_count_tenths()) <= 30
     assert await motor.angle() == motor.home_position() == 315  # the student zero (45 degrees at the power-on pose) did not move
     assert nezha.now >= 1000
     healthy(nezha)
@@ -819,7 +822,7 @@ async def test_a_stop_during_go_home_expires_its_token_without_sending_a_delayed
     assert 0x5F not in [opcode for opcode, _, _ in nezha.frames[zero_index:]]
     assert motor._zero_offset == 300  # the zero offset before (0) + the distance from home (-1200) - the count before the command (-1500)
     nezha.now += 1000
-    assert abs(await motor.encoder_tenths()) <= 30  # the shaft went on home
+    assert abs(await motor.motor_count_tenths()) <= 30  # the shaft went on home
     healthy(nezha)
 
 
@@ -829,7 +832,7 @@ async def test_the_zero_command_takes_the_plain_pause(nezha):
     motor._acquire()
     _fill(motor._buf, 4, 0, 0x1D, 0, 0xF5, 0)
     motor._send(motor._buf)  # the frame and the call that ``go_home`` uses
-    await motor.encoder_tenths()
+    await motor.motor_count_tenths()
     assert nezha.request_gaps == [(4, 6.0)]
     healthy(nezha)
 
@@ -1355,11 +1358,11 @@ async def test_a_stray_zero_angle_that_the_retry_catches_is_counted(nezha):
         if value is not None:
             buf[:] = value.to_bytes(4, "little")
     nezha.readfrom_into = first_zero
-    assert await motor.encoder_tenths() == 1234
+    assert await motor.motor_count_tenths() == 1234
     assert controller.stray_zeros == 1
     nezha.readfrom_into = original
     nezha.angles[3] = 0
-    assert await motor.encoder_tenths() == 0
+    assert await motor.motor_count_tenths() == 0
     assert controller.stray_zeros == 1
     healthy(nezha)
 

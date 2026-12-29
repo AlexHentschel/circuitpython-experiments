@@ -38,12 +38,6 @@ Bullet-per-entry. Keep each entry to 2–4 lines (about 900 B); fuller text goes
   - **Action on trigger**: state the helper's operation in one sentence; parameters not in it → move the conversion to the caller. Second incident → `CODING_PRINCIPLES.md` card (sibling of *A lower-level (building-block) method's docstring says what it does*), regenerate `DIRECTIVES_INDEX.md`.
   - **First observed**: 2026-12-10, exp16 `scroll_rotate`. **Scope**: `[user]`. **Full entry**: `MONITORING_ARCHIVE.md` § Live text of entries compacted 2026-12-16.
 
-- **Asking permission for a small in-scope edit that costs the human nothing**
-  - **Observation**: exp16 neopixel review, 2026-12-10: twice I asked before a small, tested, reversible fix; Alex: apply such changes autonomously. Counter-incident, same review: after two design questions I changed code and Alex reverted both ("I didn't mean change the code").
-  - **Trigger**: I am about to ask whether to apply an edit that is small, inside files already under review, covered by a test I can add, and not outward-facing.
-  - **Action on trigger**: apply it, add the test, report what changed and how to undo it. Still ask for anything outward-facing, destructive, or in another experiment. A question ("can we ...?", "should we ...?") asks for an answer, not an edit: answer first, with a cheap measurement; apply unasked only a fix Alex's text already calls for. Promote to `WORKING_STYLE.md` on a second explicit statement from Alex.
-  - **First observed**: 2026-12-10, Exp16 neopixel review. **Scope**: `[user]`. **Full entry**: `MONITORING_ARCHIVE.md` § Live text of entries compacted 2026-12-16.
-
 - **A helper that needs only data should be a plain function, which also makes it directly testable**
   - **Observation**: Alex asked to detach `_write_pattern` and `_place` (`_write_cells`) from the strip class (pixel buffer and count in, `show()` left to the caller): 33 direct tests ran without a strip, token or fake; a strict stand-in caught 17 of 17 mutants.
   - **Trigger**: a private method that reads only a few `self` attributes, or a test that builds a whole object to reach one helper.

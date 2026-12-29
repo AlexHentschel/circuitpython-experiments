@@ -1,0 +1,15 @@
+# Deployment 32, 2026-12-28 16:59, code_stage4c.py -> /code_stage4c.py (blob 65bd6a0, with E14, imported the module constant _FULL_TURN), autorun variant -> /code.py (blob ab7a49e: EXPERIMENTS (14,)); library as deployment 29
+# The program did not start: ImportError, a const of planetx.motor with a leading underscore is not importable on the board. No motor moved. Capture partly killed by the AI after the fix (second capture started while it ran)
+# reading /dev/cu.usbmodem0740D10F1BE91 at 115200 baud for 150.0s (read-only, no writes)
+[16:59:12] soft reboot
+[16:59:12] [2K[0Gcode.py output:
+[16:59:12] ]0;🐍Wi-Fi: off | code.py | 10.3.0\
+[16:59:15] Traceback (most recent call last):
+[16:59:15]   File "code.py", line 10, in <module>
+[16:59:15]   File "code_stage4c.py", line 103, in <module>
+[16:59:15] ImportError: can't import name _FULL_TURN
+[16:59:15] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[16:59:15] Code done running.
+[16:59:15] [2K[0GAuto-reload is on. Simply save files over USB to run them or enter REPL to disable.
+[16:59:15] 
+[16:59:15] Press any key to enter the REPL. Use CTRL-D to reload.

@@ -83,7 +83,7 @@ async def _poll(rig, i):
     motor = rig.motors[i]
     while rig.running:
         try:
-            count = await motor.encoder_tenths()
+            count = await motor.motor_count_tenths()
         except Exception as error:  # noqa: BLE001
             rig.read_errors += 1
             print(f"read error on motor {i + 1}: {type(error).__name__}: {error}")
@@ -105,7 +105,7 @@ async def _drive(rig, i, rounds):
     for number in range(rounds):
         await asyncio.sleep_ms(_REST_MS)
         try:
-            count = await motor.encoder_tenths()
+            count = await motor.motor_count_tenths()
         except Exception as error:  # noqa: BLE001
             rig.read_errors += 1
             print(f"read error on motor {i + 1}: {type(error).__name__}: {error}")
@@ -138,11 +138,11 @@ async def _drive(rig, i, rounds):
 async def _prepare(rig):
     """Turn motor 2 whole turns until its count is far from 0 and far from motor 1's count, and note both starting counts."""
     first, second = rig.motors
-    rig.centers[0] = await first.encoder_tenths()
+    rig.centers[0] = await first.motor_count_tenths()
     for _ in range(4):
         await asyncio.wait_for(second.turn(_SPREAD, CLOCKWISE, speed=80, unit=TURNS), _LIMIT_S)
         await asyncio.sleep_ms(_REST_MS)
-        rig.centers[1] = await second.encoder_tenths()
+        rig.centers[1] = await second.motor_count_tenths()
         if abs(rig.centers[1]) > 3 * _WINDOW and abs(rig.centers[1] - rig.centers[0]) > 3 * _WINDOW:
             return
     rig.fail(f"the counts could not be set apart: motor 1 {rig.centers[0]}, motor 2 {rig.centers[1]}")
@@ -160,7 +160,7 @@ async def run(motors, rounds=_ROUNDS):
     await asyncio.gather(*background)
     for i, motor in enumerate(motors):  # at the end every motor must still answer with a count that fits
         await asyncio.sleep_ms(_REST_MS)
-        rig.check(i, await motor.encoder_tenths(), "final read")
+        rig.check(i, await motor.motor_count_tenths(), "final read")
     retries = motors[0]._controller.retries
     stray_zeros = motors[0]._controller.stray_zeros
     seconds = time.monotonic() - started

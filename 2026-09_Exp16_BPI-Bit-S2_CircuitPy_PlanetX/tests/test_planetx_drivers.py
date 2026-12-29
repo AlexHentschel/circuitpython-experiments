@@ -28,7 +28,7 @@ from planetx import (
     PlanetXSmartMotor,
 )
 from planetx.motor import (
-    _check_amount,
+    _ensure_valid_amount,
     _encode_direction_to_byte,
     _encode_path_to_byte,
     _fill,
@@ -116,7 +116,7 @@ def motor_on(monkeypatch, sleep_ms_shim):
         monkeypatch.setattr(Nezha2.I2C, "_bus", None)
         motor = PlanetXSmartMotor(port=port)
         motor._settle_ms = round(settle_s * 1000)
-        motor._poll_ms = int(poll_s * 1000)
+        monkeypatch.setattr("planetx.motor._POLL_MS", int(poll_s * 1000))
         if at_rest:
             # The scripted reads of a test do not include the settle after construction: the shaft counts as standing still, and the stop that
             # the construction sent is taken off the record.
@@ -963,16 +963,16 @@ def test_turn_amount_must_fit_the_two_bytes_of_the_frame():
 
     - Covers: ``turn`` sending a frame whose amount differs from the amount the wait expects (a 65536 degree turn would
       be sent as 0 and then waited for until another command takes the motor).
-    - How: ``_check_amount`` accepts 0 and 65535, raises ``ValueError`` for -1 and 65536, and ``TypeError`` for ``True`` and 1.5.
+    - How: ``_ensure_valid_amount`` accepts 0 and 65535, raises ``ValueError`` for -1 and 65536, and ``TypeError`` for ``True`` and 1.5.
     """
-    _check_amount(0)
-    _check_amount(65535)
+    _ensure_valid_amount(0)
+    _ensure_valid_amount(65535)
     for bad in (-1, 65536):
         with pytest.raises(ValueError, match="amount must be in the range 0 to 65535"):
-            _check_amount(bad)
+            _ensure_valid_amount(bad)
     for bad in (True, 1.5):
         with pytest.raises(TypeError):
-            _check_amount(bad)
+            _ensure_valid_amount(bad)
 
 
 @pytest.mark.asyncio
@@ -1050,8 +1050,8 @@ async def test_speed_reads_two_bytes_and_angle_reads_four(motor_on):
     assert bus.read_sizes == [2, 2, 4]
 
 
-async def test_encoder_tenths_is_the_signed_unwrapped_count_and_set_zero_does_not_change_it(motor_on):
-    """``encoder_tenths`` returns the motor's own count, with its sign and whole turns, at full resolution.
+async def test_motor_count_tenths_is_the_signed_unwrapped_count_and_set_zero_does_not_change_it(motor_on):
+    """``motor_count_tenths`` returns the motor's own count, with its sign and whole turns, at full resolution.
 
     - Covers: wrapping or rounding the public count like ``angle()``; ``set_zero`` shifting it; reading with the wrong buffer size.
     - How: replies for -10, 3 turns + 55.5° and -2 turns - 0.7° come back unchanged; after ``set_zero`` the same reply still reads the same,
@@ -1060,14 +1060,14 @@ async def test_encoder_tenths_is_the_signed_unwrapped_count_and_set_zero_does_no
     counts = [-10, 3 * 3600 + 555, -2 * 3600 - 7]
     bus = FakeBus(reads=[count.to_bytes(4, "little", signed=True) for count in counts])
     motor = motor_on(bus, Nezha2.M4, settle_s=0)
-    assert [await motor.encoder_tenths() for _ in counts] == counts
+    assert [await motor.motor_count_tenths() for _ in counts] == counts
     assert bus.read_sizes == [4, 4, 4]
     assert [frame[4] for frame in bus.writes] == [0x46, 0x46, 0x46]
 
     bus = FakeBus(reads=[_tenths(100), (3 * 3600 + 555).to_bytes(4, "little", signed=True), _tenths(100)])
     motor = motor_on(bus, Nezha2.M3, settle_s=0)  # a second motor in this test needs its own port
     await motor.set_zero()  # reads 100 degrees and makes that the zero mark of ``angle()``
-    assert await motor.encoder_tenths() == 3 * 3600 + 555
+    assert await motor.motor_count_tenths() == 3 * 3600 + 555
     assert await motor.angle() == 0
 
 

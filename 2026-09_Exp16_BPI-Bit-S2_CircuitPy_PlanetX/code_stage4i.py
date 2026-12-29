@@ -170,7 +170,7 @@ class Bench:
             return
         _, degrees, direction, speed, _ = step
         target = degrees * 10 * (1 if direction == CLOCKWISE else -1)
-        before = await motor.encoder_tenths()
+        before = await motor.motor_count_tenths()
         print(f"[4i] step {index + 1} runs: {describe(step)}")
         samples = []
         tracing = [True]
@@ -185,7 +185,7 @@ class Bench:
         await asyncio.sleep_ms(_COAST_MS)
         tracing[0] = False
         await tracer
-        travel = await motor.encoder_tenths() - before
+        travel = await motor.motor_count_tenths() - before
         error = travel - target
         print(f"RESULT step {index + 1} {describe(step)}: {outcome}, travel {travel / 10:+.1f} deg of {target / 10:+.1f} "
               f"(error {error / 10:+.1f}), in {took} ms")
@@ -196,7 +196,7 @@ class Bench:
         await self._show_result(good)
 
     async def _run_home(self, index, motor, polled):
-        before = await motor.encoder_tenths()
+        before = await motor.motor_count_tenths()
         print(f"[4i] step {index + 1} runs: {describe(STEPS[index])}, count before {before / 10:+.1f}")
         samples = []
         tracing = [True]
@@ -211,7 +211,7 @@ class Bench:
         tracing[0] = False
         if tracer is not None:
             await tracer
-        after = await motor.encoder_tenths()
+        after = await motor.motor_count_tenths()
         jump = self.jumps[0] if self.jumps else 0
         print(f"RESULT step {index + 1} {describe(STEPS[index])}: {outcome}, count before {before / 10:+.1f}, jump {jump / 10:+.1f} "
               f"(short by {(abs(before) - abs(jump)) / 10:+.1f}), count after {after / 10:+.1f}, in {took} ms")
@@ -226,7 +226,7 @@ class Bench:
     async def _trace(self, motor, samples, tracing):
         t0 = _now_ms()
         while tracing[0]:
-            samples.append((_now_ms() - t0, await motor.encoder_tenths()))
+            samples.append((_now_ms() - t0, await motor.motor_count_tenths()))
             await asyncio.sleep_ms(_TRACE_MS)
 
 

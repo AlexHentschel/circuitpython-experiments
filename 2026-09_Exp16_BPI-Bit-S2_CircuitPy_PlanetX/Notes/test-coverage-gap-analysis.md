@@ -94,7 +94,7 @@ These are paths a student can call. They are not T11 logic bugs by themselves.
 |---|---|---|
 | **`go_zero()` happy path** | Public method; body is `go_to(0, …)`. Only argument errors are tested (`speed` floor, bad direction). | Probe: from 100 tenths, `go_zero()` completed and sent a 10° counter-clockwise `0x70`. |
 | **`turn(..., unit=SECONDS)`** | Documented third unit. Skips the checks the `turn` docstring promises (T11.3). Also untested: `stop` during a SECONDS wait; bad `unit`. | Grep: `SECONDS` absent from `tests/`. Probe: bad unit 99 raises `ValueError`. |
-| **`turn` amount 0** | `_check_amount(0)` is accepted. No test runs `turn(0, …)`. | Grep of `tests/` for `turn(0`. |
+| **`turn` amount 0** | `_ensure_valid_amount(0)` is accepted. No test runs `turn(0, …)`. | Grep of `tests/` for `turn(0`. |
 | **Invalid `turn` unit** | Code raises. Untested. | Probe above. |
 | **`go_to` forced direction at the target** | T11.4; docstring vs code. | Probe above. |
 | **`average_lux` `pause_ms` checks** | Code type-checks and rejects negative. Tests only reject bad `measurements`. | Probe: `True` / `1.5` → `TypeError`; `-1` → `ValueError`. |

@@ -4,6 +4,37 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: entries older than `2026-12-20` (314 entries `2026-09-20` to `2026-12-10` moved 2026-12-16; 25 entries `2026-12-11` to `2026-12-19 (night)` plus the interleaved `2026-12-20` USB-C entry moved 2026-12-26) live verbatim, in original order, in `SESSION_LOG.archive.md`. Search there for older dates.
 
+## 2026-12-28 (evening) — Alex's review of the refactored `motor.py` band, first round (same chat, after the 17:05 entry)
+
+- [project:circuitpython-exp16-planetx] Applied on Alex's "apply": the `_ARRIVED` / `_SENT_ONLY` docstring split (the 2 to 5 degree half rule and the C30 evidence now sit in
+  `_ARRIVED`, `_SENT_ONLY` keeps the 1-degree rule), one typo fix and a comment rewrite at the read-request buffers in `PlanetXSmartMotor.__init__`. Alex applied three further
+  docstring edits himself (the cool-down wording, the `set_zero` sentence, the `start` token note). Host suite 1610 passed after each; no board run needed (docstrings and comments only).
+  Checked without change: the controller summary of the sync commands (`_MotorController` docstring) against `start`, `send_frame` and `is_held`.
+- Decision (Alex): `start` keeps returning a `Token`, which a caller can ignore (the token is the only way to ask whether a `start` is still the current command; a `bool` would always be
+  true). Recorded in `Notes/motor-review-todo.md` § *Considered and not done*.
+- Open (Alex's decision): `_fill` returning `buf` so the five fill-then-send pairs become `self._send(_fill(...))`. Checked on a scratch copy with Alex's OK for one `mpy-cross` use: the
+  nesting raises `n_state` by 2 in `_send_stop`, `_send_limit`, `start` (plain functions: frames come from the pystack in CircuitPython 10.3.0, no GC heap) and in `_send_move`, `go_home`
+  (coroutines: +8 bytes per instance, 0 or 16 after block rounding); the `.mpy` shrinks by 23 bytes. Cost is negligible, the gain is five lines. Concept note updated:
+  `concepts/circuitpython-runtime-performance.md` § *A Python function or method call is never inlined*. Nothing applied to `motor.py`.
+- For the duration of the refactoring Alex asked to skip the `mpy-cross` size check; the host suite still runs after each edit.
+- Correction: the AI wrote "MicroPython bytecode"; Alex: this is CircuitPython. Counted on the card *Before stating how the board behaves ... say "CircuitPython"* (1 reinforcement).
+
+## 2026-12-28 (about 17:05) — refactoring of the unreviewed `motor.py` band applied and checked on the board (from the refactoring chat's summary)
+
+- [project:circuitpython-exp16-planetx] Handoff steps 1 to 5 applied under Alex's "just apply all, I'll review after"; Alex committed them as `74691b4`: helpers `_check_open`,
+  `_send_stop`, `_read_count`; `_to_student_reference` inlined; plain `start()` with `MotorError` while another task's `go_home` holds the motor (`_MotorController.is_held()`);
+  `start(0)` = stop frame (also dropped silently during homing); `turn(0)` a no-op for every unit (takes the motor, completed token, no frame, does not stop a turning shaft);
+  `SECONDS` stops first; `go_to` within 0.5 degrees completes at once; the small-move wait (`_SENT_ONLY`, `_arrived(token, tenths)`); unsigned-speed docstrings. Host suite 1610
+  passed (new `tests/test_planetx_motor_commands.py`, `tests/test_planetx_small_moves.py`). The AI's judgement calls and all student docstring wordings await Alex's review
+  (`git diff b1e9c68 74691b4 -- lib/planetx/motor.py`); Alex is reviewing and lightly refactoring in parallel.
+- Board runs 29 to 33 on Nezha V 1.0.2 (motors C on M3, D on M4): `code_stage4c.py` E0 to E10, 7, 10, 12 all PASS (Alex watched E10); `code_stage4e.py` stress PASS, 0 stray
+  zeros; `code_stage4j.py` PASS, 1-degree moves 0 of 48 failed; E14 (new: `start` during `go_home` raises, `start(0)` stops, `turn(0)` no-op, timed turn stops first, `go_to`
+  next to its target does not turn) failed once on an `ImportError` (an underscore `const` is not importable on the board: `concepts/circuitpython-runtime-memory.md` § `const()`),
+  then PASS. 33 of 38 granted deployments used. Uncommitted after `74691b4`: E14 in `code_stage4c.py`, the `start_moves` test-model flag and the E14 host test, ledger rows 29
+  to 33, raw logs `Notes/hardware/logs/2026-12-28_16-*` and `17-00`, `Notes/motor-review-todo.md` reduced to T9, T10, T11.5 and the deferred items.
+- Open: Alex's review; then the final board set (`code_stage4c.py` with E14, `code_stage4e.py`, `code_stage4j.py`) on V 1.0.3, and on V 1.0.2 again if the review changes the
+  library (up to 6 deployments against 5 left; the V 1.0.3 stress run doubles as the retry-removal check); before the first version ships, drop the zero-angle retry.
+
 ## 2026-12-28 (late night) — catch-up chat: CodingTutor motor records brought in line with the exp16 decisions
 
 - [project:coding-tutor] [cross-experiment] With Alex's yes, updated (uncommitted) CodingTutor `tutor-build/DESIGN-INPUTS.md` (DI-30: new small-move and
@@ -11,6 +42,8 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
   half covered, 1 degree sent only, `turn(0)` no-op for every unit; `speed()` / `angular_velocity()` stay unsigned (C30); `go_home` raises `MotorError` 2 s after
   the zero command (`_HOME_TIMEOUT_MS`, since exp16 `b483695`). Left for the curriculum update after the driver settles: the M2 trap line in the draft and the
   domain sheet `persona-draft/on-demand/exp16-domain-sheet.md` ("`go_home` has no time limit", small moves).
+- [project:circuitpython-exp16-planetx] Stale, not fixed (refactoring chat's area): exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md` section 6 items 6 and 7
+  still describe `set_zero()` as plain with a blocking read and an awaited `set_zero` as "not needed"; the driver since `b1e9c68` has `async set_zero(degrees=None, *, stop_settle=True)`.
 
 ## 2026-12-28 (night) — phase transition: refactoring of the unreviewed `motor.py` band goes to a fresh chat (no-plan handoff)
 

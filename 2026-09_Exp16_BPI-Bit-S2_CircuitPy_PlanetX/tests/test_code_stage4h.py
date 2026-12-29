@@ -46,7 +46,7 @@ async def test_the_bench_runs_start_and_turn_and_reports_each_motor(nezha, monke
     bench_module = _load(monkeypatch, nezha)
     import planetx.motor as motor_module
 
-    monkeypatch.setattr(motor_module, "_check_speed", motor_module._check_speed)  # the library's check comes back after the test
+    monkeypatch.setattr(motor_module, "_ensure_valid_speed", motor_module._ensure_valid_speed)  # the library's check comes back after the test
     bench_module.allow_low_speeds()  # as ``main`` does: the bench uses speeds below the library's lowest one
     assert len(bench_module.SETTINGS) == 20
     assert bench_module.SETTINGS[0] == ("start", 1) and bench_module.SETTINGS[-1] == ("turn", 10)

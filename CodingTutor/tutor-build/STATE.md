@@ -81,11 +81,11 @@ Canonical design questions: `../notes-learnings-insights_for_building_tutor/03_o
 5. Resolved (DI-28): the records warning is desired, not required; given when the person takes up the offer.
 6. DI-27's open question (is CircuitPython Sync still needed, or do the copy scripts replace it): `setup-package-notes.md`.
 7. **Motor curriculum and the driver (DI-31).** The curriculum draft, the domain sheet and the plugin's `learning-path` and
-   `exp16-domain-sheet` skills follow the driver as its 2026-12-28 refactoring leaves it (Exp16 working tree after `b1e9c68`): plain
+   `exp16-domain-sheet` skills follow the refactored driver (Exp16 `74691b4`, 2026-12-28; board runs on V 1.0.2 passed): plain
    `start()` / `stop()`, an awaited `set_zero()`, the small-move and `turn(0)` behaviour, unsigned speeds, the 2 s limit of
-   `go_home`; a new experiment M3 teaches `go_to` and `set_zero()` (`learning-path-draft.md` § 3). Left: a short re-check
-   against the commit that ends the refactoring (§ 11), and the version bump of the sandbox plugin before the auditor reinstalls
-   it. Under discussion: a library-side wait for an angle and a Token-like result for `wait_for_halt`.
+   `go_home`; a new experiment M3 teaches `go_to` and `set_zero()` (`learning-path-draft.md` § 3). Checked against
+   `74691b4`; left: a re-check after Alex's review of that commit (§ 11), and the version bump of the sandbox plugin before the auditor reinstalls
+   it. No library-side wait for an angle, no Token for `wait_for_halt` (DI-31).
 
 ## Next step
 

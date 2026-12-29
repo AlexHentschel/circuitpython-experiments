@@ -141,9 +141,9 @@ def _install_spy(rig):
 
 async def _rest_count(motor):
     """The count at rest: the median of 3 reads (the count's noise is 2 to 3 tenths)."""
-    a = await motor.encoder_tenths()
-    b = await motor.encoder_tenths()
-    c = await motor.encoder_tenths()
+    a = await motor.motor_count_tenths()
+    b = await motor.motor_count_tenths()
+    c = await motor.motor_count_tenths()
     return _median3(a, b, c)
 
 
@@ -162,7 +162,7 @@ async def _one_move(rig, i, amount, direction, speed, rep):
     frame_at = returned if rig.frame_at is None else rig.frame_at
     n = 0
     while n < _TRACE_MAX:
-        rig.counts[n] = await motor.encoder_tenths()
+        rig.counts[n] = await motor.motor_count_tenths()
         now = _ticks_ms()
         rig.times[n] = (now - frame_at) & _TICKS_MASK
         n += 1
@@ -228,11 +228,11 @@ async def _speed_sign(rig, i):
     for direction, name in ((COUNTERCLOCKWISE, "ccw"), (CLOCKWISE, "cw")):
         task = asyncio.create_task(motor.turn(3, direction, speed=50, unit=TURNS))
         await asyncio.sleep_ms(500)
-        first = await motor.encoder_tenths()
+        first = await motor.motor_count_tenths()
         raws = []
         for _ in range(5):
             raws.append(await motor.angular_velocity())
-        last = await motor.encoder_tenths()
+        last = await motor.motor_count_tenths()
         try:
             await task
         except Exception as exc:  # noqa: BLE001

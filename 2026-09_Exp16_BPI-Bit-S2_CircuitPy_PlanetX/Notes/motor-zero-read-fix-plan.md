@@ -139,7 +139,7 @@ Methods:
 
 ### 5.3 Student API after the round
 
-- Reads are coroutines: `await motor.angle()`, `await motor.encoder_tenths()`, `await motor.speed()`, `await motor.angular_velocity()` (Alex,
+- Reads are coroutines: `await motor.angle()`, `await motor.motor_count_tenths()`, `await motor.speed()`, `await motor.angular_velocity()` (Alex,
   2026-12-19: tokens and values come from awaited calls in this design). One way to read; no synchronous public read.
 - `turn`, `go_to`, `go_zero` stay coroutines and poll through the asynchronous read.
 - `stop`, `start`, `set_zero`, `deinit` stay plain methods (R5); `go_home` is an awaited move that keeps the student zero; `home_position()` is a

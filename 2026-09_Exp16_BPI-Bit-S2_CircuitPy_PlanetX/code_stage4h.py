@@ -76,7 +76,7 @@ class Bench:
         kind, speed = SETTINGS[self.index]
         counts = []
         for motor in self.motors:  # no ``await`` inside a comprehension on CircuitPython
-            counts.append(await motor.encoder_tenths())
+            counts.append(await motor.motor_count_tenths())
         self.started = (kind, speed, time.monotonic_ns() // 1_000_000, counts)
         if kind == "start":
             for motor in self.motors:
@@ -115,7 +115,7 @@ class Bench:
         await asyncio.sleep_ms(300)  # the coast after a stop (at most about 1 degree at these speeds)
         turned = True
         for i, motor in enumerate(self.motors):
-            travel = await motor.encoder_tenths() - before[i]
+            travel = await motor.motor_count_tenths() - before[i]
             outcome, took = outcomes[i]
             turned = turned and abs(travel) > _TURNED_TENTHS
             print(f"RESULT {kind} {speed}% {self.names[i]}: {outcome}, {travel / 10:+.1f} deg in {took} ms, "
@@ -131,13 +131,13 @@ def allow_low_speeds():
     bench measured where that limit lies."""
     from planetx import motor
 
-    library_check = motor._check_speed
+    library_check = motor._ensure_valid_speed
 
     def check_0_to_100(speed, stop_allowed=False):
         if type(speed) is not int or speed < 0 or speed > 100:
             library_check(speed, stop_allowed)
 
-    motor._check_speed = check_0_to_100
+    motor._ensure_valid_speed = check_0_to_100
 
 
 async def main():

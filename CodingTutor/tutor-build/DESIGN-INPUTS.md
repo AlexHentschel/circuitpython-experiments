@@ -741,4 +741,8 @@ Decided for the motor driver review (Exp16 `lib/planetx/motor.py`); no code chan
   version bump; the auditor repeats the install steps in the test set-up. The AI advises the next steps once testing is due.
 - **Overnight simulation test:** a full five-hour usage window may go to an unattended test run tonight, but only after the
   auditor confirms that the work has reached the right point for it. Silence is not approval.
-- **Open, under discussion:** a library-side wait for an angle, and a Token-like result for `wait_for_halt`.
+- **No library-side wait for an angle** (Alex, later the same day): starting a motion and stepping in at the right moment is the
+  wrong pattern to teach; the Tutor teaches sending the motor to the right place up front (`go_to`, `turn`), and steers a student
+  who builds the start-then-stop pattern towards it (AI: a line in M3, the domain sheet and the plugin's `learning-path` skill). **No Token for
+  `wait_for_halt`**: it stays as decided in Exp16 on 2026-12-21 (fix plan D-ZR28): a Token marks which command owns the motor, so
+  taking one would expire another task's running move; it sends nothing and returns `True` or `False`, like `angle()` takes none.
