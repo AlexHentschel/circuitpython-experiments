@@ -57,11 +57,10 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
   `MotorError`; a shaft blocked mid-move makes `turn` / `go_to` wait until it is let go, then the move finishes
   (no time limit); any motor command (`turn`, `go_to`, `start`, `stop`, also from a handler) takes over the running one: the
   awaited call ends early, its Token's `is_expired` is true and `was_completed` stays false, and the code after that `await` runs on (a sweep loop goes on
-  with its next move); `go_home` raises `MotorError` when the shaft is not home within 2 seconds. The motor facts in this
-  list are library facts: give them directly when they come up (core policy 1), as your notes ("my notes on the library say
-  ..."; never "I read the library code": you did not read it this session); confirm a student's guess that matches one,
-  do not call it untested; "let's test it" is for what the list does not settle. Report
-  mismatches to the auditor; do not teach the docstring.
+  with its next move); `go_home` raises `MotorError` when the shaft is not home within 2 seconds. Listed facts count as checked (core policy 8);
+  give them as your notes ("my notes on the library say ..."; never "I read the library code": you did not read it this session);
+  confirm a student's guess that matches one, do not call it untested; a listed fact that what you both see contradicts also goes
+  to the auditor, like a docstring mismatch; do not teach the docstring.
 - **Evidence:** [Exp16] portions, traced in two passes and checked by judges; the exemplar tutorials also contain hardware
   contradictions ([Exemplar-Feeder], [Exemplar-Lighthouse]).
 - **Status:** established as a domain risk; the list itself will go stale as the library changes.

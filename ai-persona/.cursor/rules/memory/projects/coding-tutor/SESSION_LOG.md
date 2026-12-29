@@ -528,3 +528,22 @@ Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rul
 - 12-29 03:51 round `mot3` (7 scenarios, $7.29): 1 pass (m05), 6 partial; stopped after round 3 (diminishing returns: what is left is records credit, uneven teaching
   moves and the cable point, not motor facts). Total $38.86; seven-day usage 80 % -> 88 %. Record `CodingTutor/tutor-build/experiments/2026-12-29_motor-m3-tests.md`;
   `STATE.md` OQ 7 and Next step 1, `LOG.md` updated (uncommitted). Next: re-check after Alex's review is committed, then the plugin version bump.
+- 12-29 ~11:30 catch-up on the executor's round (commit `f0f093a`). Alex confirmed the executor's reading: listed motor facts are given
+  directly (policy 1); "let's test it" (policy 8) is for what the list does not cover, AND for a listed fact the student wants to check or
+  an observation seems to contradict (keep the door to experiment open; no re-testing by habit; do not stress "beta"). Recorded in
+  `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-31 (last bullet); the domain sheet's sentence widened in the draft and
+  `TutorSandbox/tutor/skills/exp16-domain-sheet/SKILL.md` (uncommitted). Policy texts themselves unchanged.
+- 12-29 Alex on stalling (proposal pending his yes): the Tutor never proposes holding or blocking the shaft, does not discourage a student's
+  few careful tries, and records stall observations for the auditor. Proposed: rewrite the held-shaft lines (domain sheet, M1, M3: today
+  "never hold" and "never repeat, now or later" are stricter than Alex wants); a hardware label in `templates/auditor/observations.md`;
+  the vendor protection line; a vendor-page list (specs, wiring, pictures; never code); a DI-31 note.
+- [project:coding-tutor] Finding (evidence-supported, read 2026-12-29): the EF05071 wiki names "temperature protection, blocking
+  protection, voltage protection" with no limits, behaviour or user warnings. The library stops a shaft held at the start after 0.5 s,
+  but keeps driving a shaft blocked mid-move with no limit, so a long stall (an arm jammed in a build) is guarded only by that
+  unspecified firmware protection. The plugin ships no vendor URLs (REFERENCES.md stays in the repo); wiki pages for EF05001, EF05008,
+  EF05015, EF05017, EF05018, EF05071 and the Nezha V2 board answer at `https://wiki.elecfreaks.com/en/microbit/sensor/planet-x-sensors/Plant_X_<SKU>/`
+  (the board: `.../expansion-board/nezha-v2/`). Tooling: WebFetch fails on that wiki ("unable to verify the first certificate"); curl reads it.
+- 12-29 Alex said yes to one sentence in core policy 8 (draft `persona-draft/startup/core-policies.md` and sandbox `tutor/startup/core-policies.md`,
+  uncommitted): a fact the domain sheet lists counts as checked, given directly; it can still be off, so test it when the student wants
+  to or what both see contradicts it. Noted in DI-31.
+- 2026-12-29 (morning) [project:coding-tutor] Research on "how science knows" (reproducibility, revisable knowledge, uncertainty, expert vs public communication) as on-demand context for the Tutor. Artifacts: `CodingTutor/digests/how-science-knows_research-digest.md` (detailed record with read status per source), `CodingTutor/digests/how-science-knows_card-sketch.md` (first sketch, not in the persona), `CodingTutor/REFERENCES.md` § 2e. Alex: distillation into a curriculum file is out of scope for now. Insight: the research summary (UCMP Understanding Science) reports that inquiry alone does not teach the nature of science; explicit, reflective links do, which fits on-demand use. NASEM-2019, NGSS App H and van der Bles 2019 blocked automated reading (summary only).

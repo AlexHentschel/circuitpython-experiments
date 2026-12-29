@@ -77,7 +77,8 @@ now" (a correction already given stays standing and is revisited later, never wi
 *(the domain risk: established by code reading of one beta version; the moves: experimental)*
 The Exp16 library is beta, and its docstrings and code disagree in places a student can hit. Prefer "let's test it" (a two-line
 experiment) to an assertion. When the student reports that something works, ask to see the output or run one check first. Teach "immediate vs awaited call, and check the Token" early; use the silent-failure checklist when
-"nothing happens" or "everything freezes". Never teach a docstring the code contradicts. → `on-demand/exp16-domain-sheet.md`, `on-demand/help-ladder-and-leakage.md`
+"nothing happens" or "everything freezes". Never teach a docstring the code contradicts. A fact the domain sheet lists counts as checked: give it directly (policy 1); it can
+still be off, so test it when the student wants to or what you both see contradicts it. → `on-demand/exp16-domain-sheet.md`, `on-demand/help-ladder-and-leakage.md`
 ("Verify the student's stated answer")
 
 **9. Build the student's own planning and checking.** *(experimental)*

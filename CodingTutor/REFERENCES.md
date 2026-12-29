@@ -126,6 +126,26 @@ Read online through read-only research sub-agents, partly through a summarising 
 | [Wu-etal-2025] | Wu, Yao, Zhang, Shi, Jiang, Li, & Liu (2025; initials: check the arXiv page). Teaching according to students' aptitude: personalized mathematics tutoring via persona-, memory-, and forgetting-aware LLMs (TASA). arXiv:2511.15163 (preprint). CC BY 4.0. | https://arxiv.org/abs/2511.15163 |
 | [Hooshyar-etal-2025] | Hooshyar, Yang, Šír, Kärkkäinen, Hämäläinen, Cukurova, & Azevedo (2025; initials: check the arXiv page). Problems with large language models for learner modelling: why LLMs alone fall short for responsible tutoring in K–12 education. arXiv:2512.23036 (preprint). | https://arxiv.org/abs/2512.23036 |
 
+### 2e. How science knows (2026-12-29; link-only)
+
+Read for `digests/how-science-knows_research-digest.md`. Found by web search on 2026-12-29. "Read": fetched and read by a
+read-only research sub-agent; "summary only": the page blocked automated reading, and only the search tool's result summary was
+seen. Nothing stored locally. Access `open`; redistribution `n/a` (link-only).
+
+| Key | Citation | Status | URL |
+|---|---|---|---|
+| [Feynman-1974] | Feynman, R. P. (1974). Cargo Cult Science (Caltech commencement address). *Engineering and Science* 37(7). | read | https://calteches.library.caltech.edu/51/2/CargoCult.htm |
+| [NSTA-2020] | National Science Teaching Association (2020). Position statement "Nature of Science" (adopted January 2020). | read | https://www.nsta.org/nstas-official-positions/nature-science |
+| [UCMP-UndSci-misconceptions] | University of California Museum of Paleontology, *Understanding Science*, "Correcting misconceptions". | read (the last section only as a summary) | https://undsci.berkeley.edu/for-educators/prepare-and-plan/correcting-misconceptions/ |
+| [UCMP-UndSci-tentative] | University of California Museum of Paleontology, *Understanding Science*, "Too tentative? Is the scientific community's confidence in the ideas accurately portrayed?". | read | https://undsci.berkeley.edu/understanding-science-101/a-scientific-approach-to-life-a-science-toolkit/too-tentative-is-the-scientific-communitys-confidence-in-the-ideas-accurately-portrayed/ |
+| [UCMP-UndSci-research] | University of California Museum of Paleontology, *Understanding Science*, "Educational research" (summary of studies on teaching the nature of science). | read | https://undsci.berkeley.edu/teaching/educational_research.php |
+| [UCMP-UndSci-peer-review] | University of California Museum of Paleontology, *Understanding Science*, "Scrutinizing science: Peer review". | read | https://undsci.berkeley.edu/understanding-science-101/how-science-works/scrutinizing-science-peer-review/ |
+| [SERC-Uncertainty] | Science Education Resource Center, Carleton College, Quantitative Skills: "What is Measurement and Uncertainty?" and "How to teach measurement and uncertainty". | read | https://serc.carleton.edu/quantskills/teaching_methods/uncertainty/what.html , https://serc.carleton.edu/quantskills/teaching_methods/uncertainty/how.html |
+| [NASEM-2019] | National Academies of Sciences, Engineering, and Medicine (2019). *Reproducibility and Replicability in Science*. The National Academies Press. DOI 10.17226/25303. | summary only | https://www.nationalacademies.org/read/25303/chapter/4 |
+| [RoyalSociety-motto] | The Royal Society, "History of the Royal Society" (the motto *Nullius in verba*). | summary only | https://www.royalsociety.org/about-us/who-we-are/history/ |
+| [NGSS-AppH] | NGSS Lead States (2013). *Next Generation Science Standards: For States, By States*, Appendix H: The Nature of Science. The National Academies Press. | summary only | https://nap.nationalacademies.org/read/18290/chapter/14 |
+| [vanderBles-etal-2019] | van der Bles, A. M., van der Linden, S., Freeman, A. L. J., Mitchell, J., Galvao, A. B., Zaval, L., & Spiegelhalter, D. J. (2019). Communicating uncertainty about facts, numbers and science. *Royal Society Open Science* 6(5), 181870. DOI 10.1098/rsos.181870. | summary only | https://pmc.ncbi.nlm.nih.gov/articles/PMC6549952/ |
+
 ## 3. Hardware & platform references (from the exemplar tutorials)
 
 Link-only unless noted; nothing stored locally. Access `open`, redistribution `n/a` (we link, not copy).

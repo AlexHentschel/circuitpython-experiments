@@ -1009,17 +1009,20 @@ async def test_a_clock_jump_does_not_finish_a_position_turn(monkeypatch, motor_o
     """A position ``turn`` does not finish because the clock jumped. It ends when another command takes the motor.
 
     - Covers: a host deadline that marks the token completed without arrival.
-    - How: the clock jumps 10 s on the first wait between two polls, and that wait calls ``stop``. The encoder stays at 0°.
+    - How: the library's clock (``_ticks_ms``) jumps 10 s on the first wait between two polls, and that wait calls ``stop``. The encoder stays at 0°.
     """
-    now = {"t": 0.0}
-    monkeypatch.setattr("planetx.motor.time.monotonic", lambda: now["t"])
+    import planetx.motor as motor_module
+
+    jump_ms = {"t": 0}
+    real_ticks = motor_module._ticks_ms
+    monkeypatch.setattr(motor_module, "_ticks_ms", lambda: (real_ticks() + jump_ms["t"]) & motor_module._TICKS_MASK)
 
     bus = FakeBus()
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0.007)
 
     async def sleep_ms(ms):
         if ms == 7:  # the wait between two polls; the waits inside the reads (0 ms) stay untouched
-            now["t"] += 10
+            jump_ms["t"] += 10_000
             motor.stop()
         await asyncio.sleep(0)
 

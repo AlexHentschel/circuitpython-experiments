@@ -746,3 +746,9 @@ Decided for the motor driver review (Exp16 `lib/planetx/motor.py`); no code chan
   who builds the start-then-stop pattern towards it (AI: a line in M3, the domain sheet and the plugin's `learning-path` skill). **No Token for
   `wait_for_halt`**: it stays as decided in Exp16 on 2026-12-21 (fix plan D-ZR28): a Token marks which command owns the motor, so
   taking one would expire another task's running move; it sends nothing and returns `True` or `False`, like `angle()` takes none.
+- **Listed motor facts are given directly** (Alex, 2026-12-29, after the overnight round): the motor facts listed in the domain
+  sheet are library facts, given directly under core policy 1; policy 8's "let's test it" is for behaviour the list does not
+  cover, and for a listed fact the student wants to check or that an observation seems to contradict (the door to an experiment
+  stays open; re-testing every listed fact is not required). This settles how the two policies apply to listed facts; it changes neither
+  policy's intent. Core policy 8 carries it in one sentence (Alex, the same day): a listed fact counts as checked,
+  with a small but real chance of being off.

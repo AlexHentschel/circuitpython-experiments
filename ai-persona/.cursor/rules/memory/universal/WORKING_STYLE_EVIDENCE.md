@@ -577,6 +577,12 @@ docstring with a full rewrite: "Focus on the changes that need to be done. Avoid
 (a false statement in a comment, a typo); the rest was left. Rule of thumb that held afterwards: propose only a change that fixes a false statement, a typo or a missing requirement; offer
 a wording-only change as optional, in one line.
 
+**Reinforcement 5 (2026-12-29, coding-tutor, after the motor simulation round):** Alex, asking for the outstanding high-impact points: "Track whether
+and when we enter the domain of diminishing returns and adjust what you bring up or how deeply you engage on what topic (also length of
+answers you provide on a particular aspect, which take human time to read) so we don't go down rabbit holes". Preceded by small policy-wording
+rounds (a policy 8 clause, then trimming the duplicate it created in the domain sheet), which the AI had itself flagged as near diminishing
+returns. Added to Act: scale topics raised, depth and answer length to the remaining difference.
+
 ### Before writing a method or rule the high-assurance persona already holds, reference it; record only this persona's evidence and additions
 
 Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `established`.

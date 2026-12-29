@@ -1064,11 +1064,14 @@ class PlanetXSmartMotor:
             last_count = count
             await asyncio.sleep_ms(wait)
 
-    async def _wait_seconds(self, token: Token, seconds: float) -> None:
-        """Wait ``seconds``, or until ``token`` expires."""
-        deadline = time.monotonic() + seconds
+    async def _wait_ms(self, token: Token, duration_ms: int) -> None:
+        """Wait ``duration_ms`` milliseconds, or until ``token`` expires.
+
+        ``duration_ms`` must be below the period of the tick counter, 2**29 ms or about 6.2 days (``_TICKS_MASK``): up to there the wait is reliable,
+        because it polls every ``_POLL_MS`` and stops at ``duration_ms``."""
+        started = _ticks_ms()
         while not token.is_expired:
-            if time.monotonic() >= deadline:
+            if ((_ticks_ms() - started) & _TICKS_MASK) >= duration_ms:
                 return
             await asyncio.sleep_ms(_POLL_MS)
 
@@ -1077,7 +1080,7 @@ class PlanetXSmartMotor:
         This takes a few milliseconds for the motor to prepare its answer. Write ``await`` before the call: ``degrees = await motor.angle()``, so other tasks can
         run while the motor prepares its answer. Does not stop or replace a move that is already running."""
         # convert reference frame from motor (angle α) → student reference (angle σ): σ = (α - _zero_offset) % 3600, where the motor angle α is the
-        # motor's count modulo one turn. ``_normalized_degrees_from_tenths`` applies the modulo to the whole difference, so the count goes in unwrapped.
+        # motor's count modulo 3600. ``_normalized_degrees_from_tenths`` applies the modulo to the whole difference, so the count goes in unwrapped.
         motor_tenths = await self.motor_count_tenths()  # cumulative angular count, NOT taken modulo 3600!
         return _normalized_degrees_from_tenths(motor_tenths - self._zero_offset)
 
@@ -1294,7 +1297,7 @@ class PlanetXSmartMotor:
         if unit == SECONDS:  # only the stop and the stillness matter here: a timed turn has no target count, and no start check
             if not await self._send_move(token, wire_direction, amount, SECONDS, speed):
                 return token
-            await self._wait_seconds(token, amount)
+            await self._wait_ms(token, amount * 1000)  # at most 65,535,000 ms (about 18.2 hours): far below the limit of ``_wait_ms``
             token._complete_unless_expired()
             return token
         tenths = amount * _FULL_TURN if unit == TURNS else amount * 10

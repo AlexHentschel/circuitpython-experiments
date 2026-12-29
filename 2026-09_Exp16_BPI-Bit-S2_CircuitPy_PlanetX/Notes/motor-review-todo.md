@@ -26,7 +26,8 @@ markers; if one has gone, the others still locate it:
   methods, and longer names must be avoided.
 - **Proposal, to be confirmed**:
   - Name each wait by the event it waits for: `_wait_student` → `_wait_arrived(token, target)` (the shaft is at the target; the target is a
-    student angle, stated in the docstring), `_wait_delta` → `_wait_turned(token, start, amount, direction)`. `_wait_seconds` stays.
+    student angle, stated in the docstring), `_wait_delta` → `_wait_turned(token, start, amount, direction)`. The timed wait of
+    `turn(..., unit=SECONDS)` is `_wait_ms(token, duration_ms)`.
   - Name the conversion by result and source, `_student_from_motor(motor)`: the order matches the formula `σ = f(α)` of the file's top comment, and
     "reference" drops out. (The opposite conversion `_to_motor_reference` is gone; `go_to` and `set_zero` add `_zero_offset` themselves.)
   - Use only the two words `motor` and `student` for the frames, in method names, parameters and comments. `_zero_offset` and the
@@ -152,7 +153,7 @@ future stress runs, keep the retry and look for the cause.
 
 ## The controller as the one gate: step 1 done, step 2 (service methods) optional
 
-**Status (2026-12-28).** Step 1 is in the code: `_MotorController.motion_async(token, frame, speed_limit_frame=None)` takes `_io_lock`, re-checks the
+**Status (2026-12-29).** Step 1 is in the code: `_MotorController.motion_async(token, frame, speed_limit_frame=None)` takes `_io_lock`, re-checks the
 token, sends the optional `0x77` frame (the target-speed frame) when `target_speed` differs, then the frame, and sets the hold in the same step for a
 `0x1D` frame. `PlanetXSmartMotor` no longer touches `_io_lock`; `_send_move`, `_halt_and_read_tenths` and `go_home` call `motion_async`. Host tests:
 `tests/test_planetx_motor_commands.py` (section "the gate"). Open: the board set on the new code (`code_stage4c.py`, `code_stage4e.py`,
@@ -161,8 +162,10 @@ token, sends the optional `0x77` frame (the target-speed frame) when `target_spe
 What step 1 leaves on the caller: only frames of `0x5F`, `0x70` and `0x1D` go to `motion_async` (documented, not checked), and each motor owns
 a second 8-byte buffer (`_speed_limit_frame`) for the `0x77` frame. The motor fills its frames before the `await`, so they must stay intact while it
 waits: only a command that holds the current token writes `_async_command_buf` and `_speed_limit_frame` (`stop` and `start` use `_sync_command_buf`,
-filled and sent in one step), and each fills right after its own expiry check, so another writer's `_acquire` has expired the waiting token (comments
-at `_send_move`, `_halt_and_read_tenths` and `go_home`). `_send_move` builds the `0x77` frame on every move, even when `motion_async` then skips it, which costs one `_fill` call.
+filled and sent in one step), and each checks `token.is_expired` right before it fills, with no `await` in between: `_send_move` and
+`_halt_and_read_tenths` return at once with an expired token (host tests in "the gate"), `go_home` checks directly before its fill. So another writer's
+`_acquire` has expired the waiting token (comments at the three call-sites). `_send_move` builds the `0x77` frame on every move, even when
+`motion_async` then skips it, which costs one `_fill` call.
 
 **Step 2: service methods of the controller (proposal).** Tokens are passed in, so the controller re-checks `token.is_expired` after the lock frees up.
 
@@ -180,7 +183,8 @@ at `_send_move`, `_halt_and_read_tenths` and `go_home`). `_send_move` builds the
 `is_homing`, `wait_not_homing`, `end_homing` stay. Consequences to settle when it is done:
 
 - **One command buffer per controller.** Only if the service methods fill inside the lock hold (no `await` between fill and write); step 1 fills
-  before the `await`, so the per-motor command buffers (`_async_command_buf`, `_sync_command_buf`) stay there. Then one 8-byte buffer serves every motor and both sync and async commands. Reads need a request that survives the cool-down `await`, but the lock serializes reads,
+  before the `await`, so the per-motor command buffers (`_async_command_buf`, `_sync_command_buf`) stay there. Then one 8-byte buffer serves every
+  motor and both sync and async commands. Reads need a request that survives the cool-down `await`, but the lock serializes reads,
   so one read-request buffer per controller is enough; the per-motor `_angle_request` and `_speed_request` go. Document the "no `await` between
   fill and write" rule where the buffer lives.
 - **Protocol knowledge moves.** `_fill`, the opcode list, `_encode_direction_to_byte`, `_encode_path_to_byte` and `_firmware_tenths_from` belong to
@@ -242,11 +246,24 @@ bites, keep the flag on the `MotorPort` (`self._port.homing`, next to `in_use`):
 - *A controller service method `go_home`* that owns the whole wait: the student-zero logic (`_read_jump`, `_keep_student_zero`) and the arrival loop
   would need a callback into the motor.
 
+## Deferred: two invariants that hold by convention, not by the design
+
+Alex's rule (2026-12-29): a correctness-critical invariant should hold by the design, not by a search through all call paths; an invariant that can
+be checked inside one function and its few call-sites may rest on review. The frame buffers are done (two buffers, a guard in each writer). Two
+others in `lib/planetx/motor.py` are still global. Neither is acute; recorded with the trigger to act.
+
+- **`_may_move` ("the shaft may still turn").** Written in seven places: the constructor, `_send_move`, `start` and `go_home` (set), `_halt_and_read_tenths`,
+  `_finish_move` and the arrival in `go_home` (cleared). A wrong value either skips a needed stop-and-settle (the next move reads a start while the
+  shaft turns, and its wait can hang, see the comment at `_finish_move`) or adds a needless wait. *Act when* a bug shows a wrong value: replace the writes
+  by two small methods (the shaft may turn, the shaft stands still) so that the rule has one home.
+- **`motion_now` only for `stop` and `start`.** Documented, not checked: it would send a relative move without the lock and without the speed frame.
+  Two callers today (plus the bench script `code_stage4c.py`, E5 and E6). *Act when* a third caller appears: raise for any other opcode.
+
 ## Order and dependencies
 
 - **Before the first version ships:** drop the zero-angle retry (section above). The library must be otherwise final first (the controller gate of
   the section above is in the code; its board set is open), then one more `code_stage4e.py` stress run per Nezha (V 1.0.2 and V 1.0.3) with 0 stray zeros.
-- **Deferred with no date (Alex, 2026-12-28):** T9, T10, T11.5, the pause per motor, step 2 of the controller as the one gate and the homing hold
-  in the motor (sections above). T11.5 needs a real program that shows a stall that matters; a pause per motor needs a multi-motor program that
+- **Deferred with no date (Alex, 2026-12-28 and 2026-12-29):** T9, T10, T11.5, the pause per motor, step 2 of the controller as the one gate, the homing
+  hold in the motor and the two invariants that hold by convention (sections above). T11.5 needs a real program that shows a stall that matters; a pause per motor needs a multi-motor program that
   hits noticeable read latency behind another motor's commands. T9 and T10 are independent of the rest; do them together, they use the same two
   frame names.

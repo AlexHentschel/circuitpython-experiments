@@ -95,7 +95,7 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 - Commands I hand the human for a machine I cannot test: use only… — is each flag, column name and… — [user] · 2 · exp · L132
 - Every subagent plan names model, reasoning effort and a token… — am I proposing or launching… — [user] · 1 · est · L133
 - An unattended run with scheduled continuations may use the… — am I setting a budget stop for… — [user] · 1 · exp · L134
-- Name diminishing returns when they set in, and tell the human — is the next step likely to change… — [user] · 4 · est · L135
+- Name diminishing returns when they set in, and tell the human — is the next step likely to change… — [user] · 5 · est · L135
 - Before writing a method or rule the high-assurance persona… — does… — [user] · 1 · est · L136
 - Memory maintenance leaves room for the persona to learn before… — after the change, how many typical… — [user] · 1 · exp · L137
 - When a memory-structure change is foreseeable, try it now as a… — is the change likely needed later… — [user] · 2 · exp · L138

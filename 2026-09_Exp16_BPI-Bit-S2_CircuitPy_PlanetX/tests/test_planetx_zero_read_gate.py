@@ -289,7 +289,7 @@ def nezha(monkeypatch):
     monkeypatch.setattr(Nezha2.I2C, "_bus", None)
     monkeypatch.setattr(motor_module, "_controllers", {})
     monkeypatch.setattr(motor_module, "_ticks_ms", model.ticks_ms)
-    monkeypatch.setattr(motor_module, "time", types.SimpleNamespace(sleep=model.sleep, monotonic=lambda: model.now / 1000))
+    monkeypatch.setattr(motor_module, "time", types.SimpleNamespace(sleep=model.sleep))
     monkeypatch.setattr(i2c_module, "time", types.SimpleNamespace(sleep=model.sleep))
     monkeypatch.setattr(asyncio, "sleep_ms", model.sleep_ms, raising=False)
     original_init = PlanetXSmartMotor.__init__
