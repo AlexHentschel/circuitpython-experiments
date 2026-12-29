@@ -95,7 +95,7 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 - Commands I hand the human for a machine I cannot test: use only… — is each flag, column name and… — [user] · 2 · exp · L132
 - Every subagent plan names model, reasoning effort and a token… — am I proposing or launching… — [user] · 1 · est · L133
 - An unattended run with scheduled continuations may use the… — am I setting a budget stop for… — [user] · 1 · exp · L134
-- Name diminishing returns when they set in, and tell the human — is the next step likely to change… — [user] · 3 · est · L135
+- Name diminishing returns when they set in, and tell the human — is the next step likely to change… — [user] · 4 · est · L135
 - Before writing a method or rule the high-assurance persona… — does… — [user] · 1 · est · L136
 - Memory maintenance leaves room for the persona to learn before… — after the change, how many typical… — [user] · 1 · exp · L137
 - When a memory-structure change is foreseeable, try it now as a… — is the change likely needed later… — [user] · 2 · exp · L138
@@ -142,7 +142,7 @@ Lines 1–10: header (file scope, card schema).
 - When localizing a bug in a pipeline, instrument stages before… — would a 20-line probe settle what I… — [universal] · 1 · exp · L42
 - Public object descriptions should describe public contract, not… — is this detail needed for correct… — [user] · 5 · est · L43
 - Docstring quality triage is multi-axis… — I've fixed the axis I noticed… — [user] · 5 · est · L44
-- A lower-level (building-block) method's docstring says what it… — does the docstring name callers or… — [user] · 0 · exp · L45
+- A lower-level (building-block) method's docstring says what it… — does the docstring name callers or… — [user] · 4 · exp · L45
 - Name a significant quantity by what it is, not by its variable… — Is this function, parameter or… — [user] · 0 · exp · L46
 - Validate user-supplied numbers with an exact type test (type(v)… — Am I about to write isinstance(v… — [user] · 0 · exp · L47
 - In docstrings, comments and error messages drop filler words… — Does this sentence read the same… — [user] · 0 · exp · L48
@@ -175,3 +175,4 @@ Lines 1–10: header (file scope, card schema).
 - An evidence reference in code names the file it points into, not… — Does this comment cite a conclusion… — [user] · 1 · exp · L75
 - Hoist loop-invariant checks out of loops by specializing the loop — Does this loop condition or body… — [user] · 0 · exp · L76
 - A module constant is documented by a docstring on the line below… — does a constant of a module or class… — [user] · 1 · exp · L77
+- A correctness-critical invariant is held by the design, not by… — To check this invariant, must I… — [universal] · 1 · est · L78

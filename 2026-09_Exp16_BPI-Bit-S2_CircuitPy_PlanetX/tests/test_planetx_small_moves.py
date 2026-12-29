@@ -1,4 +1,4 @@
-"""Moves of 5 degrees or less (``_SENT_ONLY``, ``_wait_turned``, ``_arrived``) on the controller model of ``test_planetx_zero_read_gate.py``.
+"""Moves of 5 degrees or less (``_SENT_ONLY``, ``_wait_turned``, ``_finish_move``) on the controller model of ``test_planetx_zero_read_gate.py``.
 
 On the board (runs 26 to 28 of ``Notes/hardware/EF05071_speed-and-arrival-log.md``, hardware note C30) a move of 2 or 3 degrees always turned the shaft and covered half
 of its amount within 54 ms; a move of 1 degree failed to turn it in 9 of 96 trials. So ``_wait_turned`` does not wait for a move of 1 degree or less

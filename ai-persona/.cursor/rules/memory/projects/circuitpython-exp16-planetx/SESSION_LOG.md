@@ -4,6 +4,23 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: entries older than `2026-12-20` (314 entries `2026-09-20` to `2026-12-10` moved 2026-12-16; 25 entries `2026-12-11` to `2026-12-19 (night)` plus the interleaved `2026-12-20` USB-C entry moved 2026-12-26) live verbatim, in original order, in `SESSION_LOG.archive.md`. Search there for older dates.
 
+## 2026-12-29 — further review rounds on `motor.py`: the lock moved into the controller, renames, two command buffers (same chat, after the first round)
+
+- [project:circuitpython-exp16-planetx] Applied on Alex's "apply" / decisions; host suite 1617 passed after each batch; `mpy-cross` skipped as agreed; **no board run on the current
+  library yet**. `_fill` returns `buf`; `_poll_ms` became the module constant `_POLL_MS`; `_read_count` and `_motor_angle_tenths` inlined; `encoder_tenths` became `motor_count_tenths`;
+  `_arrived` became `_finish_move`; `_check_*` became `_ensure_*`; `_stamp` / `_read_after` became `_restart_cooldown` / `_cooldown_expiry`; `_send` inlined into its two callers.
+- The lock is owned by `_MotorController`: entry points `read`, `motion_async(token, frame, speed_limit_frame=None) -> bool` (lock, token re-check, optional `0x77` frame, frame, `begin_homing`
+  for `0x1D`; raises `RuntimeError` for a homing motor) and `motion_now(frame)` (sync, for `stop` / `start`); `_write_frame` and `_io_lock` are private. The homing family is `_homing`,
+  `is_homing`, `begin_homing`, `end_homing`, `wait_not_homing`. Motor policy while homing: async commands await `wait_not_homing`, `start` raises `MotorError`, `_send_stop` sends nothing.
+- Two command buffers instead of one: `_sync_command_buf` (`stop`, `start`, constructor: filled and sent in one synchronous step) and `_async_command_buf` (commands that hold a token). The
+  remaining rule is local and documented at `_send_move`: fill right after a `token.is_expired` check, with no `await` in between. Origin: Alex rejected "every writer of `_buf` calls
+  `_acquire` first" as hard to verify; his two-buffer proposal beat the copy at entry of `motion_async` that the AI had proposed (no per-command allocation).
+- Principle recorded: card *A correctness-critical invariant is held by the design, not by an exhaustive search of call paths…* (`universal/CODING_PRINCIPLES.md`, 1 reinforcement, `established` on Alex's word). The duplicate Claude auto-memory file `feedback_say-circuitpython-not-micropython.md` was removed with Alex's OK.
+- Parked (in `Notes/motor-review-todo.md`): the homing state moving into `PlanetXSmartMotor`, step 2 service methods, T9, T10, T11.5. Rejected: an async latch instead of polling in
+  `wait_not_homing`. Global invariants that remain by convention: `_may_move` (written in 7 places), `motion_now` only for `stop` and `start`.
+- Open: board set on the current library (`code_stage4c.py`, `code_stage4e.py`, `code_stage4j.py`; 33 of 38 granted deployments used, ask for about 2 more); drop the zero-angle retry before
+  shipping, then one stress run per Nezha firmware; 22 lines of `motor.py` are over 160 characters (not listed yet).
+
 ## 2026-12-28 (evening) — Alex's review of the refactored `motor.py` band, first round (same chat, after the 17:05 entry)
 
 - [project:circuitpython-exp16-planetx] Applied on Alex's "apply": the `_ARRIVED` / `_SENT_ONLY` docstring split (the 2 to 5 degree half rule and the C30 evidence now sit in

@@ -73,7 +73,7 @@ own speed read-back (opcode ``0x47``, called ``raw`` in the log) is compared wit
 Notes for the maintainer
 ------------------------
 All motors share the one I2C bus held by ``Nezha2.I2C``; at start the script prints the addresses that answer on it (``0x10`` is the motor controller).
-Experiments 5 and 6 send frames with ``planetx.motor._fill`` and ``PlanetXSmartMotor._send``, which are internal, because the public API cannot
+Experiments 5 and 6 send frames with ``planetx.motor._fill`` and ``_MotorController.motion_now``, which are internal, because the public API cannot
 address port 0 or send ``0x77`` to one motor.
 """
 
@@ -193,8 +193,8 @@ def _short(direction):
 
 def _raw_frame(motor, port_byte, arg_a, opcode, high, mode, low):
     """Send one 8-byte frame as it is, through ``motor``'s bus. ``port_byte`` is byte [2]: 1 to 4 for a motor, 0 for the whole board."""
-    _fill(motor._buf, port_byte, arg_a, opcode, high, mode, low)
-    motor._send(motor._buf)
+    _fill(motor._sync_command_buf, port_byte, arg_a, opcode, high, mode, low)
+    motor._controller.motion_now(motor._sync_command_buf)
 
 
 def _raw_limit(motor, port_byte, speed):
@@ -1353,7 +1353,7 @@ async def exp14_command_paths(rig):
     rig.advance(f"{na}: go_home in a task; {na}.start during the drive home, {nb}.start meanwhile")
     home = asyncio.create_task(a.go_home())
     for _ in range(100):  # until the controller holds the motor: the go-home frame is out (the hold lasts at least 1 s)
-        if a._controller.is_held(a._index):
+        if a._controller.is_homing(a._index):
             break
         await asyncio.sleep_ms(10)
     await asyncio.sleep_ms(100)

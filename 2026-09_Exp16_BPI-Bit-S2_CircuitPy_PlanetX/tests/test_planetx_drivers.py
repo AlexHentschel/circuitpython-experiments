@@ -598,13 +598,13 @@ async def test_turn_counts_only_travel_in_the_asked_direction(direction, first_r
     """A turn of 100° in one direction is not finished after 90° in that direction.
 
     - Covers: ``turn`` waiting with the wrong direction's arithmetic, which reads 90° one way as 270° the other way.
-    - How: the encoder moves 90° the asked way, then the first wait between two polls calls ``stop``. ``was_completed`` stays false.
+    - How: the encoder moves 90° the asked way, then the first wait after that poll calls ``stop``. ``was_completed`` stays false.
     """
     bus = FakeBus(reads=[_tenths(first_read), _tenths(second_read)])
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0.007)
 
     async def sleep_ms(ms):
-        if ms == 7:  # the wait between two polls; the waits inside the reads (0 ms) stay untouched
+        if not bus.reads:  # both scripted reads are used: this is the wait after the poll that saw 90° (7 ms, or 0 when the end looks near)
             motor.stop()
         await asyncio.sleep(0)
 

@@ -135,7 +135,7 @@ Methods:
   fetch; budget R4 (`retries` counts every discarded read); one retry of a zero angle (angle only, a second zero is accepted).
 - `read_blocking(frame, dest, settle_ms, retry_zero)`: private use by `set_zero()` only; waits the pause and the settle with blocking sleeps, counts
   its request (an asynchronous reader in its window sees the frame and retries); also reads a zero angle once more.
-- `hold_commands_for(motor)`, `release_commands(motor)`, `async wait_released(motor)`: the hold of `go_home` (5.7).
+- `begin_homing(motor)`, `end_homing(motor)`, `async wait_not_homing(motor)`: the hold of `go_home` (5.7).
 
 ### 5.3 Student API after the round
 
@@ -246,7 +246,7 @@ the background:
 | D-ZR9 | The home stays in the background: `go_zero` uses the student frame, `go_home` does not move the student zero, `home_position()` gives the home in the student frame (5.7) | Alex, 2026-12-20 |
 | D-ZR10 | `go_home` returns and holds every later command for its motor until 1 s after the zero command; it keeps the student zero with d from the count when the count already counts from home, else from the jump J (5.7); board runs 7 to 9 (M15, M17 to M20) | AI, 2026-12-20, under Alex's grant to decide details |
 | D-ZR11 | The two tests of the per-motor pause seam (`test_with_a_channel_per_motor_*`) are removed with the seam: the controller object has no channels (R2: a pause per motor is a local change when needed, without a general channel mechanism) | AI, 2026-12-20 |
-| D-ZR12 | A read sends one of two request frames that belong to the motor object and never change (`_angle_request`, `_speed_request`): a read waits at an `await` (the lock, the pause, the gap) while other code of the same motor refills the command buffer `_buf` | AI, 2026-12-20 |
+| D-ZR12 | A read sends one of two request frames that belong to the motor object and never change (`_angle_request`, `_speed_request`): a read waits at an `await` (the lock, the pause, the gap) while other code of the same motor refills a command buffer (`_async_command_buf`) | AI, 2026-12-20 |
 | D-ZR13 | `turn`, `go_to` and `go_home` return their token without sending their move when another task took the motor while they waited (for the first read, or for the hold of `go_home`); a stop from another task thus wins | AI, 2026-12-20 |
 | D-ZR14 | The blocking read of `set_zero()` also reads a zero angle once more (a stray zero would silently become the new zero mark); its docstring says it blocks the loop for about 10 to 20 ms | AI, 2026-12-20 |
 | D-ZR15 | Held commands (5.7): plain methods keep a copy of the frame in the controller and `go_home` sends the copies in order when it returns (also when cancelled); `turn`, `go_to` and a second `go_home` wait with `await`. `go_home` returns 1 s after its command also when its token expired, because it sends the copies. The wait is a poll of 10 ms | AI, 2026-12-20 |

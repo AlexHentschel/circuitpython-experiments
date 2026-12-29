@@ -570,6 +570,13 @@ higher-value next step.
 
 **Reinforcement 3 (2026-12-27, exp16 `motor.py` review):** after five iterative wording passes on `Token._state`'s maintainer docstring (fixing real semantic bugs on `go_home` and `set_zero` plus bullet structure), flagged diminishing returns on a final `clear` vs `unset` micro-wording question. Alex replied: "thanks. Apprecaite the flag. Let;s continue".
 
+**Reinforcement 4 (2026-12-29, exp16 `motor.py` review, second day):** Alex invoked the rule himself three times, after the AI had kept proposing polish. (a) After five rounds on
+one `motion_async` docstring: "Is this all super important wording changes? Or can we live pragmatically with the current version." (answered: yes, live with it; the open items were
+the board run, the session log and the zero-angle retry). (b) "Stay focused. On impactful changes and not cosmetic details." (c) After the AI answered a request for the whole `_read_into`
+docstring with a full rewrite: "Focus on the changes that need to be done. Avoid rewording for the sake of rewording." The rewrite was cut to the two changes that were wrong or broken
+(a false statement in a comment, a typo); the rest was left. Rule of thumb that held afterwards: propose only a change that fixes a false statement, a typo or a missing requirement; offer
+a wording-only change as optional, in one line.
+
 ### Before writing a method or rule the high-assurance persona already holds, reference it; record only this persona's evidence and additions
 
 Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `established`.

@@ -303,11 +303,11 @@ def nezha(monkeypatch):
         frames = len(model.frames)
         saved = (dict(model.last_command), model.last_any_command, dict(model.sensitive_until))
         before = motor_module._controllers.get((port.i2c, port.motor_controller_address))
-        read_after = None if before is None else before._read_after
+        read_after = None if before is None else before._cooldown_expiry
         original_init(self, port=port)
         del model.frames[frames:]
         model.last_command, model.last_any_command, model.sensitive_until = saved
-        self._controller._read_after = read_after if read_after is not None else (model.ticks_ms() - 1) & 0x1FFFFFFF
+        self._controller._cooldown_expiry = read_after if read_after is not None else (model.ticks_ms() - 1) & 0x1FFFFFFF
         self._may_move = False
 
     monkeypatch.setattr(PlanetXSmartMotor, "__init__", init_at_rest)
@@ -829,9 +829,8 @@ async def test_a_stop_during_go_home_expires_its_token_without_sending_a_delayed
 async def test_the_zero_command_takes_the_plain_pause(nezha):
     """After ``0x1D`` a read waits only the plain pause (the board needs no longer one, hardware note C15)."""
     motor = PlanetXSmartMotor(port=Nezha2.M4)
-    motor._acquire()
-    _fill(motor._buf, 4, 0, 0x1D, 0, 0xF5, 0)
-    motor._send(motor._buf)  # the frame and the call that ``go_home`` uses
+    await motor._controller.motion_async(motor._acquire(), _fill(motor._async_command_buf, 4, 0, 0x1D, 0, 0xF5, 0))  # the frame and the call that ``go_home`` uses
+    motor._controller.end_homing(4)
     await motor.motor_count_tenths()
     assert nezha.request_gaps == [(4, 6.0)]
     healthy(nezha)
@@ -1000,7 +999,7 @@ async def test_go_to_waits_for_the_end_of_the_hold_too(nezha):
     healthy(nezha)
 
 
-async def test_start_during_go_home_raises_without_taking_the_motor_and_the_other_motor_is_not_held(nezha):
+async def test_start_during_go_home_raises_without_taking_the_motor_and_the_other_motor_is_not_homing(nezha):
     """A ``start`` for the motor that ``go_home`` is driving raises ``MotorError`` and sends nothing; it does not expire ``go_home``'s token.
     Another motor is not held. After ``go_home`` returns, ``start`` works again."""
     nezha.angles[4] = 1500
@@ -1027,7 +1026,7 @@ async def test_start_during_go_home_raises_without_taking_the_motor_and_the_othe
     assert nezha.lost_commands == []
 
 
-async def test_a_command_of_a_held_motor_that_was_replaced_is_not_acted_on(nezha):
+async def test_a_command_of_a_homing_motor_that_was_replaced_is_not_acted_on(nezha):
     """A ``turn`` held back by ``go_home`` that another task takes the motor from meanwhile exits promptly and does not send its move."""
     nezha.angles[4] = 1500
     motor = PlanetXSmartMotor(port=Nezha2.M4)
@@ -1121,7 +1120,7 @@ async def test_go_home_raises_motor_error_and_releases_hold_when_shaft_is_stalle
         await motor.go_home()
     assert 2000 <= nezha.now < 2200
     assert motor._may_move
-    assert not (motor._controller._held & (1 << 4))
+    assert not (motor._controller._homing & (1 << 4))
     healthy(nezha)
 
 
@@ -1140,7 +1139,7 @@ async def test_stalled_go_home_still_raises_motor_error_when_expired(nezha):
     await stopper
     assert 2000 <= nezha.now < 2200
     assert motor._may_move
-    assert not (motor._controller._held & (1 << 4))
+    assert not (motor._controller._homing & (1 << 4))
     healthy(nezha)
 
 

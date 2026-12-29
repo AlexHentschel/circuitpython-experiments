@@ -10,6 +10,7 @@ from test_planetx_zero_read_gate import bounded, healthy, nezha  # noqa: F401  (
 import asyncio
 
 from planetx import CLOCKWISE, COUNTERCLOCKWISE, DEGREES, SECONDS, SHORTEST, TURNS, MotorError, Nezha2, PlanetXSmartMotor
+from planetx.motor import _fill
 
 
 def _opcodes(nezha, port=3):
@@ -183,6 +184,170 @@ async def test_go_to_half_a_degree_away_still_turns(nezha, count, direction, tur
     token = await bounded(motor.go_to(100, direction, speed=50))
     assert token.was_completed
     assert nezha.angles[3] - count == turned
+
+
+# --- the gate of the controller: ``_MotorController.motion_async`` ---
+
+
+async def test_motion_sends_nothing_when_the_token_expired_while_the_lock_was_busy(nezha):
+    """A command that waits for the lock (a read is in flight) and is replaced meanwhile sends nothing: neither its frame nor the speed frame."""
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    controller = motor._controller
+    token = motor._acquire()
+    move = _fill(motor._async_command_buf, 3, 1, 0x70, 0, 2, 90)
+    speed = _fill(motor._speed_limit_frame, 0, 0, 0x77, 0x01, 0, 0x0E)
+    frames = len(nezha.frames)
+    async with controller._io_lock:
+        waiting = asyncio.create_task(controller.motion_async(token, move, speed))
+        await asyncio.sleep(0)  # ``motion_async`` waits for the lock
+        motor._acquire()  # another command took the motor
+    assert await bounded(waiting) is False
+    assert len(nezha.frames) == frames
+    healthy(nezha)
+
+
+async def test_send_move_with_an_expired_token_writes_no_buffer_and_sends_nothing(nezha):
+    """Covers: the writer's own guard. A command whose token was taken over must not overwrite the buffers of the command that holds the motor now.
+
+    How: fill both buffers with a marker, expire the token, call ``_send_move``: it returns ``False``, the buffers keep the marker, no frame goes out.
+    """
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    token = motor._acquire()
+    motor._acquire()  # another command took the motor
+    motor._async_command_buf[:] = b"\xaa" * 8
+    motor._speed_limit_frame[:] = b"\xbb" * 8
+    frames = len(nezha.frames)
+    assert await bounded(motor._send_move(token, 1, 90, DEGREES, 50)) is False
+    assert bytes(motor._async_command_buf) == b"\xaa" * 8 and bytes(motor._speed_limit_frame) == b"\xbb" * 8
+    assert len(nezha.frames) == frames
+    healthy(nezha)
+
+
+async def test_halt_and_read_with_an_expired_token_writes_no_buffer_and_sends_nothing(nezha):
+    """Covers: the writer's own guard for the stop frame. How: as for ``_send_move``, with a motor that may still turn (the stop branch)."""
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    motor._may_move = True  # the ``nezha`` fixture makes a new motor stand still: this one may still turn, so ``_halt_and_read_tenths`` stops it
+    token = motor._acquire()
+    motor._acquire()  # another command took the motor
+    motor._async_command_buf[:] = b"\xaa" * 8
+    frames = len(nezha.frames)
+    assert await bounded(motor._halt_and_read_tenths(token)) is None
+    assert bytes(motor._async_command_buf) == b"\xaa" * 8
+    assert len(nezha.frames) == frames
+    healthy(nezha)
+
+
+async def test_wait_turned_does_not_stop_a_motor_that_another_command_took_during_a_read(nezha, monkeypatch):
+    """Covers: the token check after each read of the wait. A wait that finds the shaft not turning stops the motor and raises ``MotorError``, but
+    not when another command has taken the motor during that read: it is not this wait's motor to stop, and the new command must go on.
+
+    How: the start limit is 0, so the first read already counts as "did not start"; the patched read takes the motor (``_acquire``) and returns the
+    start count. Expect: the wait returns, no ``0x5F`` goes out, and the token of the new command is still current.
+    """
+    monkeypatch.setattr("planetx.motor._START_LIMIT_MS", 0)
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    token = motor._acquire()
+    new_token = None
+
+    async def read_while_another_command_takes_the_motor():
+        nonlocal new_token
+        new_token = motor._acquire()
+        return 1000
+
+    monkeypatch.setattr(motor, "motor_count_tenths", read_while_another_command_takes_the_motor)
+    frames = len(nezha.frames)
+    await bounded(motor._wait_turned(token, 1000, 1500))  # no ``MotorError``
+    assert token.is_expired and not new_token.is_expired
+    assert [opcode for opcode, _, _ in nezha.frames[frames:]] == []
+    healthy(nezha)
+
+
+async def test_motion_sends_the_speed_frame_first_and_only_when_the_speed_changes(nezha):
+    """The speed frame ``0x77`` goes out before the move in one call, and is skipped when the controller holds that speed already."""
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    controller = motor._controller
+    token = motor._acquire()
+    move = _fill(motor._async_command_buf, 3, 1, 0x70, 0, 2, 10)
+    speed = _fill(motor._speed_limit_frame, 0, 0, 0x77, 0x01, 0, 0x0E)  # 270: 30 percent
+    frames = len(nezha.frames)
+    assert await bounded(controller.motion_async(token, move, speed)) is True
+    assert [opcode for opcode, _, _ in nezha.frames[frames:]] == [0x77, 0x70]
+    frames = len(nezha.frames)
+    assert await bounded(controller.motion_async(token, move, speed)) is True
+    assert [opcode for opcode, _, _ in nezha.frames[frames:]] == [0x70]
+    healthy(nezha)
+
+
+async def test_motion_of_a_go_home_frame_holds_its_motor_in_the_same_step(nezha):
+    """The hold is set when the ``0x1D`` frame is sent: the caller needs no second call, and no other task runs in between."""
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    controller = motor._controller
+    token = motor._acquire()
+    assert not controller.is_homing(3)
+    assert await bounded(controller.motion_async(token, _fill(motor._async_command_buf, 3, 0, 0x1D, 0, 0xF5, 0))) is True
+    assert controller.is_homing(3) and not controller.is_homing(4)
+    controller.end_homing(3)
+    healthy(nezha)
+
+
+async def test_motion_async_raises_for_a_homing_motor_and_sends_nothing(nezha):
+    """A caller that skipped ``wait_not_homing`` fails loudly: the frame of a motor that is driving home is not dropped silently, and the speed
+    frame in front of it is not sent either (nothing goes out before the check)."""
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    controller = motor._controller
+    token = motor._acquire()
+    controller.begin_homing(3)
+    frames = len(nezha.frames)
+    move = _fill(motor._async_command_buf, 3, 1, 0x70, 0, 2, 90)
+    speed = _fill(motor._speed_limit_frame, 0, 0, 0x77, 0x01, 0, 0x0E)
+    with pytest.raises(RuntimeError, match="driving home"):
+        await bounded(controller.motion_async(token, move, speed))
+    assert len(nezha.frames) == frames
+    controller.end_homing(3)
+    healthy(nezha)
+
+
+async def test_motion_now_sends_a_free_motors_frame_at_once_and_raises_for_a_homing_motor(nezha):
+    """The sync entry point does not wait for the lock: a stop goes out while a read holds it. A frame for a motor that is driving home raises."""
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    controller = motor._controller
+    frames = len(nezha.frames)
+    async with controller._io_lock:
+        controller.motion_now(_fill(motor._sync_command_buf, 3, 0, 0x5F, 0, 0xF5, 0))
+    assert [opcode for opcode, _, _ in nezha.frames[frames:]] == [0x5F]
+    controller.begin_homing(3)
+    frames = len(nezha.frames)
+    with pytest.raises(RuntimeError, match="driving home"):
+        controller.motion_now(_fill(motor._sync_command_buf, 3, 0, 0x5F, 0, 0xF5, 0))
+    assert len(nezha.frames) == frames
+    controller.end_homing(3)
+    healthy(nezha)
+
+
+async def test_stop_and_deinit_of_a_motor_that_is_driving_home_send_nothing_and_do_not_raise(nezha):
+    """The silent part of the hold is in the motor: ``stop()`` expires the token and sends no frame, and so does ``deinit()``."""
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    token = motor._acquire()
+    motor._controller.begin_homing(3)
+    frames = len(nezha.frames)
+    motor.stop()
+    assert token.is_expired
+    motor.deinit()
+    assert len(nezha.frames) == frames
+    motor._controller.end_homing(3)
+    healthy(nezha)
+
+
+async def test_a_motor_made_on_a_port_that_is_driving_home_sends_no_stop_and_does_not_raise(nezha):
+    """``deinit()`` during ``go_home`` and a new motor on the same port: the construction's stop is skipped, not an error."""
+    first = PlanetXSmartMotor(port=Nezha2.M3)
+    first._controller.begin_homing(3)
+    first.deinit()
+    frames = len(nezha.frames)
+    second = PlanetXSmartMotor(port=Nezha2.M3)
+    assert len(nezha.frames) == frames
+    second._controller.end_homing(3)
+    healthy(nezha)
 
 
 # --- the bench experiment that runs these paths on the board ---

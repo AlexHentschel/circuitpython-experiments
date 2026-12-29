@@ -129,14 +129,14 @@ class Rig:
 
 def _install_spy(rig):
     controller = rig.motors[0]._controller
-    original = controller.send_frame
+    original = controller._write_frame
 
     def spy(frame):
         original(frame)
         if frame[4] == 0x70:
             rig.frame_at = _ticks_ms()
 
-    controller.send_frame = spy
+    controller._write_frame = spy
 
 
 async def _rest_count(motor):

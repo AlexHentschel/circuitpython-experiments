@@ -84,7 +84,7 @@ failed bus write no stop goes out either. No separate mechanism; a new check cop
 
 ## Considered and not done (diminishing returns)
 
-- A helper for the shared prologue of the commands: `_acquire()` / `wait_released` / `if token.is_expired: return token` (five copies, but they
+- A helper for the shared prologue of the commands: `_acquire()` / `wait_not_homing` / `if token.is_expired: return token` (five copies, but they
   differ in what follows, and the saving is three lines each).
 - A separate method for a signed velocity (two count reads around the speed read, about 15 ms more; unreliable below about 40 degrees per second,
   where 8 ms moves the count by less than its noise). `speed()` and `angular_velocity()` stay unsigned; their docstrings say so.
@@ -122,7 +122,7 @@ the grouping is luck), only the pause 0 was tested, and whether the whole-contro
 pause per motor such reads would go at pause 0, so this rate would apply; the zero-angle retry of the asynchronous read would catch them, a
 blocking read would return them. Settling it would take about 300 checked reads of the other motor right after a move, at pause 0 and at 4 ms. No
 board test is needed to decide now; the benefit is small. Recommendation: stay with the whole-controller pause; switch (a local change in
-`_MotorController`, one stamp per motor beside `_read_after`, fix plan R2) only if a program with several motors shows reads waiting after other
+`_MotorController`, one stamp per motor beside `_cooldown_expiry`, fix plan R2) only if a program with several motors shows reads waiting after other
 motors' commands, and measure it then with `code_stage4e.py`.
 
 **A shorter cool-down for plain commands: rejected on the board.** 3 ticks (more than 1.5 ms) after a plain command drove the controller into the
@@ -150,13 +150,19 @@ it and its counter (`_MotorController.stray_zeros`, printed by `code_stage4e.py`
 stray zeros. So far: one stress run on V 1.0.2 and one on V 1.0.3 with the 6-tick cool-down, both with 0 stray zeros. If any stray zero appears in
 future stress runs, keep the retry and look for the cause.
 
-## The controller as the one gate: step 1 before the first version ships, step 2 optional
+## The controller as the one gate: step 1 done, step 2 (service methods) optional
 
-**Status (Alex, 2026-12-28): step 1 (the generic gate `motion`, last bullet of this section) is a to-do before the first version ships, not started. Step 2 (the service methods, table below) is optional and undecided.** Today `PlanetXSmartMotor` builds every frame itself (`_fill`, opcodes `0x46`, `0x47`,
-`0x5F`, `0x60`, `0x70`, `0x77`, `0x1D`) and takes the controller's private `_io_lock` around its async command writes (`_send_move`,
-`_halt_and_read_tenths`, `go_home`), because only the motor can re-check its token after waiting for an in-flight read. The controller therefore
-enforces reads, held motors and the cool-down, but not the lock discipline of async commands. Goal: the controller is the one gate and the one place
-that knows the protocol; the motor passes meaning (motor, direction, amount, token), not frames.
+**Status (2026-12-28).** Step 1 is in the code: `_MotorController.motion_async(token, frame, speed_limit_frame=None)` takes `_io_lock`, re-checks the
+token, sends the optional `0x77` frame (the target-speed frame) when `target_speed` differs, then the frame, and sets the hold in the same step for a
+`0x1D` frame. `PlanetXSmartMotor` no longer touches `_io_lock`; `_send_move`, `_halt_and_read_tenths` and `go_home` call `motion_async`. Host tests:
+`tests/test_planetx_motor_commands.py` (section "the gate"). Open: the board set on the new code (`code_stage4c.py`, `code_stage4e.py`,
+`code_stage4j.py`). Step 2 (the service methods, table below) is optional and undecided (Alex, 2026-12-28).
+
+What step 1 leaves on the caller: only frames of `0x5F`, `0x70` and `0x1D` go to `motion_async` (documented, not checked), and each motor owns
+a second 8-byte buffer (`_speed_limit_frame`) for the `0x77` frame. The motor fills its frames before the `await`, so they must stay intact while it
+waits: only a command that holds the current token writes `_async_command_buf` and `_speed_limit_frame` (`stop` and `start` use `_sync_command_buf`,
+filled and sent in one step), and each fills right after its own expiry check, so another writer's `_acquire` has expired the waiting token (comments
+at `_send_move`, `_halt_and_read_tenths` and `go_home`). `_send_move` builds the `0x77` frame on every move, even when `motion_async` then skips it, which costs one `_fill` call.
 
 **Step 2: service methods of the controller (proposal).** Tokens are passed in, so the controller re-checks `token.is_expired` after the lock frees up.
 
@@ -166,15 +172,15 @@ that knows the protocol; the motor passes meaning (motor, direction, amount, tok
 | `start(motor, direction, speed)` (sync, no lock; raises while held) | `0x60` | `start()` |
 | `async halt(token, motor) -> bool` | `0x5F` under the lock, `False` if the token expired | the lock in `_halt_and_read_tenths` |
 | `async move(token, motor, direction, amount, unit, speed) -> bool` | `0x77` when `target_speed` differs, then `0x70`, one lock hold | `_send_move`, `_send_limit` |
-| `async go_home(token, motor) -> bool` | `0x1D` and `hold_commands_for` in one lock hold | the lock in `go_home` |
+| `async go_home(token, motor) -> bool` | `0x1D` and `begin_homing` in one lock hold | the lock in `go_home` |
 | `async read_angle(motor)`, `async read_speed(motor)` | `0x46` (with the zero retry), `0x47` | `_read_into`, `_angle_request`, `_speed_request`, `_read4`, `_read2` |
 | `async read_version()` | `0x88` | the manual reads in `code_stage4c.py`, `code_stage4e.py`, `code_stage4j.py` |
-| `send_frame(frame)` (raw tier, stays) | any | bench experiments that send unusual opcodes (`0x5D`, `0x88`) |
+| `motion_now(frame)` (sync, stays; the raw tier for bench scripts calls it through `motor._controller`) | `0x5F`, `0x60` | `stop()`, `start()`, bench experiments that send unusual opcodes (`0x5D`) |
 
-`is_held`, `wait_released`, `release_commands` stay. Consequences to settle when it is done:
+`is_homing`, `wait_not_homing`, `end_homing` stay. Consequences to settle when it is done:
 
-- **One command buffer per controller.** A command is filled and written without an `await` in between, so one 8-byte buffer serves every motor and
-  both sync and async commands; the per-motor `_buf` goes. Reads need a request that survives the cool-down `await`, but the lock serializes reads,
+- **One command buffer per controller.** Only if the service methods fill inside the lock hold (no `await` between fill and write); step 1 fills
+  before the `await`, so the per-motor command buffers (`_async_command_buf`, `_sync_command_buf`) stay there. Then one 8-byte buffer serves every motor and both sync and async commands. Reads need a request that survives the cool-down `await`, but the lock serializes reads,
   so one read-request buffer per controller is enough; the per-motor `_angle_request` and `_speed_request` go. Document the "no `await` between
   fill and write" rule where the buffer lives.
 - **Protocol knowledge moves.** `_fill`, the opcode list, `_encode_direction_to_byte`, `_encode_path_to_byte` and `_firmware_tenths_from` belong to
@@ -184,24 +190,63 @@ that knows the protocol; the motor passes meaning (motor, direction, amount, tok
 - **`_may_move`** is set after a gate method returned `True`, with no `await` in between.
 - **Two-frame cases.** `move` keeps the speed and the move frame in one lock hold (a relative move latches the speed current when its frame
   arrives, C23); two separate gate calls would let another task's `0x77` in between.
-- **Cost.** One more coroutine allocation per gated call than today's `async with` (a few dozen bytes, short-lived). Touches `turn`, `go_to`,
-  `set_zero` and `go_home`; run the board set (`code_stage4c.py`, `code_stage4e.py`, `code_stage4j.py`) on the result. New host tests: a token that
-  expires while a read holds the lock sends nothing; no other task's `0x77` between the speed and the move frame; `go_home` sets the hold in the same
-  step as the frame. Do it before the final board set, so the boards run once.
-- **Step 1, to do before the first version ships (Alex and the AI, 2026-12-28).** One gated
-  primitive, `async motion(token, frame, speed_limit_frame=None) -> bool`: lock, token re-check, optional `0x77` frame (the target-speed frame) when
-  `target_speed` differs, the frame, and the hold when `frame[4] == 0x1D`. The controller already
-  reads `frame[2]` and `frame[4] == 0x77` in `send_frame`, so it adds no new kind of leak, and `_io_lock` becomes private. What stays on the caller:
-  only `0x5F`, `0x60`, `0x70`, `0x1D` frames built with `_fill` (documented, not checked) and a second 8-byte buffer per motor for the `0x77` frame.
-  The controller then offers the motors two async entry points, `read` and `motion`, next to the sync `send_frame` (stop, start, deinit) and the
-  queries `is_held` and `wait_released`; the motor still calls `wait_released` before `motion`. The service methods (step 2) can later be built on
-  `motion`, so step 1 is not thrown away. Host tests as listed under **Cost**; run the board set on the result.
+- **Cost.** One more coroutine allocation per gated call than a plain `async with` (a few dozen bytes, short-lived). Touches `turn`, `go_to`,
+  `set_zero` and `go_home`; run the board set (`code_stage4c.py`, `code_stage4e.py`, `code_stage4j.py`) on the result.
+
+## Deferred: the homing state moves from `_MotorController` into `PlanetXSmartMotor`
+
+**Status (Alex, 2026-12-28): parked, not decided whether to implement.** Recorded with its reasoning so that a later session does not redo the analysis.
+
+**Today.** The homing state is split between two classes. `_MotorController` stores it (`_homing`, a bitmask of the motors that drive home), sets it
+(`motion_async` calls `begin_homing` for a `0x1D` frame), raises `RuntimeError` for a frame of a homing motor (`_write_frame`), and offers `is_homing`
+and `wait_not_homing`; `PlanetXSmartMotor` ends it (`end_homing` in the `finally` of `go_home`) and applies the policy (async commands await
+`wait_not_homing`, `start` raises `MotorError`, `_send_stop` sends nothing). Hardware reason: a motor ignores or mishandles commands while it drives
+home and for 0 to 200 ms after arrival (`Notes/hardware/EF05071_smart-brick-motor.md`, C17 to C19).
+
+**Rule behind the change (Alex).** One party sets, clears and checks a flag. Where the value is stored does not matter, as long as nobody else
+maintains it.
+
+**Why that party is the motor.**
+- The hold ends at arrival or after `_HOME_MIN_DURATION_MS` (1000 ms), whichever is later, and on an error or a cancel at once. Arrival is known only
+  to the motor, which reads the count; the controller cannot clear the flag itself.
+- The three hardware limitations differ in kind: the single reply buffer and the cool-down are shared-resource problems across M1 to M4, which the
+  controller arbitrates; the homing limitation concerns one motor's own command sequence.
+
+**Design (option A).**
+
+| Part | Where |
+|---|---|
+| Set | `go_home`, right after `motion_async` returned `True`, with no `await` in between (the same guarantee as setting it inside `motion_async`) |
+| Clear | the `finally` of `go_home` |
+| Checks | `await self._wait_not_homing(token)` for async commands (poll every `_HOMING_POLL_MS`, or until the token expires), `start` raises `MotorError`, `_send_stop` sends nothing while homing |
+| Controller | loses `_homing`, `begin_homing`, `end_homing`, `is_homing`, `wait_not_homing`, the homing-frame check and the `frame[2]` peek in `_write_frame`, the `frame[4] == 0x1D` peek in `motion_async`, defense 3 and the ordering-invariant paragraph of its docstring; the `_HOMING_POLL_MS` constant moves to the motor |
+
+**Touches.** `tests/test_planetx_zero_read_gate.py` (`_homing` twice, `end_homing` once), `tests/test_planetx_motor_commands.py` (the `motion_async`
+homing tests become tests that `go_home` sets the flag), `code_stage4c.py` E14 (it polls `controller.is_homing`), and the comments that name
+`_homing`. Run the board set afterwards (`code_stage4c.py` E10 and E14 cover `go_home`).
+
+**Known gap.** The flag is a motor attribute, so it does not survive `deinit()` during `go_home` followed by a new `PlanetXSmartMotor` on the same
+port within about 1 s. The new motor's first `start()` could go out during the drive and be lost. Its first `turn` or `go_to` stops and waits until the
+shaft stands still, which covers the drive (reasoning from the code, not tested). Document it at `deinit()` and `go_home()`. If a bench shows that it
+bites, keep the flag on the `MotorPort` (`self._port.homing`, next to `in_use`): still maintained only by the motor, with the port as plain storage.
+
+**Considered and rejected.**
+- *A time-based homing state owned by the controller* (a deadline set by the `0x1D` frame, nobody releases): the controller would then be the only
+  maintainer, but a blocked shaft would be released at the deadline while `go_home` waits for its 2000 ms timeout; with the deadline at the timeout,
+  every normal `go_home` would keep the motor marked as homing a second longer than needed.
+- *Waiting for the drive in the constructor:* `__init__` cannot `await`. A blocking `time.sleep` of up to about 1 s stalls every task, and an async
+  factory (`await PlanetXSmartMotor.create(...)`) changes the constructor that all examples, tests and student programs use. A constructor wait would
+  also need state shared between motor objects. The stop that the constructor sends is harmless when it is ignored: the drive ends at home by itself.
+- *`deinit()` blocking until the quiet window ends:* closes the gap without shared state, at the price of stalling all tasks for up to about 1 s when
+  `deinit()` runs during `go_home`.
+- *A controller service method `go_home`* that owns the whole wait: the student-zero logic (`_read_jump`, `_keep_student_zero`) and the arrival loop
+  would need a callback into the motor.
 
 ## Order and dependencies
 
-- **Before the first version ships, in this order:** (1) step 1 of the controller as the one gate (the generic `motion`, section above);
-  (2) drop the zero-angle retry (section above). The library must be otherwise final first, then one more `code_stage4e.py` stress run per Nezha
-  (V 1.0.2 and V 1.0.3) with 0 stray zeros.
-- **Deferred with no date (Alex, 2026-12-28):** T9, T10, T11.5, the pause per motor and step 2 of the controller as the one gate (section above). T11.5
-  needs a real program that shows a stall that matters; a pause per motor needs a multi-motor program that hits noticeable read latency behind
-  another motor's commands. T9 and T10 are independent of the rest; do them together, they use the same two frame names.
+- **Before the first version ships:** drop the zero-angle retry (section above). The library must be otherwise final first (the controller gate of
+  the section above is in the code; its board set is open), then one more `code_stage4e.py` stress run per Nezha (V 1.0.2 and V 1.0.3) with 0 stray zeros.
+- **Deferred with no date (Alex, 2026-12-28):** T9, T10, T11.5, the pause per motor, step 2 of the controller as the one gate and the homing hold
+  in the motor (sections above). T11.5 needs a real program that shows a stall that matters; a pause per motor needs a multi-motor program that
+  hits noticeable read latency behind another motor's commands. T9 and T10 are independent of the rest; do them together, they use the same two
+  frame names.

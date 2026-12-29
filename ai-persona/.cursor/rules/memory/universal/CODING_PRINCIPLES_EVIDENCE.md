@@ -287,6 +287,8 @@ Card: `CODING_PRINCIPLES.md` § Core Principles · `[user]` · status `experimen
 
 **Absorbed 2026-12-09** (cycle 2026-12): *A class docstring describes what the object is and its limits, not how the code currently uses it* (count 0, Last Applied 2026-11-07; its entry stays under its own heading in this file).
 
+**Reinforcement 1-4 (2026-12-29, exp16 `lib/planetx/motor.py`):** Alex four times, "Again, we are documenting details about the caller implementation that belong to the caller" and "this is describing caller behavior, which is a persistent issue". (1) The `_acquire` comment "every writer of `_buf` calls this first" described how callers behave; deleted, and each call-site comment now says how that site satisfies the requirement. (2) `_read_until_still`: "(the caller checks it)" became "a caller that passes a `token` must check `token.is_expired` first". (3) The 13-line `_send` docstring ("The caller's part: fill all 8 bytes first ... and call `_acquire()` ...") named what its two callers do; `_send` was inlined and the one rule that mattered went to the callee that needs it. (4) `_send_move`: "`speed` is checked by the caller" became "`speed` must be valid (`_ensure_valid_speed`); this method does not check it". Refinement the four share: the callee states the requirement ("the caller must ..."), never an assessment of what the caller does ("the caller checks it"); how a caller satisfies it is a comment at that call-site. Alex called the miss persistent, so this card is a candidate for `established`; left `experimental` until Alex says so.
+
 ### Name a significant quantity by what it is, not by its variable name, everywhere: function names, parameter names, docstrings, error messages
 
 Card: `CODING_PRINCIPLES.md` § Core Principles · `[user]` · status `experimental`.
@@ -612,3 +614,13 @@ Card: `CODING_PRINCIPLES.md` § Core Principles · `[user]` · status `experimen
   you can reference other constants if significantly helpful"), and `_HALF_TURN`, which had none, got one line. Check made: the word count of the
   moved text is identical, and `mpy-cross` output shrank by 29 bytes.
 
+
+### A correctness-critical invariant is held by the design, not by an exhaustive search of call paths; a local invariant may rest on review.
+
+Card: `CODING_PRINCIPLES.md` § Core Principles · `[universal]` · status `established`.
+
+**Status (2026-12-29):** raised from `experimental` to `established` on Alex's word, in the same chat the card was written: "This is such a fundamental rule. Please raise to established."
+
+**Incident (2026-12-29, exp16 `lib/planetx/motor.py`, the frame buffer `_buf` read by `motion_async` after an `await`):** the safety rested on "every writer of `_buf` calls `_acquire` first" (documented at `_acquire`, at `motion_async` and at three call-sites). Alex: "I think that is hard to verify and easy to break ... we have to exhaustively search all call paths to make sure that this statement is correct. That would be the case if every method that wrote self._buf also took a token, but that's not the case." I proposed a copy at entry of `motion_async`; Alex proposed a second buffer instead ("such that buff is really only used by methods that also have a token ... decouples both sides without producing additional GC load"). Built as `_sync_command_buf` (`stop`, `start`, constructor: filled and sent in one synchronous step) and `_async_command_buf` (commands that hold a token). The rule that remains is local: fill right after a `token.is_expired` check, with no `await` in between. Alex's statement of the principle: "this is a really important and general design guideline to not rely on exhaustively iterating all code paths to maintain a certain correctness critical invariant - in such a case, we need design protections. In contrast, local invariants as the one you mentioned are fine to rely on code review without explicit design guardrails."
+
+Remaining global invariants in that file, listed to Alex and parked: `_may_move` is written in 7 places; only `stop` and `start` should use `motion_now` (convention only).

@@ -511,3 +511,6 @@ Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rul
 - [project:coding-tutor] Trial `mot1t` m15 (45 s): harness works on `tutor-mot1`; teaching criteria all met, verdict partial only because no record was written (the student card
   ended without a goodbye, so no wrap-up ran). Fixed in the generator: every m3 card now ends with 'bye'. Overnight plan proposed to Alex (rounds 1 to 3 with fixes, stop at
   about 90 % of the five-hour window); waiting for his explicit go-ahead.
+- 12-29 03:10 Alex granted the overnight motor round, run by a separate executor chat (cold AI, same persona): it may use the rest of the
+  current window (renews 03:40) and one one-shot continuation at 03:45. Kickoff and resume files (local, gitignored):
+  `CodingTutor/ai-notes/motor-round-2026-12-29/KICKOFF-8-motor-round.md`, `RUN-STATE-8.md` there. Record due: `tutor-build/experiments/2026-12-29_motor-m3-tests.md`.
