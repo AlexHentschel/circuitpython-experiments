@@ -185,7 +185,7 @@ async def _one_move(rig, i, amount, direction, speed, rep):
     name = "cw" if sign > 0 else "ccw"
     print(
         "[4j] M%d %s %ddeg s%d #%d: want=%d delay=%s half=%s end=%d still=%d late=%d %s"
-        % (motor._index, name, amount, speed, rep, want, delay, half, end, still, late, found or "ok")
+        % (motor._motor_number, name, amount, speed, rep, want, delay, half, end, still, late, found or "ok")
     )
 
 
@@ -211,7 +211,7 @@ async def _moves_of(rig, i):
 
 
 def _print_table(rig, i):
-    port = rig.motors[i]._index
+    port = rig.motors[i]._motor_number
     print("[4j] M%d end (tenths of a degree; want 10, 20, 30) at speed %s, 3 repetitions each:" % (port, " | ".join("%d" % s for s in _SPEEDS)))
     for amount in _AMOUNTS:
         for direction, name in ((CLOCKWISE, "cw "), (COUNTERCLOCKWISE, "ccw")):
@@ -237,7 +237,7 @@ async def _speed_sign(rig, i):
             await task
         except Exception as exc:  # noqa: BLE001
             print("[4j] speed sign: turn raised", type(exc).__name__, exc)
-        print("[4j] SPEEDSIGN M%d %s: angular_velocity raw %s, as signed 16 bit %s, count change %d tenths" % (motor._index, name, raws, [r - 65536 if r >= 32768 else r for r in raws], last - first))
+        print("[4j] SPEEDSIGN M%d %s: angular_velocity raw %s, as signed 16 bit %s, count change %d tenths" % (motor._motor_number, name, raws, [r - 65536 if r >= 32768 else r for r in raws], last - first))
         await asyncio.sleep_ms(_REST_MS)
 
 
@@ -266,7 +266,7 @@ async def run(motors, announce=None):
     rig = Rig(motors)
     _install_spy(rig)
     for i, motor in enumerate(motors):
-        _show(announce, motor._index)
+        _show(announce, motor._motor_number)
         try:
             # A freshly switched-on Nezha counts from 0, which a dead read cannot be told from: one turn first.
             await motor.turn(1, CLOCKWISE, speed=_SPREAD_SPEED, unit=TURNS)
@@ -279,7 +279,7 @@ async def run(motors, announce=None):
                 await _speed_sign(rig, i)
         except Exception as exc:  # noqa: BLE001
             rig.failed += 1
-            print("[4j] M%d stopped by %s: %s" % (motor._index, type(exc).__name__, exc))
+            print("[4j] M%d stopped by %s: %s" % (motor._motor_number, type(exc).__name__, exc))
     summary = "moves %s, failed (2 and 3 degrees) %d, flagged (1 degree) %d" % (rig.moves, rig.failed, rig.failed_1deg)
     _show(announce, "fail" if rig.dead or rig.failed else "pass")
     if rig.dead:

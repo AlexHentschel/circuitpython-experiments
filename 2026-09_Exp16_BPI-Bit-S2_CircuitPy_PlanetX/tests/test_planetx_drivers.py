@@ -907,13 +907,14 @@ async def test_a_speed_below_the_lowest_raises_and_sends_nothing(motor_on, speed
 
 
 @pytest.mark.asyncio
-async def test_start_takes_0_and_the_lowest_speed_and_a_move_takes_the_lowest_but_not_0(motor_on):
-    """``start(0)`` stops the shaft and ``start(8)`` turns it; a ``turn`` or ``go_to`` at speed 0 would never arrive, so it raises."""
+async def test_start_and_the_moves_take_the_lowest_speed_but_not_0(motor_on):
+    """``start(8)`` turns the shaft; a speed of 0 raises in ``start`` (``stop()`` stops the shaft), ``turn`` and ``go_to`` (a move at speed 0 would never arrive)."""
     bus = FakeBus()
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
-    motor.start(0, CLOCKWISE)
     motor.start(8, CLOCKWISE)
-    assert [frame[5] for frame in bus.writes[-2:]] == [0, 8]
+    assert bus.writes[-1][5] == 8
+    with pytest.raises(ValueError, match="at least 8"):
+        motor.start(0, CLOCKWISE)
     with pytest.raises(ValueError, match="at least 8"):
         await motor.turn(90, CLOCKWISE, speed=0)
     with pytest.raises(ValueError, match="at least 8"):
@@ -1102,6 +1103,22 @@ def test_firmware_tenths_round_and_speed_formula():
     assert _firmware_tenths_from((-2 * 3600 - 7).to_bytes(4, "little", signed=True)) == -2 * 3600 - 7
     assert _normalized_degrees_from_tenths(3 * 3600 + 555) == 56
     assert laps_per_sec(360) == pytest.approx(1.0)
+
+
+def test_laps_per_sec_prints_as_plain_hundredths_for_every_raw_reply():
+    """``str(laps_per_sec(raw))`` is the plain hundredths text for every 2-byte reply, so a student who prints ``speed()`` sees no extra digits.
+
+    - Covers: a return of ``n * 0.01`` instead of ``n / 100``. The multiplication prints extra digits on the board for 1553 of the 18205 possible
+      hundredths (0.99 as ``0.9899998``, hardware note C31) and on CPython too (0.35000000000000003).
+    - How: every ``raw`` from 0 to 65535; the expected text is built from the integer hundredths ``n = raw * 10 // 36`` (trailing zeros dropped, ``.0`` added to
+      a whole number), the way CircuitPython and CPython print a float with at most two decimals.
+    """
+    for raw in range(65536):
+        n = raw * 10 // 36
+        expected = (str(n // 100) + "." + "%02d" % (n % 100)).rstrip("0").rstrip(".")
+        if "." not in expected:
+            expected += ".0"
+        assert str(laps_per_sec(raw)) == expected, raw
 
 
 @pytest.mark.asyncio

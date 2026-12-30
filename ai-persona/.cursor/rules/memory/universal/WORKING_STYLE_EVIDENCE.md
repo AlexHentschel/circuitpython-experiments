@@ -583,6 +583,12 @@ answers you provide on a particular aspect, which take human time to read) so we
 rounds (a policy 8 clause, then trimming the duplicate it created in the domain sheet), which the AI had itself flagged as near diminishing
 returns. Added to Act: scale topics raised, depth and answer length to the remaining difference.
 
+**Reinforcement 6 (2026-12-29, exp16 `motor.py` review, later the same day):** after a long run of docstring rounds Alex asked: "anything significant still up for the lines 1 to 1250?
+(incl `set_zero`?) Track whether and when we enter the domain of diminishing returns and adjust what you bring up or how deeply you engage on what topic (also length of answers you
+provide on a particular aspect, which take human time to read) so we don't go down rabbit holes ... You may also remind me when we are in the domain of diminishing returns." Applied:
+one table of the four open items with a weight each (mechanical, parked, low, blocks "done"), the finished methods named as saturated, and the next reviewable code named as where the
+value is. Alex's follow-up questions on a cosmetic point (MakeCode digit display) were answered in a few lines with the reason it would not change the decision.
+
 ### Before writing a method or rule the high-assurance persona already holds, reference it; record only this persona's evidence and additions
 
 Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `established`.

@@ -221,3 +221,9 @@ Bullet-per-entry. Keep each entry to 2–4 lines (about 900 B); fuller text goes
   - **Trigger**: a board run whose result may differ per physical unit (motors, sensors, boards) when units are interchangeable and get unplugged between runs.
   - **Action on trigger**: before such a run, ask for (or set up) unit labels and log the unit-to-port mapping in the run's ledger row; never compare per-port results across runs without that mapping. Second incident → widen the UID card to "every interchangeable unit".
   - **First observed**: 2026-12-22 (exp16 runs 24, 25). **Scope**: `[user]`.
+
+- **Asked to research content for a later deliverable, I wrote the deliverable (a persona card) before the research record**
+  - **Observation**: coding-tutor, 2026-12-29: asked to research a scientific principle "so you could briefly explain it to the student", I drafted a Tutor on-demand card from search summaries; Alex then asked for detailed research records with sources first, distillation out of scope. I moved the card aside as a sketch.
+  - **Trigger**: a research request whose end product is a curated file (persona card, curriculum file), unless the request says to write that file now.
+  - **Action on trigger**: write the detailed source record first (read status per source, quotes with locators), and offer the distilled file as the next step. Second incident → `WORKING_STYLE.md` card.
+  - **First observed**: 2026-12-29 (coding-tutor). **Scope**: `[user]`.

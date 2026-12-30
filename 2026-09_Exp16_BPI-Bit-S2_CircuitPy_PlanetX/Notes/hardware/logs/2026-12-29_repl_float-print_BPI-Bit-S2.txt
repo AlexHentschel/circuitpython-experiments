@@ -1,0 +1,22 @@
+REPL check, no deployment, no file written to the board. 2026-12-29.
+Board: BPI-Bit-S2 with ESP32S2, Adafruit CircuitPython 10.3.0 on 2026-08-31. Nezha not involved.
+Question: does str() of the speed value in hundredths, as `speed()` returns it, print as the plain hundredths text?
+Method: statements typed into the serial REPL (Ctrl-C first), replies copied below. `g(n)` builds the expected text from integers only:
+  n // 100, '.', n % 100 as two digits, trailing zeros dropped, '.0' added for whole numbers. n = hundredths = raw * 10 // 36.
+
+>>> import sys; print(sys.implementation)
+(name='circuitpython', version=(10, 3, 0, ''), _machine='BPI-Bit-S2 with ESP32S2', _mpy=774, _build='bpi_bit_s2')
+>>> print([(r * 10 // 36) * 0.01 for r in (36, 100, 357)])
+[0.1, 0.27, 0.9899998]
+>>> print([(r * 10 // 36) / 100 for r in (36, 100, 357)])
+[0.1, 0.27, 0.99]
+>>> g = lambda n: (lambda s: s if '.' in s else s + '.0')((str(n // 100) + '.' + '%02d' % (n % 100)).rstrip('0').rstrip('.'))
+>>> m = [n for n in range(0, 18205) if str(n * 0.01) != g(n)]; print('multiply mismatches', len(m), m[:12])
+multiply mismatches 1553 [9, 18, 36, 49, 72, 73, 97, 98, 99, 119, 121, 144]
+>>> d = [n for n in range(0, 18205) if str(n / 100) != g(n)]; print('divide mismatches', len(d), d[:12])
+divide mismatches 0 []
+>>> m = [n for n in range(0, 18205) if str(n * 0.01) != g(n)]; print('multiply mismatches below raw 1100:', len([n for n in m if n < 306]), 'of 306 hundredths; examples', [n for n in m if n < 306][:12])
+multiply mismatches below raw 1100: 26 of 306 hundredths; examples [9, 18, 36, 49, 72, 73, 97, 98, 99, 119, 121, 144]
+
+Notes: the first capture ended before the 'divide' line finished (8 s wait); the second capture (40 s wait) re-defined g and ran the divide and the
+restricted multiply lines. The line 'below raw 1100' counts n < 306, that is values up to 3.05 rotations per second (1100 degrees per second).

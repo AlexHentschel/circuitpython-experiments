@@ -87,8 +87,9 @@ failed bus write no stop goes out either. No separate mechanism; a new check cop
 
 - A helper for the shared prologue of the commands: `_acquire()` / `wait_not_homing` / `if token.is_expired: return token` (five copies, but they
   differ in what follows, and the saving is three lines each).
-- A separate method for a signed velocity (two count reads around the speed read, about 15 ms more; unreliable below about 40 degrees per second,
-  where 8 ms moves the count by less than its noise). `speed()` and `angular_velocity()` stay unsigned; their docstrings say so.
+- A signed variant of `speed()` and `angular_velocity()` as a plain "two count reads around the speed read" (unreliable below about 40 degrees per
+  second, where 8 ms moves the count by less than its noise). Replaced by the adaptive design in the section "Deferred: a signed speed method".
+  `speed()` and `angular_velocity()` stay unsigned; their docstrings say so.
 - `start` returning `None` like `stop`, or a `bool`: `start` keeps returning a `Token`, which a caller can ignore. The token is the only way to
   ask whether a `start` is still the command driving the shaft (`is_expired`); a `bool` would always be true, because every failure raises.
 
@@ -259,11 +260,72 @@ others in `lib/planetx/motor.py` are still global. Neither is acute; recorded wi
 - **`motion_now` only for `stop` and `start`.** Documented, not checked: it would send a relative move without the lock and without the speed frame.
   Two callers today (plus the bench script `code_stage4c.py`, E5 and E6). *Act when* a third caller appears: raise for any other opcode.
 
+## Deferred: a signed speed method (idea, Alex, 2026-12-29)
+
+**Goal.** A method that returns the approximate speed with its direction (a signed value, for example in degrees per second), where the speed reply
+`0x47` has no sign (C30) and the sign has to come from the count. Name and unit are open; `speed()` and `angular_velocity()` stay unsigned.
+
+**Design idea (Alex).** Let the first speed read decide how long to look, instead of a fixed pair of count reads:
+1. Read the count, then the speed `s` (degrees per second). If `s` is 0, return 0 at once (early exit; a standing shaft has no direction).
+2. Wait until the shaft has covered at least a minimum angle (about 1 degree, to be tuned: it must exceed the count's noise), that is about
+   `1000 / s` ms, then read the count again. The sign of the difference is the direction.
+3. If that wait is long (a slow shaft), do not sleep it in one piece: read the count at intervals (every 79 ms, a prime, so that the reads do not
+   line up with the 20 ms window or other periodic work) and return as soon as the direction is clear; give up at a cap.
+4. Return `s` with the sign.
+
+**Notes from the hardware facts (estimates, not measured for this purpose).**
+- The slowest shaft the library itself drives (8 percent, `_MIN_SPEED`) turns at about 75 to 90 degrees per second (relative moves about 9 to 10.6,
+  `start` about 11.3 degrees per second per percent, C21, C23), so 1 degree takes about 11 to 14 ms there: the long-wait branch matters for a shaft
+  that is slower than the library can drive it, in practice the tail of a coasting stop or a shaft turned by hand.
+- Count noise: about 3 tenths at low speed, steps of 2 to 3 and 5 to 6 tenths at 1 to 4 percent (`Notes/hardware/EF05071_smart-brick-motor.md`, C25), so a minimum angle of 1 degree has
+  margin there; the earlier estimate "unreliable below about 40 degrees per second" was for a window of 8 ms and is what this design replaces.
+- The speed reply lags the count by about 200 to 300 ms at the end of a move (it is filtered, same file, C23): right after a stop the reply is still above 0 while the
+  count no longer moves. The method must then return 0, not a made-up direction.
+- Reads of different motors take turns (one reply buffer), and a read right after a command waits about 4 ms (the cool-down); the cost of a call is
+  two count reads plus the wait, about 15 ms or more.
+
+**To settle by experiment before any code.** Reliability per speed (8 to 100 percent, both directions, both firmware versions V 1.0.2 and V 1.0.3):
+the share of calls with the right sign; the best minimum angle and interval; the behaviour during acceleration, deceleration and a reversal inside
+one call; the cap. Bench script: a new experiment in `code_stage4j.py` or a script of its own. *Act when* a program needs the direction of a running
+shaft and the two-reads recipe in `speed()`'s docstring ("read `motor_count_tenths()` twice") is too clumsy.
+
+## Open question: commands during the homing hold expire at once instead of waiting (idea, Alex, 2026-12-29)
+
+**Question.** While `go_home` drives and during the hold after it (up to about 1 s), other commands on the motor behave in three ways: `turn`, `go_to`,
+`go_zero`, `go_home` and `set_zero` (default mode) wait in `wait_not_homing` and then run; `start` raises `MotorError`; `stop` sends nothing. Should
+they all be refused at once instead, so that a command returns an expired token and nothing waits ("the motor refuses to be taken while it homes")?
+The student would use `wait_for_halt` to wait.
+
+**Gains.** One rule instead of three. `wait_not_homing`, `_HOMING_POLL_MS` and the ordering reasoning around the `begin_homing` invariant (the comments
+in `go_home`) go. No command fires up to 1 s after it was issued. A second `go_home` becomes a no-op. It matches the hardware, where the motor ignores
+commands during the drive anyway. Refused commands would no longer expire `go_home`'s own token (today every `_acquire` does).
+
+**Objections and Alex's answers (2026-12-29).**
+- **Silent loss of a button press during the first second.** Handling input before all components are ready is the student's job anyway; the wait is a
+  small convenience, not a requirement. It also protects little: several presses in that second expire each other (each `_acquire` expires the waiting
+  command before it), so only the last one runs. Weak objection.
+- **`is_expired` would mean two things** (replaced by a new command, refused by the old one). From the student's side the question is "was my command
+  accepted and executed?", and both cases answer it the same way. Not an objection.
+- **Order of checks.** A refused command tests the homing flag before `_acquire()` and returns a token that was never acquired (as `set_zero` does in
+  expert mode: `Token()`, `_expire()`); `stop` during homing leaves `go_home`'s token alone. The code has been reorganized since this was first judged
+  awkward: the four wait sites (`set_zero`, `turn`, `go_to`, `go_home`) share the same two lines (`await wait_not_homing(...)`, then
+  `if token.is_expired: return token`), so the change is now mechanical. Re-check when it is done.
+- **"The latest command wins".** Waiting keeps it (the newest command runs, after the hold); refusing makes the first command win for this one case,
+  because `go_home` cannot be taken over. Accepted as honest, since the motor really does refuse.
+
+**One real requirement left: the student needs a way to wait for the end of the hold.** `wait_for_halt` does not cover it: the shaft stands still at
+arrival, about 0.5 s after the frame, but the hold lasts to about 1 s, so a command sent right after `wait_for_halt` would be refused for up to about half
+a second more. Either `wait_for_halt` also waits until the motor accepts commands again, or a separate wait does.
+
+**Status.** Implementation left for later (Alex). The case for refusing is stronger than first written: only the missing wait and the inversion of "latest
+wins" remain. If it is done, do it together with "Deferred: the homing state moves from `_MotorController` into `PlanetXSmartMotor`" (same code), refuse
+silently, and document the rule at `go_home`, `stop` and `start`.
+
 ## Order and dependencies
 
 - **Before the first version ships:** drop the zero-angle retry (section above). The library must be otherwise final first (the controller gate of
   the section above is in the code; its board set is open), then one more `code_stage4e.py` stress run per Nezha (V 1.0.2 and V 1.0.3) with 0 stray zeros.
 - **Deferred with no date (Alex, 2026-12-28 and 2026-12-29):** T9, T10, T11.5, the pause per motor, step 2 of the controller as the one gate, the homing
-  hold in the motor and the two invariants that hold by convention (sections above). T11.5 needs a real program that shows a stall that matters; a pause per motor needs a multi-motor program that
+  hold in the motor, the two invariants that hold by convention, the signed speed method and the question of refusing instead of waiting during the homing hold (sections above). T11.5 needs a real program that shows a stall that matters; a pause per motor needs a multi-motor program that
   hits noticeable read latency behind another motor's commands. T9 and T10 are independent of the rest; do them together, they use the same two
   frame names.

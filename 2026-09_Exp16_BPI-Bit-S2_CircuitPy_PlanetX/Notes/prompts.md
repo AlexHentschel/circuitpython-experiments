@@ -21,7 +21,7 @@ I tried to address your suggestions. Fix typos right away and flag significant f
 
 ## diminishing returns
 
-Track whether and when we enter the domain of diminishing returns and remind me of that so we don't go down rabbit holes investing time into aspects that make no noteworthy difference.
+Track whether and when we enter the domain of diminishing returns and adjust what you bring up or how deeply you engage on what topic (also length of answers you provide on a particular aspect, which take human time to read) so we don't go down rabbit holes investing time into aspects that make no noteworthy difference. You may also remind me when we are in the domain of diminishing returns.
 
 ## auto-continuations after hitting token limits
 

@@ -1,5 +1,5 @@
 """Commands of ``PlanetXSmartMotor`` that the review of ``lib/planetx/motor.py`` changed (``Notes/motor-review-todo.md``): a command on a deinitialized
-motor, the plain ``start``, ``start(0)``, ``turn(0)``, ``turn`` in ``SECONDS``, and ``go_to`` with a forced direction next to its target.
+motor, the plain ``start``, the rejected ``start(0)``, ``turn(0)``, ``turn`` in ``SECONDS``, and ``go_to`` with a forced direction next to its target.
 
 They run on the controller model of ``test_planetx_zero_read_gate.py``: a shaft at the count 1000 that starts at once.
 """
@@ -79,30 +79,16 @@ async def test_start_refused_during_go_home_leaves_the_token_of_go_home_alone(ne
     assert 0x60 not in _opcodes(nezha)
 
 
-# --- start(0) is a stop ---
+# --- start(0) is rejected ---
 
 
-def test_start_0_sends_the_stop_frame_of_stop(nezha):
+def test_start_0_raises_and_sends_nothing_and_leaves_the_running_start_alone(nezha):
     motor = PlanetXSmartMotor(port=Nezha2.M3)
     first = motor.start(30, CLOCKWISE)
-    token = motor.start(0, CLOCKWISE)
-    assert _opcodes(nezha) == [0x60, 0x5F]  # the stop frame, not a start frame with speed 0
-    assert first.is_expired and token is motor._token and not token.is_expired and not token.was_completed
-
-
-async def test_start_0_during_go_home_is_dropped_like_stop_and_does_not_raise(nezha):
-    nezha.angles[3] = 1500
-    motor = PlanetXSmartMotor(port=Nezha2.M3)
-
-    async def starter():
-        await asyncio.sleep_ms(100)
+    with pytest.raises(ValueError, match=r"call stop\(\)"):
         motor.start(0, CLOCKWISE)
-
-    task = asyncio.create_task(starter())
-    token = await bounded(motor.go_home())
-    await task
-    assert token.is_expired and token.was_completed  # the drive home finished on its own; the stop took the motor and sent nothing
-    assert _opcodes(nezha).count(0x5F) == 0 and nezha.lost_commands == []
+    assert _opcodes(nezha) == [0x60]  # no stop frame and no start frame with speed 0
+    assert not first.is_expired  # a rejected speed does not expire the running command
 
 
 # --- turn(0) ---
@@ -134,8 +120,8 @@ async def test_a_timed_turn_stops_a_running_shaft_first_and_waits_for_it_to_stan
     healthy(nezha)
 
 
-async def test_a_timed_turn_has_no_start_check(nezha, monkeypatch):
-    """A move that never starts (empty port, held shaft) ends the timed turn after its seconds, without ``MotorError``."""
+async def test_a_timed_turn_whose_shaft_does_not_start_stops_the_motor_and_raises(nezha, monkeypatch):
+    """A move that never starts (empty port, held shaft) is found out half a second after the move frame, also in the shortest timed turn."""
     original = nezha.writeto
 
     def writeto(address, buf):
@@ -146,10 +132,37 @@ async def test_a_timed_turn_has_no_start_check(nezha, monkeypatch):
 
     monkeypatch.setattr(nezha, "writeto", writeto)
     motor = PlanetXSmartMotor(port=Nezha2.M3)
+    with pytest.raises(MotorError, match="M3 does not turn"):
+        await bounded(motor.turn(1, CLOCKWISE, unit=SECONDS))
+    move = max(t for opcode, _, t in nezha.frames if opcode == 0x70)
+    assert 500 <= nezha.now - move < 560  # well before the second is over
+    assert nezha.frames[-1][:2] == (0x5F, 3)
+
+
+async def test_a_timed_turn_whose_shaft_starts_runs_for_its_seconds_and_completes(nezha):
+    nezha.timed = True
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
     began = nezha.now
-    token = await bounded(motor.turn(2, CLOCKWISE, unit=SECONDS))
-    assert token.was_completed and 2000 <= nezha.now - began < 2200
+    token = await bounded(motor.turn(2, CLOCKWISE, speed=50, unit=SECONDS))
+    assert token.was_completed and not token.is_expired
+    assert 2000 <= nezha.now - began < 2200
     assert _opcodes(nezha).count(0x70) == 1 and _opcodes(nezha).count(0x5F) == 0
+
+
+async def test_another_command_during_the_start_check_of_a_timed_turn_ends_it_without_an_error(nezha):
+    nezha.timed = True
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+
+    async def interrupter():
+        await asyncio.sleep_ms(200)
+        motor.stop()
+
+    began = nezha.now
+    task = asyncio.create_task(interrupter())
+    token = await bounded(motor.turn(2, CLOCKWISE, speed=50, unit=SECONDS))
+    await task
+    assert token.is_expired and not token.was_completed
+    assert nezha.now - began < 500  # it ended at the stop, not after the two seconds
 
 
 # --- go_to with a forced direction next to its target ---
@@ -354,8 +367,8 @@ async def test_a_motor_made_on_a_port_that_is_driving_home_sends_no_stop_and_doe
 
 
 async def test_bench_experiment_14_passes_on_the_model(nezha, monkeypatch):
-    """``code_stage4c.py`` E14 on the model: every check of the five steps holds. The model has no empty port M1 (it answers like a motor), so the
-    timed turn there only shows that no ``MotorError`` is raised."""
+    """``code_stage4c.py`` E14 on the model: every check of the five steps holds. The model has no empty port M1, so the test loses every
+    command for M1 (its count stays): the timed turn there raises ``MotorError`` after half a second."""
     import types
 
     from test_planetx_zero_read_gate import _bench_with_stub_display
@@ -364,6 +377,7 @@ async def test_bench_experiment_14_passes_on_the_model(nezha, monkeypatch):
     monkeypatch.setattr(bench, "time", types.SimpleNamespace(monotonic_ns=lambda: int(nezha.now * 1_000_000)))
     nezha.timed = True
     nezha.start_moves = True
+    nezha.lost_until[1] = 1e12
     monkeypatch.setattr(bench, "_E14_STOP_FIRST_MS", 15)  # the model stops a shaft at once, so its settle is short
     motors = [PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)]
     lines = []
@@ -373,5 +387,5 @@ async def test_bench_experiment_14_passes_on_the_model(nezha, monkeypatch):
     )
     verdict, summary = await asyncio.wait_for(bench.exp14_command_paths(rig), 120)
     assert verdict == "PASS", (summary, lines)
-    assert sum("MotorError" in line for line in lines) == 1, lines  # the refused start of M3 during its drive home
+    assert sum("MotorError" in line for line in lines) == 2, lines  # the refused start of M3 during its drive home, and the empty port M1
     healthy(nezha)

@@ -4,6 +4,31 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: entries older than `2026-12-20` (314 entries `2026-09-20` to `2026-12-10` moved 2026-12-16; 25 entries `2026-12-11` to `2026-12-19 (night)` plus the interleaved `2026-12-20` USB-C entry moved 2026-12-26) live verbatim, in original order, in `SESSION_LOG.archive.md`. Search there for older dates.
 
+## 2026-12-29 (latest) — `start(0)` raises, `_motor_number` rename, timed `turn` start check
+
+- [project:circuitpython-exp16-planetx] Applied on Alex's "apply" / "please implement (incl. tests)"; host suite 1622 passed; no `mpy-cross`; no deployment. `lib/planetx/motor.py`: `start(0)` raises
+  `ValueError` (D-ZR39; `stop_allowed` removed; docstring lists the four exception types); `PlanetXSmartMotor._index` renamed `_motor_number` (L5 in `Notes/library-review-todo.md`: `MotorPort.index` to follow
+  before release); `turn(unit=SECONDS)` now has the start check (D-ZR40: read after `_START_LIMIT_MS`, the same stop-and-raise inlined at both sites, an expired token returns without error).
+  Tests: `NezhaModel` handles unit byte 3; the old "no start check" test is inverted and two tests added. Bench `code_stage4c.py` E14 expects `MotorError` on the empty port M1 (not run on the board).
+  Tutor: T4 in `03_open-questions-todos.md` also covers the stale DI-31 "no start check" text.
+
+## 2026-12-29 (later) — review of `motor.py` from `motor_count_tenths` to `set_zero`: student-facing docstrings, tutor to-dos, board float check
+
+- [project:circuitpython-exp16-planetx] Applied on Alex's "apply" / "fix typos"; host suite 1620 passed after each batch; no `mpy-cross`; no deployment. `lib/planetx/motor.py`:
+  `motor_count_tenths` (wheel / odometer picture, "rotation" not "turn" or "wrap", comment naming `Notes/hardware/EF05071_smart-brick-motor.md` C16, C17; the stale "not yet checked: COUNTERCLOCKWISE"
+  paragraph removed), `_read_speed_count` (unit and sign evidence comment), `speed` / `angular_velocity` (direction recipe now two reads of `motor_count_tenths()` with a 100 ms wait and the
+  jitter warning; `await` rule restored), `stop` and `deinit` (token and `go_home` behaviour, "do not use `await`", "repeated `deinit` does no harm"), `set_zero` (integer `degrees`, `TypeError`).
+  Wrong statements found and fixed: "currently 2s" at the `_halt_and_read_tenths` stop check (the constant is 1000 ms), "within a few milliseconds" for a stopped wait (the poll is 29 ms).
+- Tutor to-dos added to `CodingTutor/notes-learnings-insights_for_building_tutor/03_open-questions-todos.md`: T2 (explain modulo with a clock on demand) and T3 (on-demand mini-lesson on angle, modulo and
+  reference frames, six steps, code supplied by the Tutor and verified on the board beforehand). `Notes/motor-review-todo.md` (exp16): new section "Deferred: a signed speed method" (Alex's adaptive
+  design: speed read sets the wait, early exit at speed 0, reads every 79 ms, to be settled by experiment).
+- Finding (REPL on the board, see `CONCLUSIONS.md`): `n * 0.01` prints noise for 1553 of 18205 hundredths, `n / 100` for none. Applied: `laps_per_sec` divides by 100, its comment points to C31 of exp16 `Notes/hardware/EF05071_smart-brick-motor.md` (new entry, raw log `Notes/hardware/logs/2026-12-29_repl_float-print_BPI-Bit-S2.txt`), host test `test_laps_per_sec_prints_as_plain_hundredths_for_every_raw_reply` in `tests/test_planetx_drivers.py` (fails with the multiplication, checked); suite 1621 passed. MakeCode's number printing was looked up in source by a Haiku subagent and re-read by the AI; report with references and a re-read column: exp16 `Notes/MakeCode/number-to-text.md` (the empty directory `Notes/MakeCode-libraries` (git tracks no empty directory; nothing referenced it), was renamed `Notes/MakeCode` at Alex's suggestion; linked from the `laps_per_sec` comment and from C31); no code change followed. Method note: the board check was a serial REPL session driven from the host with pyserial (Ctrl-C, one-line statements, no file written, no deployment used); a host emulation of 32-bit floats had understated the board's noise.
+- Observations from Alex this session, one incident each, `[user]` scope, to promote if they recur: (1) a student docstring says what the thing is, not how it differs from a sibling method;
+  (2) step sizes and similar mechanism stay out of student text; (3) a source reference names the file, not only a note number (C16); (4) a comment is labelled "Maintainer" only when it carries
+  important context for the maintainer; (5) a proposed code comment (a line starting with `#`) goes in a fenced code block, not a quote block, which renders it as a heading.
+- Open: items of the 2026-12-29 entry below still stand (board set on the current library, drop the zero-angle retry before shipping, 13 lines of `motor.py` over 160 characters, T9, T10). Next method
+  to review: `start`.
+
 ## 2026-12-29 — further review rounds on `motor.py`: the lock moved into the controller, renames, two command buffers (same chat, after the first round)
 
 - [project:circuitpython-exp16-planetx] Applied on Alex's "apply" / decisions; host suite 1617 passed after each batch; `mpy-cross` skipped as agreed; **no board run on the current
@@ -18,6 +43,7 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 - Principle recorded: card *A correctness-critical invariant is held by the design, not by an exhaustive search of call paths…* (`universal/CODING_PRINCIPLES.md`, 1 reinforcement, `established` on Alex's word). The duplicate Claude auto-memory file `feedback_say-circuitpython-not-micropython.md` was removed with Alex's OK.
 - Parked (in `Notes/motor-review-todo.md`): the homing state moving into `PlanetXSmartMotor`, step 2 service methods, T9, T10, T11.5. Rejected: an async latch instead of polling in
   `wait_not_homing`. Global invariants that remain by convention: `_may_move` (written in 7 places), `motion_now` only for `stop` and `start`.
+- Also applied (same chat, host suite 1620 passed): a token guard before the buffer fills in `_send_move` and `_halt_and_read_tenths` (two host tests, mutation-checked); **a race found by Alex's question "do we know the token is not yet expired here?"**: `_wait_turned` called `self.stop()` after an `await` without a token check, so a command that took the motor during that read would have been stopped and its replaced task would have raised `MotorError`; fixed with a check right after each read (test: `test_wait_turned_does_not_stop_a_motor_that_another_command_took_during_a_read`). `_wait_seconds` became `_wait_ms(token, duration_ms)` on `_ticks_ms()` (no `time.monotonic`); `_wait_turned` first poll estimates from `start` and the start of the wait (no `None` branch; one host test hook changed to `not bus.reads`); no tuple per poll (`last_ticks`, `last_count`; also in `_read_until_still`); `_send` inlined; `_arrived` became `_finish_move`. Trap for tests: the `nezha` fixture sets `_may_move = False` on every new motor, so a test that needs the stop branch must set it True.
 - Open: board set on the current library (`code_stage4c.py`, `code_stage4e.py`, `code_stage4j.py`; 33 of 38 granted deployments used, ask for about 2 more); drop the zero-angle retry before
   shipping, then one stress run per Nezha firmware; 22 lines of `motor.py` are over 160 characters (not listed yet).
 

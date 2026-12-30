@@ -213,7 +213,10 @@ class NezhaModel:
             self.move_limits.append((port, self.limit_value))
             if port in self.behind_after_move:
                 self._behind_pending[port] = self.angles[port] + self.behind_after_move.pop(port)
-            tenths = value * (3600 if frame[6] == 1 else 10)
+            if frame[6] == 3:  # a timed turn (unit SECONDS): ``value`` seconds at the speed limit, ``limit_value / 100`` tenths per ms
+                tenths = int(value * 1000 * self.limit_value / 100)
+            else:
+                tenths = value * (3600 if frame[6] == 1 else 10)
             delta = tenths if arg == 1 else -tenths
             if self.timed:
                 self.moving[port] = (self.now, self.angles[port], self.angles[port] + delta, self.limit_value / 100)

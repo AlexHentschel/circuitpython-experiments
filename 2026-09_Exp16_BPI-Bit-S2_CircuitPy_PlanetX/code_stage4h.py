@@ -51,7 +51,7 @@ class Bench:
 
     def __init__(self, motors, screen):
         self.motors = motors
-        self.names = [f"M{motor._index}" for motor in motors]
+        self.names = [f"M{motor._motor_number}" for motor in motors]
         self.screen = screen
         self.index = 0
         self.task = None  # the running ``turn`` pair, or None

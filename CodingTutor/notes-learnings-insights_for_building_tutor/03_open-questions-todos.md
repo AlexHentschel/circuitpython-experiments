@@ -54,6 +54,57 @@ Added 2026-10-02 (Alex). Not started.
   5. Where does the config live (per-experiment `pyrightconfig.json` or workspace settings; note VS Code does not merge arrays across settings layers)?
   Outcome wanted: a recommendation plus, if viable, the config or rule file shipped with the student project template. Related: persona concept `concepts/tooling.md` (stub completion, Pyright) and the Exp16 experiment's local (unversioned) working notes.
 
+## TODOs: explanations the Tutor gives on demand (minor)
+Added 2026-12-29 (Alex). Not started.
+
+- **T2 — "Modulo" explained with a clock, when a student asks.** The motor library's docs say that `angle()` reads 0 to 359 because the motor's own
+  count is taken *modulo* 3600 (one full turn), while `motor_count_tenths()` keeps counting past a full turn and below 0. The library docs use the
+  word "modulo" (the remainder after dividing), not "wrap". Suggested picture for the Tutor, to offer only when the student asks or is puzzled:
+  a clock face reads 1 to 12 (or 0 to 23 on a 24-hour clock) and starts again after the last hour, which is the modulo; the total of hours since
+  the student's birthday keeps growing and is the unwrapped count. `angle()` is the clock face, `motor_count_tenths()` is the hours since birth.
+  Where to put it: the domain sheet (`exp16-domain-sheet` skill) as an on-demand explanation, and a mention under M3's facts in
+  `tutor-build/learning-path-draft.md` (`angle()` just below the mark reads 359, not -1). Check the picture against a simulated student before
+  it ships (the Tutor explains the idea, the student does the arithmetic).
+
+- **T3 — Mini-lesson on demand: angle, modulo and reference frames (not urgent; Alex, 2026-12-29).** A concept lesson for a student who asks
+  or is puzzled (T2 is its short form: a clock picture in a few lines). It teaches ideas, not code: the Tutor provides complete starting
+  programs, a set of files **verified on the physical board beforehand**, and expands them with the student on demand.
+  - **Set-up:** one motor on a free port; the grey pin and a black pin (the pins go into the slots of the red disc; the disc has 4 slots, one
+    taken by the grey pin at the home pose); optionally the Elecfreaks button sensor to nudge or step without typing; a photo of the home mark
+    (the line on the body and the grey pin's slot at the home pose).
+  - **Flow (restructured by the AI; Alex's list is the content, this is the build-up).** Principle: concrete before abstract, one new idea
+    per step, and a number is always "measured from which mark": the two frames are named only at the step where two marks give two
+    numbers for one pose.
+
+    | Step | The student does | Idea |
+    |---|---|---|
+    | 1. Home | Finds the home mark; the grey pin goes into the slot at the home pose; runs the given program (`go_home()`, then `set_zero()`, then `angle()`). | A pose of the disc you can point at, and a number for it; the number needs a starting mark (the zero mark). |
+    | 2. Round the clock | Predicts, then prints `angle()` after four turns of 90 degrees clockwise: 90, 180, 270, then **0**, not 360. | The same pose has one number (0 to 359): the angle forgets whole turns. This is the modulo, seen before it is named. |
+    | 3. Modulo by clock | Two questions, answered in the head, small numbers (for example: 450 degrees, where does the disc end? -90 degrees?); then the clock picture of T2. | Modulo: the remainder after dividing by 360 (or by 12 hours). A negative angle exists (counterclockwise from the zero mark), the modulo gives it a positive twin (-90 is 270). Concept check, not arithmetic skill. |
+    | 4. The count remembers | The same moves with `motor_count_tenths()` printed beside `angle()`: after four turns 3600 against 0; one turn counterclockwise: -900 against 270. Then: "from the count, can you get the angle?" | The count is in tenths of a degree, counts every whole turn, and goes negative. `angle()` is (count / 10) modulo 360 (here the two share their zero mark; true only then). Analogy: the angle is where the valve of a wheel is, the count is how far the wheel has rolled, forward and back cancelling (a wheel on the disc and a straight line is an optional experiment; the clock version: the hour hand against the hours since birth). |
+    | 5. Own zero mark | Puts the black pin in a free slot, brings it to the body mark (buttons or small turns), calls `set_zero()`; predicts what `angle()` reads when the disc drives back to the grey pin (`go_home()`); checks. | The zero mark is a choice: `angle()` changes, the motor's count does not move. Two marks, two numbers for the same pose: **that is a reference frame** (a zero mark plus a direction). The home is fixed in the motor; the student's zero mark is theirs. |
+    | 6. Name the frames (stage 2, later) | Shifts the zero mark again, `set_zero(degrees)`, and tells which number each mark has now. | Words: motor reference frame (the count), home position (the grey pin), student reference frame (`angle()`); one question for each reading: "measured from which mark?". |
+
+  - **Open before it ships:**
+    - Whether the disc's 4 slots are 90 degrees apart, and where the body mark is (look at a real disc; the pin positions of steps 1 and 5
+      depend on it).
+    - Step 1: `go_home()` keeps the student's zero mark where it was (`home_position()` then reads the home in the student's frame), so the
+      lesson program calls `set_zero()` after it. The home is reached within about 4 degrees, so `(count / 10) modulo 360` and `angle()`
+      can differ by that offset in step 4 (hardware note C28). Decide on the board how to present it (or say "about").
+    - Use only the two frame words `motor` and `student` (as T9 and T10 of `Notes/motor-review-todo.md` in the Exp16 folder), and the home as a
+      third, separate thing; `motor_count_tenths` and `angle()` docstrings use "modulo" the same way.
+    - Fit with the Tutor's contract: here the Tutor supplies the code, which departs from the usual "the student writes the program"; mark it as
+      a concept lesson with given programs (a lesson type), after M3 (`go_to`, `set_zero()`) in `learning-path-draft.md`.
+    - Safety: pins on a turning disc: low speed (about 30 to 50 percent), fingers clear, pins seated before every run.
+
+- **T4 (addendum: a timed `turn` now has the start check) — the `DESIGN-INPUTS.md` DI-31 text "`unit=SECONDS` … with no start check" is out of date: `turn(..., unit=SECONDS)` raises `MotorError` after half a second when the shaft does not start (Exp16 decision D-ZR40); fix it with the items below.**
+- **T4 — `start(0)` now raises `ValueError`; bring the tutor material in line (Alex, 2026-12-29; do before the next tutor plugin version).** The motor library no longer
+  accepts a speed of 0 in `start` ("to stop the shaft, call `stop()`"); the accepted range is 8 to 100 for `start`, `turn` and `go_to`. Places that still say `start(0)` stops
+  or that speed 0 is allowed (search `start(0`, `speed 0 or 8`, `0 or 8`): `tutor-build/learning-path-draft.md` (the motors row of § 3, the M1 facts, and the DI-31 note on
+  `start()`), `tutor-build/persona-draft/on-demand/exp16-domain-sheet.md` (the speed rule), `tutor-build/DESIGN-INPUTS.md` (DI-31 text) and the matching line of
+  `tutor-build/LOG.md`; also the plugin's `learning-path` and `exp16-domain-sheet` skills, which carry copies. Then re-check M1's check question ("what happens without the
+  `time.sleep`") and the simulated-student rounds that used `start(0)`.
+
 ## Tutor screening items (watch-list for Alice's code)
 Items the tutor persona should screen for when reviewing Alice's programs or error reports. Added by the assisting persona. Each is a Python/CircuitPython *language* fact, so the tutor may explain it directly under the tutoring contract. The algorithmic fix stays Alice's.
 
