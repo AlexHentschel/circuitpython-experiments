@@ -86,6 +86,8 @@ class Port:
         self.name = name
         self.pins = pins
         self.analog_pin = analog_pin
+        # Maintainer: a jack has two signal wires. Occupancy for now is the whole jack (one driver object).
+        # A later splitter may claim one wire: see `Notes/gpio-wire-occupancy.md`
 
 
 class MotorPort:

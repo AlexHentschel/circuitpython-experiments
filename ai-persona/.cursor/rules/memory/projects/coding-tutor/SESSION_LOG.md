@@ -593,3 +593,7 @@ Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rul
   settings file and the extension's picker overwrites it; options to keep students on Sonnet: project-settings `model` or managed
   `availableModels`, both to test in the sandbox first; pin the full model ID, the `sonnet` alias moves). Raise it when the student setup
   package is prepared. Alex's test config now pins `claude-sonnet-5-5`, effort high (checked).
+- 12-30 Alex's low-priority set-up to-dos recorded as T5-T10 in `CodingTutor/notes-learnings-insights_for_building_tutor/03_open-questions-todos.md`
+  (new section "the student's set-up and working habits"): VS Code help (extensions list stays in setup-package-notes § 1; side-by-side chats;
+  Focus View and thinking toggles, Gemini-sourced, check vs docs), Git + Sourcetree with privacy care, one folder per small project, the
+  `ai-notes/` pattern, ship an updated venv how-to (rules already in DI-17), no long set-up at the start and remember tools per student.

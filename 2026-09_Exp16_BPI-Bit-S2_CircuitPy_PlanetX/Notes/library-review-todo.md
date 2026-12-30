@@ -3,7 +3,7 @@
 Open findings outside `lib/planetx/motor.py` (motor items: `Notes/motor-review-todo.md`). Remove an item when it is done. Found by
 reading the code at commit `a00cd0d` (2026-12-22, while distilling material for the CodingTutor project) and re-checked against
 the code on 2026-12-23; none was run on the board. A cold session picking up work on these modules should raise them with Alex.
-Host-test coverage of L2/L3 (still unpinned library defects) and of related sensor edges (J4, `pause_ms`, `lux()` after `deinit`, button `port=`): `Notes/test-coverage-gap-analysis.md` (2026-12-30).
+Host-test coverage of L2/L3 (still unpinned library defects) and of related sensor edges (J4, `pause_ms`, `lux()` after `deinit`, button `port=`): `Notes/test-coverage-gap-analysis.md` (2026-12-30). Execution plan for L2/L3 (library apply not approved): `Notes/l2-l3-execution-plan.md`. Board check after that apply: `Notes/l2-l3-board-check.md`. Later per-wire occupancy: `Notes/gpio-wire-occupancy.md`.
 
 Each item gives several markers, as in `Notes/motor-review-todo.md`: **Function** (name at the time of writing), **Behavior** (what the
 code does, in words that survive a rename), **Snippet** (exact text for `grep`), **Touches**.
@@ -43,6 +43,13 @@ code does, in words that survive a rename), **Snippet** (exact text for `grep`),
   test against `Port` from `ports.py` (`I2CBus` and `MotorPort` are separate classes); L2's light-sensor fix can use the same test
   before its `analog_pin` check. Host tests: I2C port and one motor port raise; J1 to J4 construct. The port-in-use part of L3 stays
   open.
+- **Occupancy scope (Alex, 2026-12-30):** one device per GPIO jack J1–J4 and per motor connector M1–M4, so those eight ports are the
+  ones that need an "already taken" check. The four IIC jacks are one shared bus, and the motor controller sits on that same bus, so
+  I2C has no per-jack occupancy. Two I2C devices with the same address still collide; that is a different check. Motor ports already
+  record `in_use`. GPIO ports do not.
+- **Decided (Alex, 2026-12-30):** GPIO occupancy is checked and raises, in the same apply as the L2/L3 type checks. Whole jack for now.
+  Store claimed pins, not a boolean, so a later splitter can claim one wire: `Notes/gpio-wire-occupancy.md`. Library apply still
+  needs an explicit go-ahead. The `crash.py` docstring example now uses `Nezha2.J4` (was J3, which shares button D).
 
 ## L4. The LED `Token.is_expired` docstring says "before the call completed"; the code also expires completed tokens
 

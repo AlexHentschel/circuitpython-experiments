@@ -33,6 +33,8 @@ The elements plug into the Nezha2 expansion board with RJ11 cables. The board ha
 and four motor connectors (M1 to M4). The IIC ports and the motor controller are one I2C bus: P19 (SCL) and P20 (SDA) run through the edge connector
 ("goldfinger") at 100 kHz, and `Nezha2.I2C` holds the one open bus for everything (opened by `init()`, which creating a motor or an `I2CDevice` calls). Each `MotorPort` carries that bus as `.i2c`. The code names are `Nezha2.J1` to `Nezha2.J4`, `Nezha2.I2C` and `Nezha2.M1` to `Nezha2.M4` (`lib/planetx/ports.py`).
 
+One PlanetX cable occupies one GPIO jack or one motor connector, so J1–J4 and M1–M4 are exclusive sockets [owner, 2026-12-30]. The four IIC jacks are not exclusive: they are the same two wires, shared with the motor controller. Occupancy of an I2C device is its address, not which IIC jack it uses [library: `lib/planetx/i2c.py`].
+
 | Port | First signal wire (P-number, `board` name) | Second signal wire | Analog-capable first wire |
 |---|---|---|---|
 | J1 | P1, `board.IO1` | P8, `board.IO8` | yes |

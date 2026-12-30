@@ -10,7 +10,7 @@ Pressed means the contacts are closed.
         print("hit")
 
     async def main():
-        crash = PlanetXCrashSensor(port=Nezha2.J3)
+        crash = PlanetXCrashSensor(port=Nezha2.J4)
         crash.on_pressed(on_hit)
         await crash.run()
 

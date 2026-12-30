@@ -105,6 +105,38 @@ Added 2026-12-29 (Alex). Not started.
   `tutor-build/LOG.md`; also the plugin's `learning-path` and `exp16-domain-sheet` skills, which carry copies. Then re-check M1's check question ("what happens without the
   `time.sleep`") and the simulated-student rounds that used `start(0)`.
 
+## TODOs: the student's set-up and working habits (low priority; Alex, 2026-12-30)
+
+Collected for the setup package and the Tutor's cards; none blocks the first real-world session. Where a rule already has a home,
+the item points there instead of repeating it.
+
+- **T5 — VS Code help for the student's set-up.**
+  - Recommended extensions: the list exists in `../tutor-build/setup-package-notes.md` § 1; keep it current there.
+  - Several Claude chats side by side (worked for the auditor; from a Gemini answer, not checked against the docs): Command
+    Palette (Cmd+Shift+P on macOS, Ctrl+Shift+P on Windows and Linux), run "Claude Code: Open in New Tab", then drag or split the
+    tabs into separate editor groups; locking an editor group keeps files from opening over the chats. References:
+    https://github.com/anthropics/claude-code/issues/95906, https://code.claude.com/docs/en/vs-code-guide.
+  - Less clutter in the chat (same source and status): there is no setting that collapses file-edit blocks or stops diff tabs
+    from opening by default. Focus View hides or shows all tool activity, including file-edit blocks: Ctrl+Option+F (macOS),
+    Ctrl+Alt+F (Windows, Linux). Ctrl+O expands or collapses all thinking blocks. Check both shortcuts against the current docs
+    before shipping them.
+- **T6 — Git for versioning, with privacy care.** Git, with Sourcetree as a graphical client. The Tutor recommends not to publish
+  the repository openly on the internet, and keeps the student careful about what goes into tracked files and what into an
+  unversioned folder: no private information in a repository that is or may become public (records, names, school, location).
+- **T7 — Folder organisation for new (mini) projects.** Students have little practice with it; the Tutor helps avoid one large
+  folder. Model: the auditor's own layout, one IDE workspace with shared Tutor and settings over many small, self-contained
+  experiment folders. Encourage one self-contained folder per small project.
+- **T8 — An untracked working-notes folder.** The `ai-notes/` pattern (local, gitignored scratch for the AI's working context,
+  never committed) has proven useful in this repository; the Tutor should keep it for its own interim notes where the records
+  rules allow (see `../tutor-build/DESIGN-INPUTS.md` DI-17 on where didactic material lives).
+- **T9 — Installs and the Python environment.** The rules exist (DI-17: no installs without the student's explicit instruction,
+  advice on how to install is fine; a dedicated Python environment for CircuitPython where the student installs tools with
+  `pip`). To do: ship an updated version of the virtual-environment how-to (`../materials/mini-how-tos/PythonVirtualEnvironments.txt`)
+  with the Tutor, checked against current sources.
+- **T10 — No long set-up at the start.** The Tutor asks for a tool when it becomes relevant (and for a preference, which is rare),
+  and remembers what is available, above all the Python environment, across chat sessions for the same student (in the learner
+  model's profile or the working notes; to decide which).
+
 ## Tutor screening items (watch-list for Alice's code)
 Items the tutor persona should screen for when reviewing Alice's programs or error reports. Added by the assisting persona. Each is a Python/CircuitPython *language* fact, so the tutor may explain it directly under the tutoring contract. The algorithmic fix stays Alice's.
 

@@ -41,6 +41,9 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 | Host-test redundancy analysis (2026-12-30) | `…/2026-09_Exp16_…/Notes/test-redundancy-analysis.md` |
 | Host-test coverage-gap analysis (2026-12-30; tests added the same day) | `…/2026-09_Exp16_…/Notes/test-coverage-gap-analysis.md` |
 | Orchestrator overview (2026-12-30): done, open, priorities, human time | `…/2026-09_Exp16_…/Notes/orchestrator-overview.md` |
+| L2/L3 execution plan (2026-12-30; library apply not approved) | `…/2026-09_Exp16_…/Notes/l2-l3-execution-plan.md` |
+| L2/L3 board check (after the apply) | `…/2026-09_Exp16_…/Notes/l2-l3-board-check.md` |
+| GPIO per-wire occupancy (pending) | `…/2026-09_Exp16_…/Notes/gpio-wire-occupancy.md` |
 | Goal / working prefs | `…/2026-09_Exp16_…/Notes/overall_goal.md` |
 | Goldfinger pinout (CC BY-SA, unmodified) | `…/Notes/bpi_bit_v2_goldfinger.jpg` + `bpi_bit_v2_goldfinger.jpg.license` — silk / marketing; electrical schematic is the next row |
 | BPI-Bit-S2 schematic (vendor names **BIT-Lite** / **BIT-V2** / wiki **Bit_Lite**) | Official BananaPi Bit-S2 docs link [BPI-BIT-Lite-Doc `sch/BPI-BIT-Lite-V0.2.pdf`](https://github.com/BPI-STEAM/BPI-BIT-Lite-Doc/blob/main/sch/BPI-BIT-Lite-V0.2.pdf) (repo MIT; README is one line). **This generation (ESP32-S2FN4R2), not** original-bit `BPI-BIT-Hardware`. Title block: `ESP32-S2-BIT Lite` / `BPi-Webduino-Bit`; KiCad `BPI-BIT-Lite-ESP32-S2.sch` + `Sensor.sch`; 25× WS2812B, BTN-A/B, LUM, buzzer, USB-C, goldfinger `BIT-P0`…`P20`. File renamed from `BPI-BIT-V2-V0.2.pdf` (commit `775cf99`, 2022-08-02). Pin-level SoT remains CP `pins.c` + goldfinger JPEG until a schematic net is independently decoded. **Local alternate (may vanish, no `source.txt`):** exp16 `ai-notes/BPI-Bit-S2_Hardware/BPI-BIT-Lite-V0.2.pdf` — blob `ea1335e` size **183103** bytes; last checked **2026-09-14** matches `main`. How-to-check: `GET /repos/BPI-STEAM/BPI-BIT-Lite-Doc/contents/sch/BPI-BIT-Lite-V0.2.pdf` size/sha vs local file; if different, notify Alex (do not silently replace). |
@@ -85,6 +88,8 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 - Nezha V2 smart motors (I2C `0x10`, 8-byte `FF F9` frame) → `../../concepts/nezha.md` (`evidence-supported`, board-confirmed V 1.0.2 & V 1.0.3).
 
 ## Resumption point
+
+**2026-12-30 — L2/L3 decisions stand; library apply still gated.** Occupancy of J1–J4 is in the same apply. Crash example now uses J4. Plan: exp16 `Notes/l2-l3-execution-plan.md`. Board check: `Notes/l2-l3-board-check.md`. Later per-wire split: `Notes/gpio-wire-occupancy.md`. Do not change constructors until Alex says apply.
 
 **2026-12-30 (night) — pre-release board set: a library bug found, fix decision open.** A `turn` right after an arrived fast short move can
 hang (V 1.0.3, run 42: 7 of 40). Resume at exp16 `Notes/motor-turn-after-arrival-hang.md` (status, mechanism, options, proposal B plus C',

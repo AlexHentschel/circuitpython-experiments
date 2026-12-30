@@ -107,7 +107,7 @@ One line per concept across all evidenced domains. This is the retrieval skeleto
 
 ### `nezha.md` — `[domain:nezha]` `[cross-experiment]`, `evidence-supported` (V 1.0.2 & V 1.0.3; 2026-12-26)
 - **Nezha Pro connector names** — J1–J4 "GPIO Interface", blue I2C "IIC Interface", M1–M4 "Motor Interface".
-- **Smart-motor I2C (`0x10`, `FF F9`)** — confirmed opcodes, shared bus, `0x47`=deg/s, turning sense, IC/UART/USB-C.
+- **Smart-motor I2C (`0x10`, `FF F9`)** — confirmed opcodes, shared bus, `0x47`=deg/s, turning sense, IC/UART/USB-C. Exclusive sockets: one device per J1–J4 and M1–M4; IIC jacks share the bus.
 - **Zero-read bug & pacing** — same-motor cmd→read kills reads until power cycle; 6-tick (> 3.9 ms) cool-down + lock + counter.
 - **Speed limit `0x77`, home & 8 % floor** — one limit (`0x5D` ignores it); count=true angle; V 1.0.2 vs V 1.0.3 shift.
 

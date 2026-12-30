@@ -4,6 +4,22 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: entries older than `2026-12-20` (314 entries `2026-09-20` to `2026-12-10` moved 2026-12-16; 25 entries `2026-12-11` to `2026-12-19 (night)` plus the interleaved `2026-12-20` USB-C entry moved 2026-12-26) live verbatim, in original order, in `SESSION_LOG.archive.md`. Search there for older dates.
 
+## 2026-12-30 (L2/L3 decisions; occupancy in apply; docstring J4)
+
+- [project:circuitpython-exp16-planetx] Alex: 2026-12-28 L2/L3 decisions stand; GPIO occupancy raises in the same apply; keep `ValueError`; real `Port` test fakes. Crash docstring example moved J3→J4. Per-wire split is pending (`Notes/gpio-wire-occupancy.md`); `Port` claims pins, not a boolean. Board check written, not run: `Notes/l2-l3-board-check.md`. Button/LED type checks recommended, not confirmed. Constructor apply still gated.
+
+## 2026-12-30 (L2/L3 plan: two defaults confirmed)
+
+- [project:circuitpython-exp16-planetx] Alex confirmed: keep `ValueError` for the light and crash wrong-port errors; switch the host-test fakes to real `Port` objects. He asked for a brief restatement of the 2026-12-28 decisions and of the deferred items (GPIO occupancy, button/LED type checks, crash docstring J3, board run). Execution still gated. Plan: exp16 `Notes/l2-l3-execution-plan.md`.
+
+## 2026-12-30 (occupancy scope for ports)
+
+- [project:circuitpython-exp16-planetx] Alex: one device per GPIO jack J1–J4 and per motor connector M1–M4; the four IIC jacks share one bus with the motor controller, so I2C has no per-jack occupancy. Matches `lib/planetx/ports.py` and `i2c.py`. Motor ports already record `in_use`; GPIO ports do not. L2/L3 type-check plan unchanged and still unexecuted. Records: exp16 `Notes/library-review-todo.md` L3, `Notes/hardware/README.md`, persona `concepts/nezha.md`.
+
+## 2026-12-30 (L2/L3 plan drafted, not executed)
+
+- [project:circuitpython-exp16-planetx] Drafted exp16 `Notes/l2-l3-execution-plan.md`. L2/L3 still unfixed at HEAD `960b6d4`. A strict `isinstance(..., Port)` check will reject current light-test `SimpleNamespace` fakes and the crash-test fake `_Port`; the plan switches those tests to real `Port` objects. Execution waits for Alex's explicit apply. Port-in-use, button/LED type checks, and board confirmation left out as diminishing returns for this pass.
+
 ## 2026-12-30 (release gate and neopixel review)
 
 - [project:circuitpython-exp16-planetx] Alex: `neopixel.py` review is already done. First-release gate: (1) he has reviewed all library code and is happy with the student-facing API and the library design, essentially completed; (2) stress tests pass without flags and without additionally discovered risks. On-board testing is already ongoing. Still unanswered: the stress-script `_prepare` change, whether L2/L3 still gate release, and commit timing. Records: exp16 `Notes/orchestrator-overview.md`, `Notes/prompts.md`.
