@@ -583,3 +583,9 @@ Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rul
   `lib/` change since `a70e0ee` (the Tutor's re-check pin), so nothing to update. Pending trigger: if exp16 L2/L3 (light / crash sensor wrong
   port -> `ValueError`) land, update the `AttributeError` note in `learning-path-draft.md` § 11 (and check the domain sheet). Advised Alex:
   L2/L3 inside the first release (a wrong port is a typical beginner error); commit now, the CodingTutor files as their own batch.
+- 12-30 model advice for Alex's first real session: Sonnet (the rules were simulated on Sonnet only; a Haiku failure would confound model
+  and rules; est. $1.5-3 for 30-40 turns from `experiments/2026-12-26_cost-per-session.md`); Haiku later as a separate comparison. The test
+  config sets `"model": "haiku"` in `/Users/alex/Temp/TutorTest/claude-config/settings.json` (Alex changes it, or `/model` in the chat).
+- 12-30 Alex decided: the Tutor runs on Sonnet, reasoning high, never Haiku ("complicated and subtle aspects might come up ... we want the tutor
+  to be smart and adaptive"); recorded in `CodingTutor/tutor-build/STATE.md` § Settled. His test settings had the effort key under Haiku and the
+  bare `sonnet` alias (likely 5.6; sims used 5.5): advised pinning `claude-sonnet-5-5` with the effort key under it.

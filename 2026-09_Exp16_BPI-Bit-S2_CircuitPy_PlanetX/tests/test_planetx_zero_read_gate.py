@@ -1197,6 +1197,36 @@ def test_the_stress_script_passes_on_the_model(nezha, capsys):
     assert nezha.unread_requests != []  # discarded replies were left behind, never fetched as another read's reply
 
 
+async def test_the_stress_script_traces_a_stray_zero_and_leaves_the_reads_unchanged(nezha, capsys):
+    """The bus trace of the stress script: a first angle reply of 0 and a nonzero repeat print one ``STRAY ZERO`` line with the motor, then
+    the last bus events, ending with the zero reply and the repeat; the read still returns the repeat's value, and a normal read prints
+    nothing."""
+    script = _load_stress_script()
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    trace = script._BusTrace(motor._controller)
+    nezha.angles[3] = 4321
+    assert await motor.motor_count_tenths() == 4321
+    assert capsys.readouterr().out == ""
+    replies = iter([0, 1234])
+    original = nezha.readfrom_into
+
+    def first_zero(address, buf):
+        original(address, buf)
+        value = next(replies, None)
+        if value is not None:
+            buf[:] = value.to_bytes(4, "little")
+    nezha.readfrom_into = first_zero
+    trace.phase = "test"
+    assert await motor.motor_count_tenths() == 1234
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].startswith("STRAY ZERO in the test on M3, ")
+    assert lines[-3].endswith("R 0x46 M3 00 00 00 00")
+    assert lines[-2].endswith("W 0x46 M3 ")
+    assert lines[-1].endswith("R 0x46 M3 D2 04 00 00") and "     0.00 ms" in lines[-1]
+    assert trace.zero_fetches == 1 and motor._controller.stray_zeros == 1
+    healthy(nezha)
+
+
 # --- the firmware version line of the two motor benches (``code_stage4c.py``, ``code_stage4e.py``) ---
 
 

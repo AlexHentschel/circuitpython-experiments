@@ -78,6 +78,7 @@ address port 0 or send ``0x77`` to one motor.
 """
 
 import asyncio
+import random
 import time
 
 import supervisor
@@ -1469,6 +1470,142 @@ async def exp14_command_paths(rig):
     return "PASS", "start during go_home raises, stop() stops, turn(0) does nothing, a timed turn stops first, go_to next to its target does not turn"
 
 
+_E15_REPEATS = 10  # transitions per block: a short fast turn, then at once a long slow one in the same direction
+_E15_SHORT = (45, 100)  # degrees and percent of the short fast turn (the last move of E9's list for M4)
+_E15_LONG = (720, 30)  # degrees and percent of the long slow turn (the first move of that list)
+_E15_LIMIT_S = 6  # a long turn takes about 2.7 s; one that has not ended after this counts as hung
+_E15_TAIL = 8  # counts printed from the end of a hung turn's wait
+
+
+class _TurnRecorder:
+    """Wraps two methods of one motor object for the length of E15 (``lib/planetx/motor.py`` stays unchanged): ``motor_count_tenths``
+    (each count with its time in ms since ``t0``) and ``_wait_turned`` (each wait's start count and target). ``waits`` holds one entry per
+    wait, the last four, oldest first: ``[start, target, counts]`` with ``counts`` the ``(ms, count)`` read during that wait; ``started``
+    counts all waits. ``restore`` removes the wrappers."""
+
+    def __init__(self, motor, t0):
+        self.motor = motor
+        self.t0 = t0
+        self.waits = []
+        self.started = 0
+        self._counts = None  # the counts list of the wait in progress, or None between waits
+        self._read = motor.motor_count_tenths
+        self._wait = motor._wait_turned
+        motor.motor_count_tenths = self._traced_read
+        motor._wait_turned = self._traced_wait
+
+    async def _traced_read(self):
+        count = await self._read()
+        if self._counts is not None:
+            self._counts.append((_since(self.t0), count))
+        return count
+
+    async def _traced_wait(self, token, start, target):
+        if len(self.waits) >= 4:
+            self.waits.pop(0)
+        self._counts = []
+        self.waits.append([start, target, self._counts])
+        self.started += 1
+        try:
+            await self._wait(token, start, target)
+        finally:
+            self._counts = None
+
+    def restore(self):
+        del self.motor.motor_count_tenths
+        del self.motor._wait_turned
+
+
+async def _e15_long_after_short(rig, i, recorder, direction, number):
+    """One transition on motor ``i``: the short fast turn, then at once the long slow one. Prints one line and returns an error text or None.
+
+    The end count ``E``, read 300 ms after the long turn, minus the long turn's target ``T`` is how far the shaft stood from the start count
+    the library read (a relative move ends at the true start plus the amount). The short turn's last count in its wait is its arrival count."""
+    name = rig.names[i]
+    motor = rig.motors[i]
+    short = await _timed_turn(rig, i, _E15_SHORT[0], direction, _E15_SHORT[1])
+    if not _ok(short) or not recorder.waits:
+        return f"{name} #{number}: the short turn: {_problem(short)}"
+    arrival = recorder.waits[-1][2][-1][1] if recorder.waits[-1][2] else None
+    count_before = recorder.started
+    t0 = rig.mon.now()
+    error = None
+    try:
+        await asyncio.wait_for(motor.turn(_E15_LONG[0], direction, speed=_E15_LONG[1]), _E15_LIMIT_S)
+    except asyncio.TimeoutError:
+        error = f"did not end within {_E15_LIMIT_S} s"
+    except Exception as exc:  # noqa: BLE001
+        error = f"{type(exc).__name__}: {exc}"
+    took = rig.mon.now() - t0
+    if error is not None:
+        motor.stop()
+        await motor.wait_for_halt(1000)
+    await asyncio.sleep_ms(300)
+    end = await motor.motor_count_tenths()
+    if recorder.started == count_before:
+        return f"{name} #{number}: the long turn sent no wait ({error})"
+    start, target, counts = recorder.waits[-1]
+    rig.say(
+        f"{name} {_short(direction)} #{number}: short arrived at {arrival}, long: start {start} ({_sn(start - arrival) if arrival is not None else '?'} "
+        f"after the arrival), target {target}, end {end}, end - target {_sn(end - target)} tenths, {took} ms, {'ok' if error is None else error}"
+    )
+    if error is not None:
+        tail = " ".join(f"{ms}:{count}" for ms, count in counts[-_E15_TAIL:])
+        rig.say(f"{name} #{number} last counts of the wait (ms since the experiment's start:count): {tail}")
+        return f"{name} {_short(direction)} #{number}: {error}, end - target {_sn(end - target)} tenths"
+    return None
+
+
+async def exp15_long_turn_after_a_short_fast_one(rig):
+    """The transition that failed in E9 on V 1.0.3 (run 41): ``turn(720, speed=30)`` right after ``turn(45, speed=100)`` in the same direction.
+
+    Part 1, per motor and direction, a block of ``_E15_REPEATS`` transitions, each printing the short turn's arrival count, the long turn's
+    start count, target and end count (300 ms after it). A spread turn of one turn plus 30 to 330 degrees comes before each block. Part 2:
+    E9's two move lists once more, both motors at the same time, with the same recording; a move that does not end prints the counts of its
+    wait. Two methods of each motor object are wrapped for the length of the experiment (``_TurnRecorder``); the library is unchanged. PASS
+    when every turn ends; the lines with ``end - target`` are the data either way."""
+    fails = []
+    t0 = supervisor.ticks_ms()
+    recorders = [_TurnRecorder(motor, t0) for motor in rig.motors]
+    rig.begin(2 * len(rig.motors) + 1)
+    try:
+        for i in range(len(rig.motors)):
+            for direction in (CLOCKWISE, COUNTERCLOCKWISE):
+                spread = 360 + random.randrange(30, 331)
+                rig.advance(f"{rig.names[i]}: spread turn of {spread} degrees, then {_E15_REPEATS} transitions {_short(direction)}")
+                result = await _timed_turn(rig, i, spread, -direction, 60)
+                if not _ok(result):
+                    fails.append(f"{rig.names[i]} spread turn: {_problem(result)}")
+                    continue
+                await asyncio.sleep_ms(300)
+                for number in range(1, _E15_REPEATS + 1):
+                    problem = await _e15_long_after_short(rig, i, recorders[i], direction, number)
+                    if problem is not None:
+                        fails.append(problem)
+        rig.advance("E9's two move lists once more, both motors at the same time")
+        moves_a = ((360, CLOCKWISE, 100), (180, COUNTERCLOCKWISE, 40), (90, CLOCKWISE, 70), (720, COUNTERCLOCKWISE, 25), (270, CLOCKWISE, 90))
+        moves_b = ((720, COUNTERCLOCKWISE, 30), (360, CLOCKWISE, 90), (1080, CLOCKWISE, 60), (45, COUNTERCLOCKWISE, 100))
+        results = await asyncio.gather(_run_moves(rig, 0, moves_a, 2), _run_moves(rig, 1, moves_b, 2))
+        for i, moves in ((0, moves_a), (1, moves_b)):
+            if len(results[i]) < 2 * len(moves) or not all(_ok(r) for r in results[i]):
+                start, target, counts = recorders[i].waits[-1]
+                tail = " ".join(f"{ms}:{count}" for ms, count in counts[-_E15_TAIL:])
+                rig.motors[i].stop()
+                await rig.motors[i].wait_for_halt(1000)
+                end = await rig.motors[i].motor_count_tenths()
+                rig.say(
+                    f"{rig.names[i]} E9 lists: a move did not end: start {start}, target {target}, end {end}, "
+                    f"end - target {_sn(end - target)}; last counts {tail}"
+                )
+                fails.append(f"{rig.names[i]} E9 lists: {len(results[i])} of {2 * len(moves)} moves ended")
+    finally:
+        for recorder in recorders:
+            recorder.restore()
+    if fails:
+        return "FAIL", f"{len(fails)} problems, first: {fails[0]}"
+    return "PASS", f"every turn ended: {2 * len(rig.motors) * _E15_REPEATS} transitions and E9's lists"
+
+
 EXPERIMENTS = (
     ("rest readings, one small turn per motor", exp0_rest_and_presence),
     ("start at 20/50/100 percent, one motor at a time", exp1_start_calibration),
@@ -1485,6 +1622,7 @@ EXPERIMENTS = (
     ("a move whose shaft does not start: empty ports; speed 7", exp12_shaft_does_not_start),
     ("start delay: 50 starts per motor at 5 to 8 percent", exp13_start_delay),
     ("command paths: start during go_home, stop(), turn(0), timed turn, go_to next to its target", exp14_command_paths),
+    ("a long slow turn right after a short fast one, recorded (E9 on V 1.0.3)", exp15_long_turn_after_a_short_fast_one),
 )
 
 

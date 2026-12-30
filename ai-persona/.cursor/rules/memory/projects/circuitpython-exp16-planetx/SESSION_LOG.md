@@ -36,6 +36,25 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 - Alex granted 10 more deployments (limit 48) and `mpy-cross`; decided the remaining runs use the library as `.mpy` (student install; `.py` sources fill most of the drive: 488 KB of own
   libraries as `.py` against 41 KB as `.mpy`). He wiped CIRCUITPY (`storage.erase_filesystem()`); run 35 (whole `lib/` as built under exp16 `ai-notes/2026-12-30_board-set/mpy/`,
   `code_stage4c.py` E0 to E10, 7, 10, 12, 14) all PASS, E14's new steps included. Lesson: Thonny leaves the board in its raw REPL; Ctrl-D alone only answers `OK`, Ctrl-B then Ctrl-D reboots.
+- Applied on Alex's "apply": `code_stage4e.py` turns motor 1 away from 0 too and prints the preparation's stray zeros apart; `code_stage4c.py` low-speed helper fixed; host suite 1635 passed.
+  Run 36 (V 1.0.2, power-cycled): PASS, 1 stray zero in the preparation (fits the counter explanation) and **1 real stray zero during the test** (no window held 0). The retry stays
+  (D-ZR37); cause not known. Status `evidence-supported` for "real single stray zeros still occur on the final library, about 1 in 1600 angle reads in this run", one run.
+- Run 37 (`code_stage4j.py`, V 1.0.2): SMALLTURN PASS, green check (Alex watched). Motors C on M3, D on M4 in every run of this set (Alex). `code_stage4e.py` got a bus trace (`_BusTrace`:
+  proxy of the controller's I2C device plus a wrapped `read`; prints the last 16 frames and replies at each stray zero; host test added; suite 1636 passed). Run 38 (traced, Nezha not
+  power-cycled, on 13 min): 0 stray zeros, 0 all-zero replies; the trace slows reads about 20 %. Hypothesis (`unverified`): stray zeros come in the first minutes after a Nezha power-on
+  (runs 6, 34, 36 had them, all started within minutes of a power cycle; runs 11, 30, 38 did not, older libraries for 11 and 30; run 23 is the exception, 4 min after power-on, 0). Next: traced run after a power cycle.
+- Run 39 (traced, right after a power cycle): 0 stray zeros in the test, so the power-on hypothesis is weakened (Alex: the trace's latency may make stray zeros rarer; a traced 0 is weaker
+  evidence). Its preparation stray zero was traced: M4 at the real power-on count 0, zero replies at rest, the move frame, then `0B 00 00 00`: the counter artefact observed directly.
+  Final library, test phases of runs 36, 38, 39: 1 real stray zero. Reproducibility: the compiled-library method (mpy-cross command, manifest, autorun variants) is now § 3 of exp16
+  `Notes/hardware/EF05071_speed-and-arrival-log.md`; the build and variants under exp16 `ai-notes/2026-12-30_board-set/` are rebuildable from the ledger rows.
+- Alex agreed: the zero retry stays for the release. Board moved to the V 1.0.3 Nezha. Run 40 (traced stress): PASS, 0 stray zeros. Run 41 (`code_stage4c.py`, V 1.0.3, in progress at
+  02:47): E0 to E8 PASS, **E9 FAIL**: M4's 6th move `turn(720, CCW, 30%)`, right after an arrived `turn(45, CCW, 100%)`, did not end within 12 s; reads alive (M3 10 of 10, M4 travel
+  -43 against -45 expected after that move, so the shaft likely finished). Hypothesis (`unverified`): after an arrived move the library skips the settle (`_may_move` False,
+  `_finish_move`), so the next start read can be taken while the shaft still finishes a fast short move; if it moves more than 3 degrees after the read, the target is missed and the
+  wait has no time limit. The refactored library (2026-12-28) never ran on V 1.0.3 before this set. Raw evidence: the E9 lines of run 41.
+- E15 added to `code_stage4c.py` (`_TurnRecorder` wraps two methods per motor object; two host tests incl. the hang path; suite 1638 passed). Run 42 (V 1.0.3): **hypothesis
+  confirmed** (`evidence-supported`, one rig): 7 of 40 `turn(720, speed=30)` right after an arrived `turn(45, speed=100)` hung, each standing still 3.1 to 5.0 degrees short of the
+  target; start count -4.5 to +9.1 degrees from the arrival count; E9's lists hung again. Library bug in `_finish_move` / `_wait_turned`; fix options proposed to Alex, no edit yet.
 
 ## 2026-12-30 (phase transition) — `motor.py` review complete; the pre-release board set is next (fresh chat)
 

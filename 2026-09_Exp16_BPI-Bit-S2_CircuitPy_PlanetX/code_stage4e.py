@@ -32,6 +32,9 @@ retry may be dropped if several runs show 0, ``Notes/motor-review-todo.md``, "De
 mature"). The line ``starting counts`` also gives ``stray zeros in the preparation``, the same count during the turns before the test:
 there a count of 0 is real after a power cycle, so a 0 read at rest whose repeat comes after the shaft began to move counts too.
 A read error is a read that raised ``RuntimeError`` because other code kept sending commands: it should not happen at this rate of stops.
+Each stray zero also prints a ``STRAY ZERO`` line with the motor, the phase and the time, followed by the last 16 bus events (``_BusTrace``):
+the frames written (``W``, opcode and motor) and the replies fetched (``R``, the request's opcode and motor, the reply bytes), each with its
+time before the last fetch. After the summary, a line gives all all-zero angle replies of the run, the first replies of every retry included.
 """
 
 import asyncio
@@ -53,6 +56,55 @@ _SPREAD = (6, 10)  # whole turns that motor 1 (counterclockwise) and motor 2 (cl
 _WINDOW = 6000  # tenths of a degree: how far a count may be from its motor's starting count
 _DRIFT = 3000  # tenths of a degree: the driver turns back toward the starting count when it is this far away
 _LIMIT_S = 25  # a turn that takes longer than this fails the test
+_TRACE_LEN = 16  # bus events kept for the trace of a stray zero
+
+
+class _BusTrace:
+    """Records the last ``_TRACE_LEN`` bus events of the motor controller, and prints them when the library's zero retry catches a stray zero.
+
+    It sits between the controller object and its I2C device (``write`` and ``readinto`` pass through unchanged) and wraps the controller's
+    ``read``; the library's own code runs as it is. An event is ``(time in microseconds, "W" or "R", opcode, motor, reply)``: a write gives the
+    frame's opcode (byte 4) and motor (byte 2); a fetch gives the opcode and motor of the request before it and the reply bytes in hexadecimal.
+    """
+
+    def __init__(self, controller):
+        self.device = controller._device
+        self.events = []
+        self.started = time.monotonic_ns()
+        self.request = (0, 0)  # opcode and motor of the last read request: a fetch has no frame of its own
+        self.phase = "preparation"
+        self.zero_fetches = 0  # all-zero angle replies, the first replies of a retry included
+        self.read = controller.read
+        controller._device = self
+        controller.read = self.traced_read
+        self.controller = controller
+
+    def _add(self, event):
+        if len(self.events) >= _TRACE_LEN:
+            self.events.pop(0)
+        self.events.append(event)
+
+    def write(self, frame):
+        self.device.write(frame)
+        if frame[4] in (0x46, 0x47, 0x88):
+            self.request = (frame[4], frame[2])
+        self._add(((time.monotonic_ns() - self.started) // 1000, "W", frame[4], frame[2], ""))
+
+    def readinto(self, dest):
+        self.device.readinto(dest)
+        if self.request[0] == 0x46 and not any(dest):
+            self.zero_fetches += 1
+        reply = " ".join(f"{byte:02X}" for byte in dest)
+        self._add(((time.monotonic_ns() - self.started) // 1000, "R", self.request[0], self.request[1], reply))
+
+    async def traced_read(self, frame, dest, settle_ms, retry_zero):
+        before = self.controller.stray_zeros
+        await self.read(frame, dest, settle_ms, retry_zero)
+        if self.controller.stray_zeros != before:
+            last = self.events[-1][0]
+            print(f"STRAY ZERO in the {self.phase} on M{frame[2]}, {last / 1e6:.3f} s after the start; the last bus events (time before the last fetch):")
+            for when, kind, opcode, motor, reply in self.events:
+                print(f"  {(when - last) / 1000:9.2f} ms  {kind} 0x{opcode:02X} M{motor} {reply}")
 
 
 class Stress:
@@ -166,8 +218,10 @@ async def _prepare(rig):
 async def run(motors, rounds=_ROUNDS):
     """The whole test on ``motors`` (two ``PlanetXSmartMotor`` objects). Returns the ``Stress`` object after printing the result line."""
     rig = Stress(motors)
+    trace = _BusTrace(motors[0]._controller)
     started = time.monotonic()
     await _prepare(rig)
+    trace.phase = "test"
     print(
         f"starting counts: motor 1 {rig.centers[0]}, motor 2 {rig.centers[1]}; stray zeros in the preparation {rig.stray_zeros_before}; "
         f"{rounds} turns per motor"
@@ -186,6 +240,7 @@ async def run(motors, rounds=_ROUNDS):
         f"reads {rig.reads}, turns finished {rig.finished}, cut short {rig.cut}, stops {rig.stops}, retries {retries}, "
         f"stray zeros {stray_zeros}, read errors {rig.read_errors}, {seconds:.0f} s"
     )
+    print(f"all-zero angle replies (the first replies of a retry included, preparation and test): {trace.zero_fetches}")
     print(summary)
     if rig.failures or rig.read_errors:
         print(f"RESULT STRESS FAIL: {len(rig.failures)} wrong values or stalled turns, {rig.read_errors} read errors; {summary}")

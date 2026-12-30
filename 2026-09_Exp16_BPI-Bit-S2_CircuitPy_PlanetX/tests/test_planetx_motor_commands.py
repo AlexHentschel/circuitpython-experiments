@@ -447,3 +447,67 @@ async def test_bench_experiment_14_passes_on_the_model(nezha, monkeypatch):
     assert verdict == "PASS", (summary, lines)
     assert sum("MotorError" in line for line in lines) == 2, lines  # the refused start of M3 during its drive home, and the empty port M1
     healthy(nezha)
+
+
+async def test_bench_experiment_15_records_every_transition_and_restores_the_motors(nezha, monkeypatch):
+    """``code_stage4c.py`` E15 on the model: every short-then-long transition ends and prints one line with the long turn's start, target and
+    end; E9's lists end too; afterwards the motor objects use the library's own ``motor_count_tenths`` and ``_wait_turned`` again."""
+    import types
+
+    from test_planetx_zero_read_gate import _bench_with_stub_display
+
+    bench = _bench_with_stub_display(nezha, monkeypatch)
+    nezha.timed = True
+    motors = [PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)]
+    lines = []
+    rig = types.SimpleNamespace(
+        motors=motors, names=["M3", "M4"], mon=types.SimpleNamespace(now=lambda: int(nezha.now)),
+        begin=lambda steps: None, advance=lines.append, say=lines.append, tick=lambda: None,
+    )
+    verdict, summary = await asyncio.wait_for(bench.exp15_long_turn_after_a_short_fast_one(rig), 300)
+    assert verdict == "PASS", (summary, lines)
+    transitions = [line for line in lines if "end - target" in line]
+    assert len(transitions) == 4 * bench._E15_REPEATS, lines
+    assert all(line.endswith(" ok") for line in transitions), transitions
+    assert all("motor_count_tenths" not in vars(motor) and "_wait_turned" not in vars(motor) for motor in motors)
+    healthy(nezha)
+
+
+async def test_bench_experiment_15_reports_a_hung_long_turn_and_an_unfinished_list(nezha, monkeypatch):
+    """E15's failure paths on the model: a long turn whose wait never ends (the library's ``_wait_turned`` replaced by one that hangs for a
+    move of 700 degrees or more) is stopped after ``_E15_LIMIT_S`` (here 0.05 s) and printed with the last counts of its wait, and a move list
+    that does not end prints the start, target and end of the last wait; the verdict is FAIL and the motors are restored."""
+    import types
+
+    from test_planetx_zero_read_gate import _bench_with_stub_display
+
+    bench = _bench_with_stub_display(nezha, monkeypatch)
+    nezha.timed = True
+    monkeypatch.setattr(bench, "_E15_LIMIT_S", 0.05)
+    monkeypatch.setattr(bench, "_E15_REPEATS", 1)
+    library_wait = PlanetXSmartMotor._wait_turned
+
+    async def hangs_on_long_moves(self, token, start, target):
+        if abs(target - start) >= 7000:
+            await self.motor_count_tenths()  # one count inside the wait, for the printed tail
+            await asyncio.Event().wait()
+        await library_wait(self, token, start, target)
+
+    monkeypatch.setattr(PlanetXSmartMotor, "_wait_turned", hangs_on_long_moves)
+
+    async def unfinished(rig, i, moves, repeats):
+        return []
+
+    monkeypatch.setattr(bench, "_run_moves", unfinished)
+    motors = [PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)]
+    lines = []
+    rig = types.SimpleNamespace(
+        motors=motors, names=["M3", "M4"], mon=types.SimpleNamespace(now=lambda: int(nezha.now)),
+        begin=lambda steps: None, advance=lines.append, say=lines.append, tick=lambda: None,
+    )
+    verdict, summary = await asyncio.wait_for(bench.exp15_long_turn_after_a_short_fast_one(rig), 300)
+    assert verdict == "FAIL" and summary.startswith("6 problems"), (summary, lines)
+    assert sum("did not end within 0.05 s" in line for line in lines) == 4, lines
+    assert sum("last counts of the wait" in line for line in lines) == 4, lines
+    assert sum("E9 lists: a move did not end" in line for line in lines) == 2, lines
+    assert all("motor_count_tenths" not in vars(motor) and "_wait_turned" not in vars(motor) for motor in motors)

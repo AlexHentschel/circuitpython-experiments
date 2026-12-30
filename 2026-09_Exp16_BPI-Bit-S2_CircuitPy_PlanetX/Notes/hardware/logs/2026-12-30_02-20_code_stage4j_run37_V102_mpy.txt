@@ -1,0 +1,176 @@
+# Deployment 37, 2026-12-30 02:20, code_stage4j.py -> /code.py (blob f5b59e4); library as deployment 35 (.mpy from commit a70e0ee)
+# Nezha firmware V 1.0.2, on since the power cycle before run 36 (about 8 min); motors C on M3, D on M4; Alex pressed A after the AI confirmed the header lines; Alex watched: motor C (M3) made many small moves, then motor D (M4); the display ended on the green check
+[02:20:56] soft reboot
+[02:20:56] [2K[0Gcode.py output:
+[02:20:56] ]0;🐍Wi-Fi: off | code.py | 10.3.0\Stage 4j: moves of 1 to 3 degrees on M3, M4
+[02:20:56] motor labels (Alex, 2026-12-28): C on M3, D on M4; D is suspected to be the weaker one, unconfirmed
+[02:20:56] Nezha motor controller firmware version: V 1.0.2 (raw 01 00 02)
+[02:20:56] [4j] ready: press button A on the board to start the run
+[02:21:41] [4j] M3 cw 1deg s8 #1: want=10 delay=33 half=33 end=11 still=46 late=0 ok
+[02:21:41] [4j] M3 ccw 1deg s8 #1: want=10 delay=26 half=26 end=11 still=47 late=0 ok
+[02:21:42] [4j] M3 cw 2deg s8 #1: want=20 delay=55 half=55 end=20 still=79 late=0 ok
+[02:21:43] [4j] M3 ccw 2deg s8 #1: want=20 delay=57 half=57 end=20 still=84 late=0 ok
+[02:21:44] [4j] M3 cw 3deg s8 #1: want=30 delay=57 half=57 end=31 still=99 late=0 ok
+[02:21:44] [4j] M3 ccw 3deg s8 #1: want=30 delay=57 half=57 end=31 still=92 late=0 ok
+[02:21:45] [4j] M3 cw 2deg s8 #2: want=20 delay=55 half=55 end=20 still=79 late=0 ok
+[02:21:46] [4j] M3 ccw 2deg s8 #2: want=20 delay=55 half=55 end=20 still=83 late=0 ok
+[02:21:47] [4j] M3 cw 3deg s8 #2: want=30 delay=56 half=56 end=31 still=105 late=0 ok
+[02:21:48] [4j] M3 ccw 3deg s8 #2: want=30 delay=57 half=57 end=31 still=91 late=0 ok
+[02:21:48] [4j] M3 cw 1deg s8 #2: want=10 delay=28 half=28 end=11 still=44 late=0 ok
+[02:21:49] [4j] M3 ccw 1deg s8 #2: want=10 delay=26 half=26 end=11 still=47 late=0 ok
+[02:21:50] [4j] M3 cw 3deg s8 #3: want=30 delay=56 half=56 end=31 still=105 late=0 ok
+[02:21:51] [4j] M3 ccw 3deg s8 #3: want=30 delay=56 half=56 end=31 still=98 late=0 ok
+[02:21:51] [4j] M3 cw 1deg s8 #3: want=10 delay=26 half=26 end=11 still=47 late=0 ok
+[02:21:52] [4j] M3 ccw 1deg s8 #3: want=10 delay=26 half=26 end=11 still=47 late=0 ok
+[02:21:53] [4j] M3 cw 2deg s8 #3: want=20 delay=56 half=56 end=20 still=83 late=0 ok
+[02:21:54] [4j] M3 ccw 2deg s8 #3: want=20 delay=57 half=57 end=20 still=84 late=0 ok
+[02:21:56] [4j] M3 cw 1deg s10 #1: want=10 delay=18 half=18 end=11 still=46 late=0 ok
+[02:21:56] [4j] M3 ccw 1deg s10 #1: want=10 delay=25 half=25 end=11 still=39 late=0 ok
+[02:21:57] [4j] M3 cw 2deg s10 #1: want=20 delay=60 half=60 end=20 still=81 late=0 ok
+[02:21:58] [4j] M3 ccw 2deg s10 #1: want=20 delay=56 half=56 end=20 still=83 late=0 ok
+[02:21:59] [4j] M3 cw 3deg s10 #1: want=30 delay=56 half=56 end=33 still=91 late=0 ok
+[02:22:00] [4j] M3 ccw 3deg s10 #1: want=30 delay=55 half=55 end=33 still=62 late=0 ok
+[02:22:00] [4j] M3 cw 2deg s10 #2: want=20 delay=56 half=56 end=22 still=56 late=0 ok
+[02:22:01] [4j] M3 ccw 2deg s10 #2: want=20 delay=56 half=56 end=22 still=76 late=0 ok
+[02:22:02] [4j] M3 cw 3deg s10 #2: want=30 delay=57 half=57 end=31 still=91 late=0 ok
+[02:22:03] [4j] M3 ccw 3deg s10 #2: want=30 delay=56 half=56 end=31 still=97 late=0 ok
+[02:22:03] [4j] M3 cw 1deg s10 #2: want=10 delay=27 half=27 end=11 still=51 late=0 ok
+[02:22:04] [4j] M3 ccw 1deg s10 #2: want=10 delay=33 half=33 end=11 still=47 late=0 ok
+[02:22:05] [4j] M3 cw 3deg s10 #3: want=30 delay=56 half=56 end=33 still=70 late=0 ok
+[02:22:06] [4j] M3 ccw 3deg s10 #3: want=30 delay=56 half=56 end=33 still=69 late=0 ok
+[02:22:06] [4j] M3 cw 1deg s10 #3: want=10 delay=19 half=19 end=11 still=39 late=0 ok
+[02:22:07] [4j] M3 ccw 1deg s10 #3: want=10 delay=32 half=32 end=11 still=46 late=0 ok
+[02:22:08] [4j] M3 cw 2deg s10 #3: want=20 delay=55 half=55 end=20 still=76 late=0 ok
+[02:22:09] [4j] M3 ccw 2deg s10 #3: want=20 delay=57 half=57 end=20 still=92 late=0 ok
+[02:22:11] [4j] M3 cw 1deg s50 #1: want=10 delay=33 half=33 end=11 still=75 late=0 ok
+[02:22:12] [4j] M3 ccw 1deg s50 #1: want=10 delay=33 half=33 end=11 still=47 late=0 ok
+[02:22:12] [4j] M3 cw 2deg s50 #1: want=20 delay=54 half=54 end=20 still=75 late=0 ok
+[02:22:13] [4j] M3 ccw 2deg s50 #1: want=20 delay=63 half=63 end=20 still=84 late=0 ok
+[02:22:14] [4j] M3 cw 3deg s50 #1: want=30 delay=57 half=57 end=31 still=92 late=0 ok
+[02:22:15] [4j] M3 ccw 3deg s50 #1: want=30 delay=56 half=56 end=31 still=91 late=0 ok
+[02:22:16] [4j] M3 cw 2deg s50 #2: want=20 delay=57 half=57 end=20 still=78 late=0 ok
+[02:22:16] [4j] M3 ccw 2deg s50 #2: want=20 delay=57 half=57 end=20 still=86 late=0 ok
+[02:22:17] [4j] M3 cw 3deg s50 #2: want=30 delay=57 half=57 end=33 still=92 late=0 ok
+[02:22:18] [4j] M3 ccw 3deg s50 #2: want=30 delay=56 half=56 end=30 still=91 late=0 ok
+[02:22:19] [4j] M3 cw 1deg s50 #2: want=10 delay=33 half=33 end=8 still=33 late=0 ok
+[02:22:19] [4j] M3 ccw 1deg s50 #2: want=10 delay=19 half=19 end=11 still=42 late=0 ok
+[02:22:20] [4j] M3 cw 3deg s50 #3: want=30 delay=57 half=57 end=33 still=85 late=0 ok
+[02:22:21] [4j] M3 ccw 3deg s50 #3: want=30 delay=57 half=57 end=33 still=98 late=0 ok
+[02:22:22] [4j] M3 cw 1deg s50 #3: want=10 delay=26 half=26 end=11 still=46 late=0 ok
+[02:22:22] [4j] M3 ccw 1deg s50 #3: want=10 delay=27 half=27 end=11 still=41 late=0 ok
+[02:22:23] [4j] M3 cw 2deg s50 #3: want=20 delay=56 half=56 end=20 still=70 late=0 ok
+[02:22:24] [4j] M3 ccw 2deg s50 #3: want=20 delay=56 half=56 end=20 still=117 late=0 ok
+[02:22:26] [4j] M3 cw 1deg s100 #1: want=10 delay=36 half=36 end=9 still=36 late=0 ok
+[02:22:27] [4j] M3 ccw 1deg s100 #1: want=10 delay=19 half=19 end=11 still=40 late=0 ok
+[02:22:28] [4j] M3 cw 2deg s100 #1: want=20 delay=57 half=57 end=19 still=85 late=0 ok
+[02:22:28] [4j] M3 ccw 2deg s100 #1: want=20 delay=56 half=56 end=19 still=77 late=0 ok
+[02:22:29] [4j] M3 cw 3deg s100 #1: want=30 delay=55 half=55 end=30 still=97 late=0 ok
+[02:22:30] [4j] M3 ccw 3deg s100 #1: want=30 delay=57 half=57 end=33 still=71 late=0 ok
+[02:22:31] [4j] M3 cw 2deg s100 #2: want=20 delay=56 half=56 end=19 still=83 late=0 ok
+[02:22:32] [4j] M3 ccw 2deg s100 #2: want=20 delay=57 half=57 end=19 still=85 late=0 ok
+[02:22:32] [4j] M3 cw 3deg s100 #2: want=30 delay=56 half=56 end=33 still=70 late=0 ok
+[02:22:33] [4j] M3 ccw 3deg s100 #2: want=30 delay=56 half=56 end=30 still=93 late=0 ok
+[02:22:34] [4j] M3 cw 1deg s100 #2: want=10 delay=33 half=33 end=11 still=47 late=0 ok
+[02:22:35] [4j] M3 ccw 1deg s100 #2: want=10 delay=26 half=26 end=11 still=40 late=0 ok
+[02:22:35] [4j] M3 cw 3deg s100 #3: want=30 delay=56 half=56 end=30 still=105 late=0 ok
+[02:22:36] [4j] M3 ccw 3deg s100 #3: want=30 delay=55 half=55 end=30 still=90 late=0 ok
+[02:22:37] [4j] M3 cw 1deg s100 #3: want=10 delay=26 half=26 end=11 still=48 late=0 ok
+[02:22:38] [4j] M3 ccw 1deg s100 #3: want=10 delay=32 half=32 end=11 still=39 late=0 ok
+[02:22:38] [4j] M3 cw 2deg s100 #3: want=20 delay=57 half=57 end=19 still=84 late=0 ok
+[02:22:39] [4j] M3 ccw 2deg s100 #3: want=20 delay=56 half=56 end=19 still=84 late=0 ok
+[02:22:39] [4j] M3 end (tenths of a degree; want 10, 20, 30) at speed 8 | 10 | 50 | 100, 3 repetitions each:
+[02:22:39] [4j]   1deg cw : 11/11/11 | 11/11/11 | 11/8/11 | 9/11/11
+[02:22:39] [4j]   1deg ccw: 11/11/11 | 11/11/11 | 11/11/11 | 11/11/11
+[02:22:39] [4j]   2deg cw : 20/20/20 | 20/22/20 | 20/20/20 | 19/19/19
+[02:22:39] [4j]   2deg ccw: 20/20/20 | 20/22/20 | 20/20/20 | 19/19/19
+[02:22:39] [4j]   3deg cw : 31/31/31 | 33/31/33 | 31/33/33 | 30/33/30
+[02:22:39] [4j]   3deg ccw: 31/31/31 | 33/31/33 | 31/30/33 | 33/30/30
+[02:22:42] [4j] SPEEDSIGN M3 ccw: angular_velocity raw [469, 469, 469, 469, 469], as signed 16 bit [469, 469, 469, 469, 469], count change -241 tenths
+[02:22:45] [4j] SPEEDSIGN M3 cw: angular_velocity raw [471, 471, 469, 469, 469], as signed 16 bit [471, 471, 469, 469, 469], count change 222 tenths
+[02:22:48] [4j] M4 cw 1deg s8 #1: want=10 delay=19 half=19 end=11 still=40 late=0 ok
+[02:22:49] [4j] M4 ccw 1deg s8 #1: want=10 delay=35 half=35 end=11 still=50 late=0 ok
+[02:22:50] [4j] M4 cw 2deg s8 #1: want=20 delay=55 half=55 end=22 still=83 late=0 ok
+[02:22:50] [4j] M4 ccw 2deg s8 #1: want=20 delay=55 half=55 end=22 still=55 late=0 ok
+[02:22:51] [4j] M4 cw 3deg s8 #1: want=30 delay=54 half=54 end=33 still=70 late=0 ok
+[02:22:52] [4j] M4 ccw 3deg s8 #1: want=30 delay=54 half=54 end=33 still=88 late=0 ok
+[02:22:53] [4j] M4 cw 2deg s8 #2: want=20 delay=54 half=54 end=22 still=82 late=0 ok
+[02:22:53] [4j] M4 ccw 2deg s8 #2: want=20 delay=54 half=54 end=22 still=54 late=0 ok
+[02:22:54] [4j] M4 cw 3deg s8 #2: want=30 delay=53 half=53 end=33 still=74 late=0 ok
+[02:22:55] [4j] M4 ccw 3deg s8 #2: want=30 delay=54 half=54 end=33 still=75 late=0 ok
+[02:22:56] [4j] M4 cw 1deg s8 #2: want=10 delay=26 half=26 end=11 still=61 late=0 ok
+[02:22:57] [4j] M4 ccw 1deg s8 #2: want=10 delay=32 half=32 end=11 still=60 late=0 ok
+[02:22:57] [4j] M4 cw 3deg s8 #3: want=30 delay=57 half=57 end=30 still=106 late=0 ok
+[02:22:58] [4j] M4 ccw 3deg s8 #3: want=30 delay=54 half=54 end=30 still=117 late=0 ok
+[02:22:59] [4j] M4 cw 1deg s8 #3: want=10 delay=35 half=35 end=11 still=63 late=0 ok
+[02:23:00] [4j] M4 ccw 1deg s8 #3: want=10 delay=32 half=32 end=11 still=46 late=0 ok
+[02:23:00] [4j] M4 cw 2deg s8 #3: want=20 delay=56 half=56 end=22 still=83 late=0 ok
+[02:23:01] [4j] M4 ccw 2deg s8 #3: want=20 delay=63 half=63 end=22 still=63 late=0 ok
+[02:23:03] [4j] M4 cw 1deg s10 #1: want=10 delay=25 half=25 end=11 still=46 late=0 ok
+[02:23:04] [4j] M4 ccw 1deg s10 #1: want=10 delay=26 half=26 end=11 still=47 late=0 ok
+[02:23:05] [4j] M4 cw 2deg s10 #1: want=20 delay=53 half=53 end=19 still=81 late=0 ok
+[02:23:05] [4j] M4 ccw 2deg s10 #1: want=20 delay=55 half=55 end=19 still=83 late=0 ok
+[02:23:06] [4j] M4 cw 3deg s10 #1: want=30 delay=54 half=54 end=30 still=97 late=0 ok
+[02:23:07] [4j] M4 ccw 3deg s10 #1: want=30 delay=54 half=54 end=30 still=96 late=0 ok
+[02:23:08] [4j] M4 cw 2deg s10 #2: want=20 delay=55 half=55 end=19 still=83 late=0 ok
+[02:23:09] [4j] M4 ccw 2deg s10 #2: want=20 delay=69 half=69 end=19 still=83 late=0 ok
+[02:23:09] [4j] M4 cw 3deg s10 #2: want=30 delay=55 half=55 end=30 still=96 late=0 ok
+[02:23:10] [4j] M4 ccw 3deg s10 #2: want=30 delay=54 half=54 end=33 still=74 late=0 ok
+[02:23:11] [4j] M4 cw 1deg s10 #2: want=10 delay=35 half=35 end=11 still=43 late=0 ok
+[02:23:12] [4j] M4 ccw 1deg s10 #2: want=10 delay=26 half=26 end=11 still=46 late=0 ok
+[02:23:12] [4j] M4 cw 3deg s10 #3: want=30 delay=55 half=55 end=31 still=104 late=0 ok
+[02:23:13] [4j] M4 ccw 3deg s10 #3: want=30 delay=54 half=54 end=28 still=110 late=0 ok
+[02:23:14] [4j] M4 cw 1deg s10 #3: want=10 delay=32 half=32 end=11 still=60 late=0 ok
+[02:23:15] [4j] M4 ccw 1deg s10 #3: want=10 delay=32 half=32 end=11 still=46 late=0 ok
+[02:23:15] [4j] M4 cw 2deg s10 #3: want=20 delay=55 half=55 end=19 still=90 late=0 ok
+[02:23:16] [4j] M4 ccw 2deg s10 #3: want=20 delay=55 half=55 end=19 still=97 late=0 ok
+[02:23:18] [4j] M4 cw 1deg s50 #1: want=10 delay=26 half=26 end=11 still=39 late=0 ok
+[02:23:19] [4j] M4 ccw 1deg s50 #1: want=10 delay=33 half=33 end=11 still=61 late=0 ok
+[02:23:20] [4j] M4 cw 2deg s50 #1: want=20 delay=54 half=54 end=22 still=122 late=0 ok
+[02:23:21] [4j] M4 ccw 2deg s50 #1: want=20 delay=55 half=55 end=22 still=55 late=0 ok
+[02:23:22] [4j] M4 cw 3deg s50 #1: want=30 delay=70 half=70 end=31 still=83 late=0 ok
+[02:23:22] [4j] M4 ccw 3deg s50 #1: want=30 delay=54 half=54 end=31 still=89 late=0 ok
+[02:23:23] [4j] M4 cw 2deg s50 #2: want=20 delay=55 half=55 end=22 still=55 late=0 ok
+[02:23:24] [4j] M4 ccw 2deg s50 #2: want=20 delay=55 half=55 end=19 still=55 late=0 ok
+[02:23:25] [4j] M4 cw 3deg s50 #2: want=30 delay=54 half=54 end=31 still=95 late=0 ok
+[02:23:25] [4j] M4 ccw 3deg s50 #2: want=30 delay=54 half=54 end=28 still=103 late=0 ok
+[02:23:26] [4j] M4 cw 1deg s50 #2: want=10 delay=32 half=32 end=11 still=46 late=0 ok
+[02:23:27] [4j] M4 ccw 1deg s50 #2: want=10 delay=33 half=33 end=11 still=61 late=0 ok
+[02:23:28] [4j] M4 cw 3deg s50 #3: want=30 delay=56 half=56 end=30 still=91 late=0 ok
+[02:23:28] [4j] M4 ccw 3deg s50 #3: want=30 delay=54 half=54 end=30 still=103 late=0 ok
+[02:23:29] [4j] M4 cw 1deg s50 #3: want=10 delay=26 half=26 end=11 still=42 late=0 ok
+[02:23:30] [4j] M4 ccw 1deg s50 #3: want=10 delay=33 half=33 end=11 still=47 late=0 ok
+[02:23:31] [4j] M4 cw 2deg s50 #3: want=20 delay=54 half=54 end=22 still=75 late=0 ok
+[02:23:32] [4j] M4 ccw 2deg s50 #3: want=20 delay=54 half=54 end=22 still=61 late=0 ok
+[02:23:34] [4j] M4 cw 1deg s100 #1: want=10 delay=32 half=32 end=11 still=46 late=0 ok
+[02:23:34] [4j] M4 ccw 1deg s100 #1: want=10 delay=31 half=31 end=11 still=38 late=0 ok
+[02:23:35] [4j] M4 cw 2deg s100 #1: want=20 delay=55 half=55 end=20 still=82 late=0 ok
+[02:23:36] [4j] M4 ccw 2deg s100 #1: want=20 delay=54 half=54 end=20 still=88 late=0 ok
+[02:23:37] [4j] M4 cw 3deg s100 #1: want=30 delay=55 half=55 end=33 still=76 late=0 ok
+[02:23:37] [4j] M4 ccw 3deg s100 #1: want=30 delay=64 half=64 end=30 still=93 late=0 ok
+[02:23:38] [4j] M4 cw 2deg s100 #2: want=20 delay=54 half=54 end=19 still=82 late=0 ok
+[02:23:39] [4j] M4 ccw 2deg s100 #2: want=20 delay=55 half=55 end=19 still=62 late=0 ok
+[02:23:40] [4j] M4 cw 3deg s100 #2: want=30 delay=56 half=56 end=33 still=90 late=0 ok
+[02:23:41] [4j] M4 ccw 3deg s100 #2: want=30 delay=69 half=69 end=30 still=98 late=0 ok
+[02:23:41] [4j] M4 cw 1deg s100 #2: want=10 delay=33 half=33 end=11 still=61 late=0 ok
+[02:23:42] [4j] M4 ccw 1deg s100 #2: want=10 delay=40 half=40 end=9 still=40 late=0 ok
+[02:23:43] [4j] M4 cw 3deg s100 #3: want=30 delay=55 half=55 end=31 still=69 late=0 ok
+[02:23:44] [4j] M4 ccw 3deg s100 #3: want=30 delay=54 half=54 end=31 still=95 late=0 ok
+[02:23:44] [4j] M4 cw 1deg s100 #3: want=10 delay=33 half=33 end=12 still=41 late=0 ok
+[02:23:45] [4j] M4 ccw 1deg s100 #3: want=10 delay=32 half=32 end=12 still=46 late=0 ok
+[02:23:46] [4j] M4 cw 2deg s100 #3: want=20 delay=70 half=70 end=20 still=91 late=0 ok
+[02:23:47] [4j] M4 ccw 2deg s100 #3: want=20 delay=53 half=53 end=20 still=81 late=0 ok
+[02:23:47] [4j] M4 end (tenths of a degree; want 10, 20, 30) at speed 8 | 10 | 50 | 100, 3 repetitions each:
+[02:23:47] [4j]   1deg cw : 11/11/11 | 11/11/11 | 11/11/11 | 11/11/12
+[02:23:47] [4j]   1deg ccw: 11/11/11 | 11/11/11 | 11/11/11 | 11/9/12
+[02:23:47] [4j]   2deg cw : 22/22/22 | 19/19/19 | 22/22/22 | 20/19/20
+[02:23:47] [4j]   2deg ccw: 22/22/22 | 19/19/19 | 22/19/22 | 20/19/20
+[02:23:47] [4j]   3deg cw : 33/33/30 | 30/30/31 | 31/31/30 | 33/33/31
+[02:23:47] [4j]   3deg ccw: 33/33/30 | 30/33/28 | 31/28/30 | 30/30/31
+[02:23:49] [4j] SPEEDSIGN M4 ccw: angular_velocity raw [469, 469, 469, 469, 469], as signed 16 bit [469, 469, 469, 469, 469], count change -272 tenths
+[02:23:52] [4j] SPEEDSIGN M4 cw: angular_velocity raw [469, 467, 470, 469, 469], as signed 16 bit [469, 467, 470, 469, 469], count change 214 tenths
+[02:23:53] RESULT SMALLTURN PASS: every move of 2 or 3 degrees covered half its amount within 150 ms; moves [72, 72], failed (2 and 3 degrees) 0, flagged (1 degree) 0
+[02:23:53] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[02:23:53] Code done running.
+[02:23:53] [2K[0GAuto-reload is on. Simply save files over USB to run them or enter REPL to disable.
+[02:23:53] 
+[02:23:53] Press any key to enter the REPL. Use CTRL-D to reload.

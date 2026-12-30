@@ -46,6 +46,8 @@ session (`real-world/`). The plugin moves here after Phase C and the auditor's l
 
 ## Settled (Alex)
 
+- The Tutor model (2026-12-30): Sonnet with high reasoning effort, not Haiku: complicated and subtle points come up with a
+  student, and the Tutor must be smart and adaptive. Haiku stays for helper roles such as the audit finder.
 - "Initial basic sketch" = the July 2026 conversations and explorations, captured in
   `../notes-learnings-insights_for_building_tutor/01_project-picture.md` and `04_pre-design-considerations-and-research-agenda.md`.
 - Design inputs DI-1 to DI-31 (2026-12-21 to 2026-12-28; index at the top of `DESIGN-INPUTS.md`). New input from Alex goes there as

@@ -28,7 +28,7 @@ readme.txt
 # code.py
 
 # Tier 1 sync, minimal (basic primitives + brightness floor)
-# code_stage0.py -> /code.py
+code_stage0.py -> /code.py
 
 # Tier 1 sync, broader (patterns + arrows + rotations)
 # code_stage1.py -> /code.py
@@ -99,7 +99,7 @@ readme.txt
 
 # Motor moves of 1 to 3 degrees (T11 item 2 of Notes/motor-review-todo.md): scrolls PRESS A and waits for button A, then about 3 minutes, ends by itself: turn(1, 2, 3) at 8, 10, 50
 # and 100 percent, both directions, 3 repetitions, on M3 and then M4; then the speed-sign check (T11 item 6). Run once per Nezha (V 1.0.3, V 1.0.2)
-code_stage4j.py -> /code.py
+# code_stage4j.py -> /code.py
 
 # Benchmarks
 # ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
