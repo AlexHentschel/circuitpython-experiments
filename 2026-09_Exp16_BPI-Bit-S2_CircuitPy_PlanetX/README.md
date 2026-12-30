@@ -110,8 +110,9 @@ A local `ai-notes/` folder may exist as a gitignored working store; this tree do
 |------|--------|
 | Display package architecture | [`lib/display/README.md`](lib/display/README.md) |
 | Host tests (local interpreter path) | [`tests/README.md`](tests/README.md) |
-| Host-test redundancy analysis (2026-12-27) | [`Notes/test-redundancy-analysis.md`](Notes/test-redundancy-analysis.md) |
-| Host-test coverage-gap analysis (2026-12-27) | [`Notes/test-coverage-gap-analysis.md`](Notes/test-coverage-gap-analysis.md) |
+| Host-test redundancy analysis (2026-12-30): whether the suite has large overlapping bloat | [`Notes/test-redundancy-analysis.md`](Notes/test-redundancy-analysis.md) |
+| Host-test coverage-gap analysis (2026-12-30): missing functional tests and edge cases | [`Notes/test-coverage-gap-analysis.md`](Notes/test-coverage-gap-analysis.md) |
+| Orchestrator overview (2026-12-30): done work, open items, priorities, human time | [`Notes/orchestrator-overview.md`](Notes/orchestrator-overview.md) |
 | Spec / working prefs | [`Notes/overall_goal.md`](Notes/overall_goal.md) |
 | Student-API portability (5×5 → 8×8) | [`Notes/student-api-portability.md`](Notes/student-api-portability.md) |
 | Exp14 vs. Exp16 `lib/display/` divergence (maintainer-facing) | [`Notes/exp14-divergence.md`](Notes/exp14-divergence.md) |

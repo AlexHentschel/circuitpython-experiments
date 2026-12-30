@@ -157,6 +157,8 @@ Link-only unless noted; nothing stored locally. Access `open`, redistribution `n
 | [EF-Motor] | PlanetX Smart Brick Motor (EF05071) | https://wiki.elecfreaks.com/en/microbit/sensor/planet-x-sensors/Plant_X_EF05071 |
 | [EF-Button] | PlanetX Button (EF05017) | https://wiki.elecfreaks.com/en/microbit/sensor/planet-x-sensors/Plant_X_EF05017 |
 | [EF-Analog] | PlanetX analog input module (EF05018) | https://wiki.elecfreaks.com/en/microbit/sensor/planet-x-sensors/Plant_X_EF05018 |
+| [EF-Light] | PlanetX Light Sensor (EF05001) | https://wiki.elecfreaks.com/en/microbit/sensor/planet-x-sensors/Plant_X_EF05001/ |
+| [EF-Ring] | PlanetX Rainbow LED Ring (EF05015) | https://wiki.elecfreaks.com/en/microbit/sensor/planet-x-sensors/Plant_X_EF05015/ |
 | [EF-Feeder] | Hackster "micro:bit remote feeder" build (feeder exemplar basis) | https://www.hackster.io/EFELECFREAKS/how-to-build-a-micro-bit-remote-feeder-with-kidsiot-7470c4 |
 | [EF-Lighthouse] | Elecfreaks Nezha Pro Ocean Kit case 07 "lighthouse" (LightTower basis) | https://wiki.elecfreaks.com/en/microbit/building-blocks/nezha-pro-ocean-kit/case-07-lighthouse |
 | [pxt-nezha2] | MakeCode extension source (Nezha2) | https://github.com/elecfreaks/pxt-nezha2 |

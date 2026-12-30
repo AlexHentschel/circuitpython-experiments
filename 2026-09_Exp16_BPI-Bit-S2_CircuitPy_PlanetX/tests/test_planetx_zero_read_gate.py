@@ -1171,8 +1171,9 @@ def _load_stress_script():
 
 def test_the_stress_script_passes_on_the_model(nezha, capsys):
     """Two motors, a poller each, random stops, 50 turns of varied size and speed per motor: no wrong value, no stalled turn, no read error, a
-    healthy controller. The stops disturb reads, so the library made some of them again. Runs on ``VirtualTimeLoop``: every task sleeps for its
-    own time, as on the board."""
+    healthy controller. The stops disturb reads, so the library made some of them again. Both counts start at 0, as after a power cycle; the
+    preparation turns motor 1 counterclockwise and motor 2 clockwise until no window holds 0. Runs on ``VirtualTimeLoop``: every task sleeps
+    for its own time, as on the board."""
     random.seed(20261220)
     nezha.timed = True
     script = _load_stress_script()
@@ -1186,6 +1187,8 @@ def test_the_stress_script_passes_on_the_model(nezha, capsys):
     output = capsys.readouterr().out
     assert rig.failures == [] and rig.read_errors == 0, output[-2000:]
     assert "RESULT STRESS PASS" in output
+    assert rig.centers[0] < -3 * script._WINDOW and rig.centers[1] > 3 * script._WINDOW  # no window holds 0
+    assert f"stray zeros in the preparation {rig.stray_zeros_before};" in output
     assert sum(rig.finished) + sum(rig.cut) == 100
     assert rig.stops > 50 and sum(rig.cut) > 0 and sum(rig.finished) > 20
     assert motors[0]._controller.retries > 0

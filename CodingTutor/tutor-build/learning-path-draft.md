@@ -112,7 +112,7 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
 | On-board buttons A, B | the same pattern on the board's own buttons, `OnboardButtons()`; one object per module, all run together with `gather` | B2 |
 | LEDs and the LED ring | the display's verbs for a strip: `fill`, `set_pixel`, `render_pattern` at once; `show_*`, `scroll_*` awaited; pixel 0 next to the cable | L1 |
 | Light and crash sensors | the light sensor gives a number on request (`lux()`, J1 or J2 only); the crash sensor is a button with handlers | S1, C1 |
-| Motors | `start` / `stop` at once (speed 0 or 8–100 percent, direction separate); `turn`, `go_to`, `set_zero` awaited, other tasks run meanwhile, a `Token` reports how it ended | M1, M2, M3 |
+| Motors | `start` / `stop` at once (speed 8–100 percent, direction separate); `turn`, `go_to`, `set_zero` awaited, other tasks run meanwhile, a `Token` reports how it ended | M1, M2, M3 |
 | Ports | J1, J2 analog and digital; J3, J4 digital; M1–M4 motors; the IIC ports are one shared bus | P1, folded in |
 
 ### R0 Ready the board (fixed start; the student does it, the supervisor nearby the first time)
@@ -315,11 +315,13 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
 
 ### M1 The motor: start and stop (sync entry)
 - **Goal:** move the motor safely; speed and direction as two separate arguments.
-- **Group:** motors. **Concept:** facts (speed 0 or 8–100 percent; direction `CLOCKWISE` / `COUNTERCLOCKWISE`; a negative speed
-  raises `ValueError`). **Sync.**
+- **Group:** motors. **Concept:** facts (speed 8–100 percent, below 8, also 0, raises `ValueError`; stop with `stop()`; direction `CLOCKWISE` /
+  `COUNTERCLOCKWISE`; a negative speed raises `ValueError`). **Sync.**
 - **Given program:** `motor = PlanetXSmartMotor(port=Nezha2.M4)`, `motor.start(30, CLOCKWISE)`, `time.sleep(2)`, `motor.stop()`.
-- **Safety facts first:** keep fingers and cables clear of the turning part; never hold the shaft against the motor (`unverified`
-  stall behaviour; `wellbeing-and-safety.md` for physical hazards). Stopping the program (Ctrl-C, a restart) does not stop a motor
+- **Safety facts first:** keep fingers and cables clear of the turning part. The motor is strong (it has bent Lego parts) and
+  repeated forced stalls may damage it, so the Tutor never proposes holding or blocking the shaft; a student who wants to try it
+  a few times may, with one line of care (domain sheet, the held-shaft bullet; `wellbeing-and-safety.md` for physical hazards).
+  Stopping the program (Ctrl-C, a restart) does not stop a motor
   that was started; `motor.stop()` does, and so does creating the motor object, which stops it first (`lib/planetx/motor.py`).
 - **A motor inside a build (the lighthouse; DI-22):** a build turns only within a limited range before its cables are stressed.
   Experiments run first on a second motor beside the build, with a short arm on it, to see each motion before the build makes it;
@@ -349,7 +351,8 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
   traps (domain sheet): a `turn` returns when the shaft is within 3 degrees of its end (the motor is accurate to about 3 degrees);
   a move of 2 to 5 degrees returns once half of it is covered, and a move of 1 degree returns at once and about 1 time in 10 does
   not turn; `turn(0, …)` completes at once; a shaft held from the start raises `MotorError` after half a second, one blocked
-  mid-move makes `turn` wait until it is let go (no time limit).
+  mid-move makes `turn` wait until it is let go (no time limit; the motor keeps pushing meanwhile). Holding or blocking the shaft:
+  as in M3.
 - **Play-around (rising):** (1) A and B turn 10 degrees each way (the Lighthouse nudge, outside the project); (2) a sweep of
   240 degrees out and back, repeated three times; (3) a sweep that a button stops at the end of the current sweep (state between
   events plus an awaited loop: the bridge to the Lighthouse, so it is offered only to students not doing the Keeper challenge, or after it).
@@ -375,9 +378,12 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
   build, pass the direction. `angle()` just below the mark reads 359, not -1 (`lib/planetx/motor.py`). Any motor command, also
   from a handler, takes over the running one: the awaited `turn` or `go_to` ends early with `is_expired` true, and the code
   after it runs on (M2 shows it with `stop()`). A shaft held at the start: after half a second the library stops it and raises
-  `MotorError`; one blocked mid-move makes the wait pause until it is let go (no time limit). To a student who held or
-  blocked it on purpose, the Tutor says once, in one line, not to do it on purpose (the motor pushes hard, on fingers and gears),
-  asks whether it got warm, and never suggests repeating it as a test: the fact settles it.
+  `MotorError`; one blocked mid-move makes the wait pause until it is let go (no time limit). The Tutor never proposes holding
+  or blocking the shaft, also not as a test (the facts settle it). A student who wants to try it a few times may, with one line
+  of care: the rig motor with the short arm, not the build; a second or two; let go when it pushes; fingers clear; stop if it
+  gets warm; not many times in a row. A student who already did it gets no lecture, only the question whether it got warm or
+  made a sound. A move blocked mid-way is the one to end quickly: the library keeps pushing. Each held or blocked shaft the
+  student reports is recorded for the auditor (domain sheet, the held-shaft bullet).
 - **Send the motor where it should end, up front (DI-31):** a move to a place is a `go_to` or a `turn`. Starting the motor and
   stopping it when `angle()` reaches a value is a pattern the Tutor does not teach: the loop's timing and the coast after the stop
   make it miss. A student who builds it is asked where the arm should end, then pointed to `go_to`; the choice stays theirs.
@@ -728,24 +734,24 @@ No choice is open.
   - Re-check the 5-second wait and the board's restart buttons on the board [A-9].
 - **Motor driver baseline (DI-26, DI-31).** Every motor call and behaviour in §§ 2, 3 (M1 to M3), 6.2, 6.3 and 8, and in the
   plugin's `learning-path` and `exp16-domain-sheet` skills, follows the refactored driver: Exp16 `lib/planetx/motor.py` at commit
-  `74691b4` (2026-12-28; board runs 29 to 33 on the V 1.0.2 Nezha passed, the final board set on V 1.0.3 follows the maintainer's
-  review), with the decisions in Exp16 `Notes/motor-review-todo.md` (T11,
+  `a70e0ee` (2026-12-30, the maintainer's review complete; board runs 29 to 33 on the V 1.0.2 Nezha passed, the final board set on
+  both Nezha versions is still to come), with the decisions in Exp16 `Notes/motor-review-todo.md` (T11,
   T12) and DI-30 with its addenda; read, not run. Against the earlier baseline `2f68190` (motor file of 2026-12-22, `a00cd0d`):
-  - `start()` stays plain; `start(0, …)` sends the stop command; `start()` raises `MotorError` while another task's `go_home()`
+  - `start()` stays plain and takes speed 8–100: `start(0, …)` raises `ValueError` (stop with `stop()`); `start()` raises `MotorError` while another task's `go_home()`
     drives that motor home, and during the drive home `stop()` does not stop the shaft (it goes on home);
   - `set_zero()` is awaited and returns a Token; it stops a turning shaft and waits until it stands still first;
   - `turn(0, …)` completes at once for every unit; a move of 1 degree returns at once and about 1 time in 10 does not turn; a move
     of 2 to 5 degrees returns once half of it is covered; a longer one within 3 degrees of its end (board runs on both Nezha
     boards, Exp16 hardware note C30);
-  - `turn(unit=SECONDS)` stops a turning shaft first and does not check that the shaft turns;
+  - `turn(unit=SECONDS)` stops a turning shaft first and, like the other units, raises `MotorError` when the shaft does not start
+    within half a second;
   - `go_to` with the shaft within half a degree of the target completes at once, whatever the direction;
   - `speed()` and `angular_velocity()` are never negative: the motor reports no direction (C30);
   - `go_home()` raises `MotorError` when the shaft is not home 2 s after the zero command; a shaft blocked mid-move still makes
     `turn` and `go_to` wait until it is let go (the stall check is pulled back);
   - `wait_for_halt(timeout_ms=1000)` replaces `wait_for_halt(timeout=1.0)`.
-  Checked on 2026-12-28: `74691b4` matches these points. Re-checked on 2026-12-29 against `54d5364` (the maintainer's review in
-  progress): the same student-facing methods, defaults and behaviour; the advanced `encoder_tenths()` is now `motor_count_tenths()`. After the maintainer's review, re-check against its commit (a short
-  pass; a difference goes into the cards and the plugin skills with a version bump). Not taught by default (DI-31: advanced; on demand or in later lessons): `go_home` /
+  Checked on 2026-12-30 against `a70e0ee`: these points hold; the advanced `encoder_tenths()` is now `motor_count_tenths()`. After
+  the final board set, re-check (a short pass; a difference goes into the cards and the plugin skills with a version bump). Not taught by default (DI-31: advanced; on demand or in later lessons): `go_home` /
   `home_position`, `wait_for_halt`, catching `MotorError`, `set_zero(degrees)`, `set_zero(stop_settle=False)`. Not used by the
   path yet, facts when met: `unit=TURNS` / `SECONDS`, the `int`-only arguments (`turn(22.5, …)` raises `TypeError`), one object
   per motor port. No library-side wait for an angle and no Token for `wait_for_halt` (DI-31): the

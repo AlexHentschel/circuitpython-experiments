@@ -227,3 +227,9 @@ Bullet-per-entry. Keep each entry to 2–4 lines (about 900 B); fuller text goes
   - **Trigger**: a research request whose end product is a curated file (persona card, curriculum file), unless the request says to write that file now.
   - **Action on trigger**: write the detailed source record first (read status per source, quotes with locators), and offer the distilled file as the next step. Second incident → `WORKING_STYLE.md` card.
   - **First observed**: 2026-12-29 (coding-tutor). **Scope**: `[user]`.
+
+- **A documented failure cause is listed without checking that it triggers that very check**
+  - **Observation**: exp16 `go_to` / `turn` docstrings (2026-12-30): the AI proposed "does not stand still within 1 second (it is held or turned by hand)"; a held shaft stands still, so only "turned by hand" fails that check; Alex's edit kept only the hand. Single incident.
+  - **Trigger**: a docstring, error message or note lists causes for an error raised by one specific check.
+  - **Action on trigger**: for each listed cause, name the line of code that raises for it; split the causes across the checks that actually raise (here: start check for a held shaft, rest check for a shaft turned by hand). Promote to a `CODING_PRINCIPLES.md` card on a second incident.
+  - **First observed**: 2026-12-30 (exp16 motor review). **Scope**: `[project:circuitpython-exp16-planetx]`, `[user]` candidate.

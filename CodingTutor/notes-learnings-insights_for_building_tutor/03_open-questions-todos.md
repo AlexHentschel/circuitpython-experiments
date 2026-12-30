@@ -97,8 +97,8 @@ Added 2026-12-29 (Alex). Not started.
       a concept lesson with given programs (a lesson type), after M3 (`go_to`, `set_zero()`) in `learning-path-draft.md`.
     - Safety: pins on a turning disc: low speed (about 30 to 50 percent), fingers clear, pins seated before every run.
 
-- **T4 (addendum: a timed `turn` now has the start check) — the `DESIGN-INPUTS.md` DI-31 text "`unit=SECONDS` … with no start check" is out of date: `turn(..., unit=SECONDS)` raises `MotorError` after half a second when the shaft does not start (Exp16 decision D-ZR40); fix it with the items below.**
-- **T4 — `start(0)` now raises `ValueError`; bring the tutor material in line (Alex, 2026-12-29; do before the next tutor plugin version).** The motor library no longer
+- **T4 (done 2026-12-30: drafts, sandbox skills and the m15 scenario updated; no simulation run) (addendum: a timed `turn` now has the start check) — the `DESIGN-INPUTS.md` DI-31 text "`unit=SECONDS` … with no start check" is out of date: `turn(..., unit=SECONDS)` raises `MotorError` after half a second when the shaft does not start (Exp16 decision D-ZR40); fix it with the items below.**
+- **T4 (done 2026-12-30: drafts, sandbox skills and the m15 scenario updated; no simulation run) — `start(0)` now raises `ValueError`; bring the tutor material in line (Alex, 2026-12-29; do before the next tutor plugin version).** The motor library no longer
   accepts a speed of 0 in `start` ("to stop the shaft, call `stop()`"); the accepted range is 8 to 100 for `start`, `turn` and `go_to`. Places that still say `start(0)` stops
   or that speed 0 is allowed (search `start(0`, `speed 0 or 8`, `0 or 8`): `tutor-build/learning-path-draft.md` (the motors row of § 3, the M1 facts, and the DI-31 note on
   `start()`), `tutor-build/persona-draft/on-demand/exp16-domain-sheet.md` (the speed rule), `tutor-build/DESIGN-INPUTS.md` (DI-31 text) and the matching line of

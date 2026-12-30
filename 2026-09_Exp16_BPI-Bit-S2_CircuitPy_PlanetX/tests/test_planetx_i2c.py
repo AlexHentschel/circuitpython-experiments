@@ -159,6 +159,37 @@ def test_write_then_read_holds_the_lock_for_the_whole_exchange(fake_busio):
     assert bytes(buf) == b"\x01\x02"
 
 
+def test_readinto_fills_the_buffer_under_the_lock(fake_busio):
+    """``readinto`` fills the caller's buffer and holds the lock for that read.
+
+    - Covers: a successful read that never fills ``buf``, or a read without the lock.
+    - How: fake bus writes ``1, 2, 3``; events are lock, read, unlock.
+    """
+    buf = bytearray(3)
+    I2CDevice(0x3C, port=Nezha2.I2C).readinto(buf)
+    assert bytes(buf) == b"\x01\x02\x03"
+    assert fake_busio[0].events == ["lock", ("read", 0x3C, 3), "unlock"]
+
+
+def test_write_then_read_honours_settle(fake_busio, monkeypatch):
+    """A non-zero ``settle_s`` waits while the lock is still held.
+
+    - Covers: the wait happening after unlock, or a non-zero settle skipping ``time.sleep``.
+    - How: fake ``time.sleep`` records the seconds and whether the bus is locked; then the same lock, write, read, unlock order.
+    """
+    seen = []
+
+    def sleep(seconds):
+        seen.append((seconds, fake_busio[0].locked))
+
+    monkeypatch.setattr("planetx.i2c.time", types.SimpleNamespace(sleep=sleep))
+    buf = bytearray(2)
+    I2CDevice(0x3C, port=Nezha2.I2C).write_then_read(b"\x01", buf, settle_s=0.01)
+    assert seen == [(0.01, True)]
+    assert fake_busio[0].events == ["lock", ("write", 0x3C, b"\x01"), ("read", 0x3C, 2), "unlock"]
+    assert bytes(buf) == b"\x01\x02"
+
+
 def test_the_lock_is_released_when_a_write_fails(fake_busio):
     """An I2C error still unlocks the bus.
 

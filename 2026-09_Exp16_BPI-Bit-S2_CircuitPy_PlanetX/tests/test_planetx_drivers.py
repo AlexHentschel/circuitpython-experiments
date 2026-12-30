@@ -368,14 +368,40 @@ async def test_average_lux_rejects_a_bad_sample_count(monkeypatch, sleep_ms_shim
         await light.average_lux(True)
 
 
-def test_light_sensor_rejects_digital_jack():
-    """J3 has no analog wire.
+@pytest.mark.asyncio
+async def test_average_lux_rejects_a_bad_pause(monkeypatch):
+    """``pause_ms`` is an integer of at least 0.
 
-    - Covers: constructing a light sensor on J3/J4.
-    - How: ``PlanetXLightSensor(port=Nezha2.J3)`` raises ``ValueError``.
+    - Covers: ``True`` or ``1.5`` accepted as a pause, or a negative pause waiting.
+    - How: a fake ``AnalogIn``. ``True`` and ``1.5`` raise ``TypeError``. ``-1`` raises ``ValueError``. ``0`` returns.
+    """
+
+    class AnalogIn:
+        value = 0
+
+        def __init__(self, pin):
+            pass
+
+    monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_pin="analog"))
+    with pytest.raises(TypeError, match="pause_ms"):
+        await light.average_lux(1, pause_ms=True)
+    with pytest.raises(TypeError, match="pause_ms"):
+        await light.average_lux(1, pause_ms=1.5)
+    with pytest.raises(ValueError, match="pause_ms"):
+        await light.average_lux(1, pause_ms=-1)
+    assert await light.average_lux(1, pause_ms=0) == 0
+
+
+@pytest.mark.parametrize("jack", [Nezha2.J3, Nezha2.J4])
+def test_light_sensor_rejects_digital_jack(jack):
+    """J3 and J4 have no analog wire.
+
+    - Covers: constructing a light sensor on J3 or J4.
+    - How: ``PlanetXLightSensor(port=jack)`` raises ``ValueError``.
     """
     with pytest.raises(ValueError, match="J1 or J2"):
-        PlanetXLightSensor(port=Nezha2.J3)
+        PlanetXLightSensor(port=jack)
 
 
 def test_ring_uses_second_wire_and_eight_pixels(monkeypatch):
@@ -432,6 +458,30 @@ def test_light_sensor_reads_the_analog_pin(monkeypatch):
     assert light.lux() == 14000
     light.deinit()
     assert opened[0].deinited is True
+
+
+def test_lux_after_deinit_raises(monkeypatch):
+    """After ``deinit``, ``lux()`` has no analog pin left. A second ``deinit`` is harmless.
+
+    - Covers: a reading after the pin was released, or a second ``deinit`` raising.
+    - How: fake ``analogio``; ``deinit``; ``lux()`` raises ``AttributeError``; ``deinit`` again returns.
+    """
+
+    class AnalogIn:
+        value = 0
+
+        def __init__(self, pin):
+            pass
+
+        def deinit(self):
+            pass
+
+    monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
+    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_pin="analog"))
+    light.deinit()
+    with pytest.raises(AttributeError):
+        light.lux()
+    light.deinit()
 
 
 def test_ring_builds_the_firmware_neopixel_on_the_second_wire(monkeypatch):
@@ -919,6 +969,24 @@ async def test_start_and_the_moves_take_the_lowest_speed_but_not_0(motor_on):
         await motor.turn(90, CLOCKWISE, speed=0)
     with pytest.raises(ValueError, match="at least 8"):
         await motor.go_to(90, speed=0)
+
+
+def test_motor_speed_must_be_an_integer(motor_on):
+    """``True`` and ``1.5`` are not speeds.
+
+    - Covers: ``bool`` passing as speed 1, or a float being truncated.
+    - How: a running ``start``; ``start(True)`` and ``start(1.5)`` raise ``TypeError``; no new frame; the start stays current.
+    """
+    bus = FakeBus()
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    held = motor.start(10, CLOCKWISE)
+    sent = len(bus.writes)
+    with pytest.raises(TypeError, match="integer"):
+        motor.start(True, CLOCKWISE)
+    with pytest.raises(TypeError, match="integer"):
+        motor.start(1.5, CLOCKWISE)
+    assert len(bus.writes) == sent
+    assert not held.is_expired
 
 
 @pytest.mark.asyncio

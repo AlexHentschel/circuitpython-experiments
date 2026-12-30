@@ -1,0 +1,23 @@
+# Deployment 34, 2026-12-30 00:59, code_stage4e.py -> /code.py (blob 935183c); library as commit a70e0ee (lib/planetx/motor.py blob 7f3d22b, lib/planetx/ports.py blob e76177a), copied to the board by Alex before the run and checked file by file against the repository (all of lib/ identical)
+# Nezha firmware V 1.0.2; Alex switched the Nezha off and on after deploying code_stage0.py (which does not use the motors) and before this run; motors on M3 and M4 as runs 29 to 33
+# Capture: scripts/read_serial_log.py --duration 75, started before the write; the first lines are the end of code_stage0.py
+[00:59:02] ]0;🐍Wi-Fi: off | code.py | 10.3.0\
+[00:59:02] 6/6: brightness-floor check done. Cycle complete (Tier 1 sync only, no asyncio).
+[00:59:03] === cycle 6 ===
+[00:59:03] 1/6: render_filled(RED) -- whole 5x5 should be solid red
+[00:59:05] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[00:59:05] Code stopped by auto-reload. Reloading soon.
+[00:59:10] soft reboot
+[00:59:10] [2K[0Gcode.py output:
+[00:59:11] ]0;🐍Wi-Fi: off | code.py | 10.3.0\
+[00:59:11] Stage 4e: motor stress test on M3, M4
+[00:59:11] Nezha motor controller firmware version: V 1.0.2 (raw 01 00 02)
+[00:59:17] starting counts: motor 1 0, motor 2 36003; 60 turns per motor
+[00:59:40] reads [1076, 598], turns finished [17, 9], cut short [43, 51], stops 317, retries 237, stray zeros 3, read errors 0, 29 s
+[00:59:40] RESULT STRESS PASS: no wrong value, no stalled turn, no read error; reads [1076, 598], turns finished [17, 9], cut short [43, 51], stops 317, retries 237, stray zeros 3, read errors 0, 29 s
+[00:59:40] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[00:59:40] Code done running.
+[00:59:40] [2K[0GAuto-reload is on. Simply save files over USB to run them or enter REPL to disable.
+[00:59:40] 
+[00:59:40] Press any key to enter the REPL. Use CTRL-D to reload.
+# captured 19 line(s)

@@ -87,7 +87,7 @@ One line per concept across all evidenced domains. This is the retrieval skeleto
 - **Determining which `.code-workspace` file backs a Cursor session** — check `~/Library/.../Cursor/User/workspaceStorage/*/workspace.json` (most-recently-modified entry), don't assume by in-repo file location.
 - **On-device restart/reload mechanisms for CircuitPython test automation** `unverified` — 4 compared (auto-reload-on-write, `supervisor.reload()`, `supervisor.set_next_code_file()` chaining, DTR/RTS hardware reset).
 - **Cursor's own `.cursor/rules/` discovery is NOT gated by folder order** in multi-root workspaces (unlike the extension above) — every root is scanned independently.
-- **Line coverage and mutation check without `coverage.py`** (`evidence-supported`, 2026-12-09) — stdlib `trace` for lines; scratch-copy `str.replace` mutants.
+- **Host-test coverage and mutants** (`evidence-supported`; `coverage` 7.18.1 since 2026-12-30) — branch coverage, or stdlib `trace`; scratch-copy mutants.
 - **Host-testing board-only imports (`keypad`/`board`) — lazy import vs conftest stub vs scanner injection** (`unverified`, 2026-11-06, survey only; Blinka unusable in exp16 venv; prior art: MagicMock conftests, circuitpython-mocks, mockro) — see …
 - **TinyUF2 4MB partition CSVs** (`tooling-4mb-partitions.md`) — dual-OTA vs no-OTA; `ffat` 960K both; `ota_0` 1408K→2816K. Stream on demand.
 - **CIRCUITPY deploy hygiene & the 2026-09-13 lib-wipe edge case** — never cancel a board copy mid-flight.

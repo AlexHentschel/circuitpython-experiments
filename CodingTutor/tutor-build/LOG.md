@@ -3,6 +3,34 @@
 Holds: what each session did and found; every experiment with the fields required by `README.md` § Note-keeping duties, "Reproducibility". Read when:
 resuming (last one or two entries) or reproducing an experiment. Real-student transcripts are not stored here: `private/`, by path.
 
+## 2026-12-30: a held or stalled shaft, and the vendor pages (DI-31)
+
+- On the auditor's go-ahead (2026-12-30), the four approved text edits; no simulation run. Direction recorded in DI-31 (Alex,
+  2026-12-29): caution about holding the shaft as a safety precaution (strong motors, repeated forced stalls may damage them),
+  experiments stay open, stall reports recorded.
+- `persona-draft/on-demand/exp16-domain-sheet.md`: the held-shaft bullet rewritten (never proposed, also not as a test; a student
+  who wants to try may, with one line of care; no lecture afterwards; a move blocked mid-way ended quickly; the vendor's protection
+  line, no limits stated; every report recorded as a `hardware` observation), the `MotorError` symptom row and the blocked-move
+  fact point to it; a new short card lists the vendor pages (specs, wiring, pictures; never code). `learning-path-draft.md`: M1
+  "Safety facts first", the M2 and M3 held-shaft lines. The same text in the sandbox `exp16-domain-sheet` skill; the sandbox
+  `learning-path` skill (M1 row, Motor facts) in its shorter form.
+- Sandbox only (no draft exists): `templates/auditor/observations.md` gains the `hardware` label; the `wrap-up` skill, step 4,
+  writes one line per reported held or blocked shaft. `REFERENCES.md` § 3 gains [EF-Light] (EF05001) and [EF-Ring] (EF05015).
+- Left: the plugin version bump before the reinstall (after the auditor's yes).
+
+## 2026-12-30: listed facts count as checked; the texts follow the end of the motor review (T4)
+
+- Core policy 8 (draft and sandbox `startup/core-policies.md`): a fact the domain sheet lists counts as checked and is given
+  directly (policy 1); it can still be off, so it is tested when the student wants to or an observation contradicts it (the
+  auditor, 2026-12-29; DI-31). The domain sheet keeps only what is specific to it (facts phrased as notes, a matching guess
+  confirmed, a contradiction reported to the auditor) and points to policy 8.
+- Driver re-check against Exp16 `a70e0ee` (the motor review complete): `start` takes speed 8–100 (`start(0)` raises
+  `ValueError`; stop with `stop()`), a timed `turn` has the start check; no other student-facing change. Updated: § 2 motor row,
+  M1 facts and § 11 of `learning-path-draft.md`, the domain sheet speed rule and maintenance note, DI-31 addendum (the older
+  DI-30 lines marked superseded); the same in the sandbox `exp16-domain-sheet` and `learning-path` skills and the m15 scenario
+  (sandbox, outside this repository). No simulation run. The 2026-12-28 entry below still describes `start(0)` as a stop: true then.
+- Open: the stall-safety and vendor-page edits (proposed, waiting for the auditor), the plugin version bump before the reinstall.
+
 ## 2026-12-29 (night): the motor simulation round (DI-31)
 
 - On the auditor's go-ahead (2026-12-29), unattended: three rounds of the 15 motor scenarios (M1, M2, M3, Keeper's Watch II) on the

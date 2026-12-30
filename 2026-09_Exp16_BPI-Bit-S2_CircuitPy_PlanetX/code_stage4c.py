@@ -1065,9 +1065,9 @@ def _allow_low_speeds():
 
     library_check = motor._ensure_valid_speed
 
-    def check_0_to_100(speed, stop_allowed=False):
+    def check_0_to_100(speed):
         if type(speed) is not int or speed < 0 or speed > 100:
-            library_check(speed, stop_allowed)
+            library_check(speed)
 
     motor._ensure_valid_speed = check_0_to_100
 

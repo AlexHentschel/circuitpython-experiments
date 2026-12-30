@@ -1,7 +1,7 @@
 # STATE: current state of the Tutor build
 
 Holds: phase, go-aheads, decisions, open questions, next step. Current state only; history in `LOG.md`.
-Last updated: 2026-12-28 (pre-test set-up done; motor curriculum moved to the refactored driver, DI-31).
+Last updated: 2026-12-30 (motor texts follow the end of the motor review, `a70e0ee`; a listed fact counts as checked).
 
 ## Phase
 
@@ -83,18 +83,19 @@ Canonical design questions: `../notes-learnings-insights_for_building_tutor/03_o
 7. **Motor curriculum and the driver (DI-31).** The curriculum draft, the domain sheet and the plugin's `learning-path` and
    `exp16-domain-sheet` skills follow the refactored driver (Exp16 `74691b4`, 2026-12-28; board runs on V 1.0.2 passed): plain
    `start()` / `stop()`, an awaited `set_zero()`, the small-move and `turn(0)` behaviour, unsigned speeds, the 2 s limit of
-   `go_home`; a new experiment M3 teaches `go_to` and `set_zero()` (`learning-path-draft.md` § 3). Checked against
-   `74691b4` and re-checked against `54d5364` (review in progress: same student-facing API, `encoder_tenths` renamed). Simulation
+   `go_home`; a new experiment M3 teaches `go_to` and `set_zero()` (`learning-path-draft.md` § 3). Re-checked
+   against `a70e0ee` (2026-12-30, the review complete): `start(0)` raises `ValueError`, a timed `turn` has the start check,
+   `encoder_tenths` renamed; the texts follow. A listed fact counts as checked (core policy 8). Simulation
    round done (`experiments/2026-12-29_motor-m3-tests.md`, three rounds): the motor facts hold after its fixes (takeover, held
    shaft, the absolute-angle block, advanced calls in the domain sheet); left: general residuals (records credit, uneven teaching
-   moves, the cable point), a re-check after Alex's review is committed (§ 11), and the version bump of the sandbox plugin before
-   the auditor reinstalls it. No library-side wait for an angle, no Token for `wait_for_halt` (DI-31).
+   moves, the cable point), a re-check after the final board set (§ 11); the plugin is at 0.1.1 for the auditor's reinstall. A held or stalled shaft: the Tutor never proposes it, lets a student try a few times with one line
+   of care, and records each report for the auditor (DI-31, 2026-12-29); the domain sheet lists the vendor pages. No library-side wait for an angle, no Token for `wait_for_halt` (DI-31).
 
 ## Next step
 
-1. **Before the real-world session (DI-31):** the motor update is in the sandbox plugin (not yet version-bumped); its simulation
-   round (`experiments/2026-12-29_motor-m3-tests.md`) found the motor facts holding after its fixes; next: the short re-check once Alex's motor review is committed,
-   then the version bump, and the auditor reinstalls the plugin in
+1. **Before the real-world session (DI-31):** the motor update, the stall-safety lines and the vendor pages are in the sandbox
+   plugin, version 0.1.1 (2026-12-30; re-checked against Exp16 `a70e0ee`); its simulation round
+   (`experiments/2026-12-29_motor-m3-tests.md`) found the motor facts holding after its fixes; next: the auditor reinstalls the plugin in
    the test set-up (`claude plugin marketplace update tutor-sandbox`, `claude plugin update tutor@tutor-sandbox --scope project`,
    with the test config folder set).
    **Alex: the real-world session (Phase C).** Set-up done (Phase above); left: the model choice, then the session by the sandbox
@@ -104,5 +105,7 @@ Canonical design questions: `../notes-learnings-insights_for_building_tutor/03_o
    (21 %) before; the two left list `/Volumes` (outside the workspace). The audit's session-tag lever
    stopped at its cap (precision up to 0.80, recall down to 0.47; the plugin's audit unchanged; next fix named in
    `experiments/2026-12-26_batch7-tests.md` § 1).
-3. **After the session:** analysis of its transcript and checklist; fixes; the plugin move (go-ahead above); then Phase D (freeze as
+3. **After the session:** analysis of its transcript and checklist; fixes; the plugin move (go-ahead above), which also gives each
+   rule one home: the plugin skill holds what the Tutor does, the draft keeps the reasons and evidence and points to it (until then,
+   the curriculum draft and the plugin's condensed `learning-path` skill are edited as a pair, same meaning in both); then Phase D (freeze as
    beta 0.2.0, full sweep as a gate) and Phase E (first supervised early tester; needs open questions 1 and 2).

@@ -589,6 +589,8 @@ provide on a particular aspect, which take human time to read) so we don't go do
 one table of the four open items with a weight each (mechanical, parked, low, blocks "done"), the finished methods named as saturated, and the next reviewable code named as where the
 value is. Alex's follow-up questions on a cosmetic point (MakeCode digit display) were answered in a few lines with the reason it would not change the decision.
 
+**Reinforcement 7 (2026-12-30, exp16 `motor.py` pre-release list):** when the AI listed T9 and T10 as the other planned refactorings, Alex answered: "I think what is left of T9 is now deminishing return when it comes to the motor library ... Also think T10 is deminishing returns. What do you think?" Applied: the AI checked the code first (the old names are gone, the top comment and docstrings carry the three concepts), agreed in a few lines with the reasons, and moved both items to the "Considered and not done (diminishing returns)" section of `Notes/motor-review-todo.md` instead of sweeping comments for synonyms.
+
 ### Before writing a method or rule the high-assurance persona already holds, reference it; record only this persona's evidence and additions
 
 Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `established`.

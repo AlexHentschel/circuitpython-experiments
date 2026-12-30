@@ -90,7 +90,7 @@ Moved to `tooling-cursor.md` § Cursor syntax completion for CircuitPython (firm
 Moved to `tooling-host-testing.md` § Host pytest invocation — venv interpreter, and default collection ignores `.gitignore` (2026-12-16, memory-maintenance cycle 2026-12-16 split; text unchanged).
 
 ### concept: Line coverage and mutation check for host tests without `coverage.py`  `evidence-supported`
-Moved to `tooling-host-testing.md` § Line coverage and mutation check for host tests without `coverage.py` (2026-12-16, memory-maintenance cycle 2026-12-16 split; text unchanged).
+Moved to `tooling-host-testing.md` § Line coverage and mutation check for host tests without `coverage.py` (2026-12-16, memory-maintenance cycle 2026-12-16 split; text unchanged). Since 2026-12-30 the exp16 venv has `coverage` 7.18.1; the topic file records both the `coverage` command and the stdlib fallback.
 
 ### concept: Host-testing code that imports board-only modules (`keypad`, `board`, …) — lazy import vs stubs vs injection  `[cross-experiment]` `unverified` (design survey 2026-11-06; nothing changed in code; prior-art rows from web-search summaries, repos not read)
 Moved to `tooling-host-testing.md` § Host-testing code that imports board-only modules (`keypad`, `board`, …) — lazy import vs stubs vs injection  `[cross-experiment]` (2026-12-16, memory-maintenance cycle 2026-12-16 split; text unchanged).

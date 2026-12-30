@@ -2,6 +2,7 @@
 motor, the plain ``start``, the rejected ``start(0)``, ``turn(0)``, ``turn`` in ``SECONDS``, and ``go_to`` with a forced direction next to its target.
 
 They run on the controller model of ``test_planetx_zero_read_gate.py``: a shaft at the count 1000 that starts at once.
+``go_zero`` and a bad ``turn`` unit are covered here too.
 """
 
 import pytest
@@ -104,6 +105,63 @@ async def test_turn_0_turns_nothing_sends_nothing_and_completes_at_once(nezha, u
     assert token.was_completed and not token.is_expired and running.is_expired
     assert len(nezha.frames) == frames  # no stop, no speed, no move, no read request
     assert nezha.now == began
+
+
+@pytest.mark.parametrize("unit", [99, "DEGREES"])
+async def test_turn_rejects_a_bad_unit(nezha, unit):
+    """``unit`` must be ``DEGREES``, ``TURNS`` or ``SECONDS``.
+
+    - Covers: a bad unit falling through as degrees, or taking the motor before the raise.
+    - How: a running ``start``; ``turn(..., unit=99)`` and ``unit="DEGREES"`` raise ``ValueError``; no new frame; the start stays current.
+    """
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    running = motor.start(30, CLOCKWISE)
+    frames = len(nezha.frames)
+    with pytest.raises(ValueError, match="unit must be"):
+        await bounded(motor.turn(10, CLOCKWISE, unit=unit))
+    assert len(nezha.frames) == frames
+    assert not running.is_expired
+
+
+# --- go_zero ---
+
+
+@pytest.mark.parametrize(
+    ("direction", "end_count"),
+    [
+        (SHORTEST, 0),
+        (COUNTERCLOCKWISE, 0),
+        (CLOCKWISE, 3600),  # from 100 degrees the long way is 260 degrees clockwise: count 1000 + 2600
+    ],
+)
+async def test_go_zero_turns_to_the_student_zero(nezha, direction, end_count):
+    """``go_zero`` turns from the model start (count 1000, student angle 100) to the student zero.
+
+    - Covers: ``go_zero`` calling ``go_to`` of a non-zero angle, or a forced ``CLOCKWISE`` taking the short way.
+    - How: default start count 1000. ``SHORTEST`` and ``COUNTERCLOCKWISE`` end at count 0. ``CLOCKWISE`` ends at count 3600.
+      ``angle() == 0`` alone would miss the long way, because 3600 tenths is student angle 0.
+    """
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    assert nezha.angles[3] == 1000
+    token = await bounded(motor.go_zero(direction))
+    assert token.was_completed and not token.is_expired
+    assert nezha.angles[3] == end_count
+    assert await motor.angle() == 0
+    assert 0x70 in _opcodes(nezha)
+    healthy(nezha)
+
+
+async def test_go_zero_default_is_the_shortest_way(nezha):
+    """``go_zero()`` without a direction uses ``SHORTEST``.
+
+    - Covers: the default taking the long way from 100 degrees.
+    - How: ``go_zero()``; the count ends at 0, not 3600.
+    """
+    motor = PlanetXSmartMotor(port=Nezha2.M3)
+    token = await bounded(motor.go_zero())
+    assert token.was_completed
+    assert nezha.angles[3] == 0
+    healthy(nezha)
 
 
 # --- turn in SECONDS ---

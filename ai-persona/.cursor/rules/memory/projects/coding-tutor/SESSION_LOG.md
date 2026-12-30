@@ -547,3 +547,39 @@ Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rul
   uncommitted): a fact the domain sheet lists counts as checked, given directly; it can still be off, so test it when the student wants
   to or what both see contradicts it. Noted in DI-31.
 - 2026-12-29 (morning) [project:coding-tutor] Research on "how science knows" (reproducibility, revisable knowledge, uncertainty, expert vs public communication) as on-demand context for the Tutor. Artifacts: `CodingTutor/digests/how-science-knows_research-digest.md` (detailed record with read status per source), `CodingTutor/digests/how-science-knows_card-sketch.md` (first sketch, not in the persona), `CodingTutor/REFERENCES.md` § 2e. Alex: distillation into a curriculum file is out of scope for now. Insight: the research summary (UCMP Understanding Science) reports that inquiry alone does not teach the nature of science; explicit, reflective links do, which fits on-demand use. NASEM-2019, NGSS App H and van der Bles 2019 blocked automated reading (summary only).
+- 12-30 records brought in line with the end of the exp16 motor review (`a70e0ee`; Alex: review complete, ready for beta apart from the
+  final board set): to-do T4 done (`start` takes 8-100, `start(0)` raises `ValueError`; a timed `turn` has the start check) in
+  `learning-path-draft.md` §§ 2, M1, 11, the domain sheet (draft + sandbox), the sandbox `learning-path` maintenance note, a DI-31
+  addendum (old DI-30 lines marked superseded), the m15 scenario (generator re-run; not run). Also `tutor-build/LOG.md` 2026-12-30 entry,
+  `STATE.md` (q7, last updated), T4 marked done in `03_open-questions-todos.md`. No other student-facing change in `a70e0ee` (signatures
+  and docstrings compared). Open: stall-safety + vendor-page edits (awaiting Alex), plugin bump 0.1.1, Alex's reinstall.
+- 12-30 Alex approved the stall-safety and vendor-page edits, to be done in a fresh executor chat. Kickoff (local, gitignored):
+  `CodingTutor/ai-notes/stall-safety-2026-12-30/KICKOFF.md` (direction, facts, the four edits, places, boundaries). Plugin bump stays separate.
+- 12-30 [project:coding-tutor] Stall-safety and vendor-page edits done (executor chat, from the kickoff above; uncommitted, no
+  simulation, no plugin bump). Held-shaft bullet rewritten in the domain sheet (draft `persona-draft/on-demand/exp16-domain-sheet.md`
+  + sandbox skill, identical apart from skill refs), with pointers from the `MotorError` row and the blocked-move fact; a vendor-page
+  card in the sheet; `learning-path-draft.md` M1/M2/M3 and the sandbox `learning-path` skill (M1 row, Motor facts); sandbox-only:
+  `hardware` label in `templates/auditor/observations.md`, `wrap-up` step 4 line; `REFERENCES.md` § 3 [EF-Light], [EF-Ring]; DI-31
+  bullet; `tutor-build/LOG.md` entry; `STATE.md` q7. Insight: the sandbox `learning-path` skill is a condensed rewrite, not a copy
+  of the draft, so "identical" holds only for the domain sheet; the learning-path pair carries the same rules in two lengths.
+- [project:coding-tutor] Finding (evidence-supported, 2026-12-30): the sandbox plugin `TutorSandbox/tutor/` is NOT ephemeral and not under git: it
+  is the only copy of 7 skills (wake, new-student, wrap-up, handoff, my-records, tidy-notes, the condensed learning-path), the record templates,
+  hooks, scripts, `bin/`, plugin.json and MIGRATIONS. The repo drafts cover only startup parts and the 13 on-demand cards; `convert_draft.py`
+  would overwrite sandbox-only edits. Never wipe it; partial backups are `snapshots/` and the test install's plugin cache. Proposed to Alex:
+  bring the planned plugin move into `CodingTutor/tutor/` (go-ahead 2026-12-26) forward, before the bump and reinstall; awaiting his yes.
+- [project:coding-tutor] Maintenance rule (2026-12-30, for any chat editing Tutor rules): `tutor-build/learning-path-draft.md` and the sandbox
+  `tutor/skills/learning-path/SKILL.md` are a hand-kept pair of different form (design document vs condensed runtime rewrite): every rule edit
+  goes into both, same meaning, and both are checked at each driver re-check. The domain sheet pair is word-for-word apart from reference lines.
+  Proposed to Alex: at the plugin move into the repo, one home per rule (the plugin skill as the source of runtime rules; the draft keeps the
+  reasons and points); awaiting his yes.
+- 12-30 Alex delegated Tutor design, build and implementation decisions to the AI ("Proceed as you see fit"). Decided: the plugin move stays
+  after the real-world session as planned (the session is the high-value step; the loss risk is covered by a copy), and one home per rule is
+  done in the same step (recorded in `CodingTutor/tutor-build/STATE.md` Next step 3). Safety copy taken after the stall edits finished:
+  `TutorSandbox/snapshots/tutor-2026-12-30` (44 files, identical to `tutor/`). Next: plugin bump 0.1.1, then Alex's reinstall and session.
+- 12-30 plugin bumped to 0.1.1 (`TutorSandbox/tutor/.claude-plugin/plugin.json`, MIGRATIONS.md 0.1.1 entry: no record-format change,
+  `real-world/session-checklist.md` check 2 names 0.1.1; snapshot `tutor-2026-12-30` kept in step); STATE Next step 1 updated. Waiting: Alex's
+  model choice and reinstall.
+- 12-30 read exp16 `Notes/orchestrator-overview.md` (release gate: library review done; stress runs pass without flags). For the Tutor: no
+  `lib/` change since `a70e0ee` (the Tutor's re-check pin), so nothing to update. Pending trigger: if exp16 L2/L3 (light / crash sensor wrong
+  port -> `ValueError`) land, update the `AttributeError` note in `learning-path-draft.md` § 11 (and check the domain sheet). Advised Alex:
+  L2/L3 inside the first release (a wrong port is a typical beginner error); commit now, the CodingTutor files as their own batch.

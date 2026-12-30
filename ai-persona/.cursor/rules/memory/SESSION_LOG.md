@@ -57,6 +57,10 @@ When the same fact must live in two places (rare; only when duplication serves d
 
 ## Cross-project & tooling sessions
 
+## 2026-12-30: Session — [tooling] (`coverage` 7.18.1 in the exp16 host venv)
+
+- Alex installed `coverage` 7.18.1 into `/Users/alex/Development/PythonVEs/CircuitPython_3.13_VsCode`. The 2026-12-09 note that the venv had no `coverage` is historical. Recipe and stdlib fallback: `concepts/tooling-host-testing.md`. Exp16 analysis that used it: `projects/circuitpython-exp16-planetx/SESSION_LOG.md` (2026-12-30).
+
 ## 2026-12-26: Session — [tooling] (name of the VS Code AI-diff plugin)
 
 - Alex asked for the VS Code extension that shows AI-modified lines like Cursor's red/green overlay, and that he had security-reviewed.

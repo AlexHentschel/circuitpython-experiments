@@ -4,6 +4,52 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: entries older than `2026-12-20` (314 entries `2026-09-20` to `2026-12-10` moved 2026-12-16; 25 entries `2026-12-11` to `2026-12-19 (night)` plus the interleaved `2026-12-20` USB-C entry moved 2026-12-26) live verbatim, in original order, in `SESSION_LOG.archive.md`. Search there for older dates.
 
+## 2026-12-30 (release gate and neopixel review)
+
+- [project:circuitpython-exp16-planetx] Alex: `neopixel.py` review is already done. First-release gate: (1) he has reviewed all library code and is happy with the student-facing API and the library design, essentially completed; (2) stress tests pass without flags and without additionally discovered risks. On-board testing is already ongoing. Still unanswered: the stress-script `_prepare` change, whether L2/L3 still gate release, and commit timing. Records: exp16 `Notes/orchestrator-overview.md`, `Notes/prompts.md`.
+
+## 2026-12-30 (orchestrator overview)
+
+- [project:circuitpython-exp16-planetx] Wrote exp16 `Notes/orchestrator-overview.md` for a cold orchestrator: done work, open items O1 to O16, priorities, whether a cold AI can close each item, complexity/risk, and Alex time when it cannot. Pointers: `README.md` § Further reading, `CONTEXT.md`. Board set still at run 34 (3 stray zeros). Suite 1635. Release gate still undefined.
+
+## 2026-12-30 (safe coverage-gap tests added)
+
+- [project:circuitpython-exp16-planetx] Alex asked to add the missing tests if that was low risk. Library unchanged; no commit. Added 13 collected tests (suite **1635 passed** in 50.67 s): `go_zero` happy path and default direction; bad `turn` unit; `average_lux` `pause_ms`; `lux()` after `deinit`; light sensor on J4; `I2CDevice.readinto`; `write_then_read` settle; motor speed not an integer; `PlanetXButtonSensor(port=J3)` and `deinit`. Mutants `go_zero` → `go_to(1)` and dropped `turn` unit check now fail. Left unpinned: L2/L3 constructor defects (would lock today’s wrong exceptions). Records updated: `Notes/test-coverage-gap-analysis.md`, `Notes/test-redundancy-analysis.md`, `tests/README.md`.
+
+## 2026-12-30 (cold-AI pass on the coverage and redundancy records)
+
+- [project:circuitpython-exp16-planetx] Alex asked that the analysis results be documented for a later session with no chat history. Tests and `lib/` unchanged. Both records now start with a re-check recipe, decoded labels, and (coverage) the per-file coverage table, unexecuted-line list, probe log, and mutant protocol. Re-checked the same day: coverage totals unchanged; `go_zero` from 100° ends at count 0 (`SHORTEST`, `COUNTERCLOCKWISE`) or 3600 (`CLOCKWISE`); surviving mutants still leave 697 library tests green (11 bench loaders fail on a scratch copy without `code_stage*.py`); speed-0 mutant still caught. Pointers: `README.md`, `tests/README.md`, `CONTEXT.md`, `CONCLUSIONS.md`. Tooling note: `concepts/tooling-host-testing.md` now records that `coverage` 7.18.1 is in the exp16 venv.
+
+## 2026-12-30 (coverage and redundancy analyses of `a70e0ee`)
+
+- [project:circuitpython-exp16-planetx] Independent host-test pass; tests and `lib/` unchanged; no commit; no `mpy-cross`; no board run. Suite **1622 passed** in 50.83 s. Branch coverage of `lib/`: 97% statements, 96% branches (`coverage` 7.18.1, installed by Alex). Records rewritten in place: exp16 `Notes/test-coverage-gap-analysis.md`, `Notes/test-redundancy-analysis.md`. Pointers updated in `README.md`, `tests/README.md`, both review-todo files. No large redundancy. Closed since 2026-12-27: `turn(0)`, timed turns, short moves, `start(0)`, `go_to` next to its target. Still unpinned: `go_zero()` happy path (mutant `go_to(1)` survived 697 motor tests), bad `turn` unit (dropped check survived). L2/L3 constructor errors re-probed, still the open library items. Display and strip: stop, diminishing returns. Finding row in `CONCLUSIONS.md`.
+
+## 2026-12-30 (about 01:00) — pre-release board set started: run 34 stress PASS, but 3 stray zeros
+
+- [project:circuitpython-exp16-planetx] Alex copied the library of `a70e0ee` to the board himself (checked identical file by file), parked `code_stage0.py` as `/code.py`, power-cycled the
+  Nezha (V 1.0.2). Run 34 (`code_stage4e.py`): `RESULT STRESS PASS`, **stray zeros 3**, read errors 0; ledger row 34 of exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md`, raw log
+  `Notes/hardware/logs/2026-12-30_00-59_code_stage4e_run34_V102.txt`. The retry-drop gate (D-ZR37) is not met. Likely cause (`unverified`): a counter artefact, not a controller fault.
+  After a power cycle motor 1 starts at exactly 0 and stays near it, so a real 0 read at rest whose repeat comes after the shaft began to move counts as stray. Stress runs that started with
+  motor 1 at 0 (runs 6 and 34, both after a power cycle) gave 2 and 3; the four others gave 0. Run 6's 2 stray zeros were attributed to the short cool-down; that attribution is confounded.
+  Waiting for Alex: proposed bench change (both motors turned away from 0 in `_prepare`), 5 to 6 more deployments, `mpy-cross` use. Side finding: `code_stage4c.py` `_allow_low_speeds`
+  (E11, E13 only) calls the library's `_ensure_valid_speed` with a removed second argument; harmless for valid speeds, a `TypeError` instead of `ValueError` for invalid ones.
+- Alex granted 10 more deployments (limit 48) and `mpy-cross`; decided the remaining runs use the library as `.mpy` (student install; `.py` sources fill most of the drive: 488 KB of own
+  libraries as `.py` against 41 KB as `.mpy`). He wiped CIRCUITPY (`storage.erase_filesystem()`); run 35 (whole `lib/` as built under exp16 `ai-notes/2026-12-30_board-set/mpy/`,
+  `code_stage4c.py` E0 to E10, 7, 10, 12, 14) all PASS, E14's new steps included. Lesson: Thonny leaves the board in its raw REPL; Ctrl-D alone only answers `OK`, Ctrl-B then Ctrl-D reboots.
+
+## 2026-12-30 (phase transition) — `motor.py` review complete; the pre-release board set is next (fresh chat)
+
+- [project:circuitpython-exp16-planetx] State at handoff: commit `a70e0ee` on `alex/coding-tutor-planning`; `lib/planetx/motor.py` reviewed and final (Alex), host suite 1622 passed, no board run since run 33 (2026-12-28, V 1.0.2, 33 of 38 granted
+  deployments used). Library changes the board has not seen: `start(0)` raises `ValueError` (D-ZR39), a timed `turn` has the start check (D-ZR40), `MotorPort.index` is `MotorPort.number` (D-ZR41),
+  `PlanetXSmartMotor._index` is `_motor_number`, `laps_per_sec` prints `/ 100`, `!=` chains for `unit` and `direction`, docstrings. Next: the board set on both Nezhas (`code_stage4e.py` stress with
+  0 stray zeros as the gate for dropping the zero-angle retry, `code_stage4c.py` E0 to E10, 7, 10, 12, 14, `code_stage4j.py`), then the retry drop with Alex's OK and one stress run per Nezha.
+  Records added at the close of the motor-driver work: tuple-in-membership-test note in `concepts/circuitpython-runtime-memory.md`, `CONTEXT.md` deploy row corrected (the agent writes under Alex's grants), a `MONITORING.md` watch on failure causes that do not trigger the listed check.
+  `Notes/test-coverage-gap-analysis.md` is marked OUTDATED (pinned to `f14014f`, 1521 tests; pointers in `README.md`, `tests/README.md`, both review lists marked); a new analysis of `a70e0ee` is handed off in
+  `2026-09_Exp16_BPI-Bit-S2_CircuitPy_PlanetX/ai-notes/test-coverage-analysis-handoff-prompt.md` (analysis only, replaces the file in place).
+  **Superseded later on 2026-12-30:** that analysis is written. Current records: exp16 `Notes/test-coverage-gap-analysis.md` and `Notes/test-redundancy-analysis.md` (HEAD `a70e0ee`, 1622 tests). See the coverage-analysis entry of the same date.
+  Orchestrator overview of the pre-release work (done, pending P1 to P8, chat ownership of files): `2026-09_Exp16_BPI-Bit-S2_CircuitPy_PlanetX/ai-notes/orchestrator-overview.md` (local, gitignored).
+  The handoff prompt for that chat is `2026-09_Exp16_BPI-Bit-S2_CircuitPy_PlanetX/ai-notes/board-set-handoff-prompt.md` (local, gitignored).
+
 ## 2026-12-29 (latest) — `start(0)` raises, `_motor_number` rename, timed `turn` start check
 
 - [project:circuitpython-exp16-planetx] Applied on Alex's "apply" / "please implement (incl. tests)"; host suite 1622 passed; no `mpy-cross`; no deployment. `lib/planetx/motor.py`: `start(0)` raises

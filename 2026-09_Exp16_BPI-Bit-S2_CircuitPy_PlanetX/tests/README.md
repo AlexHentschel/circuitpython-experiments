@@ -1,6 +1,6 @@
 # Host tests
 
-**Analysis records (2026-12-27; tests unchanged):** redundancy `Notes/test-redundancy-analysis.md`; functional coverage gaps `Notes/test-coverage-gap-analysis.md`. Both pin the analysed tree (HEAD `f14014f` plus uncommitted motor edits). Read those before shortening the suite or adding coverage.
+**Analysis records (2026-12-30):** redundancy `Notes/test-redundancy-analysis.md` (whether the suite has large overlapping bloat); functional coverage gaps `Notes/test-coverage-gap-analysis.md` (missing tests and edge cases). The analysis pinned HEAD `a70e0ee`. Later the same day, safe missing tests were added; the suite is 1635. L2/L3 constructor defects are still unpinned. Both records start with a re-check recipe. Read those before shortening the suite or adding coverage.
 
 Run from the experiment root, on any desktop CPython with `pytest` and `pytest-asyncio`:
 

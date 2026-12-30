@@ -2,7 +2,7 @@
 
 The one home for open work on `lib/planetx/motor.py`: unresolved review items (T11) and deferred design options. Remove an item when it is
 done. Decisions already made live in `Notes/motor-zero-read-fix-plan.md` (D-ZR1 to D-ZR41; T1 to T8 were done in the first refactoring round, T9 and T10 are closed, see below).
-Host-test coverage of T11 and of untested motor paths (`SECONDS`, `go_zero`, short `turn`): `Notes/test-coverage-gap-analysis.md` (tree pin in `Notes/test-redundancy-analysis.md`).
+Host-test coverage of the remaining wait-without-limit item, and of `go_zero` / bad `turn` unit (tests added 2026-12-30): `Notes/test-coverage-gap-analysis.md` (tree pin in that file and in `Notes/test-redundancy-analysis.md`).
 The former `motor-zero-read-open-items.md` is archived at `Notes/archive/motor-zero-read-open-items.md`. TODO comments already in the code:
 `grep -n TODO lib/planetx/motor.py`.
 

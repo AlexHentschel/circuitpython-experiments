@@ -16,7 +16,7 @@ import pytest
 
 import buttons
 from buttons import Button, OnboardButtons, _OVERFLOW_WARNING
-from planetx import PlanetXButtonSensor, PlanetXCrashSensor
+from planetx import Nezha2, PlanetXButtonSensor, PlanetXCrashSensor
 
 pytestmark = pytest.mark.usefixtures("sleep_ms_shim")
 
@@ -811,6 +811,19 @@ def test_crash_sensor_port_maps_to_the_second_wire(monkeypatch):
     assert [keys.pins for keys in created] == [("wire1",)]
     with pytest.raises(TypeError):
         PlanetXCrashSensor()
+
+
+def test_button_sensor_constructs_from_port_and_deinits(monkeypatch):
+    """``PlanetXButtonSensor(port=Nezha2.J3)`` binds both J3 wires; ``deinit`` releases them.
+
+    - Covers: the public ``port=`` constructor never opening the scanners, or ``deinit`` leaving a pin in use.
+    - How: fake ``keypad``; J3 pins are ``IO13`` and ``IO14``; both scanners record one ``deinit``.
+    """
+    created = _install_fake_keypad(monkeypatch)
+    pair = PlanetXButtonSensor(port=Nezha2.J3)
+    assert [keys.pins for keys in created] == [("IO13",), ("IO14",)]
+    pair.deinit()
+    assert [keys.deinit_calls for keys in created] == [1, 1]
 
 
 def test_no_update_on_public_classes():

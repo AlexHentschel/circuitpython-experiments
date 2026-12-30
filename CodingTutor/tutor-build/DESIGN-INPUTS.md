@@ -701,7 +701,7 @@ Decided for the motor driver review (Exp16 `lib/planetx/motor.py`); no code chan
   `start` and `stop` only send a command; every motor call that waits for the motor (reads, moves, `set_zero`, `go_home`) is
   awaited. Open in the review: whether a `start()` that raises still takes over the motor (`_acquire()` before or after the check).
 - **Addendum (Alex, 2026-12-28, later): the open motor items** (Exp16 `Notes/motor-review-todo.md` T11, decisions recorded there,
-  not yet applied): `start(0)` sends the stop frame; `turn(0)` completes at once, moves of 1 to 3 degrees wait for "half the move
+  not yet applied): `start(0)` sends the stop frame (superseded: it raises `ValueError`, DI-31 addendum of 2026-12-30); `turn(0)` completes at once, moves of 1 to 3 degrees wait for "half the move
   covered, then still", no `ValueError` for them (low priority, little human time; one line in the board session; changed after the
   board check, see the small-move addendum); `unit=SECONDS`
   gets the stop-first and start checks; a forced direction within half a degree of the target completes at once; a stall check
@@ -711,12 +711,12 @@ Decided for the motor driver review (Exp16 `lib/planetx/motor.py`); no code chan
 - **Addendum (Alex, 2026-12-28): port checks for the sensors** (Exp16 `Notes/library-review-todo.md` L2, L3, not yet applied): the
   light sensor on the I2C or a motor port and the crash sensor on any non-J port raise a clear `ValueError`.
 - **Addendum (Alex, 2026-12-28, later): caution principle for the driver.** Only changes that are clearly a consistent win with low
-  added complexity. Kept: the plain `start()` with its error during another task's `go_home`, `start(0)` as a stop, `turn(0)`
+  added complexity. Kept: the plain `start()` with its error during another task's `go_home`, `start(0)` as a stop (superseded, DI-31 addendum of 2026-12-30), `turn(0)`
   completing at once, the forced-direction case, the mechanical cleanups (Exp16 `Notes/motor-review-todo.md` T12). Pulled back:
   `stop()` raising during the drive home (it stays a silent, documented drop: a stop button pressed during homing must not crash a
   student's program), and the stall check (the "no timeout" decision holds). The small-move wait and the speed sign waited for
   board checks; both are settled (next addendum). `unit=SECONDS` (decided later the same day): it stops first like the other
-  units, with no start check; its docstring says so in a student's words. "Stop before a `MotorError`" is best effort, not a
+  units, with no start check (superseded: it has the start check, DI-31 addendum of 2026-12-30); its docstring says so in a student's words. "Stop before a `MotorError`" is best effort, not a
   guarantee (no stop during the drive home).
 - **Addendum (Alex, 2026-12-28, after the board check): small moves and the speed sign** (Exp16 hardware note C30, board runs 26
   to 28 on both Nezha firmware versions; decisions in Exp16 `Notes/motor-review-todo.md` T11 items 2 and 6; not yet applied).
@@ -752,3 +752,13 @@ Decided for the motor driver review (Exp16 `lib/planetx/motor.py`); no code chan
   stays open; re-testing every listed fact is not required). This settles how the two policies apply to listed facts; it changes neither
   policy's intent. Core policy 8 carries it in one sentence (Alex, the same day): a listed fact counts as checked,
   with a small but real chance of being off.
+- **Addendum (Alex, 2026-12-29/30, the end of the motor review, Exp16 `a70e0ee`):** a speed below 8, also 0, raises `ValueError` in
+  `start` too ("to stop the shaft, call `stop()`"); a timed `turn` (`unit=SECONDS`) has the half-second start check like the other
+  units (Exp16 decision D-ZR40). The Tutor texts follow (CodingTutor to-do T4).
+- **A held or stalled shaft: caution, experiments stay open, reports recorded** (Alex, 2026-12-29): the Tutor is cautious about
+  telling a student to hold the shaft, as a safety precaution only: the motors are strong (they have bent Lego pieces), and
+  repeated forced stalls may damage the motor. It does not actively discourage a student who wants to try a few times. It records
+  the stalling experiments and stall observations a student reports, so evidence on stalling accumulates (AI: the domain sheet's
+  held-shaft bullet, M1 to M3, a `hardware` label in the auditor observations; the vendor wiki names temperature, blocking and
+  voltage protection with no limits stated; the domain sheet also lists the vendor pages, for specs, wiring and pictures, never
+  for code).

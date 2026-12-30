@@ -10,7 +10,7 @@ Important:
 * keep documents and internal notes updated
 
 
-The current review is pending for stage 5 (`code_stage5.py`). Before that, review and polish `lib/planetx/motor.py` and `lib/planetx/neopixel.py`, including their tests. The display library (`lib/display`) is context for that polish, especially cancelling an ongoing operation by acquiring the display and issuing a new token. The work is not limited to those two drivers, so also read nearby code and notes when the task needs them.
+The current review is pending for stage 5 (`code_stage5.py`). Alex, 2026-12-30: the `lib/planetx/motor.py` and `lib/planetx/neopixel.py` reviews are done. Do not reopen them unless he asks. The display library (`lib/display`) is context for later polish, especially cancelling an ongoing operation by acquiring the display and issuing a new token.
 
 
 
