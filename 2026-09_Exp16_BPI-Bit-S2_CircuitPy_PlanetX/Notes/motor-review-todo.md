@@ -1,7 +1,7 @@
 # Review TODO list for `lib/planetx/motor.py`
 
-The one home for open work on `lib/planetx/motor.py`: unresolved review items (T9 to T11) and deferred design options. Remove an item when it is
-done. Decisions already made live in `Notes/motor-zero-read-fix-plan.md` (D-ZR1 to D-ZR38; T1 to T8 were done in the first refactoring round).
+The one home for open work on `lib/planetx/motor.py`: unresolved review items (T11) and deferred design options. Remove an item when it is
+done. Decisions already made live in `Notes/motor-zero-read-fix-plan.md` (D-ZR1 to D-ZR41; T1 to T8 were done in the first refactoring round, T9 and T10 are closed, see below).
 Host-test coverage of T11 and of untested motor paths (`SECONDS`, `go_zero`, short `turn`): `Notes/test-coverage-gap-analysis.md` (tree pin in `Notes/test-redundancy-analysis.md`).
 The former `motor-zero-read-open-items.md` is archived at `Notes/archive/motor-zero-read-open-items.md`. TODO comments already in the code:
 `grep -n TODO lib/planetx/motor.py`.
@@ -13,54 +13,6 @@ markers; if one has gone, the others still locate it:
 - **Behavior**: what the code does, in words that survive a rename. Search for the behavior, not the name.
 - **Snippet**: the exact text at the time of writing, for `grep`. It may have changed; then use the behavior.
 - **Touches**: the other code that changes with it, so a fix does not stop half way.
-
-## T9. Names of the reference-frame conversions and of `_wait_student`
-
-- **Function**: `PlanetXSmartMotor._wait_student`, `_to_student_reference`, `_close`, `_wait_delta`, and the field
-  `_zero_offset`.
-- **Behavior**: the motor counts angles from its power-on pose (the motor reference), the student's `angle()` counts from the zero mark that
-  `set_zero()` set (the student reference). Several methods convert between the two or compare values in one of them.
-- **Snippet**: `async def _wait_student(self, token: Token, target: int)` (polls until the shaft is close to `target`),
-  `def _to_student_reference(self, motor: int)`, `def _to_motor_reference(self, student: int)`.
-- **Why (Alex)**: `_wait_student` is ambiguous (the code does not wait for the student). The reference-frame names are confusing across the
-  methods, and longer names must be avoided.
-- **Proposal, to be confirmed**:
-  - Name each wait by the event it waits for: `_wait_student` → `_wait_arrived(token, target)` (the shaft is at the target; the target is a
-    student angle, stated in the docstring), `_wait_delta` → `_wait_turned(token, start, amount, direction)`. The timed wait of
-    `turn(..., unit=SECONDS)` is `_wait_ms(token, duration_ms)`.
-  - Name the conversion by result and source, `_student_from_motor(motor)`: the order matches the formula `σ = f(α)` of the file's top comment, and
-    "reference" drops out. (The opposite conversion `_to_motor_reference` is gone; `go_to` and `set_zero` add `_zero_offset` themselves.)
-  - Use only the two words `motor` and `student` for the frames, in method names, parameters and comments. `_zero_offset` and the
-    comments in `angle()` and `set_zero()` already fit.
-- **Touches**: all callers inside `lib/planetx/motor.py` (`angle`, `_wait_*`), the comments that quote the names, and tests that call the private
-  names (search `tests/`).
-
-## T10. Introduce "motor reference frame", "student reference frame" and "home" as three separate concepts
-
-- **Function**: the comment block at the top of `lib/planetx/motor.py` that starts `Internally we work in UNITS of TENTHS of a DEGREE`; also
-  the class docstring of `PlanetXSmartMotor` and `PlanetXSmartMotor.motor_count_tenths`.
-- **Behavior**: the block explains how the motor's own angle count relates to the student's angle, and where `go_home()` fits.
-- **Snippet**: `The motor has its own zero point (count 0). After power-on it is the position the shaft had then.` followed in the same
-  bullet by the sentence on `go_home()` and the home. Similar wording: `The zero mark is initially the position the shaft has when the motor is
-  powered on` (class docstring) and `The zero of this count is the pose the shaft had when the motor was powered on` (`motor_count_tenths`).
-- **Check (Alex's question)**: is "After power-on it is the position the shaft had then" correct? Facts, from the board runs the comment itself
-  cites (hardware note C15): the count is 0 at the pose the shaft had when the Nezha was switched on, whatever that pose, and this holds until the
-  first zero command (`go_home`). So the sentence is right for that case, but it is misleading in four ways:
-  1. "power-on" means a power cycle of the Nezha. A restart of only the BPI-Bit-S2 keeps the count (said further down in the same block, not here).
-  2. "until the first `go_home()`" is missing. After it, count 0 is the home, so the motor's "own zero point" is not a fixed place; it
-     moves with that command.
-  3. It sits in one bullet with the home and so blurs two different things: count 0 can be anywhere and changes, the home is a marked pose built into
-     every motor (thin lines on the body and red disk) that never changes and survives power cycles (C15, C28).
-  4. The diagram shows only a "motor zero point" and a "student zero point"; the home is not in it, and "zero point / zero mark / zero of
-     this count" name three different things in the three places above.
-- **Todo (Alex)**: open the block with three independent concepts, each with a one-sentence definition, then the existing detail:
-  - **Motor reference frame**: the motor's angle count. Count 0 is the pose at Nezha power-on, until `go_home()` makes it the home.
-  - **Home position**: a pose fixed inside each motor, the same after a power cycle; the target of `go_home()`.
-  - **Student reference frame**: the zero mark of `angle()`. Its place in the motor frame is `_zero_offset`; `set_zero()` moves it. `go_home()` keeps
-    it at the same pose of the shaft (the home moves in the student's frame instead, `home_position()`).
-  Put the home into the diagram. Use the three terms only in these senses in the class docstring and in `motor_count_tenths`, and name the
-  Nezha (not "the motor" or "the board") where a power cycle is meant.
-- **Order**: comment and docstring text only. Do it together with T9, which uses the same two frame names.
 
 ## T11. A wait has no limit (found by code reading, not run on the board)
 
@@ -85,6 +37,10 @@ failed bus write no stop goes out either. No separate mechanism; a new check cop
 
 ## Considered and not done (diminishing returns)
 
+- T9 (names of the reference-frame conversions and of `_wait_student`): the renames are done (`_wait_turned`, `_wait_ms`; the conversion helpers are gone). The leftover rule
+  "only the words `motor` and `student` for the frames" is not worth a sweep over every comment (Alex, 2026-12-30).
+- T10 (motor frame, student frame and home as three separate concepts): the top comment of `lib/planetx/motor.py`, the class docstring and `motor_count_tenths` carry the three
+  concepts. Further explanation belongs in the tutor's mini-lesson (tutor to-do T3) (Alex, 2026-12-30).
 - A helper for the shared prologue of the commands: `_acquire()` / `wait_not_homing` / `if token.is_expired: return token` (five copies, but they
   differ in what follows, and the saving is three lines each).
 - A signed variant of `speed()` and `angular_velocity()` as a plain "two count reads around the speed read" (unreliable below about 40 degrees per
@@ -325,7 +281,6 @@ silently, and document the rule at `go_home`, `stop` and `start`.
 
 - **Before the first version ships:** drop the zero-angle retry (section above). The library must be otherwise final first (the controller gate of
   the section above is in the code; its board set is open), then one more `code_stage4e.py` stress run per Nezha (V 1.0.2 and V 1.0.3) with 0 stray zeros.
-- **Deferred with no date (Alex, 2026-12-28 and 2026-12-29):** T9, T10, T11.5, the pause per motor, step 2 of the controller as the one gate, the homing
+- **Deferred with no date (Alex, 2026-12-28 and 2026-12-29):** T11.5, the pause per motor, step 2 of the controller as the one gate, the homing
   hold in the motor, the two invariants that hold by convention, the signed speed method and the question of refusing instead of waiting during the homing hold (sections above). T11.5 needs a real program that shows a stall that matters; a pause per motor needs a multi-motor program that
-  hits noticeable read latency behind another motor's commands. T9 and T10 are independent of the rest; do them together, they use the same two
-  frame names.
+  hits noticeable read latency behind another motor's commands.

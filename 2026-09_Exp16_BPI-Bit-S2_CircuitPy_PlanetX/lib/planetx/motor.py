@@ -652,7 +652,7 @@ class _MotorController:
 
         A ``frame`` for a motor marked in ``_homing`` raises ``RuntimeError`` and sends nothing. This is because the motor's firmware ignores
         ``stop`` and drops or misbehaves on other commands while homing, so no caller may send one (see REQUIREMENT on CALLER in the class docstring).
-        Byte ``frame[2]`` holds the motor index in 1..4. Dummy value 0 is for controller-wide commands, and never references a motor."""
+        Byte ``frame[2]`` holds the motor number in 1..4. Dummy value 0 is for controller-wide commands, and never references a motor."""
         if self._homing & (1 << frame[2]):
             raise RuntimeError(f"motor M{frame[2]} is driving home: no frame may be sent to it")
         self._frames += 1
@@ -724,7 +724,7 @@ class _MotorController:
 
         A ``frame`` for a motor marked in ``_homing`` raises ``RuntimeError`` and sends nothing, unless ``token`` expired (the ``token`` check comes first
         and returns ``False`` if expired). The error is raised because the motor's firmware ignores ``stop`` and drops or misbehaves on other
-        commands while homing, so no caller may send one (see REQUIREMENT on CALLER in the class docstring). Byte ``frame[2]`` holds the motor index
+        commands while homing, so no caller may send one (see REQUIREMENT on CALLER in the class docstring). Byte ``frame[2]`` holds the motor number
         in 1..4. Dummy value 0 is for controller-wide commands, and never references a motor."""
         async with self._io_lock:  # awaits if busy
             if token.is_expired:
@@ -847,7 +847,7 @@ class PlanetXSmartMotor:
             raise ValueError(f"PlanetXSmartMotor(): {port.name} is already in use by another PlanetXSmartMotor; call deinit() on that one first")
         self._port = port
         self._deinitialized = False
-        self._motor_number = port.index
+        self._motor_number = port.number
         # The zero offset links the motor reference and the student reference; see the comment at the top of this file.
         self._zero_offset = 0  # tenths of a degree, 0..3599: the motor angle that is 0 for the student; ``set_zero()`` changes it
         self._homed = False  # True once ``go_home`` has run: the motor's count then counts from its home (until the Nezha is switched off, which we can't detect)
@@ -1351,12 +1351,6 @@ class PlanetXSmartMotor:
         self._finish_move(token, tenths)
         return token
 
-    # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ #
-    #    ↑↑↑ reviewed  ↑↑↑                                                                 #
-    #  ━━━━━━━━━━━━━━━━━━━━━━━━━━  Reviewed from here on to end ━━━━━━━━━━━━━━━━━━━━━━━━━━ #
-    #    ↓↓↓ unreviewed ↓↓↓                                                                #
-    # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ #
-
     async def go_to(self, angle: int, direction: int = SHORTEST, *, speed: int = 100) -> Token:
         """Turn to ``angle`` degrees from the zero mark, and wait until it finishes.
 
@@ -1414,12 +1408,6 @@ class PlanetXSmartMotor:
         await self._wait_turned(token, start, start + d if way > 0 else start - d)
         self._finish_move(token, d)
         return token
-
-    # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ #
-    #    ↑↑↑ unreviewed  ↑↑↑                                                               #
-    #  ━━━━━━━━━━━━━━━━━━━━━━━━━━  Reviewed from here on to end ━━━━━━━━━━━━━━━━━━━━━━━━━━ #
-    #    ↓↓↓ reviewed ↓↓↓                                                                  #
-    # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ #
 
     async def go_zero(self, direction: int = SHORTEST, *, speed: int = 100) -> Token:
         """Turn to the zero mark, and wait. Same direction and speed choices as ``go_to``.

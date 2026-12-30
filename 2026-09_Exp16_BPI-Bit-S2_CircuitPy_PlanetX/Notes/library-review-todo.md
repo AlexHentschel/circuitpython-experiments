@@ -55,19 +55,6 @@ code does, in words that survive a rename), **Snippet** (exact text for `grep`),
 - **Touches**: the module docstring of `neopixel.py` (it also describes the two token bits), the display library if it shares the
   wording.
 
-## L5. `MotorPort.index` is 1-based, and "index" suggests 0-based (rename before the first release)
-
-- **Function**: `MotorPort.__init__` and its class docstring (`lib/planetx/ports.py`); the first reader of the attribute is `PlanetXSmartMotor.__init__`
-  (`lib/planetx/motor.py`, where the motor's own copy is now `_motor_number`).
-- **Behavior**: `MotorPort.index` holds the port number on the Nezha V2 board, 1 for M1 up to 4 for M4 (it goes into byte 2 of the I2C frame and into the
-  `1 << motor` bit masks). The name `index` suggests a zero-based position, a trap for off-by-one errors. It is a public attribute, so a rename after the first
-  release would break student code that uses it.
-- **Snippet**: `self.index = index` (the constructor and its `index: int` parameter); `Nezha2.M1.index` in `tests/test_planetx_drivers.py`
-  (`test_motor_ports_are_indexes`); `port.index` in `PlanetXSmartMotor.__init__`; `_MOTOR_PORTS[motor].index` in `code_stage4i.py`.
-- **Why (Alex, 2026-12-29)**: found while renaming `PlanetXSmartMotor._index` to `_motor_number`; the same naming problem sits in the public attribute.
-- **Proposal, to be confirmed**: rename to `number` (so `Nezha2.M4.number == 4`) or `motor_number`. Align the wording "motor index in 1..4" in the docstrings of
-  `_MotorController.motion_async` and `_write_frame` (`lib/planetx/motor.py`), the tests and `code_stage4i.py`. A search of the `CodingTutor` folder found no tutor material that quotes the attribute (2026-12-29). Do it before the first release.
-
 ## Not re-checked
 
 Earlier notes from the same reading, not confirmed on 2026-12-23: a docstring promise about blank lines in `neopixel.py`; an

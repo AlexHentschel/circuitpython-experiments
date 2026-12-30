@@ -549,13 +549,13 @@ def test_hsl_matches_the_standard_conversion_across_the_grid():
                     assert abs(channel - ideal * 255) < 6, (hue, saturation, luminosity, got)
 
 
-def test_motor_ports_are_indexes():
+def test_motor_ports_carry_their_numbers():
     """M1–M4 carry motor numbers 1–4 and are not jacks.
 
     - Covers: storing a GPIO pin on a motor port.
-    - How: ``index`` and ``isinstance(..., MotorPort)``.
+    - How: ``number`` and ``isinstance(..., MotorPort)``.
     """
-    assert (Nezha2.M1.index, Nezha2.M2.index, Nezha2.M3.index, Nezha2.M4.index) == (1, 2, 3, 4)
+    assert (Nezha2.M1.number, Nezha2.M2.number, Nezha2.M3.number, Nezha2.M4.number) == (1, 2, 3, 4)
     assert isinstance(Nezha2.M4, MotorPort)
     assert not hasattr(Nezha2.M4, "pins")
 

@@ -11,6 +11,18 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
   before release); `turn(unit=SECONDS)` now has the start check (D-ZR40: read after `_START_LIMIT_MS`, the same stop-and-raise inlined at both sites, an expired token returns without error).
   Tests: `NezhaModel` handles unit byte 3; the old "no start check" test is inverted and two tests added. Bench `code_stage4c.py` E14 expects `MotorError` on the empty port M1 (not run on the board).
   Tutor: T4 in `03_open-questions-todos.md` also covers the stale DI-31 "no start check" text.
+- [project:circuitpython-exp16-planetx] 2026-12-30: `lib/planetx/motor.py` review finished to the end of the file (Alex: auditor review and manual polishing complete; the library is ready for beta testing
+  except the scheduled, largely mechanical pre-release updates in `Notes/motor-review-todo.md` and `Notes/library-review-todo.md` L5). Host suite 1622 passed; no board run since the changes above.
+  - Docstrings: `turn` and `go_to` restructured the same way (stop and "does not come to rest within 1 second of that stop ... sends no movement command", then the start check and the held-shaft note,
+    then `Raises` for `TypeError`, `ValueError`, `RuntimeError`); student wording "close to its target", "(this rarely matters in practice)", `go_to` explains modulo 360 and `SHORTEST`, `CLOCKWISE`,
+    `COUNTERCLOCKWISE` without "forced"; a held shaft stands still, so only "turned by hand" fails the rest check.
+  - Code: `unit` and `direction` checks are `!=` chains (no tuple built per call); `_raise_not_turning` inlined at both sites (stop, then `MotorError`); `count is None` message in
+    `_halt_and_read_tenths` is "motor M<n>: internal error: the shaft stands still but no count was read"; comments in `go_to` and the `SECONDS` branch of `turn` reflowed to 160.
+  - Tests: `test_bench_experiment_14_passes_on_the_model` loses every command for M1 and expects two `MotorError` lines.
+  - Checked, no change: every write to `_zero_offset` ends in `% _FULL_TURN` (6 writes in `lib/`, 4 outside it, all in range); `turn(0)` expires the earlier token but sends nothing.
+  - `MotorPort.index` renamed `MotorPort.number` (D-ZR41; `ports.py`, `PlanetXSmartMotor.__init__` and two docstring phrases in `motor.py`, `code_stage4i.py`, `test_motor_ports_carry_their_numbers`);
+    L5 removed from `Notes/library-review-todo.md`. T9 and T10 of `Notes/motor-review-todo.md` closed as diminishing returns (renames done, top comment and docstrings carry the concepts).
+  - Open, not applied: four comments over 160 characters at `motor.py` lines 512, 513, 919 and 1519 (from earlier sessions); the optional "1/10th degree" wording at `go_to`'s `d`.
 
 ## 2026-12-29 (later) — review of `motor.py` from `motor_count_tenths` to `set_zero`: student-facing docstrings, tutor to-dos, board float check
 

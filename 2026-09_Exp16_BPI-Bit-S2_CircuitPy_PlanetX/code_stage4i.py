@@ -86,7 +86,7 @@ def _now_ms():
 def describe(step):
     """``"M3 turn(360, CLOCKWISE, speed=30)"`` or ``"M3 go_home()"`` for a step of ``STEPS``."""
     motor, degrees, direction, speed, _ = step
-    name = "M" + str(_MOTOR_PORTS[motor].index)
+    name = "M" + str(_MOTOR_PORTS[motor].number)
     if degrees == _HOME:
         return name + " go_home()"
     if degrees == _HOME_POLLED:

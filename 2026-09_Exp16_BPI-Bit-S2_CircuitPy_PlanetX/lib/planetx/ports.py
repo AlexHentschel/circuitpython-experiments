@@ -91,7 +91,7 @@ class Port:
 class MotorPort:
     """One Nezha2 motor connector, M1-M4.
 
-    These are dedicated ports only for the PlanetX Smart Motors. ``index`` is the port number on the Nezha V2 board, where the motor is
+    These are dedicated ports only for the PlanetX Smart Motors. ``number`` is the port number on the Nezha V2 board, where the motor is
     connected (expects 1 for M1 … 4 for M4). ``i2c`` is the I2C bus the board's motor controller sits on, and ``motor_controller_address``
     is the controller's address on that bus, so a motor object knows where to send its commands. A different expansion board may specify
     its own motor ports with its own bus and address. ``in_use`` is True while a ``PlanetXSmartMotor`` holds the port.
@@ -102,9 +102,9 @@ class MotorPort:
     ```
     """
 
-    def __init__(self, name: str, index: int, i2c: I2CBus, motor_controller_address: int) -> None:
+    def __init__(self, name: str, number: int, i2c: I2CBus, motor_controller_address: int) -> None:
         self.name = name
-        self.index = index
+        self.number = number
         self.i2c = i2c
         self.motor_controller_address = motor_controller_address
         self.in_use = False  # True while a ``PlanetXSmartMotor`` holds this port; ``PlanetXSmartMotor.deinit`` frees it

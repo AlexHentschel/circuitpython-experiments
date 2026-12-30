@@ -241,6 +241,8 @@ Card: `CODING_PRINCIPLES.md` § Core Principles · `[user]` · status `establish
 
 **Absorbed 2026-12-09** (cycle 2026-12): *Docs are self-contained: state a rule or list the cases in place; never send the reader to another function, library or spec to look it up (e.g. "whatever `str.split()` treats as whitespace")* (count 0, Last Applied 2026-11-15; its entry stays under its own heading in this file).
 
+**Reinforced 2026-12-30** (count 5 → 6, exp16 `PlanetXSmartMotor.go_to` docstring): I wrote "As on ``turn``, a shaft that may still be turning is stopped first, ... and ``was_completed`` and ``is_expired`` mean the same". Alex: "I dislike references with a user has to go and then read another documentation. That is overhead. Can we just reuse something like this" (the `turn` paragraph). Resolved by repeating the stop-first and start-check paragraph in `go_to`; the pointer also named a sentence that `turn` did not contain.
+
 ### Cross-runtime citations require a grounding note
 
 Card: `CODING_PRINCIPLES.md` § Core Principles · `[user]` · status `established`.
