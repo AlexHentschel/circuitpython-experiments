@@ -29,6 +29,9 @@ One open item, kept under its number 5 because other notes cite it as T11.5. A c
      when the count has not moved by more than `_STARTED_TENTHS` for `_START_LIMIT_MS` during a move, send a stop and raise
      `MotorError` ("motor M<n> stalled: is the shaft blocked?"). Long moves stay unlimited (the "no timeout" decision of the fix plan
      holds). Expected size: a progress stamp and one comparison in `_wait_turned`.
+   - **Board case (2026-12-30, run 42, V 1.0.3)**: the wait hangs without any held shaft: a `turn` right after an arrived fast short move
+     can end 3 to 5 degrees short of its target and stand still there. Finding, fix options (a stillness exit within a tolerance, a short
+     wait for stillness after an arrived move) and the open decision: `Notes/motor-turn-after-arrival-hang.md`.
 
 **Stop before a `MotorError` (best effort, not a guarantee):** a check that raises while a move may drive the shaft sends a stop first,
 as the start check in `_wait_turned` already does, so that a shaft a student held does not turn on when it is let go. It cannot be

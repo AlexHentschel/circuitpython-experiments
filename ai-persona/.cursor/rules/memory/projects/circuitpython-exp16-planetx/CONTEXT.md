@@ -86,6 +86,11 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 
 ## Resumption point
 
+**2026-12-30 (night) — pre-release board set: a library bug found, fix decision open.** A `turn` right after an arrived fast short move can
+hang (V 1.0.3, run 42: 7 of 40). Resume at exp16 `Notes/motor-turn-after-arrival-hang.md` (status, mechanism, options, proposal B plus C',
+plan after Alex's "apply"). Board set state and ledger: exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md` (rows 34 to 42; 42 of 48
+deployments used). The zero-angle retry stays for the release (Alex). Library on the board compiled to `.mpy`; rig on the V 1.0.3 Nezha.
+
 **2026-12-30: host-test analyses, then safe missing tests added.** Redundancy: exp16 `Notes/test-redundancy-analysis.md` (no large bloat). Coverage: exp16 `Notes/test-coverage-gap-analysis.md`. Analysis suite 1622; after the added tests, **1635 passed**. L2/L3 stay unpinned library defects. **Release gate (Alex):** library review essentially completed, including `neopixel.py`; stress tests must pass without flags and without additionally discovered risks. Board set ongoing: run 34 stress PASS with 3 stray zeros; run 35 `code_stage4c.py` all PASS on `.mpy`. **Tree:** branch `alex/coding-tutor-planning`, HEAD `a70e0ee`, `lib/` unchanged, four test files edited and uncommitted. Orchestrator map: exp16 `Notes/orchestrator-overview.md`.
 
 **2026-12-26 — motor library tentative stable (`a00cd0d`); motor-notes & persona-memory consolidation pass complete (uncommitted).** Board disconnected, rig off (25/30 deployments done on Nezha V 1.0.2 & V 1.0.3; label motors before any further board run).

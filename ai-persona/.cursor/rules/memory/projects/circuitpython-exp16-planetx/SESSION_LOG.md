@@ -51,10 +51,16 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
   02:47): E0 to E8 PASS, **E9 FAIL**: M4's 6th move `turn(720, CCW, 30%)`, right after an arrived `turn(45, CCW, 100%)`, did not end within 12 s; reads alive (M3 10 of 10, M4 travel
   -43 against -45 expected after that move, so the shaft likely finished). Hypothesis (`unverified`): after an arrived move the library skips the settle (`_may_move` False,
   `_finish_move`), so the next start read can be taken while the shaft still finishes a fast short move; if it moves more than 3 degrees after the read, the target is missed and the
-  wait has no time limit. The refactored library (2026-12-28) never ran on V 1.0.3 before this set. Raw evidence: the E9 lines of run 41.
+  wait has no time limit. The settle shortcut is in the library since commit `176b2a4` (2026-12-21); E9 passed with it on V 1.0.3 once (run 22): the case is intermittent. Raw evidence: the E9 lines of run 41.
 - E15 added to `code_stage4c.py` (`_TurnRecorder` wraps two methods per motor object; two host tests incl. the hang path; suite 1638 passed). Run 42 (V 1.0.3): **hypothesis
   confirmed** (`evidence-supported`, one rig): 7 of 40 `turn(720, speed=30)` right after an arrived `turn(45, speed=100)` hung, each standing still 3.1 to 5.0 degrees short of the
   target; start count -4.5 to +9.1 degrees from the arrival count; E9's lists hung again. Library bug in `_finish_move` / `_wait_turned`; fix options proposed to Alex, no edit yet.
+- Decision record for this bug (finding, mechanism with line numbers, run-42 table, options A/B/C with costs and Alex's comments, proposal B (300 ms) plus C (60 ms stillness window,
+  10-degree tolerance, `MotorError` beyond), open risks, plan after "apply"): exp16 `Notes/motor-turn-after-arrival-hang.md`. Alex: A too costly (applies to every move); likes C as a
+  fallback with a tolerant check and asked for a window below 200 ms; likes B for its small overhead. Waiting for "apply". Resume there.
+- Alex chose B plus C (`MotorError` beyond the 10-degree tolerance: T11.5's held-shaft decision of 2026-12-28 reversed). Refinements proposed and recorded in the same note:
+  back-to-back reads during the 60 ms stillness window (Alex: poll jitter), 500 ms before the `MotorError` (a brief touch must not raise), B's T = 300 ms for the first board run
+  and then about twice the measured arrival-to-rest time. Still waiting for "apply".
 
 ## 2026-12-30 (phase transition) — `motor.py` review complete; the pre-release board set is next (fresh chat)
 

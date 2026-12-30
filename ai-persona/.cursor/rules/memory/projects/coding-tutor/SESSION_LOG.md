@@ -589,3 +589,7 @@ Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rul
 - 12-30 Alex decided: the Tutor runs on Sonnet, reasoning high, never Haiku ("complicated and subtle aspects might come up ... we want the tutor
   to be smart and adaptive"); recorded in `CodingTutor/tutor-build/STATE.md` § Settled. His test settings had the effort key under Haiku and the
   bare `sonnet` alias (likely 5.6; sims used 5.5): advised pinning `claude-sonnet-5-5` with the effort key under it.
+- 12-30 persisted for the student setup: `CodingTutor/tutor-build/setup-package-notes.md` § 4 item 6 (the model default lives in the user
+  settings file and the extension's picker overwrites it; options to keep students on Sonnet: project-settings `model` or managed
+  `availableModels`, both to test in the sandbox first; pin the full model ID, the `sonnet` alias moves). Raise it when the student setup
+  package is prepared. Alex's test config now pins `claude-sonnet-5-5`, effort high (checked).

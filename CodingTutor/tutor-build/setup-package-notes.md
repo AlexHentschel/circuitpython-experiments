@@ -94,3 +94,11 @@ and do not go into the student guide.
 4. Packaging: where the scripts, `tasks.json`, the manifest template and the settings live in the Tutor's checkout, and how they
    reach the student's workspace (a template folder copied at install, after a yes).
 5. Licences and credit for the scripts (written for Exp16 in this repository) and for any shipped stubs.
+6. The Tutor's model on the student's machine (settled: Sonnet with high reasoning effort, `STATE.md` § Settled). The Claude Code
+   user settings file sets the default model for new chats (`"model": "claude-sonnet-5-5"`, effort under `modelSettings`, not a
+   top-level `effortLevel`); picking a model in the extension's prompt box or with `/model` overwrites that default in the same
+   file, so a student can switch away. Accepted for the auditor's pre-test. For the students, options to keep the Tutor on Sonnet,
+   to test in the sandbox first: a `model` line in the student workspace's project settings (project settings take precedence
+   over the user file; unchecked whether the picker then writes into the project file), or an `availableModels` list in a
+   managed (administrator) settings file, which limits the models anyone can pick. The bare alias `sonnet` follows Claude Code
+   releases (Sonnet 5.6 on 2026-12-30): pin the full model ID the Tutor was tested on.
