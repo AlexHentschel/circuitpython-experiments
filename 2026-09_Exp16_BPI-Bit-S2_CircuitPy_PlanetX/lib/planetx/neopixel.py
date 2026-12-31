@@ -419,11 +419,12 @@ class PlanetXNeoPixel:
                       ╰──────── Strip with `pixel_count` LEDs ────────╯
     ```
 
-    ``fill``, ``set_pixel``, ``rotate``, ``clear``, ``render_sequence``, ``render_pattern``, and ``set_brightness`` change the LEDs once
-    and then return right away, so you do not write ``await`` before them. ``show_sequence``, ``show_pattern`` and ``scroll_sequence``
-    take time, so you write ``await`` before them. These three calls give you a ``Token``, which is an object that tells you afterwards how the call
-    ended: ``token.was_completed`` is ``True`` if it ran to its own end, and ``token.is_expired`` is ``True`` if a later call took over
-    the LED strip before the call completed. The module docstring explains the two tiers and what happens when a call is interrupted.
+    ``fill``, ``set_pixel``, ``rotate``, ``clear``, ``render_sequence``, ``render_pattern``, and ``set_brightness`` change the LEDs once and then
+    return right away, so you do not write ``await`` before them. ``show_sequence``, ``show_pattern`` and ``scroll_sequence`` take time, so you write
+    ``await`` before them. These three calls give you a ``Token``, which is an object that tells you afterwards how the call ended:
+    ``token.was_completed`` is ``True`` if it ran to its own end, and ``token.is_expired`` is ``True`` once a later call has taken over the LED strip.
+    This also holds when the earlier call had already completed. The module docstring explains the two tiers and what happens when a call is
+    interrupted.
 
     By default, cell 0 of a ``PixelSequence`` lands on pixel 0 unless you pass ``start``. Cells that fall before pixel 0 or past the
     last LED are not shown. A ``RainbowRing``, which is a ``PlanetXNeoPixel`` with 8 LEDs in a circle, works the same way. The

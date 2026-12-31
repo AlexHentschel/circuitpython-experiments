@@ -278,7 +278,8 @@ new one; a program that wants to reconfigure and resume can construct one.
 | [`_constants.py`](_constants.py) | Dimensions and encoding-format limits — single source of truth, pure (no hardware imports). Colors are not here: they live in `leds.py` (`leds.RED`, …), shared with the PlanetX strip. |
 | [`bitmap_codec.py`](bitmap_codec.py) | Design-time conversion between row-major ASCII art and column-major bytes. |
 | [`geometry.py`](geometry.py) | Pure `build_lut(rotation, dest=None)` + `xy_to_index(x, y, lut)` — no hardware dependency. Optional `dest` lets `set_rotation` rebuild the live LUT in place (no per-rotation allocation). |
-| [`icons.py`](icons.py) | Emoji + arrow bitmap data and `EMOJI_NAMES` / `ARROW_NAMES` ordered name tuples (kept together so slot ordering cannot drift). `Emojis` / `Arrows` wrapper classes exposing one `Icon` attribute per name are built in `core.py` at import (each `Icon` owns its own `WIDTH`-byte backing block — `bytes` slicing copies in (Circuit)Python). |
+| [`icons.py`](icons.py) | Emoji + arrow bitmap data and `EMOJI_NAMES` / `ARROW_NAMES` ordered name tuples (kept together so slot ordering cannot drift). The `Emojis` / `Arrows` classes live in `icon_sets.py`. |
+| [`icon_sets.py`](icon_sets.py) | `Emojis` / `Arrows`: one `Icon` attribute per name, written out so that an editor can offer the names (each `Icon` owns its own `WIDTH`-byte backing block — `bytes` slicing copies in (Circuit)Python); a host test checks the names against `EMOJI_NAMES` / `ARROW_NAMES`. Needs `core.py`, so it loads only on the board. |
 | [`core.py`](core.py) | `Display` + `Image` runtime: NeoPixel buffer, LUT, font, async methods. Only module that imports `board` / `neopixel`. |
 | [`__init__.py`](__init__.py) | Public-API re-exports; guarded core import lets host-side tests load pure sub-modules without a device. |
 
@@ -292,6 +293,7 @@ flowchart LR
   geom[geometry.py]
   icons[icons.py]
   core[core.py]
+  sets[icon_sets.py]
   font[font_makecode_5/ink.py]
   codec --> const
   geom --> const
@@ -300,9 +302,12 @@ flowchart LR
   core --> geom
   core --> icons
   core --> font
+  sets --> core
+  sets --> icons
   init --> const
   init --> icons
   init --> core
+  init --> sets
 ```
 
 ## Cross-refs

@@ -92,9 +92,10 @@ code_stage0.py -> /code.py
 # A / B previous / next setting (cyan = start, yellow = turn), C go, D stop; prints a RESULT line per motor and run
 # code_stage4h.py -> /code.py
 
-# Motor hands-on tests: first a Nezha switched off at the start (red cross; switch it on, press A), then six steps:
-# 1-4 = pointer on M3 back on its mark after 1 turn at 30 % and 2 turns at 100 %, out and back; 5-6 = M3's shaft held or braked at 20 %
-# (held before C: MotorError expected; braked mid-turn: D ends a hang). A / B previous / next step, C run, D stop
+# Motor hands-on tests: first a Nezha switched off at the start (red cross; switch it on, press A), then 16 steps:
+# 1-4 = pointer on M3 back on its mark after 1 turn at 30 % and 2 turns at 100 %, out and back; 5, 6 and 16 = M3's shaft held or braked at 20 %
+# (5: held before C, MotorError "does not turn"; 6: braked lightly mid-turn, the turn completes; 16: held mid-turn, MotorError "stopped ... from its target");
+# 7-15 = dial checks. A / B previous / next step, C run, D stop
 # code_stage4i.py -> /code.py
 
 # Motor moves of 1 to 3 degrees (T11 item 2 of Notes/motor-review-todo.md): scrolls PRESS A and waits for button A, then about 3 minutes, ends by itself: turn(1, 2, 3) at 8, 10, 50

@@ -104,3 +104,8 @@ and do not go into the student guide.
    releases (Sonnet 5.6 on 2026-12-30): pin the full model ID the Tutor was tested on.
 7. Completion and docstring pop-ups for the Exp16 library while the board runs `.mpy` builds: to-do T12 in
    `../notes-learnings-insights_for_building_tutor/03_open-questions-todos.md` (the `.py` sources as an editor reference, `mpy-cross` in the copy step).
+   Probed 2026-12-31 (`experiments/2026-12-30_completion-probe.md`, run 2, all checks pass): the workspace carries the library's `.py`
+   sources in `lib/` and, in `typings/`, the CircuitPython stub modules (from `circuitpython-stubs`, without the generic `board`), the
+   `circuitpython_typing` package and the student's board pin file as `typings/board/__init__.pyi`, about 1 MB; its
+   `.vscode/settings.json` sets `extraPaths: ["lib"]`, `stubPath: "typings"` and `ignore: ["lib", "typings"]`; any Python
+   interpreter works for the editor. Still to settle: who refreshes `typings/` when CircuitPython or the board changes.

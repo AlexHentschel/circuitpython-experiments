@@ -671,3 +671,13 @@ Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rul
 - Alex (2026-12-31): the BPI-Bit-S2 CIRCUITPY drive has slightly over 900 KB free (not "megabytes", my error), shared by student
   code and more libraries, so flash size matters when shipping; the ~300 B of explicit `Emojis`/`Arrows` classes is fine.
   Explicit classes vs editor-only `.pyi` stub: his choice pending.
+- 2026-12-31: `Emojis`/`Arrows` now in Exp16 `lib/display/icon_sets.py` (Alex's choice); completion probe 2 (self-contained
+  workspace) set up at `/Users/alex/Temp/TutorTestAdditions/CompletionProbe2` (121 stub modules + `circuitpython_typing` in `typings/`,
+  1.0 MB, no interpreter path); results pending. `.pyi`-only library shipping compared in the probe record § 5, not built.
+- Completion probe 2 passed (2026-12-31; `/usr/bin/python3` 3.9.6, all 10 checks incl. `Emojis.`): the self-contained workspace is
+  the student set-up (recipe in `tutor-build/setup-package-notes.md` § 4 item 7). `evidence-supported`.
+- 2026-12-31: to-do T13 (circup background for the Tutor, low priority) added; T12 notes the open board copy step (compile, copy only
+  `.mpy`, remove a shadowing `.py`); `03_open-questions-todos.md`.
+- Alex's decision (2026-12-31, recorded in T13): libraries (circup or otherwise) go into the project's `lib/` on the developer
+  machine, never straight onto the board; the copy step deploys from there (archiving, versioning, several boards, nothing only on
+  a board).

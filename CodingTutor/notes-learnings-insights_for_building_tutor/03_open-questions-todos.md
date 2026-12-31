@@ -171,7 +171,30 @@ the item points there instead of repeating it.
     there today, and copy what works.
   - Test: a probe in the sandbox's workspace template (completion list and hover text for one call per library), then on the
     real student set-up.
-  - Experiment log: `../tutor-build/experiments/2026-12-30_completion-probe.md` (run 1 set up 2026-12-30).
+  - Experiment log: `../tutor-build/experiments/2026-12-30_completion-probe.md`. Editor side settled 2026-12-31 (run 2: the
+    self-contained workspace, recipe in `../tutor-build/setup-package-notes.md` § 4 item 7). Still open: the copy step to the board.
+    No such step exists yet: Exp16's `scripts/sync_lib_to_board.py` copies the `.py` tree as it is (without `__pycache__`,
+    `.DS_Store`, `README.md`) and never deletes on the board; Exp16's `.mpy` board runs were compiled and copied by hand. The
+    student's step compiles each library `.py` with `mpy-cross` (the board's CircuitPython version), copies only the `.mpy` files
+    into the board's `lib/`, and removes a same-named `.py` there (from memory, to check on the board: CircuitPython imports a
+    `.py` before an `.mpy` of the same name, so a stale `.py` would win).
+
+- **T13 — circup, Adafruit's library updater, as background for the Tutor (Alex, 2026-12-31; low priority, later).** The Tutor
+  ships with background context on circup, Adafruit's command-line tool that installs and updates CircuitPython libraries on a
+  connected board: https://learn.adafruit.com/keep-your-circuitpython-libraries-on-devices-up-to-date-with-circup/overview.
+  Notes to check against that page when building (from memory, not checked): installed with `pip install circup`; it finds the
+  board's drive and CircuitPython version and installs the matching `.mpy` builds from the Adafruit and community bundles
+  (`circup install <name>`, `circup update`, `circup list`, `circup freeze`, `install -r requirements.txt`; `--py` for `.py`
+  sources). It covers bundle libraries only: the Exp16 library is in no bundle, so it still needs the T12 copy step. Questions
+  for the design: whether the Tutor offers circup at all (it needs a Python install, see T9); when a student needs a bundle library
+  (for example `adafruit_ticks`); how it fits the never-install-automatically rule (T9, T10).
+  **Decided (Alex, 2026-12-31): libraries are installed into the project's own `lib/` folder on the developer machine, never
+  straight onto the board.** Then the copy step (the CircuitPython Sync extension or our scripts, T12) sends that folder to the
+  board. Why: the project folder on the developer machine holds the complete deployment, so it can be archived and versioned,
+  and deployed to different boards, with nothing that exists only on a board. For circup this means pointing it at the project
+  folder instead of the board's drive (from memory, to check: a `--path` option). To settle: whether the project's `lib/` keeps
+  bundle libraries as `.py` (circup `--py`; pop-ups in the editor, compiled at the copy step like the Exp16 library) or as `.mpy`
+  (no pop-ups; copied as they are).
 
 ## Tutor screening items (watch-list for Alice's code)
 Items the tutor persona should screen for when reviewing Alice's programs or error reports. Added by the assisting persona. Each is a Python/CircuitPython *language* fact, so the tutor may explain it directly under the tutoring contract. The algorithmic fix stays Alice's.

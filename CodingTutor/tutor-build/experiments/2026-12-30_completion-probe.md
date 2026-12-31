@@ -106,6 +106,24 @@ actually used and any step that was needed beyond the README.
     `time.sleep`". Correct: it blocks every other task for a second; the probe should have used `await asyncio.sleep(1)`. Kept as is,
     as a further check that a linter catches a classic student mistake.
 
+### Run 2 (2026-12-31, the auditor at the keyboard): self-contained workspace, all checks pass
+
+- Question: do checks 1 to 10 pass with no Python environment holding the stubs? Folder `CompletionProbe2` next to the first probe
+  (outside the repo): `lib/`, `projects/`, `typings/board/` as in run 1c; plus `typings/<module>/` for each of the 121
+  `<module>-stubs` packages of `circuitpython-stubs` 10.3.0 (the generic `board-stubs` left out) and `circuitpython_typing` (from
+  `adafruit-circuitpython-typing` 1.12.3, without `__pycache__`): 1.0 MB in all. Settings: no interpreter path,
+  `"python.analysis.stubPath": "typings"` (the default, written out), `ignore: ["lib", "typings"]`. The auditor selects a plain
+  Python without the stubs (Homebrew 3.14 or the system's 3.9).
+- Result (the auditor): interpreter `/usr/bin/python3`, status bar "Python 3.9.6"; checks 1 to 10 as expected, `Emojis.` completion
+  included (the written-out classes in `icon_sets.py`). No step beyond the README.
+- Expected side effect: nine of the stub modules share a name with a CPython standard module (`atexit`, `codeop`, `getpass`,
+  `hashlib`, `ipaddress`, `locale`, `traceback`, `warnings`, `zlib`); `typings/` takes precedence, so the editor shows the
+  CircuitPython version, which is the one the board has.
+- Comparison asked by the auditor (not built): shipping `.pyi` stubs of the library instead of its `.py` sources (§ 5).
+
+- Fixed in passing: the design note dropped from the old `Emojis` / `Arrows` comment (the bulk arrays keep the slots in a fixed order,
+  they do not share bytes) is back, in the `icon_sets.py` docstring.
+
 ## 5. Open points and decisions
 
 - The student set-up cannot use an absolute interpreter path: options are the Tutor's dedicated Python environment selected once
@@ -125,8 +143,22 @@ actually used and any step that was needed beyond the README.
   a `.pyi` stub that lists the names, shipped in the workspace and not copied to the board (the same host-test guard).
   The auditor (2026-12-31): the board's drive has slightly over 900 KB free, to be shared by student code and further libraries;
   the 300 B extra of the explicit classes is acceptable.
+  Applied 2026-12-31 (the auditor's go-ahead): `Emojis` / `Arrows` written out in Exp16 `lib/display/core.py`, host test
+  `test_icon_namespace_matches_the_name_list` in `tests/test_display_core_host.py`; suite 1684 passed. Real compiled size: `core.mpy`
+  7625 -> 8414 B (+789 B, more than the cut-down estimate: the names are now stored in `core.mpy` as well as in `icons.mpy`'s name
+  tuples). Then moved, at the auditor's choice, into a new file `lib/display/icon_sets.py` (`core.mpy` 7320 B + `icon_sets.mpy`
+  1143 B, against 7625 B before: +838 B in all). The probe's `lib/display/` got `core.py`, `icon_sets.py`, `icons.py`,
+  `__init__.py`; check 5b (`Emojis.` completion) to re-run.
 - The student's workspace needs the board's pin stub: a `typings/board/__init__.pyi` copied from `board_definitions/<board>/`
   for the student's board (ships with the workspace, needs no change to any Python environment). To confirm in run 1c.
 - Ruff as a recommended extension for students (it flags blocking calls in async code): a candidate for the set-up help (T5).
-- Status: `evidence-supported` (run 1c: 9 checks and half of check 5 pass on the auditor's machine; `Emojis.` completion fails). Next: the student
+- Library as `.pyi` stubs in `typings/` instead of `.py` sources in `lib/` (compared, not built): each module becomes signatures
+  plus docstrings, no bodies (generated, for example with mypy's `stubgen --include-docstrings`, then checked). Gains: no library code
+  in the workspace, a smaller folder, the student cannot open the implementation by accident. Costs: Cmd-click opens the stub, not
+  the code (a curious student cannot look at how a call works); a generator step on every library change; a stub that
+  drifts from the code shows wrong pop-ups; `Emojis` would still need its names written out in the stub. Not pursued unless run 2
+  shows a reason.
+- Status: `evidence-supported` (run 1c with the Python environment, run 2 self-contained: all checks pass on the auditor's machine;
+  one machine, one VS Code and Pylance version). Decision for the student set-up: the self-contained workspace of run 2 (no Python
+  environment needed for the editor). Next: the student
   set-up without machine-specific paths (first point of this section), then one probe of that set-up.

@@ -126,7 +126,6 @@ from leds import OFF, WHITE, Token
 from ._constants import WIDTH, HEIGHT, NUM_PIXELS
 from .geometry import build_lut
 from .text_layout import ScreenText, _reader_for
-from .icons import EMOJIS, ARROWS, EMOJI_NAMES, ARROW_NAMES
 
 
 # ---------------------------------------------------------------------------
@@ -534,26 +533,6 @@ class Icon:
     def _columns(self) -> bytes:
         """Raw backing data: WIDTH column-major bytes. Internal: ``Display`` reads it to draw the icon."""
         return self._data
-
-
-# ---------------------------------------------------------------------------
-# Emojis / Arrows — Icon instances constructed once at import from the bulk
-# ``EMOJIS`` / ``ARROWS`` bytes; names/ordering come from ``EMOJI_NAMES`` /
-# ``ARROW_NAMES`` in ``icons.py`` (single source of truth). ``bytes``
-# slicing copies, so each Icon owns its own WIDTH-byte backing block;
-# the bulk arrays exist for deterministic ordering, not byte-sharing.
-# ---------------------------------------------------------------------------
-def _build_icon_namespace(names: tuple[str, ...], data: bytes) -> type:
-    """Populate a bare class with Icon instances indexed by name order."""
-    cls = type("_IconNamespace", (), {})
-    for i, name in enumerate(names):
-        start = i * WIDTH
-        setattr(cls, name, Icon._from_columns(data[start : start + WIDTH]))
-    return cls
-
-
-Emojis = _build_icon_namespace(EMOJI_NAMES, EMOJIS)
-Arrows = _build_icon_namespace(ARROW_NAMES, ARROWS)
 
 
 # ---------------------------------------------------------------------------
