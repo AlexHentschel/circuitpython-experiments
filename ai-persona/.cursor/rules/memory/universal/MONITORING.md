@@ -233,3 +233,9 @@ Bullet-per-entry. Keep each entry to 2–4 lines (about 900 B); fuller text goes
   - **Trigger**: a docstring, error message or note lists causes for an error raised by one specific check.
   - **Action on trigger**: for each listed cause, name the line of code that raises for it; split the causes across the checks that actually raise (here: start check for a held shaft, rest check for a shaft turned by hand). Promote to a `CODING_PRINCIPLES.md` card on a second incident.
   - **First observed**: 2026-12-30 (exp16 motor review). **Scope**: `[project:circuitpython-exp16-planetx]`, `[user]` candidate.
+
+- **A maintainer docstring packed several rules into constant-name clauses, and Alex could not read it without rereading**
+  - **Observation**: exp16 `_wait_turned` docstring (stillness paragraph): one sentence per case, each built from constant names and nested qualifiers ("within `_NEAR_STOP_TENTHS` of `target` (at most half of the move) after `_NEAR_STOP_MS`, ... farther away after `_STALL_MS`"). Alex: "very hard to understand for human"; a five-bullet plain-words version (what "still" means, near → arrived after 40ms, far → error after 500ms, why) was clear.
+  - **Trigger**: writing a docstring or comment that states two or more cases or thresholds in one sentence, or uses constant names in place of what they mean.
+  - **Action on trigger**: one case per sentence or bullet, value in words beside the constant name, the reason last. A term the code defines ("still", "near the target", "quiet stretch") is introduced first and marked as this library's own definition, then the rules use it; a bare label such as "- Still:" reads as a heading, not a definition (Alex, same day). Second incident → a `CODING_PRINCIPLES.md` card, regenerate `DIRECTIVES_INDEX.md`.
+  - **First observed**: 2026-12-31 (exp16 motor review). **Scope**: `[user]`.

@@ -130,7 +130,7 @@ async def test_a_shaft_held_far_from_its_target_is_stopped_after_half_a_second_a
     held_at = nezha.now
     nezha.moving.pop(3)  # the shaft halts where the last look left it
     assert await _run_until(nezha, task, 2000)
-    with pytest.raises(MotorError, match=r"M3 stopped \d+\.\d degrees before its target: is the shaft held or blocked"):
+    with pytest.raises(MotorError, match=r"M3 stopped \d+\.\d degrees from its target: is the shaft held or blocked"):
         task.result()
     assert nezha.frames[-1][:2] == (0x5F, 3)
     assert 500 <= nezha.frames[-1][2] - held_at <= 640

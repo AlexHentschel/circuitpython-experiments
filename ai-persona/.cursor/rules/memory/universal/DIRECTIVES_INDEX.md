@@ -40,7 +40,7 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 - Evaluate user suggestions critically with evidence… — does the evidence support the user's… — [universal] · 1 · est · L69
 - Announce memory edits concisely; don't present them verbatim… — Am I reasonably sure about the… — [user] · 1 · est · L70
 - When the human owns a framing, critique only… — did they paste or point at their own… — [user] · 3 · est · L71
-- Spend human time only where it changes the deliverable… — per open item, "would the answer… — [user] · 4 · exp · L72
+- Spend human time only where it changes the deliverable… — per open item, "would the answer… — [user] · 5 · exp · L72
 - Facts the human states while discussing a text are context for… — per stated fact, "does this reader… — [user] · 1 · exp · L73
 - Check a self-descriptive word before flagging or cutting it… — does a checkable fact stand behind… — [user] · 1 · exp · L74
 - Do not report routine ai-notes/ upkeep to the human… — Did the human ask for this file or… — [user] · 3 · est · L75
@@ -95,7 +95,7 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 - Commands I hand the human for a machine I cannot test: use only… — is each flag, column name and… — [user] · 2 · exp · L132
 - Every subagent plan names model, reasoning effort and a token… — am I proposing or launching… — [user] · 1 · est · L133
 - An unattended run with scheduled continuations may use the… — am I setting a budget stop for… — [user] · 1 · exp · L134
-- Name diminishing returns when they set in, and tell the human — is the next step likely to change… — [user] · 7 · est · L135
+- Name diminishing returns when they set in, and tell the human — is the next step likely to change… — [user] · 8 · est · L135
 - Before writing a method or rule the high-assurance persona… — does… — [user] · 1 · est · L136
 - Memory maintenance leaves room for the persona to learn before… — after the change, how many typical… — [user] · 1 · exp · L137
 - When a memory-structure change is foreseeable, try it now as a… — is the change likely needed later… — [user] · 2 · exp · L138

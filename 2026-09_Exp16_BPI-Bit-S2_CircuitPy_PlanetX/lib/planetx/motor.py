@@ -241,7 +241,7 @@ or at most half of the move's amount if that is less, ends the wait: the move co
 from a count read while the shaft still moved was 5 degrees, on the short side (``Notes/motor-turn-after-arrival-hang.md``)."""
 _NEAR_STOP_MS = const(40)
 """How long, in milliseconds, the reads must stay within ``_STILL_TENTHS`` for a shaft within ``_NEAR_STOP_TENTHS`` of its target to count as
-standing still there. A shaft driven at 7 percent or more stood within ``_STILL_TENTHS`` for at most 9ms (``_STILL_TENTHS``), so 40ms is
+standing still there. A shaft driven at 7 percent or more stood within ``_STILL_TENTHS`` for at most 9ms (C25 of the hardware note), so 40ms is
 about 4 times the longest pause of a driven shaft. While the window runs the reads follow each other at once (about every 8ms), so the exit
 comes 40 to 50ms after the shaft stopped. The window starts at the first read of the quiet stretch, so a late read can only delay the exit."""
 _STALL_MS = const(500)
@@ -1012,17 +1012,37 @@ class PlanetXSmartMotor:
     async def _halt_and_read_tenths(self, token: Token) -> int | None:
         """Ensure the shaft stands still and return its raw encoder count (tenths, not wrapped), or ``None`` if and only if ``token`` expired.
 
-        If the shaft may still turn (``_may_move``), a stop goes out first, so that an older move does not go on, and the count is read back to
-        back until the shaft stands still. Raises ``MotorError`` when it does not reach a halt within ``_SETTLE_LIMIT_MS``."""
-        # Reasoning for why the shaft has to stand still: The move frame reaches the controller about 4 to 6ms after the count was taken; a
-        # shaft that still turns then (a coasting stop, or a move this one replaces) moves on, by up to about 6 degrees at top speed. The move
-        # ends at the true start plus the amount, and the wait, which compares with the read start plus the amount, would never end
-        # (``Notes/hardware/EF05071_speed-and-arrival-log.md``, section 6, item 6). After a move that arrived, the count is final 20 to 50 ms
-        # after the arrival and was at most 1.1 degrees behind it on the board (C23 of the hardware note), well inside ``_ARRIVED``: no settle.
-        if not self._may_move:
-            count = await self.motor_count_tenths()
-            return None if token.is_expired else count
-        if token.is_expired:  # no ``await`` between this check and the fill below: ``_async_command_buf`` is written only while ``token`` is the current one
+        The case depends on time ``until_rest = (_at_rest_from - now) & _TICKS_MASK``, the milliseconds until the shaft is expected to be at rest:
+        (i) ``_at_rest_from is None`` (the controller may still drive the shaft): a stop goes out first, so that an older move does not go on, and the motor's
+        angle count is read back to back until the shaft is at rest. Raises ``MotorError`` when the shaft is not at rest within ``_SETTLE_LIMIT_MS`` after a stop.
+        (ii) ``0 < until_rest <= _ARRIVAL_SETTLE_MS`` (the last move finished less than ``_ARRIVAL_SETTLE_MS`` ago): no stop goes out; but the angle count is read
+        back to back until the shaft is confirmed to be at rest. Formula: read until still, for at most ``_SETTLE_LIMIT_MS``. A shaft that does not do so
+        (e.g. it is turned by hand) is then handled as in (i).
+        (iii) otherwise (the last move finished longer ago): the count is read once. Formula: one read."""
+        # Reasoning for why the shaft has to stand still before its start count is read:
+        # (a) A relative move means "turn by this amount from where the shaft is when the controller receives the frame". The library reads the start
+        # count first; the frame reaches the controller a few milliseconds later. The library then waits until the count reaches the start count plus
+        # the amount.
+        # (b) If the shaft still moves between the read of the start count and the arrival of the frame, the controller starts from a different angle
+        # than the one the library read. The shaft then ends at a different position than the move expects and checks for, and the wait would never end
+        # (``Notes/hardware/EF05071_speed-and-arrival-log.md``, section 6, item 6). Delays, distances and settle times are in that note and in
+        # ``Notes/motor-turn-after-arrival-hang.md``; each case below says why it treats the shaft as it does.
+        if self._at_rest_from is not None:  # cases (ii) and (iii): the controller has finished its last move: no stop frame is needed
+            if not 0 < ((self._at_rest_from - _ticks_ms()) & _TICKS_MASK) <= _ARRIVAL_SETTLE_MS:  # case (iii)
+                # ``_ARRIVAL_SETTLE_MS`` is about twice the longest settle seen on the board (59 to 175 ms): the shaft is taken to be at rest, one read.
+                count = await self.motor_count_tenths()
+                return None if token.is_expired else count
+            # Case (ii): a fast short move counts as arrived while the shaft may still coast on (``Notes/motor-turn-after-arrival-hang.md``). A stop would
+            # freeze the shaft wherever it is, so the shaft is only watched until it comes to rest.
+            at_rest, count = await self._read_until_still(token, _SETTLE_LIMIT_MS)
+            if token.is_expired:  # no ``await`` between this check and a return below: ``None`` if and only if ``token`` expired
+                return None
+            if at_rest:
+                return count
+            self._at_rest_from = None  # the shaft did not come to rest by itself: explicitly stop it and settle below
+        # Case (i): the controller may still drive the shaft, e.g. after a stop that coasts on or under a move that this one replaces: stop it first, so that
+        # an older move does not go on, then wait for rest (also the fallback from case (ii)).
+        if token.is_expired:  # no ``await`` between this check and the fill below: ``_async_command_buf`` is written only while ``token`` is not expired
             return None
         # When another command writes ``_async_command_buf`` while ``motion_async`` waits, its ``_acquire`` has expired ``token`` first and nothing is sent.
         if not await self._controller.motion_async(token, _fill(self._async_command_buf, self._motor_number, 0, 0x5F, 0, 0xF5, 0)):  # opcode ``0x5F``: stop
@@ -1063,29 +1083,50 @@ class PlanetXSmartMotor:
         return still
 
     async def _wait_turned(self, token: Token, start: int, target: int) -> None:
-        """Poll the motor's own count until it is within ``_ARRIVED`` of ``target`` (tenths of a degree, not wrapped), or ``token`` expires.
+        """Poll the motor's own count until it is within ``_ARRIVED_TOLERANCE`` of ``target`` (tenths of a degree, not wrapped), or ``token`` expires.
 
-        A move of ``_SENT_ONLY`` or less is not waited for. A move of less than twice ``_ARRIVED`` counts as arrived once the shaft has covered half of it.
+        A move of ``_SENT_ONLY`` or less is not waited for. A move of less than twice ``_ARRIVED_TOLERANCE`` counts as arrived once the shaft has covered half of it.
 
         Far from the end the wait between polls is ``_POLL_MS``; once the time to the end, estimated from the last two reads (for the first poll:
         from ``start`` and the start of the wait), is less than ``_NEAR_MS``, the polls follow each other at once. Call it right after the move
         frame: when the count has not moved by more than ``_STARTED_TENTHS`` from ``start`` within ``_START_LIMIT_MS``, the motor is stopped and
         ``MotorError`` raised.
+
+        Once the shaft has started, a shaft that stops turning also ends this call (it returns or raises), so that a shaft that stops away from its target is not
+        waited for without end. Two terms, as this library defines them:
+        - We define the shaft as "still" if it has never moved farther than ``_STILL_TENTHS`` (0.2°) from its first position during a minimum time
+          duration (e.g. ``_NEAR_STOP_MS`` or ``_STALL_MS``). The duration is counted from the read that shows the shaft has started, and restarts
+          with every read that leaves that 0.2° band.
+        - We define "near the target" as the shaft being within ``_NEAR_STOP_TENTHS`` (10°) of ``target``, or within half of the total movement amount if that is less.
+        The rules:
+        (i) Still and near the target for ``_NEAR_STOP_MS`` (40ms): the move counts as arrived and the call returns. While the shaft is still
+            near the target, the polls follow each other at once.
+        (ii) Still and not near the target for ``_STALL_MS`` (500ms): the motor is stopped and ``MotorError`` raised (the shaft is held or blocked).
         """
         # Maintainer: the count is cumulative and signed (``Notes/hardware/EF05071_smart-brick-motor.md``, C17), so the target is a plain number: one
         # and two turns are 3600 tenths apart, and no poll interval is too long. A reading a few tenths behind the start, against the direction of the
         # move, changes nothing; such readings came at the start of 7 of 18 turns on the board (C23 there), and a sum of steps modulo one turn counted
-        # each as almost a full turn (C22 there). A relative move ended within 0.6 degrees of its target on the board, well inside ``_ARRIVED``.
+        # each as almost a full turn (C22 there). A relative move ended within 0.6 degrees of its target on the board, well inside ``_ARRIVED_TOLERANCE``.
         amount = abs(target - start)
         if amount <= _SENT_ONLY:
             return
         arrived = amount // 2
-        if arrived > _ARRIVED:
-            arrived = _ARRIVED
+        if arrived > _ARRIVED_TOLERANCE:
+            arrived = _ARRIVED_TOLERANCE
+        # A shaft that stands still near its target, a few degrees short of the arrival window, must not be waited for without end: a start read
+        # taken while the shaft still ran on makes the target miss (``Notes/motor-turn-after-arrival-hang.md``). ``near`` is capped at half the move,
+        # like ``arrived``, so that a small move never ends at its start.
+        near = amount // 2
+        if near > _NEAR_STOP_TENTHS:
+            near = _NEAR_STOP_TENTHS
         waiting_since = _ticks_ms()
         last_ticks = waiting_since  # ticks and count of the previous poll; before the first poll: the start of the wait and the start count
         last_count = start
         started = False
+        # ``quiet_count`` and ``quiet_since``: the first position and the start of the time window in which we hope to observe no movement beyond 0.2° ("quiet"). Both
+        # are set at the read that shows the shaft has started, and again at every read farther than ``_STILL_TENTHS`` from ``quiet_count``.
+        quiet_count = start
+        quiet_since = waiting_since
         while not token.is_expired:
             count = await self.motor_count_tenths()
             if token.is_expired:  # another command took the motor during the read: it is not ours to stop
@@ -1098,9 +1139,23 @@ class PlanetXSmartMotor:
             if not started:
                 if abs(count - start) > _STARTED_TENTHS:
                     started = True
+                    quiet_count = count
+                    quiet_since = now
                 elif ((now - waiting_since) & _TICKS_MASK) >= _START_LIMIT_MS:
                     self.stop()  # a held shaft must not start to turn after the error
                     raise MotorError(f"motor M{self._motor_number} does not turn: is a motor plugged into M{self._motor_number}? Is the shaft held, or the speed too low?")
+            elif abs(count - quiet_count) > _STILL_TENTHS:
+                quiet_count = count
+                quiet_since = now
+            else:
+                quiet_ms = (now - quiet_since) & _TICKS_MASK
+                if left <= near:
+                    if quiet_ms >= _NEAR_STOP_MS:  # rule (i): still and near the target for ``_NEAR_STOP_MS``, i.e. the move counts as arrived
+                        return
+                    wait = 0
+                elif quiet_ms >= _STALL_MS:  # rule (ii): still and not near the target for ``_STALL_MS``, e.g. shaft held or blocked
+                    self.stop()  # a held shaft must not start to turn again when it is let go (best effort; no guarantees that the motor really accepts the stop command)
+                    raise MotorError(f"motor M{self._motor_number} stopped {left // 10}.{left % 10} degrees from its target: is the shaft held or blocked?")
             moved = abs(count - last_count)
             elapsed = (now - last_ticks) & _TICKS_MASK
             if moved and left * elapsed < _NEAR_MS * moved:  # at the last speed, the end is less than _NEAR_MS away
@@ -1254,7 +1309,7 @@ class PlanetXSmartMotor:
         """
         # Maintainer Note: When ``degrees is not None`` and ``stop_settle=False``, updating ``_zero_offset`` is pure arithmetic with zero I2C
         # traffic and zero read latency (intentionally omitted from the student docstring for brevity and clarity/simplicity).
-        # When ``stop_settle=True`` and ``not self._may_move``, no stop frame or settle loop runs (``degrees is not None`` sends zero I2C
+        # When ``stop_settle = True`` and ``_at_rest_from ≠ None``, no stop frame or settle loop runs (``degrees ≠ None`` sends zero I2C
         # frames; ``degrees is None`` does one async angle read).
         if degrees is not None and type(degrees) is not int:
             raise TypeError(f"degrees must be an integer or None, got {degrees!r}")
@@ -1333,9 +1388,10 @@ class PlanetXSmartMotor:
         sends no movement command to the motor. An ``amount`` of 0 turns nothing: the call completes at once and does not stop a shaft that is turning.
 
         Once the move is sent, the call checks that the shaft starts to turn. If it does not start within half a second (no motor in that port, the shaft is
-        held, or the speed is too low), the motor is stopped and the call raises ``MotorError``. Nothing more is checked: a shaft that is held after it has
-        started to turn is not noticed. With ``DEGREES`` and ``TURNS`` the call then keeps waiting until the shaft is let go or another command takes the motor;
-        with ``SECONDS`` it returns after the time is over.
+        held, or the speed is too low), the motor is stopped and the call raises ``MotorError``. Once the shaft turns, a call with ``DEGREES`` or ``TURNS`` waits
+        until the shaft is close to its target. If the shaft stops close to its target (within 10°, or half of the move if that is less) the call returns.
+        If it stops farther away and stays still for half a second (the shaft is held or blocked), the motor is stopped and the call raises ``MotorError``.
+        With ``SECONDS`` the call returns after the time is over.
 
         Raises ``TypeError`` if ``amount`` or ``speed`` is not an integer, and ``ValueError`` if ``amount`` is outside 0 to 65535, ``speed`` is outside 8 to
         100, ``unit`` is not ``DEGREES`` or ``TURNS`` or ``SECONDS``, or ``direction`` is not ``CLOCKWISE`` or ``COUNTERCLOCKWISE``. Raises ``RuntimeError``
@@ -1373,8 +1429,8 @@ class PlanetXSmartMotor:
             # at most 65,535,000 ms (about 18.2 hours): far below the limit of ``_wait_ms``
             await self._wait_ms(token, amount * 1000 - ((_ticks_ms() - moved_at) & _TICKS_MASK))
             token._complete_unless_expired()
-            # Note: ``self._may_move`` stays True: the end of a timed turn is done by the motor autonomously; a few milliseconds jitter might result in the
-            # motor still coasting when the next motion command takes over. Leaving ``self._may_move`` as True informs the subsequent command. Usually, the
+            # Note: ``self._at_rest_from`` stays ``None``: the end of a timed turn is done by the motor autonomously; a few milliseconds jitter might result in the
+            # motor still coasting when the next motion command takes over. Leaving ``self._at_rest_from`` as ``None`` informs the subsequent command. Usually, the
             # motor will already be at rest when the next motion command takes over, and confirming that the shaft is already at rest is somewhat cheap for that
             # subsequent command.
             return token
@@ -1401,8 +1457,9 @@ class PlanetXSmartMotor:
         sends no movement command to the motor.
 
         Once the move is sent, the call checks that the shaft starts to turn. If it does not start within half a second (no motor in that port, the shaft is
-        held, or the speed is too low), the motor is stopped and the call raises ``MotorError``. A shaft that is held after it has started to turn is not
-        noticed: the call keeps waiting until the shaft is let go or another command takes the motor.
+        held, or the speed is too low), the motor is stopped and the call raises ``MotorError``. Once the shaft turns, the call waits until the shaft is close to
+        ``angle``. If the shaft stops close to it (within 10°, or half of the move if that is less) the call returns. If it stops farther away and stays still
+        for half a second (the shaft is held or blocked), the motor is stopped and the call raises ``MotorError``.
 
         Raises ``TypeError`` if ``angle`` or ``speed`` is not an integer, and ``ValueError`` if ``speed`` is outside 8 to 100 or ``direction`` is not one of the
         three. Raises ``RuntimeError`` after ``deinit()``.

@@ -555,6 +555,11 @@ Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `experime
 
 Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `established`.
 
+- 2026-12-30 (exp16 `motor.py` last review, Claude Code session): after about 30 turns of docstring and comment polishing I kept proposing further wording changes and
+  references to edge cases, including a point in a comment on which Alex had already settled. Alex: "I don't have time for this nitty gritty stuff not making a
+  significant difference... I need to get through this last review of motor asap", and he restated the standing instruction to track diminishing returns and shorten
+  answers. Applied: answer "does anything NEED to change" with a yes or no and only a correctness issue; no further polish proposals.
+
 **Direction (full text)**: **Name diminishing returns when they set in, and tell the human.** **Goal**: no time on work that makes no noteworthy difference. **Evaluate**: is the next step likely to change the deliverable or a decision? **Act**: when not, stop that line, say so in one sentence with the evidence (e.g. "what remains is not broken"), and move on; the human can overrule.
 
 **Notes**: Alex, 2026-12-09: "Track whether and when we enter the domain of diminishing returns and remind me of that so we don't go down rabbit holes investing time into aspects that make no noteworthy difference." `established` from the start: a rule Alex stated and repeated (the sentence is in his reusable prompt list `2026-09_Exp16_…/Notes/prompts.md`, twice; status rule in `CATALOG_CONVENTIONS.md`, 2026-12-09). Applications the same day (cycle 2026-12 review): reference repair stopped once the remaining references were shown not to be broken; a preview fold-in was skipped because other chats were still writing. Sibling distinction: *Flexible-plan layered commitment for agent-executed plans* stops on diminishing returns but does not tell the human.
