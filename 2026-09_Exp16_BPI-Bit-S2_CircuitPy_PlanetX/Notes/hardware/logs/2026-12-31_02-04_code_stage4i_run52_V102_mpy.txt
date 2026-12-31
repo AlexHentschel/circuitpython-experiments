@@ -1,0 +1,63 @@
+# Deployment 52, 2026-12-31 02:04, code_stage4i.py -> /code.py, deployed BY ALEX with the CircuitPythonSync extension ("CP Copy Files to Board", .vscode/cpfiles.txt line 98; line 6 readme.txt was identical and changed nothing). git blob d65217f168cb35bf07ea0611359fe57384e3dc02 (the version with the V3 steps 5, 6 and 16, uncommitted); the board's /code.py was checked byte-equal to the snapshot (cmp) afterwards. Library on the board: unchanged, the run 50 .mpy tree of commit 5aa4cb3.
+# Rig: Nezha V 1.0.2, power-cycled by Alex before run 51; motors swapped by Alex: D on M3 (the motor all steps drive), C on M4; button module on J3, GPIO adapter on J4 (not used), ring on J2. Capture: python -u scripts/read_serial_log.py, started before Alex's copy; part 1 ended at 02:04:33 when the USB port re-enumerated ("Device not configured"), part 2 was started at 02:05:25; nothing was printed in between (the bench prints only on presses).
+# Alex's reports: step 6: "wow the motor was strong. Almost didn't manage to slow it with my fingers and I have strong hands. At the end of experiment 6, a green checkmark was shown." Step 5: "Motor pressed. Manage to hold shaft. After Letting go it turned by about 30 degrees even though the motor had already let off pushing strongly" (the log ends 0.3 s after the error and cannot show a movement after the release). The display result of step 5 was not reported; by the bench's rule (expects the message "does not turn") it is a red cross, because the stall error was raised. Then Alex declined all further holding tests: "I don't want to do anymore holding tests - I am worried about damaging the motor". Step 16 was not run.
+# Reading the log: step 6 completed (6028 ms, error 0.0 deg, no slow-down in the trace). Step 5: the shaft slipped through the grip to 35.3 deg in the first 331 ms (so the start check passed), stood still at 35.3 deg from 331 to 775 ms, and the library raised the stall error at 862 ms (about 0.53 s after standing still), then stopped the motor; the count fell to 31.9 deg right after the stop frame.
+# ===== capture part 1 =====
+# reading /dev/cu.usbmodem0740D10F1BE91 at 115200 baud for 3000.0s (read-only, no writes)
+[02:04:26] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[02:04:26] Code stopped by auto-reload. Reloading soon.
+[02:04:32] soft reboot
+[02:04:32] [2K[0Gcode.py output:
+[02:04:33] ]0;🐍Wi-Fi: off | code.py | 10.3.0\Stage 4i: the hands-on tests V1 to V3. Creating the motors (the first write to the Nezha).
+[02:04:33] RESULT construct attempt 1: ok, both motors stopped
+[02:04:33] [4i] A previous step, B next step, C run the step, D stop. Steps:
+[02:04:33] [4i]   1: M3 turn(360, CLOCKWISE, speed=30); V2: watch the pointer; it should end on the mark
+[02:04:33] [4i]   2: M3 turn(360, COUNTERCLOCKWISE, speed=30); V2: watch the pointer; it should end on the mark
+[02:04:33] [4i]   3: M3 turn(720, CLOCKWISE, speed=100); V2: watch the pointer; it should end on the mark
+[02:04:33] [4i]   4: M3 turn(720, COUNTERCLOCKWISE, speed=100); V2: watch the pointer; it should end on the mark
+[02:04:33] [4i]   5: M3 turn(720, CLOCKWISE, speed=20); V3: hold M3's shaft still BEFORE pressing C; expect MotorError (does not turn) within half a second
+[02:04:33] [4i]   6: M3 turn(1080, CLOCKWISE, speed=20); V3: after about 1 s brake M3's shaft lightly with a fingertip for about 2 s, let go; it slows, the turn completes
+[02:04:33] [4i]   7: M3 go_home(); V1: when the shaft stands still, turn the dial so that its 0 is at the pointer
+[02:04:33] [4i]   8: M3 turn(170, CLOCKWISE, speed=30); V1: read the dial when the shaft stands still (the count says 170)
+[02:04:33] [4i]   9: M3 go_home(); V1: does the pointer come back onto the dial's 0?
+[02:04:33] [4i]   10: M3 turn(120, CLOCKWISE, speed=30); V1: read the dial when the shaft stands still (the count says 120)
+[02:04:33] [4i]   11: M3 go_home(); V1: does the pointer come back onto the dial's 0?
+[02:04:33] [4i]   12: M3 turn(170, COUNTERCLOCKWISE, speed=30); V1: read the dial when the shaft stands still (the count says -170: the dial should read 190)
+[02:04:33] [4i]   13: M3 go_home(); V1: does the pointer come back onto the dial's 0?
+[02:04:33] [4i]   14: M3 turn(170, CLOCKWISE, speed=30); a check for the library, nothing to watch: the next step's go_home starts 170 degrees from home
+[02:04:33] [4i]   15: M3 go_home() with a poller; a check for the library: go_home while another task reads the count; is the jump the same as in step 9?
+[02:04:33] [4i]   16: M3 turn(1080, CLOCKWISE, speed=20); V3: after about 1 s hold M3's shaft still until MotorError is printed (about 0.5 s), then let go; it must stay free
+[02:04:33] [4i] selected step 7: M3 go_home(); V1: when the shaft stands still, turn the dial so that its 0 is at the pointer
+Traceback (most recent call last):
+  File "/Users/alex/Development/PythonVEs/CircuitPython_3.13_VsCode/lib/python3.13/site-packages/serial/serialposix.py", line 575, in read
+    buf = os.read(self.fd, size - len(read))
+OSError: [Errno 6] Device not configured
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/alex/Development/VsCode/CircuitPython/2026-09_Exp16_BPI-Bit-S2_CircuitPy_PlanetX/scripts/read_serial_log.py", line 120, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/Users/alex/Development/VsCode/CircuitPython/2026-09_Exp16_BPI-Bit-S2_CircuitPy_PlanetX/scripts/read_serial_log.py", line 107, in main
+    raw = ser.readline()  # read-only; this script never calls ser.write()
+  File "/Users/alex/Development/PythonVEs/CircuitPython_3.13_VsCode/lib/python3.13/site-packages/serial/serialposix.py", line 581, in read
+    raise SerialException('read failed: {}'.format(e))
+serial.serialutil.SerialException: read failed: [Errno 6] Device not configured
+# ===== capture part 2 =====
+# reading /dev/cu.usbmodem0740D10F1BE91 at 115200 baud for 3000.0s (read-only, no writes)
+[02:05:25] ]0;🐍Wi-Fi: off | code.py | 10.3.0\
+[02:08:08] [4i] selected step 6: M3 turn(1080, CLOCKWISE, speed=20); V3: after about 1 s brake M3's shaft lightly with a fingertip for about 2 s, let go; it slows, the turn completes
+[02:08:14] [4i] step 6 runs: M3 turn(1080, CLOCKWISE, speed=20)
+[02:08:20] RESULT step 6 M3 turn(1080, CLOCKWISE, speed=20): completed, travel +1080.0 deg of +1080.0 (error +0.0), in 6028 ms
+[02:08:20] TRACE step 6: 0:+0.0 132:+13.6 240:+32.7 351:+53.0 458:+72.7 567:+92.5 674:+112.2 790:+133.6 899:+153.3 1006:+172.7
+[02:08:20] TRACE step 6: 1115:+192.2 1222:+212.2 1331:+232.7 1443:+252.7 1553:+272.7 1663:+292.7 1776:+313.3 1887:+333.8 1997:+354.1 2117:+375.8
+[02:08:20] TRACE step 6: 2230:+396.3 2344:+416.9 2452:+437.7 2566:+457.7 2678:+477.5 2786:+497.7 2898:+518.6 3010:+538.0 3118:+557.7 3230:+577.7
+[02:08:20] TRACE step 6: 3340:+598.8 3452:+618.8 3562:+638.3 3669:+657.7 3778:+677.2 3885:+696.9 3994:+715.8 4103:+735.8 4210:+759.4 4322:+779.4
+[02:08:20] TRACE step 6: 4433:+800.0 4547:+818.8 4656:+838.8 4769:+860.0 4878:+879.4 4991:+899.4 5103:+919.4 5214:+940.2 5326:+961.6 5438:+982.7
+[02:08:20] TRACE step 6: 5553:+1006.1 5662:+1026.6 5776:+1047.2 5887:+1067.2 5997:+1078.3 6115:+1080.0 6222:+1080.0
+[02:10:43] [4i] selected step 5: M3 turn(720, CLOCKWISE, speed=20); V3: hold M3's shaft still BEFORE pressing C; expect MotorError (does not turn) within half a second
+[02:11:09] [4i] step 5 runs: M3 turn(720, CLOCKWISE, speed=20)
+[02:11:10] RESULT step 5 M3 turn(720, CLOCKWISE, speed=20): MotorError (motor M3 stopped 684.7 degrees from its target: is the shaft held or blocked?), travel +31.9 deg of +720.0 (error -688.1), in 862 ms
+[02:11:10] TRACE step 5: 0:+0.0 114:+13.0 221:+26.9 331:+35.3 439:+35.3 547:+35.3 656:+35.3 775:+35.3 887:+31.9 996:+31.9
+[02:11:10] TRACE step 5: 1103:+31.9

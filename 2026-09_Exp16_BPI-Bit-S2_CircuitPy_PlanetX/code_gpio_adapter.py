@@ -1,9 +1,9 @@
 """On-device bench: which pad of the ELECFREAKS PlanetX GPIO Adapter (EF05052) follows which signal wire of a Nezha2 jack? A multimeter check by hand.
 
 Copied to the board as ``/code.py`` (one write batch). ``Notes/hardware/EF05052_gpio-adapter.md`` says that the adapter's pad ``S1`` is the first
-signal wire of a jack (``Port.pins[0]``) and ``S2`` the second (``Port.pins[1]``). That rests on the adapter's label and on the light sensor, and no
-measurement on a physical adapter has confirmed it. This script drives one wire of ``_PORT`` high or low and prints which wire it is, so that the
-multimeter shows which pad follows. On J4 the wires are S1 = P15 = ``board.IO15`` and S2 = P16 = ``board.IO16`` (``Nezha2.J4``).
+signal wire of a jack (``Port.pins[0]``) and ``S2`` the second (``Port.pins[1]``). A run of this script on J4 with a multimeter confirmed it (the
+note has the readings). The script drives one wire of ``_PORT`` high or low and prints which wire it is, so that the multimeter shows which pad
+follows: run it again for another jack or adapter. On J4 the wires are S1 = P15 = ``board.IO15`` and S2 = P16 = ``board.IO16`` (``Nezha2.J4``).
 
 Wiring: the GPIO adapter alone on J4 (an RJ11 cable from the Nezha's J4 socket to the adapter; nothing plugged into the adapter's header pads), the
 PlanetX button module (C and D) on J3, the Nezha switched on (it powers the button module). A and B are the board's own buttons.

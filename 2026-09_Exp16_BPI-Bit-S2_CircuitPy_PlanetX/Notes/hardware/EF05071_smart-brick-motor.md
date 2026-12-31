@@ -401,7 +401,9 @@ Each line states what the evidence supports, with the run IDs of the catalogue. 
     V 1.0.3 runs 43 and 44 median 139, V 1.0.2 run 47 63 to 174 ms, median 119); the 20 to 50 ms of C23 do not hold for this move, and the run-out is not specific to V 1.0.3. The
     longest pause of the shaft inside any move was 0 ms, so a stillness window cannot fire early. (4) **After the library fix** (below): 40 of 40 long turns ended by arrival on V 1.0.3
     (runs 43, 44) and on V 1.0.2 (run 47), end count -0.8 to +1.1 degrees from the target, no hang; stress (runs 45, 48) and small moves (runs 46, 49) pass on both versions. The hang
-    itself was not measured on V 1.0.2 without the fix.
+    itself was not measured on V 1.0.2 without the fix. (5) **The stall exit ran once on the board** (run 52, `code_stage4i.py` step 5, V 1.0.2, motor D on M3, 20 percent; Alex's grip let the shaft slip 35 degrees and then held it):
+    the count stood at 35.3 degrees for 444 ms in steady reads, the library raised the stall error at 862 ms, about 0.53 s after the shaft stood still, and stopped the motor; the count fell 3.4 degrees right after the stop frame.
+    Alex reported the shaft turning about 30 degrees after he let go; no read covers that (the trace ended 0.3 s after the error). One event, by accident: Alex declined further holding tests (risk to the motor).
     Consequence for the library (Alex, 2026-12-30): a move that starts within 300 ms of an arrival first waits until the shaft stands still, without a stop frame (if it does not rest
     within 1 s it is stopped and settled as before); and `_wait_turned` ends a wait for a shaft that has started and then stands still: within 10 degrees of the target after 40 ms the
     turn completes, farther away after 500 ms the motor is stopped and `MotorError` is raised (so a shaft held or blocked far from its target no longer waits for ever).

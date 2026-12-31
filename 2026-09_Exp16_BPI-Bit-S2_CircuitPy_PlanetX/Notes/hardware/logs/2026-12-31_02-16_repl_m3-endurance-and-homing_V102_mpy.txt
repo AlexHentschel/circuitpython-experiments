@@ -1,0 +1,167 @@
+# One-time REPL run on motor D (M3), 2026-12-31 02:16 to 02:20, no deployment (nothing written to the board). Requested by Alex after the holding steps: "run it about 10 rotations +/- a random number in 0 - 360 degrees. four times forth and back and different speeds (8%, 100%, 30%, 70%) each with a different random addition", and "in between home, so that we confirm that homing was not damaged". Alex allowed the REPL for this one run.
+# Method: the helper (not in the repo) sent Ctrl-C twice to end the running bench code_stage4i.py, entered the REPL, pasted the code listed below in paste mode (Ctrl-E ... Ctrl-D), and after REPL_DONE sent Ctrl-D (soft reboot: code.py, the 4i bench, started again). My serial capture was stopped meanwhile (one reader at a time). Each set is 3600 deg plus a random number from -360 to +360 (different for each set), clockwise and then counterclockwise by the same amount; go_home() before the first set and after every set, 6 s pause after each for looking at the pointer against the mark.
+# Library on the board: the run 50 .mpy tree of commit 5aa4cb3 (motor.mpy blob 735c07b3ed04a3a25903cc5b358100eff3ae9190). Rig: Nezha V 1.0.2 (not power-cycled since before run 51), D on M3, C on M4.
+# CAUTION: the printed speed column of the LEG lines is 10 times too small (a slip in the print formula: it divides by 10 once too often). The real speeds are 72, 896, 270 and 631 deg/s at 8, 100, 30 and 70 percent (9.0, 9.0, 9.0 and 9.0 deg/s per percent).
+# Result: 8 legs ended, 5 homings completed (1.0 s each, count 0.0 deg after each), net drift of the forth-and-back pairs +0.5, +1.1, +2.2 and +1.9 deg, about 30000 deg (83 turns) in total. The end errors of the legs (-2.2 to +3.7 deg) are read right after turn() returned, with the shaft still running on, and are not final positions. Alex asked afterwards whether the pointer came back onto the mark after each homing: "yes" (Alex, 2026-12-31, for all five homings).
+# code sent in paste mode:
+#   import asyncio, random, time
+#   from planetx import Nezha2, PlanetXSmartMotor, CLOCKWISE, COUNTERCLOCKWISE
+#   async def stress():
+#       motor = PlanetXSmartMotor(port=Nezha2.M3)
+#       print("STRESS M3: hands off the shaft; the first homing starts in 10 s")
+#       await asyncio.sleep(10)
+#       used = []
+#       legs = 0
+#       homes = []
+#       async def home(label):
+#           before = await motor.motor_count_tenths()
+#           t0 = time.monotonic_ns()
+#           token = await motor.go_home()
+#           ms = (time.monotonic_ns() - t0) // 1000000
+#           after = await motor.motor_count_tenths()
+#           homes.append(after)
+#           print(f"HOME {label}: {'completed' if token.was_completed else 'NOT completed'}, count before {before / 10:+.1f} deg, after {after / 10:+.1f} deg, {ms} ms: look at the pointer against the mark")
+#           await asyncio.sleep(6)
+#       try:
+#           await home("0 (before the first set)")
+#           for number, speed in enumerate((8, 100, 30, 70)):
+#               extra = random.randint(-360, 360)
+#               while extra in used:
+#                   extra = random.randint(-360, 360)
+#               used.append(extra)
+#               amount = 3600 + extra
+#               print(f"SET {number + 1} speed {speed} percent: 3600 {extra:+d} = {amount} degrees forth, then back")
+#               set_before = await motor.motor_count_tenths()
+#               for way, name, sign in ((CLOCKWISE, "cw", 1), (COUNTERCLOCKWISE, "ccw", -1)):
+#                   before = await motor.motor_count_tenths()
+#                   t0 = time.monotonic_ns()
+#                   await motor.turn(amount, way, speed=speed)
+#                   ms = (time.monotonic_ns() - t0) // 1000000
+#                   after = await motor.motor_count_tenths()
+#                   moved = after - before
+#                   legs += 1
+#                   print(f"LEG {legs} speed {speed} {name} {amount} deg: {ms} ms, moved {moved / 10:+.1f} deg (error {(moved - sign * amount * 10) / 10:+.1f}), {abs(moved) * 100 // max(ms, 1) / 10:.1f} deg/s")
+#               print(f"SET {number + 1} net drift forth and back: {(after - set_before) / 10:+.1f} deg")
+#               await home(f"{number + 1} (after set {number + 1})")
+#           worst = max(abs(c) for c in homes)
+#           print(f"RESULT stress M3: {legs} legs ended, {len(homes)} homings, largest count after a homing {worst / 10:.1f} deg")
+#       except Exception as error:
+#           print(f"RESULT stress M3: {type(error).__name__}: {error} after {legs} legs and {len(homes)} homings")
+#       finally:
+#           motor.stop()
+#           motor.deinit()
+#       print("REPL_DONE")
+#   asyncio.run(stress())
+[02:16:37] Traceback (most recent call last):
+[02:16:37]   File "code.py", line 287, in <module>
+[02:16:37]   File "asyncio/core.py", line 346, in run
+[02:16:37]   File "asyncio/core.py", line 274, in run_until_complete
+[02:16:37]   File "asyncio/core.py", line 209, in wait_io_event
+[02:16:37] KeyboardInterrupt: 
+[02:16:37] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[02:16:37] Code done running.
+[02:16:37] [2K[0GAuto-reload is on. Simply save files over USB to run them or enter REPL to disable.
+[02:16:37] 
+[02:16:37] Press any key to enter the REPL. Use CTRL-D to reload.
+[02:16:37] ]0;🐍Wi-Fi: off | REPL | 10.3.0\
+[02:16:37] Adafruit CircuitPython 10.3.0 on 2026-08-31; BPI-Bit-S2 with ESP32S2
+[02:16:39] 
+[02:16:40] 
+[02:16:40] paste mode; Ctrl-C to cancel, Ctrl-D to finish
+[02:16:42] import asyncio, random, time
+[02:16:42] === from planetx import Nezha2, PlanetXSmartMotor, CLOCKWISE, COUNTERCLOCKWISE
+[02:16:42] === async def stress():
+[02:16:42] ===     motor = PlanetXSmartMotor(port=Nezha2.M3)
+[02:16:42] ===     print("STRESS M3: hands off the shaft; the first homing starts in 10 s")
+[02:16:42] ===     await asyncio.sleep(10)
+[02:16:42] ===     used = []
+[02:16:42] ===     legs = 0
+[02:16:42] ===     homes = []
+[02:16:42] ===     async def home(label):
+[02:16:42] ===         before = await motor.motor_count_tenths()
+[02:16:42] ===         t0 = time.monotonic_ns()
+[02:16:42] ===         token = await motor.go_home()
+[02:16:42] ===         ms = (time.monotonic_ns() - t0) // 1000000
+[02:16:42] ===         after = await motor.motor_count_tenths()
+[02:16:42] ===         homes.append(after)
+[02:16:42] ===         print(f"HOME {label}: {'completed' if token.was_completed else 'NOT completed'}, count before {before / 10:+.1f} deg, after {after / 10:+.1f} deg, {ms} ms: look at the pointer against the mark")
+[02:16:42] ===         await asyncio.sleep(6)
+[02:16:42] ===     try:
+[02:16:42] ===         await home("0 (before the first set)")
+[02:16:42] ===         for number, speed in enumerate((8, 100, 30, 70)):
+[02:16:42] ===             extra = random.randint(-360, 360)
+[02:16:42] ===             while extra in used:
+[02:16:42] ===                 extra = random.randint(-360, 360)
+[02:16:42] ===             used.append(extra)
+[02:16:42] ===             amount = 3600 + extra
+[02:16:42] ===             print(f"SET {number + 1} speed {speed} percent: 3600 {extra:+d} = {amount} degrees forth, then back")
+[02:16:42] ===             set_before = await motor.motor_count_tenths()
+[02:16:42] ===             for way, name, sign in ((CLOCKWISE, "cw", 1), (COUNTERCLOCKWISE, "ccw", -1)):
+[02:16:42] ===                 before = await motor.motor_count_tenths()
+[02:16:42] ===                 t0 = time.monotonic_ns()
+[02:16:42] ===                 await motor.turn(amount, way, speed=speed)
+[02:16:42] ===                 ms = (time.monotonic_ns() - t0) // 1000000
+[02:16:42] ===                 after = await motor.motor_count_tenths()
+[02:16:42] ===                 moved = after - before
+[02:16:42] ===                 legs += 1
+[02:16:42] ===                 print(f"LEG {legs} speed {speed} {name} {amount} deg: {ms} ms, moved {moved / 10:+.1f} deg (error {(moved - sign * amount * 10) / 10:+.1f}), {abs(moved) * 100 // max(ms, 1) / 10:.1f} deg/s")
+[02:16:42] ===             print(f"SET {number + 1} net drift forth and back: {(after - set_before) / 10:+.1f} deg")
+[02:16:42] ===             await home(f"{number + 1} (after set {number + 1})")
+[02:16:42] ===         worst = max(abs(c) for c in homes)
+[02:16:42] ===         print(f"RESULT stress M3: {legs} legs ended, {len(homes)} homings, largest count after a homing {worst / 10:.1f} deg")
+[02:16:42] ===     except Exception as error:
+[02:16:42] ===         print(f"RESULT stress M3: {type(error).__name__}: {error} after {legs} legs and {len(homes)} homings")
+[02:16:42] ===     finally:
+[02:16:42] ===         motor.stop()
+[02:16:42] ===         motor.deinit()
+[02:16:42] ===     print("REPL_DONE")
+[02:16:42] === asyncio.run(stress())
+[02:16:43] 
+[02:16:43] STRESS M3: hands off the shaft; the first homing starts in 10 s
+[02:16:54] HOME 0 (before the first set): completed, count before +1114.7 deg, after +0.0 deg, 1009 ms: look at the pointer against the mark
+[02:17:00] SET 1 speed 8 percent: 3600 +60 = 3660 degrees forth, then back
+[02:17:51] LEG 1 speed 8 cw 3660 deg: 50764 ms, moved +3657.8 deg (error -2.2), 7.2 deg/s
+[02:18:42] LEG 2 speed 8 ccw 3660 deg: 50767 ms, moved -3657.3 deg (error +2.7), 7.2 deg/s
+[02:18:42] SET 1 net drift forth and back: +0.5 deg
+[02:18:43] HOME 1 (after set 1): completed, count before +0.0 deg, after +0.0 deg, 1019 ms: look at the pointer against the mark
+[02:18:49] SET 2 speed 100 percent: 3600 +220 = 3820 degrees forth, then back
+[02:18:53] LEG 3 speed 100 cw 3820 deg: 4258 ms, moved +3818.9 deg (error -1.1), 89.6 deg/s
+[02:18:57] LEG 4 speed 100 ccw 3820 deg: 4268 ms, moved -3818.6 deg (error +1.4), 89.4 deg/s
+[02:18:57] SET 2 net drift forth and back: +1.1 deg
+[02:18:58] HOME 2 (after set 2): completed, count before +0.5 deg, after +0.0 deg, 1019 ms: look at the pointer against the mark
+[02:19:04] SET 3 speed 30 percent: 3600 +82 = 3682 degrees forth, then back
+[02:19:18] LEG 5 speed 30 cw 3682 deg: 13584 ms, moved +3679.7 deg (error -2.3), 27.0 deg/s
+[02:19:32] LEG 6 speed 30 ccw 3682 deg: 13653 ms, moved -3678.3 deg (error +3.7), 26.9 deg/s
+[02:19:32] SET 3 net drift forth and back: +2.2 deg
+[02:19:33] HOME 3 (after set 3): completed, count before +1.6 deg, after +0.0 deg, 1014 ms: look at the pointer against the mark
+[02:19:39] SET 4 speed 70 percent: 3600 +253 = 3853 degrees forth, then back
+[02:19:45] LEG 7 speed 70 cw 3853 deg: 6101 ms, moved +3851.4 deg (error -1.6), 63.1 deg/s
+[02:19:51] LEG 8 speed 70 ccw 3853 deg: 6126 ms, moved -3850.0 deg (error +3.0), 62.8 deg/s
+[02:19:51] SET 4 net drift forth and back: +1.9 deg
+[02:19:52] HOME 4 (after set 4): completed, count before +1.3 deg, after +0.0 deg, 1008 ms: look at the pointer against the mark
+[02:19:58] RESULT stress M3: 8 legs ended, 5 homings, largest count after a homing 0.0 deg
+[02:19:58] REPL_DONE
+[02:19:59] 
+[02:19:59] ]0;🐍Wi-Fi: off | Done | 10.3.0\soft reboot
+[02:19:59] [2K[0Gcode.py output:
+[02:19:59] ]0;🐍Wi-Fi: off | code.py | 10.3.0\Stage 4i: the hands-on tests V1 to V3. Creating the motors (the first write to the Nezha).
+[02:19:59] RESULT construct attempt 1: ok, both motors stopped
+[02:19:59] [4i] A previous step, B next step, C run the step, D stop. Steps:
+[02:19:59] [4i]   1: M3 turn(360, CLOCKWISE, speed=30); V2: watch the pointer; it should end on the mark
+[02:19:59] [4i]   2: M3 turn(360, COUNTERCLOCKWISE, speed=30); V2: watch the pointer; it should end on the mark
+[02:19:59] [4i]   3: M3 turn(720, CLOCKWISE, speed=100); V2: watch the pointer; it should end on the mark
+[02:19:59] [4i]   4: M3 turn(720, COUNTERCLOCKWISE, speed=100); V2: watch the pointer; it should end on the mark
+[02:19:59] [4i]   5: M3 turn(720, CLOCKWISE, speed=20); V3: hold M3's shaft still BEFORE pressing C; expect MotorError (does not turn) within half a second
+[02:19:59] [4i]   6: M3 turn(1080, CLOCKWISE, speed=20); V3: after about 1 s brake M3's shaft lightly with a fingertip for about 2 s, let go; it slows, the turn completes
+[02:19:59] [4i]   7: M3 go_home(); V1: when the shaft stands still, turn the dial so that its 0 is at the pointer
+[02:19:59] [4i]   8: M3 turn(170, CLOCKWISE, speed=30); V1: read the dial when the shaft stands still (the count says 170)
+[02:19:59] [4i]   9: M3 go_home(); V1: does the pointer come back onto the dial's 0?
+[02:19:59] [4i]   10: M3 turn(120, CLOCKWISE, speed=30); V1: read the dial when the shaft stands still (the count says 120)
+[02:19:59] [4i]   11: M3 go_home(); V1: does the pointer come back onto the dial's 0?
+[02:19:59] [4i]   12: M3 turn(170, COUNTERCLOCKWISE, speed=30); V1: read the dial when the shaft stands still (the count says -170: the dial should read 190)
+[02:19:59] [4i]   13: M3 go_home(); V1: does the pointer come back onto the dial's 0?
+[02:19:59] [4i]   14: M3 turn(170, CLOCKWISE, speed=30); a check for the library, nothing to watch: the next step's go_home starts 170 degrees from home
+[02:19:59] [4i]   15: M3 go_home() with a poller; a check for the library: go_home while another task reads the count; is the jump the same as in step 9?
+[02:19:59] [4i]   16: M3 turn(1080, CLOCKWISE, speed=20); V3: after about 1 s hold M3's shaft still until MotorError is printed (about 0.5 s), then let go; it must stay free
+[02:19:59] [4i] selected step 7: M3 go_home(); V1: when the shaft stands still, turn the dial so that its 0 is at the pointer
+# helper done

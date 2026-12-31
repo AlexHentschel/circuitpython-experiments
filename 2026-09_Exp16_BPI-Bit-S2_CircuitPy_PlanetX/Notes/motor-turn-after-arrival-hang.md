@@ -6,13 +6,12 @@ Run-by-run evidence: `Notes/hardware/EF05071_speed-and-arrival-log.md`, section 
 
 ## Status
 
-| Item | State (2026-12-30) |
+| Item | State (2026-12-31) |
 |---|---|
-| Bug | confirmed on the board (Nezha firmware V 1.0.3), `evidence-supported` on one rig; not yet measured on V 1.0.2 |
-| Library | B plus C applied in the working tree on top of `f5ecc26` (uncommitted; host suite 1669 passed, `mpy-cross` compiles `motor.py`, `code_stage4c.py`, `code_stage4e.py`); board runs 43 and 44 (V 1.0.3, the second with the final values): E15 40 of 40 ended by arrival each time, no hang; E14 passes. Decision row D-ZR42 of `Notes/motor-zero-read-fix-plan.md`. |
-| Decision | Alex (2026-12-30): B plus C, C with `MotorError` beyond the tolerance (so T11.5's held-shaft decision of 2026-12-28 is reversed: a shaft held or blocked far from its target ends the turn with `MotorError`). Applied with the proposed values (Alex, "apply", 2026-12-30): `_ARRIVAL_SETTLE_MS` 300 ms (kept after board run 43: waits of 59 to 175 ms; Alex), `_NEAR_STOP_MS` lowered from 60 to 40 ms by Alex, `_NEAR_STOP_TENTHS` 100, `_NEAR_STOP_MS` 60 ms, `_STALL_MS` 500 ms. Open: whether a stray zero blocks the release, and the number of deployments |
-| Board budget | 50 of 58 granted deployments used (Alex granted 10 more on 2026-12-30; ledger, section 2 of the speed-and-arrival log) |
-| Rig | BPI-Bit-S2 (UID `0740D10F1BE9`) on the Nezha with firmware V 1.0.3; motors C on M3, D on M4; button module J3, rainbow ring J2; M1, M2, J1, J4 empty; our own libraries on the board compiled to `.mpy` (no `.py` copies) |
+| Bug | A `turn` or `go_to` started right after an arrived fast short move could hang (V 1.0.3, run 42: 7 of 40). Cause: the arrival counts within 3 degrees while the shaft runs on for 59 to 175 ms. `evidence-supported`, one rig. The run-out also exists on V 1.0.2 (run 47); the hang itself was not measured there without the fix. |
+| Fix | B plus C in `lib/planetx/motor.py`, committed `5aa4cb3` (decision row D-ZR42 of `Notes/motor-zero-read-fix-plan.md`; hardware finding C32). B: a move that starts less than `_ARRIVAL_SETTLE_MS` (300 ms) after an arrival waits until the shaft stands still before it reads its start. C: a shaft that stands still ends the wait, within 10 degrees of its target after `_NEAR_STOP_MS` (40 ms) as arrived, farther away after `_STALL_MS` (500 ms) with a stop and `MotorError`. So a shaft held or blocked far from its target now ends the turn with `MotorError` (Alex; this reverses T11.5 of 2026-12-28). |
+| Board | Passed on both firmware versions: E15 40 of 40 by arrival (V 1.0.3 runs 43, 44; V 1.0.2 run 47; the committed tree run 50), the library checks, stress and small moves (runs 45 to 49). The stall exit also ran once by accident (run 52, step 5: the error came 0.53 s after the shaft stood still). Alex declined further holding tests (risk to the motor). 52 of 58 deployments used. |
+| Rig | BPI-Bit-S2 (UID `0740D10F1BE9`); Nezha V 1.0.2 now (V 1.0.3 in runs 43 to 46); motors D on M3 and C on M4 since 2026-12-31 (C on M3 and D on M4 before); button module J3, ring J2, GPIO adapter J4; our own libraries on the board compiled to `.mpy` (no `.py` copies). |
 
 ## Symptom
 
@@ -104,33 +103,9 @@ stop frame: it only waits until the shaft stands still, because after an arrived
 target and the shaft comes to rest by itself (A's stop would freeze the shaft wherever it is). If the shaft does not come to rest within
 the existing 1 s limit (`_SETTLE_LIMIT_MS`; for example turned by hand), B falls back to A: stop, wait for stillness, `MotorError` as today.
 
-## Recommendation
+## Outcome (2026-12-31)
 
-Chosen by Alex: B plus C. Proposed values: B with T = 300 ms for the first board run, then about twice the longest measured wait; C with a
-60 ms stillness window (reads back to back) for the exit within 10 degrees, and 500 ms before stop plus `MotorError` beyond 10 degrees. B
-removes the cause at a small cost for back-to-back moves only; C ends every missed arrival of the kind seen in run 42 and turns a held or
-blocked shaft into a `MotorError` instead of a wait without end. Not applied: waiting for Alex's "apply".
-
-## Open questions and risks
-
-- Does the shaft, while finishing a fast short move, pause for 20 ms or longer and then move on (the risk of B)? E15's extension below
-  measures it.
-- Is 300 ms long enough on V 1.0.3? E15 measures how long B waits.
-- V 1.0.2: run E15 there too (the miss may only be rarer).
-- After the fix, the student docstrings of `turn` and `go_to` must describe the new behaviour: today they say that a shaft held after it
-  started is not noticed and the call waits until it is let go (lines 1301 to 1302 and 1369 at `a70e0ee`); with C a shaft that stands still
-  more than 10 degrees from its target for 0.5 s stops the motor and raises `MotorError`. T11.5 of `Notes/motor-review-todo.md` closes with
-  the fix; the "no timeout" decision of the fix plan still holds for a shaft that moves (long moves stay unlimited).
-- The C exit must not fire during the start of a move (the shaft starts 6 to 114 ms after the frame): it applies only after the start check
-  has seen the shaft move more than 1 degree.
-
-## Plan
-
-The implementation plan (code changes with line numbers at `f5ecc26`, host tests, bench changes, board runs with pass rules, records):
-`Notes/motor-turn-hang-fix-plan.md`.
-
-## Context: the rest of the pre-release board set (2026-12-30)
-
-- The zero-angle retry stays for the release (Alex, 2026-12-30): run 36 had one real stray zero (ledger rows 34 to 40).
-- V 1.0.2: stress, library checks and small moves passed (runs 34 to 39). V 1.0.3: stress passed (run 40); library checks failed only in
-  E9 (run 41, this record); small moves not yet run.
+- **B's cost:** the start read of a move that follows an arrival at once waits 48 to 182 ms (median 119 to 140); a move after a pause pays nothing. Alex kept B plus C; C alone would leave about 17 percent of back-to-back moves 3 to 5 degrees short.
+- **300 ms is long enough on both firmware versions:** every long turn of E15 ended by arrival, none by the stillness exit. The longest pause of a shaft inside a move was 0 ms, so the stillness window cannot fire early.
+- **Docstrings:** the student docstrings of `turn` and `go_to` describe the held-shaft `MotorError`. The C exit starts only after the start check has seen the shaft move more than 1 degree.
+- **Where to read on:** the implementation plan (done) is `Notes/motor-turn-hang-fix-plan.md`; the hardware facts are C32 in `Notes/hardware/EF05071_smart-brick-motor.md`; the runs are rows 41 to 52 of `Notes/hardware/EF05071_speed-and-arrival-log.md`.

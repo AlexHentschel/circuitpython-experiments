@@ -4,6 +4,8 @@ Plan for an executing session. The finding, the options and Alex's decisions are
 sections Status, Mechanism, Board evidence, Fix options, Values, B compared with A). This file says what to change, in which order, how to
 test it, and when to stop. It describes the state at commit `f5ecc26` (2026-12-30); line numbers below are at that commit and shift with edits.
 
+**Status 2026-12-31: done.** Code, host tests, bench changes, board runs 43 to 52 and records are complete; committed as `5aa4cb3`. This file stays as the record of the plan.
+
 ## Decided (Alex, 2026-12-30)
 
 - Fix the hang with **B plus C**:
@@ -79,7 +81,7 @@ its target, the call returns; if it stops farther away for half a second (held o
 - `Notes/motor-turn-after-arrival-hang.md`: Status row "Library" and "Decision" to the new state.
 - `grep -rn "waited for without limit\|not noticed\|let go" lib/ Notes/ code_stage4*.py` for other statements of the old behaviour.
 
-## Host tests (`tests/`, run with `/Users/alex/Development/PythonVEs/CircuitPython_3.13_VsCode/bin/pytest -q tests` from exp16)
+## Host tests (`tests/`, run with `pytest -q tests` from the exp16 root, using the project's virtual environment)
 
 Model: `NezhaModel` in `tests/test_planetx_zero_read_gate.py` (fixture `nezha`, virtual clock).
 

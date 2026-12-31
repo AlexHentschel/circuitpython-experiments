@@ -44,7 +44,7 @@ One PlanetX cable occupies one GPIO jack or one motor connector, so J1–J4 and 
 | J4 | P15, `board.IO15` | P16, `board.IO16` | no |
 | IIC (any of 4) | P19 SCL, `board.SCL` | P20 SDA, `board.SDA` | n/a |
 
-S1 and S2 are the ELECFREAKS GPIO Adapter labels for those two signal wires: [EF05052_gpio-adapter.md](EF05052_gpio-adapter.md).
+S1 and S2 are the ELECFREAKS GPIO Adapter labels for those two signal wires: [EF05052_gpio-adapter.md](EF05052_gpio-adapter.md). On J4 a multimeter on the adapter's pads confirmed that the S1 pad follows the first wire and the S2 pad the second **[board]**, 2026-12-31; J1 to J3 are not measured.
 
 Sources for the J1 to J4 pairs: [vendor driver] (`button.py` maps J1 to pin1/pin8, J2 to pin2/pin12, J3 to pin13/pin14, J4 to pin15/pin16) and the
 `Nezha2` definitions in `lib/planetx/ports.py`. All GPIO levels are 3.3 V [wiki, every element page].
