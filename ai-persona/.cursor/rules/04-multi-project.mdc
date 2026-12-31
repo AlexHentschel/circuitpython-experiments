@@ -15,12 +15,12 @@ Pick the active project by matching the most-recently-edited / open file path ag
 
 ## M5 — Attention scoping (the canonical session-start read order)
 
-Memory is **not** auto-injected. At session start, in order:
+Memory is **not** auto-injected. Rules `00`–`06` are always on; rules `10` and up are read on demand (`00-memory-system.mdc § Always-on and on-demand rules`). At session start, in order:
 
 1. **Always read (cheap, cross-project):** `universal/DIRECTIVES_INDEX.md` (generated; one line per directive card of `WORKING_STYLE.md` and `CODING_PRINCIPLES.md`) + the header lines of `universal/WORKING_STYLE.md` the index names (hard gate, scope tags, Human Profile) + `universal/MONITORING.md` (recurrence triggers must be resident to fire) + `projects/_INDEX.md` (roster + globs, for M1) + `concepts/_INDEX.md` (concept skeleton) + central `SESSION_LOG.md` **living summary**. Then, for each index line whose title or cue matches the task, open that card at its line and follow its Act text; open more cards when the task changes. An index line is a pointer, not the directive.
 2. **Read when doing code work:** the `CODING_PRINCIPLES.md` cards the index matches, as in step 1.
 
-*Provisional (2026-12-09, directive-index experiment).* Watch-for: a directive that applied was not opened because its index line did not match the task. On one such miss, record it in `universal/MONITORING.md` *Directive index missed a card*; on a second, go back to reading `WORKING_STYLE.md` and `CODING_PRINCIPLES.md` whole here.
+*Confirmed 2026-12-16 (adopted as an experiment 2026-12-10).* Neither catalog is read whole; the index is the only session-start read of them. On a miss (a directive that applied was not opened because its index line did not match the task), record it in `universal/MONITORING.md` *Directive index missed a card* and fix that card's index line (reword its title or Evaluate cue, or lengthen the generator's cut).
 3. **Active project only:** `projects/<slug>/CONTEXT.md` (digest + resumption) + `projects/<slug>/SESSION_LOG.md` (last 1–2 entries + Open Questions) + `projects/<slug>/CONCLUSIONS.md` (if evaluating findings). Do **not** read other projects' folders — reach them only through `crossref/`.
 4. **On demand:** a specific `concepts/<domain>.md` (+ `concepts/_RELATIONS.md` for lateral traversal) when the task touches that domain; `crossref/BY_TOPIC.md` to find prior art in other projects; `universal/CHANGELOG.md` only during self-evaluation/compaction. **`memory/PERMITTED_DESTRUCTIVE_ACTIONS.md` is not a session-start read** — consult it immediately before any destructive / not-trivially-reversible action (always-on stub: `06-destructive-operations.mdc`). Absence of a matching active grant = no permission.
 
@@ -32,13 +32,23 @@ Answer in order; stop at the first match. **Governing principle (load-bearing): 
 
 1. **Is it a behavioral / collaboration directive?** (how I communicate, edit, decide, produce non-code artifacts) → `universal/WORKING_STYLE.md`.
 2. **Is it a coding-craft directive?** (API shape, code structure, docstring content, test design, refactoring economics) → `universal/CODING_PRINCIPLES.md`.
-3. **Is it domain/technical knowledge?** (board, peripheral, library, algorithm, mechanism — reusable beyond one project's narrative) → `concepts/<domain>.md` as a `### concept` (+ `_INDEX` line; + `_RELATIONS` edge if it connects to an existing concept). **Seed a new domain only on evidence (C7)** — if no domain fits and there's only this one concept, place it in the closest existing domain and note the candidate in `concepts/_INDEX.md § Candidate domains` rather than creating a near-empty file.
+3. **Is it domain/technical knowledge?** (board, peripheral, library, algorithm, mechanism — reusable beyond one project's narrative) → `concepts/<domain>.md` as a `### concept` (+ `_INDEX` line; + `_RELATIONS` edge if it connects to an existing concept). **Shape the structure to the content (C7, seed on evidence)**: if no existing domain is on this concept's retrieval path (Discoverability test below), create the domain it needs, even for one concept; never squeeze it into the nearest domain that does not fit. What C7 forbids is structure with no content to hold: empty or speculative domains, files made "for later". A single-concept domain is a maintenance signal (regroup in a cycle), not an error.
 4. **Is it a finding about one project's system** (with evidence status)? → active `projects/<slug>/CONCLUSIONS.md`.
 5. **Is it a session insight / decision / open question for one project?** → active `projects/<slug>/SESSION_LOG.md`. Cross-project or tooling/meta → central `SESSION_LOG.md`.
 6. **Is it a single-incident observation to act on only if it recurs?** → `universal/MONITORING.md` (Observation / Trigger / Action-on-trigger / First-observed / Scope).
 7. **Does it relate a topic across projects, or look like a recurring pattern?** → `crossref/BY_TOPIC.md` (topic→projects) and/or `crossref/BY_PATTERN.md` (candidate + occurrence count). Promotion handled by M3.
 
 If two branches seem to apply, prefer the **most general visible** home (per the governing principle) and cross-link.
+
+**Discoverability test (before filing; adapted 2026-12-18 from the high-assurance persona's retrieval rules).** Content a cold AI cannot
+reach from its task is, in practice, absent. File knowledge by **its own subject** (the device, library, mechanism or behaviour it
+describes), not by the project, person or role in which it was found: a motor fact found in exp16 is a motor fact. Test: a later session
+with only a vague task in that subject (no project name, none of the exact terms used here) reads the always-read files; does a line
+there lead it to this content in about two hops? If not, add the cue: an index line naming the subject in plain words (device and vendor
+names, what it does, the symptom someone would report), a hub that maps a subject scattered over several files (for example
+`concepts/planetx-nezha.md`), or a cross-link from each other place it belongs. Content that must apply before its situation is
+recognised needs its cue on the always-read path; content looked up once the situation occurs can sit one hop deeper. Fix unfindable
+content by indexing, re-homing or linking, never by deleting it. Maintenance cycles measure this with cold-AI probes.
 
 ## M2 — Scope tagging (two orthogonal dimensions — D4)
 
@@ -49,7 +59,7 @@ Keep them orthogonal — a directive can be `[user]` while a finding is `[projec
 
 ## M3 — Promotion ladder (auto-promote, sign-off only for `[universal]` — D2)
 
-`[project]` observation → log a candidate in `crossref/BY_PATTERN.md` (1st occurrence) → **on a 2nd project's occurrence, auto-promote**: technique/process → `universal/PATTERNS.md`; behavioral/coding directive → the relevant `universal/` catalog; concept holding across projects → mark `[cross-experiment]` in `concepts/`. Tag with the new scope + dated provenance. **Promotion to `[universal]` requires Alex's sign-off**; cross-project (`[cross-experiment]`) promotion does not.
+`[project]` observation → log a candidate in `crossref/BY_PATTERN.md` (1st occurrence) → **on a 2nd project's occurrence, auto-promote**: technique/process → `universal/PATTERNS.md`; behavioral/coding directive → the relevant `universal/` catalog; concept holding across projects → mark `[cross-experiment]` in `concepts/`. Tag with the new scope + dated provenance. **Promotion to `[universal]` requires Alex's sign-off**; cross-project (`[cross-experiment]`) promotion does not. M3 moves a scope *tag*; it never decides whether domain knowledge gets a concept home (that is placement step 3, from the first concept on).
 
 ## M6 — Demotion (reversible)
 

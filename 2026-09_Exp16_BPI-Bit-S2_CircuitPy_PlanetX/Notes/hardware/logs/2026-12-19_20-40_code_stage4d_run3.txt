@@ -1,0 +1,113 @@
+Serial console log of code_stage4d.py on the board (BPI-Bit-S2, CircuitPython 10.3.0, Nezha V2 firmware 01 00 03), copied verbatim from the
+console, with the operator's notes on power cycles; terminal-task lines (local paths, serial device name) are left out. Experiment log:
+Notes/hardware/EF05071_bench-log.md
+----------------------------------------------------------------------------------------------------------------------------------------
+Power-cycled Nazha (including disconnecting the BPI-Bit-S2 board)
+ran `2026-09_Exp16_BPI-Bit-S2_CircuitPy_PlanetX/code_stage4d.py` based on git commit 4bf5c0309e2753e25b4dd9ef18e9bd66a43c322a
+
+---
+
+
+Code stopped by auto-reload. Reloading soon.
+soft reboot
+code.py output:
+I2C devices that answer on the Nezha2 bus: ['0x10'] (0x10 is the motor controller)
+Stage 4d: motor read bench. Motors on M3 and M4. C (blue) go, D (red) stop, B next, A previous. The experiments:
+  M0: settle sweep: how short can the wait be
+  M1: reply buffer: one for all motors or one per motor
+  M2: a command in the window between request and reply
+  M3: requests that are never read
+  M4: polling versus a move in progress
+  M5: library capacity: pollers, spinner, ticker
+  M6: ports without a motor
+  M7: interrupted read and its retry
+  M8: a second frame right after an absolute move
+  M9: the zero command, and a second frame right after it
+  M10: absolute move after many turns: unwind or nearest
+  M11: where the zero command goes: power-on pose or a fixed home (first after a power cycle)
+Run order (the bench selects the next one itself): M0, M1, M3, M4, M5, M6, M10, M2, M7, M8, M9. The last two can kill the reads (Nezha off and on).
+selected M0: settle sweep: how short can the wait be
+selected M11: where the zero command goes: power-on pose or a fixed home (first after a power cycle)
+
+=== M11: where the zero command goes: power-on pose or a fixed home (first after a power cycle) ===
+[M11] motor 3, step 1 (zero command at count 0): samples (ms, angle, speed): [(9, -1231, 372), (56, -1060, 570), (200, -128, 607), (502, 4, 5), (1000, 0, 0), (1500, 0, 0), (2500, 0, 0)]; the shaft moved, count 0 at the end
+[M11] motor 3, step 2 (turned 100 degrees in direction 2, count -997, then the zero command): samples: [(10, -953, 28), (57, -778, 242), (199, -17, 483), (516, 0, 6), (1000, 0, 0), (1500, 0, 0), (2500, 0, 0)]; count 0 at the end
+[M11] motor 3, step 3: turned Y = 164 degrees in direction 1 and left there (count 1638). A fixed home predicts that step 1 of the next life jumps to about 1638 tenths; the power-on pose as home predicts no motion
+[M11] motor 4, step 1 (zero command at count 0): samples (ms, angle, speed): [(10, 275, 173), (57, 87, 358), (200, -8, 151), (500, 0, 0), (1000, 0, 0), (1501, 0, 0), (2501, 0, 0)]; the shaft moved, count 0 at the end
+[M11] motor 4, step 2 (turned 100 degrees in direction 2, count -997, then the zero command): samples: [(10, -953, 28), (57, -770, 230), (200, -18, 488), (500, 0, 2), (1000, 0, 0), (1500, 0, 0), (2501, 0, 0)]; count 0 at the end
+[M11] motor 4, step 3: turned Y = 224 degrees in direction 1 and left there (count 2238). A fixed home predicts that step 1 of the next life jumps to about 2238 tenths; the power-on pose as home predicts no motion
+RESULT M11 INFO: M3: step 1 moved, first count -1231; left at 1638 tenths; M4: step 1 moved, first count 275; left at 2238 tenths. Nezha off and on, then C again (the bench stays on 11)
+RESULTS M0=- M1=- M2=- M3=- M4=- M5=- M6=- M7=- M8=- M9=- M10=- M11=INFO
+
+
+---
+
+Power-cycled Nazha (including disconnecting the BPI-Bit-S2 board)
+
+---
+
+=== M11: where the zero command goes: power-on pose or a fixed home (first after a power cycle) ===
+[M11] motor 3, step 1 (zero command at count 0): samples (ms, angle, speed): [(10, 1548, 150), (57, 1398, 326), (199, 370, 700), (500, 3, 4), (1000, 0, 0), (1501, 0, 0), (2500, 0, 0)]; the shaft moved, count 0 at the end
+[M11] motor 3, step 2 (turned 100 degrees in direction 2, count -997, then the zero command): samples: [(9, -990, 14), (56, -821, 188), (201, -25, 486), (499, 0, 4), (1000, 0, 0), (1500, 0, 0), (2500, 0, 0)]; count 0 at the end
+[M11] motor 3, step 3: turned Y = 236 degrees in direction 1 and left there (count 2352). A fixed home predicts that step 1 of the next life jumps to about 2352 tenths; the power-on pose as home predicts no motion
+[M11] motor 4, step 1 (zero command at count 0): samples (ms, angle, speed): [(10, -1317, 11), (57, -1134, 203), (201, -169, 613), (499, 2, 4), (1000, 0, 0), (1501, 0, 0), (2500, 0, 0)]; the shaft moved, count 0 at the end
+[M11] motor 4, step 2 (turned 100 degrees in direction 2, count -1000, then the zero command): samples: [(10, -949, 43), (57, -775, 214), (200, -17, 463), (500, 0, 2), (1000, 0, 0), (1501, 0, 0), (2501, 0, 0)]; count 0 at the end
+[M11] motor 4, step 3: turned Y = 297 degrees in direction 1 and left there (count 2972). A fixed home predicts that step 1 of the next life jumps to about 2972 tenths; the power-on pose as home predicts no motion
+RESULT M11 INFO: M3: step 1 moved, first count 1548; left at 2352 tenths; M4: step 1 moved, first count -1317; left at 2972 tenths. Nezha off and on, then C again (the bench stays on 11)
+RESULTS M0=- M1=- M2=- M3=- M4=- M5=- M6=- M7=- M8=- M9=- M10=- M11=INFO
+
+
+
+---
+
+Power-cycled Nazha (without disconnecting BPI-Bit-S2 board)
+
+---
+selected M11: where the zero command goes: power-on pose or a fixed home (first after a power cycle)
+
+=== M11: where the zero command goes: power-on pose or a fixed home (first after a power cycle) ===
+[M11] motor 3, step 1 (zero command at count 0): samples (ms, angle, speed): [(10, -1218, 409), (66, -965, 594), (200, -121, 583), (501, 2, 6), (999, 0, 0), (1501, 0, 0), (2501, 0, 0)]; the shaft moved, count 0 at the end
+[M11] motor 3, step 2 (turned 100 degrees in direction 2, count -997, then the zero command): samples: [(11, -958, 68), (74, -647, 309), (200, -18, 468), (500, 0, 8), (1000, 0, 0), (1500, 0, 0), (2501, 0, 0)]; count 0 at the end
+[M11] motor 3, step 3: turned Y = 287 degrees in direction 1 and left there (count 2869). A fixed home predicts that step 1 of the next life jumps to about 2869 tenths; the power-on pose as home predicts no motion
+[M11] motor 4, step 1 (zero command at count 0): samples (ms, angle, speed): [(10, -620, 405), (57, -421, 626), (200, 1, 256), (500, 0, 4), (1000, 0, 0), (1500, 0, 0), (2500, 0, 0)]; the shaft moved, count 0 at the end
+[M11] motor 4, step 2 (turned 100 degrees in direction 2, count -1002, then the zero command): samples: [(10, -949, 51), (57, -766, 228), (199, -18, 450), (501, 0, 2), (1001, 0, 0), (1501, 0, 0), (2499, 0, 0)]; count 0 at the end
+[M11] motor 4, step 3: turned Y = 119 degrees in direction 1 and left there (count 1188). A fixed home predicts that step 1 of the next life jumps to about 1188 tenths; the power-on pose as home predicts no motion
+RESULT M11 INFO: M3: step 1 moved, first count -1218; left at 2869 tenths; M4: step 1 moved, first count -620; left at 1188 tenths. Nezha off and on, then C again (the bench stays on 11)
+RESULTS M0=- M1=- M2=- M3=- M4=- M5=- M6=- M7=- M8=- M9=- M10=- M11=INFO
+
+selected M10: absolute move after many turns: unwind or nearest
+
+=== M10: absolute move after many turns: unwind or nearest ===
+[M10] motor 3 reads 2869; turning it 1187 degrees first
+[M10] motor 4 reads 1188; turning it 1187 degrees first
+[M10] 2 turns, to 0 the shortest way: start count 7194, end 7194 (travel 0 tenths, range seen 7194 to 7194, moved for about 0 ms): nearest (0 within one turn)
+[M10] 5 turns and 10 degrees, to 0 the shortest way: start count 18091, end 18002 (travel -89 tenths, range seen 18002 to 18091, moved for about 100 ms): nearest (0 within one turn)
+[M10] 5 turns and 10 degrees, to 0 with path byte 2 (MakeCode: clockwise): start count 18089, end 21602 (travel 3513 tenths, range seen 18089 to 21602, moved for about 400 ms): nearest (0 within one turn)
+[M10] 5 turns and 10 degrees, to 0 with path byte 3 (MakeCode: counterclockwise): start count 18102, end 18002 (travel -100 tenths, range seen 18002 to 18102, moved for about 100 ms): nearest (0 within one turn)
+[M10] minus 5 turns and 10 degrees, to 0 the shortest way: start count -18100, end -18002 (travel 98 tenths, range seen -18080 to -18002, moved for about 100 ms): nearest (0 within one turn)
+RESULT M10 INFO: 2 turns, to 0 the shortest way: nearest (0 within one turn) | 5 turns and 10 degrees, to 0 the shortest way: nearest (0 within one turn) | 5 turns and 10 degrees, to 0 with path byte 2 (MakeCode: clockwise): nearest (0 within one turn) | 5 turns and 10 degrees, to 0 with path byte 3 (MakeCode: counterclockwise): nearest (0 within one turn) | minus 5 turns and 10 degrees, to 0 the shortest way: nearest (0 within one turn)
+RESULTS M0=- M1=- M2=- M3=- M4=- M5=- M6=- M7=- M8=- M9=- M10=INFO M11=INFO
+
+selected M1: reply buffer: one for all motors or one per motor
+selected M0: settle sweep: how short can the wait be
+selected M11: where the zero command goes: power-on pose or a fixed home (first after a power cycle)
+selected M10: absolute move after many turns: unwind or nearest
+selected M9: the zero command, and a second frame right after it
+selected M8: a second frame right after an absolute move
+selected M7: interrupted read and its retry
+
+=== M7: interrupted read and its retry ===
+[M7] stop M3, pause 8000 us, lost reply fetched first: second reply right 5/5, zero 0, other 0, error 0; real pause min 7781 us, median 7873 us, max 17944 us
+[M7] start M3 at 60 %, pause 8000 us, lost reply fetched first: second reply right 5/5, zero 0, other 0, error 0; real pause min 7720 us, median 7873 us, max 7904 us
+[M7] stop M3, pause 8000 us, lost reply not fetched: second reply right 5/5, zero 0, other 0, error 0; real pause min 7843 us, median 7873 us, max 7995 us
+[M7] start M3 at 60 %, pause 8000 us, lost reply not fetched: second reply right 5/5, zero 0, other 0, error 0; real pause min 7781 us, median 7843 us, max 7904 us
+[M7] stop M3, pause 4000 us, lost reply fetched first: second reply right 5/5, zero 0, other 0, error 0; real pause min 3692 us, median 3875 us, max 3875 us
+[M7] start M3 at 60 %, pause 4000 us, lost reply fetched first: second reply right 5/5, zero 0, other 0, error 0; real pause min 3753 us, median 3814 us, max 3906 us
+[M7] stop M3, pause 4000 us, lost reply not fetched: second reply right 5/5, zero 0, other 0, error 0; real pause min 3753 us, median 3814 us, max 3936 us
+[M7] start M3 at 60 %, pause 4000 us, lost reply not fetched: second reply right 5/5, zero 0, other 0, error 0; real pause min 3784 us, median 3814 us, max 3845 us
+RESULT M7 ERROR: the reads died in 'stop M3, pause 2000 us, lost reply fetched first', trial 1 (real pause 1861 us; second reply 0): motor 3 reads angle 0 twice in a row. Switch the Nezha off and on, press Ctrl-D in the serial console, then go on with the experiments that have not run yet
+RESULTS M0=- M1=- M2=- M3=- M4=- M5=- M6=- M7=ERROR M8=- M9=- M10=INFO M11=INFO
+
+
+
+

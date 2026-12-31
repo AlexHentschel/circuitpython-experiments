@@ -173,12 +173,14 @@ work) → `v14` 20.7 KB (index + WS header lines 1–36) + ~0.7 KB per opened ca
 
 ## 9. After adoption (maintained — append newest first)
 
-Watch: the index is `provisional`. Rule (`../../../../universal/MONITORING.md` *Directive index missed a card*): first miss → record it
-here and in MONITORING, then lengthen or reword the generator's cut for that card; second miss → restore the whole-file reads in
-`04-multi-project.mdc § M5` and record it in `MAINTENANCE_BACKLOG.md`. A stale line → regenerate the index.
+Watch: the index is the confirmed read path of both catalogs (since 2026-12-16); the catalogs are never read whole. Rule
+(`../../../../universal/MONITORING.md` *Directive index missed a card*): each miss → record it here and in MONITORING, then reword
+that card's title or cue or lengthen the generator's cut; a second miss within a month → review the index format in
+`MAINTENANCE_BACKLOG.md`. A stale line → regenerate the index.
 
 | Date | Session / task | Card | Index line as it was | What happened | Action |
 |---|---|---|---|---|---|
+| 2026-12-16 | cycle 2026-12-16 review | — | — | no miss recorded in six days; Alex confirmed the index and took the catalogs off their file budgets | `00` / `04` reworded; card cap about 1.4 KB in `check_budgets.py` |
 | 2026-12-10 | budget decision | — | — | Alex approved the recommended raise | index budget 20 → 30 KB (always-on maintenance rule, budget script, cycle checker); room for ~90 new cards; generator cuts unchanged |
 | 2026-12-10 | review of the experiment | — | — | adopted; 119 cards, 16,964 B; ~20 cards of headroom to the 20 KB budget | budget raise recommended to Alex |
 

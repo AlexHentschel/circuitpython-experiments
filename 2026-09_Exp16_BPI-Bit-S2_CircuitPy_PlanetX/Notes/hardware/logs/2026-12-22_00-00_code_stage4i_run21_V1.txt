@@ -1,0 +1,74 @@
+Serial console log of code_stage4i.py, deployment 21 (bench blob before the last docstring edit; dial: scripts/analysis/dial_v1.py),
+second V1 series (steps 7 to 15, Alex reading the dial; his readings are in hardware note C28 (2) to (4)). Nezha V2 firmware V 1.0.2. At the end
+(00:12 to 00:13) the Nezha was switched off while the program ran: commands and reads raised OSError [Errno 5], and button events of C and D
+appeared (the button module on J3 is powered by the Nezha; switching it off reads as presses).
+
+# 2026-12-21 23:59:06 capture of /dev/cu.usbmodem0740D10F1BE91 for 3000 s; soft reboot sent: False
+[23:59:39] [4i] selected step 8: M3 turn(170, CLOCKWISE, speed=30); V1: read the dial when the shaft stands still (the count says 170)
+[23:59:39] [4i] selected step 7: M3 go_home(); V1: when the shaft stands still, turn the dial so that its 0 is at the pointer
+[00:00:31] [4i] step 7 runs: M3 go_home(), count before +0.0
+[00:00:32] RESULT step 7 M3 go_home(): completed, count before +0.0, jump -0.6 (short by -0.6), count after +0.0, in 1017 ms
+[00:00:54] [4i] selected step 8: M3 turn(170, CLOCKWISE, speed=30); V1: read the dial when the shaft stands still (the count says 170)
+[00:00:55] [4i] step 8 runs: M3 turn(170, CLOCKWISE, speed=30)
+[00:00:55] RESULT step 8 M3 turn(170, CLOCKWISE, speed=30): completed, travel +169.7 deg of +170.0 (error -0.3), in 613 ms
+[00:00:56] TRACE step 8: 0:-0.2 131:+34.1 239:+68.8 347:+103.0 454:+137.5 564:+163.0 674:+169.7 782:+169.7 891:+169.7
+[00:01:14] [4i] selected step 9: M3 go_home(); V1: does the pointer come back onto the dial's 0?
+[00:01:15] [4i] step 9 runs: M3 go_home(), count before +169.7
+[00:01:16] RESULT step 9 M3 go_home(): completed, count before +169.7, jump +157.3 (short by +12.4), count after +0.0, in 1009 ms
+[00:01:27] [4i] selected step 10: M3 turn(120, CLOCKWISE, speed=30); V1: read the dial when the shaft stands still (the count says 120)
+[00:01:28] [4i] step 10 runs: M3 turn(120, CLOCKWISE, speed=30)
+[00:01:29] RESULT step 10 M3 turn(120, CLOCKWISE, speed=30): completed, travel +120.0 deg of +120.0 (error +0.0), in 436 ms
+[00:01:29] TRACE step 10: 0:+0.5 132:+36.6 240:+74.4 349:+106.6 456:+119.4 565:+120.0 672:+120.0
+[00:02:23] [4i] selected step 9: M3 go_home(); V1: does the pointer come back onto the dial's 0?
+[00:02:24] [4i] selected step 10: M3 turn(120, CLOCKWISE, speed=30); V1: read the dial when the shaft stands still (the count says 120)
+[00:02:25] [4i] selected step 11: M3 go_home(); V1: does the pointer come back onto the dial's 0?
+[00:02:30] [4i] step 11 runs: M3 go_home(), count before +120.0
+[00:02:31] RESULT step 11 M3 go_home(): completed, count before +120.0, jump +111.4 (short by +8.6), count after +0.0, in 1009 ms
+[00:02:54] [4i] selected step 12: M3 turn(170, COUNTERCLOCKWISE, speed=30); V1: read the dial when the shaft stands still (the count says -170: the dial should read 190)
+[00:02:55] [4i] step 12 runs: M3 turn(170, COUNTERCLOCKWISE, speed=30)
+[00:02:56] RESULT step 12 M3 turn(170, COUNTERCLOCKWISE, speed=30): completed, travel -169.7 deg of -170.0 (error +0.3), in 618 ms
+[00:02:56] TRACE step 12: 0:-0.5 135:-34.7 242:-69.1 351:-103.6 458:-138.3 567:-163.6 679:-169.7 786:-169.7 895:-169.7
+[00:03:20] [4i] selected step 13: M3 go_home(); V1: does the pointer come back onto the dial's 0?
+[00:03:21] [4i] step 13 runs: M3 go_home(), count before -169.7
+[00:03:22] RESULT step 13 M3 go_home(): completed, count before -169.7, jump -161.3 (short by +8.4), count after +0.0, in 1010 ms
+[00:03:42] [4i] selected step 12: M3 turn(170, COUNTERCLOCKWISE, speed=30); V1: read the dial when the shaft stands still (the count says -170: the dial should read 190)
+[00:03:42] [4i] selected step 11: M3 go_home(); V1: does the pointer come back onto the dial's 0?
+[00:03:43] [4i] selected step 10: M3 turn(120, CLOCKWISE, speed=30); V1: read the dial when the shaft stands still (the count says 120)
+[00:03:46] [4i] selected step 11: M3 go_home(); V1: does the pointer come back onto the dial's 0?
+[00:03:47] [4i] selected step 12: M3 turn(170, COUNTERCLOCKWISE, speed=30); V1: read the dial when the shaft stands still (the count says -170: the dial should read 190)
+[00:03:49] [4i] selected step 13: M3 go_home(); V1: does the pointer come back onto the dial's 0?
+[00:04:08] [4i] selected step 14: M3 turn(170, CLOCKWISE, speed=30); a check for the library, nothing to watch: the next step's go_home starts 170 degrees from home
+[00:04:12] [4i] step 14 runs: M3 turn(170, CLOCKWISE, speed=30)
+[00:04:13] RESULT step 14 M3 turn(170, CLOCKWISE, speed=30): completed, travel +170.2 deg of +170.0 (error +0.2), in 646 ms
+[00:04:13] TRACE step 14: 1:+0.5 135:+35.5 244:+70.0 352:+104.4 459:+138.8 568:+163.8 679:+170.2 787:+170.2 896:+170.2
+[00:04:29] [4i] selected step 15: M3 go_home() with a poller; a check for the library: go_home while another task reads the count; is the jump the same as in step 9?
+[00:04:31] [4i] step 15 runs: M3 go_home() with a poller, count before +170.2
+[00:04:32] RESULT step 15 M3 go_home() with a poller: completed, count before +170.2, jump +157.1 (short by +13.1), count after +0.0, in 1015 ms
+[00:04:32] TRACE step 15: 0:+157.1 120:+100.0 228:+29.7 337:+0.7 444:-0.4 551:-0.3 660:+0.0 773:+0.0 886:+0.0 1001:+0.0
+[00:04:32] TRACE step 15: 1117:+0.0 1230:+0.0
+[00:12:32] Traceback (most recent call last):
+[00:12:32]   File "/lib/buttons.py", line 278, in _on_event
+[00:12:32]   File "code.py", line 156, in stop
+[00:12:32]   File "/lib/planetx/motor.py", line 1017, in stop
+[00:12:32]   File "/lib/planetx/motor.py", line 761, in _send
+[00:12:32]   File "/lib/planetx/motor.py", line 553, in command
+[00:12:32]   File "/lib/planetx/i2c.py", line 70, in write
+[00:12:32] OSError: [Errno 5] Input/output error
+[00:12:34] Traceback (most recent call last):
+[00:12:34]   File "asyncio/core.py", line 283, in run_until_complete
+[00:12:34]   File "code.py", line 161, in _run
+[00:12:34]   File "code.py", line 169, in _run_step
+[00:12:34]   File "code.py", line 199, in _run_home
+[00:12:34]   File "/lib/planetx/motor.py", line 965, in encoder_tenths
+[00:12:34]   File "/lib/planetx/motor.py", line 777, in _read_into
+[00:12:34]   File "/lib/planetx/motor.py", line 617, in read
+[00:12:34]   File "/lib/planetx/i2c.py", line 70, in write
+[00:12:34] OSError: [Errno 5] Input/output error
+[00:13:45] Traceback (most recent call last):
+[00:13:45]   File "/lib/buttons.py", line 278, in _on_event
+[00:13:45]   File "code.py", line 156, in stop
+[00:13:45]   File "/lib/planetx/motor.py", line 1017, in stop
+[00:13:45]   File "/lib/planetx/motor.py", line 761, in _send
+[00:13:45]   File "/lib/planetx/motor.py", line 553, in command
+[00:13:45]   File "/lib/planetx/i2c.py", line 70, in write
+[00:13:45] OSError: [Errno 5] Input/output error

@@ -1,0 +1,17 @@
+Serial console log of code_stage4e.py (the stress script, speeds 20, 40, 70 and 100 percent) on the board (BPI-Bit-S2, CircuitPython 10.3.0, UID
+0740D10F1BE9; Nezha V2 firmware 01 00 02), deployment 4 of Notes/hardware/EF05071_speed-and-arrival-log.md: code_stage4e.py blob 384f353, library
+lib/planetx/motor.py blob 94b40f7 on commit db25d11. Nezha not power-cycled since 17:37. Captured read-only, with the host's receive times.
+----------------------------------------------------------------------------------------------------------------------------------------
+# 2026-12-20 18:54:42 capture of /dev/cu.usbmodem0740D10F1BE91 for 150 s; soft reboot sent: False
+[18:54:51] soft reboot
+[18:54:51] [2K[0Gcode.py output:
+[18:54:52] ]0;🐍Wi-Fi: off | code.py | 10.3.0\Stage 4e: motor stress test on M3, M4
+[18:54:52] Nezha motor controller firmware version: V 1.0.2 (raw 01 00 02)
+[18:54:57] starting counts: motor 1 -730, motor 2 423333; 60 turns per motor
+[18:55:20] reads [1050, 576], turns finished [18, 19], cut short [42, 41], stops 302, retries 215, read errors 0, 28 s
+[18:55:20] RESULT STRESS PASS: no wrong value, no stalled turn, no read error; reads [1050, 576], turns finished [18, 19], cut short [42, 41], stops 302, retries 215, read errors 0, 28 s
+[18:55:20] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[18:55:20] Code done running.
+[18:55:20] [2K[0GAuto-reload is on. Simply save files over USB to run them or enter REPL to disable.
+[18:55:20] 
+[18:55:20] Press any key to enter the REPL. Use CTRL-D to reload.

@@ -1,0 +1,26 @@
+# Deployment 45, 2026-12-30 22:09, code_stage4e.py -> /code.py (git blob 8f7a3c6ec8fad884811a1141226331a0f0d9fb7c, TRACE = False: no bus trace, the real load) and planetx/motor.mpy (blob 8cada0ac4246fbfad62d3ea1f758fc63e384d7b7, built by mpy-cross 10.3.0 with -s planetx/motor.py from lib/planetx/motor.py, git blob 825c22cf493121121e7df0972f28359b336dbd55, md5 of all lib .py concatenated in path order 71cd880ac0ad46af229c0bf8d4f8653a)
+# Library: working tree on top of commit bfa43e4, uncommitted (the committed file of the same blob reproduces this run); all other library files as deployment 44; board files checked byte-equal to the build after the write (cmp)
+# Nezha V 1.0.3, not power-cycled (on since before run 43); motors C on M3, D on M4; button module J3, rainbow ring J2; no hands needed; the program started by itself after the write; capture started before the write (python -u scripts/read_serial_log.py), stopped after 'Code done running'
+# reading /dev/cu.usbmodem0740D10F1BE91 at 115200 baud for 240.0s (read-only, no writes)
+[22:09:35] soft reboot
+[22:09:35] [2K[0Gcode.py output:
+[22:09:35] ]0;🐍Wi-Fi: off | code.py | 10.3.0\Stage 4e: motor stress test on M3, M4
+[22:09:35] Nezha motor controller firmware version: V 1.0.3 (raw 01 00 03)
+[22:09:47] starting counts: motor 1 -36403, motor 2 248396; stray zeros in the preparation 0; 60 turns per motor
+[22:10:11] reads [1001, 562], turns finished [12, 11], cut short [48, 49], stops 310, retries 236, stray zeros 1, read errors 0, 36 s
+[22:10:11] RESULT STRESS PASS: no wrong value, no stalled turn, no read error; reads [1001, 562], turns finished [12, 11], cut short [48, 49], stops 310, retries 236, stray zeros 1, read errors 0, 36 s
+[22:10:11] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[22:10:11] Code done running.
+[22:10:11] [2K[0GAuto-reload is on. Simply save files over USB to run them or enter REPL to disable.
+[22:10:11] 
+[22:10:11] Press any key to enter the REPL. Use CTRL-D to reload.
+Traceback (most recent call last):
+  File "/Users/alex/Development/VsCode/CircuitPython/2026-09_Exp16_BPI-Bit-S2_CircuitPy_PlanetX/scripts/read_serial_log.py", line 120, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/Users/alex/Development/VsCode/CircuitPython/2026-09_Exp16_BPI-Bit-S2_CircuitPy_PlanetX/scripts/read_serial_log.py", line 107, in main
+    raw = ser.readline()  # read-only; this script never calls ser.write()
+  File "/Users/alex/Development/PythonVEs/CircuitPython_3.13_VsCode/lib/python3.13/site-packages/serial/serialposix.py", line 565, in read
+    ready, _, _ = select.select([self.fd, self.pipe_abort_read_r], [], [], timeout.time_left())
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

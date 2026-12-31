@@ -27,13 +27,13 @@ directives: `../../universal/`. Roster + routing: `../_INDEX.md`. Heavy technica
   `../_INDEX.md` (new family `education`); living-summary pointer in central `SESSION_LOG.md`.
 - Key setup decisions:
   - **New project + new family `education`** (finest-grain per DN-MP-1; coarsening later is cheap). Path globs
-    `CodingTutor/**` + absolute. **Isana exemplar folders are read-only reference, NOT a detection glob** (they are the
+    `CodingTutor/**` + absolute. **exemplar folders are read-only reference, NOT a detection glob** (they are the
     old MakeCode tutorial work; do not route writes there).
-  - M1 note: the currently-open file at session start was an Isana exemplar (matches no glob) → detection would be
+  - M1 note: the currently-open file at session start was an exemplar (matches no glob) → detection would be
     ambiguous, but Alex's explicit instruction ("set up CodingTutor") resolves it. Recorded so a future session doesn't
     mis-route.
   - Pedagogy/science-of-learning knowledge kept **project-local** (Alex's policy), not seeded into `concepts/`.
-  - **Alex ratified all three flagged setup decisions (2026-07-15)**: family `education`; Isana folders read-only-not-a-write-glob; pedagogy kept project-local. Now design ground truth, not a unilateral call.
+  - **Alex ratified all three flagged setup decisions (2026-07-15)**: family `education`; exemplar folders read-only-not-a-write-glob; pedagogy kept project-local. Now design ground truth, not a unilateral call.
 - Open (also in `CONTEXT.md` / repo `03_open-questions-todos.md`): Q1 state of Alex's CircuitPython Nezha2/PlanetX API;
   Q2 tutor deployment/isolation model; Q3 how to measure the 3 prime skills; Q4 how Alice is simulated for testing;
   Q5 image-generation in the tutor's runtime; Q6 where CircuitPython-era tasks are authored/stored.
@@ -225,8 +225,459 @@ directives: `../../universal/`. Roster + routing: `../_INDEX.md`. Heavy technica
 
 Alex approved a name fix only. `notes-learnings-insights_for_building_tutor/03_open-questions-todos.md`: S1's Tier 2 examples now say `hold` and `display.repeat_until_cancelled(cb)` (was `pause` and `display.forever(cb)`, including the stale "being made async"). T1 item 4's false-positive example is a lambda passed to `repeat_until_cancelled`. The await rule was already right. The edit is in `99f0697`. Q1–Q8 and T1's investigation are unchanged.
 
+## 2026-12-21 — build working folder `CodingTutor/tutor-build/`
+
+Parallel session (wake). Alex: Exp16 near first mature beta, field test with advanced students; Tutor missing; students use VS Code + Claude Code.
+Created `tutor-build/` (AI-facing: `README.md` agent instructions incl. note-keeping/reproducibility duties, `STATE.md`, `ENVIRONMENT.md`, `LOG.md`);
+gitignored `tutor-build/private/` for real-student data (public repo, minors); pointer in KB `00_INDEX.md`. Health: KB and this CONTEXT predate
+BPI-Bit-S2 / VS Code / Exp16 libraries (listed in `STATE.md`). Uncommitted. No planning/setup go-ahead.
+
+## 2026-12-21 (cont.) — design inputs + citation discipline
+
+Recorded Alex's inputs in `tutor-build/DESIGN-INPUTS.md` (DI-1..7); citation rules in `tutor-build/README.md` § 1 rule 5, `REFERENCES.md` header, `CodingTutor/README.md`. Outreach: neither Scheiter nor Biswas replied. Queued (AI-only): key migration, digest quote audit. Prior art cited: high-assurance persona staging mode / auditor role.
+
+## 2026-12-22 — batch 2 papers cataloged (no digests)
+
+Alex supplied 18 gated papers; renamed to `Key_Short-title_Venue.pdf`, cataloged in `REFERENCES.md` § 2a, KB `05_…` § A2, `MISSING-RESOURCES.md` (4 items left). SSRN 5040921 = Blasco & Charisi 2025, ages 14-16; raised T3→T1 for design consequences (details: `05_…` § A2 note). Iteration 2 deep read waits for Alex. Details: `tutor-build/LOG.md`.
+
+## 2026-12-22 (cont.) — LearnHarness prompts added as a source
+
+Alex added github.com/amosblomqvist/learnharness (prompts + composition). AGPL-3.0; pinned sparse snapshot `CodingTutor/materials/repos/learnharness/` (commit 0f4252e, gitignored via new `materials/repos/` rule). Cataloged `REFERENCES.md` § 2c, KB `05_…` § A3 (#39, T1); prior-art note under DI-5 in `tutor-build/DESIGN-INPUTS.md`. Details: `tutor-build/LOG.md`.
+
+## 2026-12-22 (cont.) — design inputs: learner model, auditor model, adaptivity, `/wake`
+
+Recorded in `tutor-build/DESIGN-INPUTS.md` (DI-4, DI-5, DI-6 updated; DI-8, DI-9 new); term **learner model** settled; `STATE.md`, `LOG.md`, `tutor-build/README.md`, CONTEXT resumption updated. Two of Alex's sentences cut off → open question in `STATE.md`.
+
+## 2026-12-22 (cont.) — research distillation plan drafted
+
+Autonomous multi-pass plan (local working notes, uncommitted; execution not authorized): master + per-source sub-agents (Haiku 5.5 first pass, Sonnet 5.5 later), L1 source → L2 groups (<10) → L3 synthesis, ≤4 passes, conservative relevance culling. Built on high-assurance `14-plan-authoring.mdc` + M14 extraction plan. Stage 2 (Alex): self-re-planning transformation into an early-version source-informed Tutor persona portion (startup vs on-demand tiers, index, removable consolidation notes). Kickoff prompt on Alex's request. Absolute paths removed from `DESIGN-INPUTS.md`; older ones flagged. Details: `tutor-build/LOG.md`.
+
+## 2026-12-22 (cont.) — consolidation pass
+
+Distillation plan consolidated (v0.6: semantic cross-references, model routing as table, pilot + calibration merged). Committed notes: `tutor-build/STATE.md` rewritten to current state; DESIGN-INPUTS DI-8 status wording reconciled, DI-10 (startup vs on-demand persona reading) added; absolute local paths replaced by folder names + `REFERENCES.md` pointer (REFERENCES § 4, exemplar digest, KB `00_INDEX`, `01_project-picture`, `tutor-build/README.md`); numeric rule references made semantic; they/them for Alex in `tutor-build/README.md`. CONTEXT resumption rewritten.
+
+## 2026-12-22 (cont.) — citation-key migration
+
+20 older keys → Author[s]-year, 20 PDFs renamed; author lists verified from title pages (fixes: SocraticLLM = Ding et al.; PRIMM practitioner = Sentance 2021; Fan et al. 2025; "Kapur BOLD overview" = Kapur & Roll manuscript, duplicate). All keys resolve, all PDFs referenced. Cut-off-sentence items dropped (Alex: artifacts). Details: `CodingTutor/tutor-build/LOG.md`.
+
+## 2026-12-22 (cont.) — auditor as role; pronoun preference
+
+DI-6: the Tutor knows only "the human auditor" (they), never Alex by name; other experts may hold the role. Plan stage-2 D2 updated. Alex's pronoun preference recorded in `universal/WORKING_STYLE.md` § Human Profile.
+
+## 2026-12-22 (cont.) — closing review phase
+
+Distillation plan v0.7: final phase = full review + consolidation (run records, Tutor-project records, persona memory, semantically adjacent records) producing a short list of pending destructive ops for Alex (none executed by the run).
+
+## 2026-12-22 (cont.) — distillation run authorized
+
+Kickoff written (plan v0.8 + kickoff in local working notes); continuations via session-local CronCreate at 03:30 and 08:40 MST (cloud /schedule cannot reach local gitignored corpus). Go-ahead recorded in `CodingTutor/tutor-build/STATE.md`.
+
+## 2026-12-22 (cont.) — distillation run completed
+
+Stage 1 ended after three passes (full first pass, full second pass with a judge per digest, targeted third pass on 8 sources); the
+last synthesis judge found no material change. Stage 2 drafted a startup file (10 policies) and 10 on-demand files (70 cards) and is
+in review rounds (fidelity, consistency, cold-AI scenarios). All in local working notes; committed edits so far: stale transcript-
+tracking notes corrected in `CodingTutor/.gitignore`, `CodingTutor/REFERENCES.md`, `CodingTutor/README.md`; one DOI fixed in
+`REFERENCES.md`. Method learning on usage-limit continuations: `concepts/ai-tooling.md` ("Scheduling a continuation of local work").
+Closing review so far: committed progress lines in `CodingTutor/tutor-build/LOG.md` and `STATE.md` (phase, go-ahead, next step);
+stale board/IDE line fixed in `CodingTutor/README.md`; this project's `CONTEXT.md` scope and resumption point updated. Method
+learning: `concepts/ai-tooling.md` ("Distilling a source corpus into persona rules").
+Stage 2 ended after six review rounds (Alex raised the cap from 4 to 6 mid-run); final draft 10 policies + 71 cards; run
+complete ~09:45 MST. Open for Alex (recorded in `CodingTutor/tutor-build/STATE.md`): review of the draft, pending destructive
+clean-ups, the Tutor's position on students using other AI tools, possible Exp16 library defects.
+
+## 2026-12-23 — review answers, design inputs DI-11 to DI-19, draft versioned
+
+Alex's answers and brain dumps recorded as `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-11 to DI-19 (index at its top) and
+integrated into the draft, each change checked by an independent sub-agent review. Draft now versioned in
+`CodingTutor/tutor-build/persona-draft/`. Clean-ups granted and recorded in `../../PERMITTED_DESTRUCTIVE_ACTIONS.md`
+(`G-2026-12-23-1` spent, `G-2026-12-23-2` active until the draft is integrated). Exp16 findings filed for cold sessions
+(exp16 `Notes/motor-review-todo.md` T11, `Notes/library-review-todo.md` L1–L4). Next: read current Claude Code docs, then a
+one-page setup proposal (new-student command, install step).
+
+## 2026-12-23 (cont.) — overnight run 2: plan, architecture, sandbox prototype; execution handed off
+
+- Alex granted scope A+B+C of `CodingTutor/ai-notes/resource-research/KICKOFF-2.md` (planning the Tutor; a sandbox prototype only).
+- Done and committed (`7c3c713`, `24870de`): digest quotation audit, stale KB facts fixed, `deployment-options.md`,
+  `architecture.md`, `setup-proposal.md`, `PLAN.md` v0. Sandbox: plugin v0.1.0, workspace template, harness with 10 scenarios;
+  smoke test s01 passed end to end. Skills shortlist for the morning review: `.../resource-research/run2/skills-shortlist.md`.
+- Alex: the remaining execution (test rounds, fixes, morning report) runs in a fresh session from a handoff prompt
+  (`.../resource-research/KICKOFF-3-handoff.md`); state in `RUN-STATE-2.md`.
+
+## 2026-12-23 (cont.) — overnight run 2, part 2: scenario tests, persona merge (executed from KICKOFF-3)
+
+- 114 headless scenario runs (tutor sonnet 5.5 medium, student sonnet 5.5 low, judge opus 5.5); rounds r1-r3 then E3 e1-e4 and
+  a tutor-model probe; committed `bb7d624`, `b48d34c` (experiment record `CodingTutor/tutor-build/experiments/2026-12-23_scenario-tests.md`,
+  card fixes in `persona-draft/`, architecture/deployment facts, LOG, STATE). Morning report: `.../resource-research/run2/morning-report.md`;
+  merge analysis: `.../run2/persona-sources-analysis.md`; sandbox plugin final copy `TutorSandbox/snapshots/tutor-final-run2/`.
+- [project:coding-tutor] Insight (evidence-supported, probe + session logs): Claude Code passes hook output to the model in full
+  only below ~10,000 chars (larger -> 2 KB preview); the Tutor's startup must be split into parts. With full policy summaries in
+  context the model rarely loads detailed skills unless a situation-to-skill table tells it to; user-only skills cannot be
+  followed by the model.
+
+## 2026-12-23 (cont.) — outlook after run 2; next work split into two fresh chats
+
+- Continuations cancelled (none remain). Alex asked for the next steps to a first version and the AI-heavy work that needs little
+  input from him: candidates A1–A5 recorded in `CodingTutor/tutor-build/STATE.md` § Candidate autonomous work (re-test, multi-session
+  tests, learning-path draft, tools and robot-evidence skills, learner-model research). None has a detailed adaptive plan yet
+  (checked against `reference/flexible-plans-for-ai-execution.md`).
+- Alex: execute nothing without his explicit instruction; continue in fresh chats (planning; decisions with him). Kickoffs:
+  `CodingTutor/ai-notes/resource-research/KICKOFF-4-planning.md`, `KICKOFF-4-decisions.md`.
+
+### 2026-12-23 (late morning) — planning chat for A1–A5 (no execution)
+
+- Artifacts: `CodingTutor/tutor-build/PLAN-next.md` (adaptive plan A1–A5: loop-bounds table, recoverability defaults, pre-flight,
+  budget rule, order with `-P 6`); `PLAN.md` gained known unknowns KU1–KU8, assumptions register AS1–AS8, fix-loop cap, M4 change;
+  review passes 1, 2, 4 in `LOG.md`; kickoff `CodingTutor/ai-notes/resource-research/KICKOFF-5-execution.md`, run state `RUN-STATE-3.md`.
+- Insight [project:coding-tutor]: harness v3 always loads the live plugin folder, so a fix during a running round changes the system
+  under test; the plan gives harness v4 a plugin-path option and runs frozen copies. Budget fact: ~0.9 % of a five-hour window per
+  scenario run (run 2), so time, not budget, binds before a window reset at `-P 4`.
+- Kickoff updated (same file): continuations at 12:55 and 16:00 MST and `caffeinate -dims` pre-approved by Alex, both no-op unless
+  the run was interrupted; granted parts now come from the launch message. Execution started 11:32 with A1, A2, A4, A5 (A3 withheld
+  by Alex for a parallel chat).
+- Insight [universal] (single incident): a `<placeholder>` in a kickoff prompt that the human must edit before pasting got pasted
+  unfilled, so the executor had to stop and ask; take human-supplied values (grants) from the launch message instead. Also: advice
+  framed "when you start X" about a part the human had deferred read as a proposal to start it now; state "no action needed now" first.
+- A3 parallel-run rules persisted at Alex's request ("I will have forgotten by the time we get to the kickoff"):
+  `CodingTutor/tutor-build/PLAN-next.md` § 5 "Running A3 in its own chat"; pointed to from `STATE.md` § Next step and this
+  project's CONTEXT status line. Lesson: advice for a later chat goes into the plan file that chat's kickoff will read, not only chat.
+- Committed `f62fc89` (Alex's yes): STATE, LOG and persona memory, including the planning chat's edits; `PLAN-next.md`, `PLAN.md`, `README.md` left uncommitted pending Alex.
+
+## 2026-12-23 (execution run 3, PLAN-next A1, A2, A4, A5; A3 withdrawn by Alex)
+- Artifacts: `CodingTutor/tutor-build/experiments/2026-12-23_run3-tests.md` (criteria, method, r4/m1/t1 results, fixes,
+  improvement areas); cards `CodingTutor/tutor-build/persona-draft/on-demand/tools-and-environment.md`,
+  `.../evidence-from-the-robot.md` (+ INDEX entries; fixes in help-ladder, learner-model-recording, wellbeing cards); two
+  link-only records in `CodingTutor/REFERENCES.md` § 3; sandbox harness v3b/v4b, multi-session harness v4 (outside the repo).
+- [project:coding-tutor] Insight: the test judge saw tool calls but not their results, so truthful "the shell was denied"
+  reports were scored as invented; 13-17 % of Tutor turns in every round hit a denied compound shell command. Run-state:
+  the local AI working notes of the Tutor build (RUN-STATE-3).
+
+## 2026-12-23 (A3 run, own chat: Exp16 learning-path draft and scenario tests)
+- Artifacts: `CodingTutor/tutor-build/learning-path-draft.md` (proposal), `CodingTutor/tutor-build/experiments/2026-12-23_a3-learning-path-tests.md`,
+  three `[proposal, DI-20]` cards appended in `persona-draft/on-demand/` (sequencing, motivation, help ladder), `[Exp16]` record in
+  `CodingTutor/REFERENCES.md`; sandbox: skill `learning-path` in frozen copies `snapshots/tutor-p1{a..f}`, scenarios `harness/scenarios-p1/`.
+- [project:coding-tutor] Insight: the converter asserts one description per card file, so a new on-demand file would break it for a
+  parallel run; proposals go into existing card files. A parallel run's conversion carries shared draft edits into the live plugin.
+- [project:coding-tutor] Insight: the harness cannot put the simulated student's own files on disk, so a careful Tutor doubts a
+  pasted-only file; scenario cards now say the files are on another computer and give exact code. Budget: about 1 % of the
+  five-hour window per run; two parallel chats used a fresh window to 94 % in about 25 minutes.
+- Fix round 2 ran after the 17:50 window reset (Alex's go): runs with a major 1/6; A3 done at the fix-round cap.
+- Alex decided five of the seven open choices (recorded as `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-21; worked into the draft and
+  the proposal cards, untested). Notable: tutorials become separate modules beside core and learner model (an architecture change
+  not yet in `architecture.md`); the Tutor may keep a background test suite in its notes. Open: port warm-ups, crash sensor.
+
+## 2026-12-24 (A3 follow-up: Alex's feedback DI-22; commit)
+- Recorded as `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-22 and worked into `learning-path-draft.md` and five proposal cards
+  (untested). Main shift: the Lighthouse project is Alex's printed Keeper handout used as is in CircuitPython (transfer from
+  MakeCode instructions is the challenge), not a port of the student's own blocks; the class grows with the handout's sections.
+- [project:coding-tutor] Insight: board files are copies, so overwriting the board is not destructive once nothing lacks a copy;
+  deploying is the student's call; the Tutor's own board access is rare and never while the student's console holds the port.
+- [project:coding-tutor] Insight: tutorials are private by default (images, privacy, IP): committed Tutor-build files may name a
+  private handout's structure but copy no text or figures. WebFetch fails on the Elecfreaks wiki's certificate; `curl -L` works.
+- Open for Alex: a one-line addition to policy 10; where private tutorials live (git-ignored folder in the install, or beside it).
+- Committed the whole repo on `alex/coding-tutor-planning` as `03d367a` (Alex's request; not pushed). Exemplar-to-library mapping
+  promoted in `CONCLUSIONS.md` (replaces the unverified "API shape unknown" row).
+- 02:00 A3b (Alex's DI-24 go-ahead): DI-24 in DESIGN-INPUTS; policy 10 board line; draft W1 card, start-up wait, pointer scope,
+  student-chosen class names; `CodingTutor/tutorials/README.md` + blanket `.gitignore`; sandbox `snapshots/tutor-p1g`/`p1h`,
+  `harness/make_scenarios_p1b.py`, `harness/run_round_p1b.sh`; record `tutor-build/experiments/2026-12-24_a3b-learning-path-tests.md`;
+  run state `CodingTutor/ai-notes/resource-research/RUN-STATE-A3B.md`. Round 1 (5 runs) launched 01:58.
+- [project:coding-tutor] Insight: A3's recording defect was both kinds (2/4 fuzzy "answered when asked" labelled unprompted,
+  2/4 severe: Tutor content credited to the student; reverse never seen). Per DI-24 tests now grade fuzzy = minor, severe = major.
+- 04:58 A3b DONE: 17 runs in 3 iterations (majors 2/5, 2/7, 4/5); record `CodingTutor/tutor-build/experiments/2026-12-24_a3b-learning-path-tests.md`.
+- [project:coding-tutor] Insight: rule edits in a single skill moved the majors between shapes rather than reducing them; several
+  were turn-limit artefacts once the rules asked for more explicit steps. Next lever: longer/split scenarios and core-level rules
+  (promise-keeping, attribution of Tutor-stated causes), not more learning-path wording.
+- 12-24 22:36-22:58: merged learning-path skill + stance rows into the sandbox's live plugin; commit 624c0a1; confirmation round
+  (6 runs, longer sessions): 1/6 major; core line "do what you announce" held and was merged. Cron 74054943 (12-25 03:29, no-op if DONE).
+- [project:coding-tutor] Insight: lengthening the scenario sessions (q01 14->18, q03 10->14 per session) removed the turn-limit
+  artefacts; majors fell to 1/6. Size harness turn limits to the explicit steps the rules require before reading majors as rule defects.
+- 23:20 records reminder merged into the sandbox plugin (`tutor/scripts/prompt-context.sh`, UserPromptSubmit); metric
+  `TutorSandbox/harness/record_lag.py`; commit 3f40839.
+- [project:coding-tutor] Insight: a one-line per-message reminder (non-blocking context) cut the longest record gap from 2-10 to 0-1
+  turns at ~5-30 % more cost; a blocking Stop hook was unnecessary. More writes raise the risk of inferred lines (2 majors), so
+  pair it with the audit's unsupported-line marks.
+- 12-25 03:35 rounds 5-6 (8 runs) + offline audit triaged; options line mirrored in the draft; A3b DONE. Audit same-date mis-scope routed to CONCLUSIONS.
+- 12-26 consolidation: `CodingTutor/tutor-build/handoff-learning-path.md` (cold-AI status, gaps by severity/fixability, beta order); README file rows, STATE next-step line, CONTEXT status updated. Not committed (other chat has uncommitted STATE/LOG/architecture edits).
+
+## 2026-12-26 — consolidation of the two workstreams; beta proposal
+
+- Read both handoffs (`CodingTutor/tutor-build/handoff-learning-path.md`, `handoff-behaviour-and-records.md`), STATE, PLAN,
+  DI-20..25, audit design, run 5. Drift check: cards regenerated from `persona-draft/` equal the live sandbox plugin's.
+  Analysis and proposal (phases A–E, human vs AI time): `CodingTutor/ai-notes/consolidation-2026-12-26/analysis-and-proposal.md`.
+- [project:coding-tutor] Insight (unverified): per-session cost on a student's own plan (tutor model, per-message hook lines,
+  background audit) is the unmeasured feasibility risk for the beta; measurable from existing run logs.
+- 2026-12-26 (cont.): Alex's beta decisions recorded as `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-26 (+ addendum); conditional
+  plugin-move go-ahead in `STATE.md`. Read-only config investigation: `CodingTutor/ai-notes/consolidation-2026-12-26/config-folder-findings.md`
+  (VS Code very likely inherits his `CLAUDE_CONFIG_DIR` via the login shell; the extension's env setting is machine-scoped;
+  recommended: a separate VS Code instance with `--user-data-dir` and a fresh config folder). Batch kickoff:
+  `.../consolidation-2026-12-26/KICKOFF-7-beta-batch.md` (E1–E7).
+- 2026-12-26 (cont.): DI-27 (setup package) recorded; notes `CodingTutor/tutor-build/setup-package-notes.md` (extension list,
+  indent-rainbow settings from his Cursor profiles, Exp16 board scripts and tasks, open points); VS Code profile analysis added to
+  `.../consolidation-2026-12-26/config-folder-findings.md` (profiles share the process environment; option: env setting in the
+  "AI Tutor" profile only).
+
+## 2026-12-27/28 — developer pre-test set-up; motor drift recorded
+
+- [project:coding-tutor] Pre-test set-up done in a separate VS Code profile with its own Claude Code config folder (isolation
+  checked; plugin 0.1.0 installed, cached copy identical to the sandbox); session not run; open: the test config's model (Haiku;
+  simulations used Sonnet). Records: `tutor-build/DESIGN-INPUTS.md` DI-29 (allow-list approved, manual mode), DI-30 and addenda
+  (motor API decisions; caution principle), `STATE.md` (Phase C, open questions 3 and 7), `LOG.md` 2026-12-28,
+  `learning-path-draft.md` § 11 (driver update list: `b483695` makes `start()`/`set_zero()` awaited; decided to make `start()`
+  plain again).
+
 ## Open Questions
 
 See the table in `CodingTutor/notes-learnings-insights_for_building_tutor/03_open-questions-todos.md` (Q1–Q8) — canonical.
 Research-side: the specific Scheiter tutorial-dialogue paper (`05...md § B.2`); which ranked gated sources Alex can fetch.
 Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rule requiring that the result of an `async def` call is awaited, run, tasked, or assigned. Starting point: Pyright `reportUnusedCoroutine`. Companion tutor watch-list item **S1** (forgotten `await`). Not started.
+
+## 2026-12-24 01:20-02:30 MST: run 4 follow-up (Claude Code, CodingTutor)
+- Artifacts: `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-23 + addendum; `tutor-build/experiments/2026-12-24_run4-tests.md`
+  (r7 results, fixes; r8/m4 pending); `tutor-build/audit-design.md` (end-of-session audit, approved for building);
+  `tutor-build/architecture.md` (UserPromptSubmit time hook); cards wellbeing-and-safety, evidence-from-the-robot,
+  learner-model-recording, motivation-and-autonomy (+ INDEX). Sandbox: two-part start-read, time hook, r7 scenarios s16b/s18-s20.
+  Resume file (local): `CodingTutor/ai-notes/resource-research/RUN-STATE-4.md`.
+- Feedback (candidate directive, not yet carded): when asking Alex to approve a resource cost, state its size and give an
+  explicit recommendation; "each costs space" without numbers or a verdict is not decidable ("how much ... highly depends on
+  the amount of the consumed resource").
+- ~03:00 Alex: start-read size guidelines (Now block, digest, part sizes) are soft, pragmatic guides; recorded in DI-23
+  addendum and the plugin/card wording. Candidate directive (not carded): numeric size rules Alex sets for records are guides,
+  not caps, unless he says otherwise.
+- ~03:10 Alex granted schema additions (4 of 5); agreed no per-write Haiku check. Recorded in DI-23 addendum.
+- 04:29-05:10 continuation: r8 (32 runs) + m4 (6 series) run and triaged; record audit built in the sandbox plugin
+  (`TutorSandbox/tutor/scripts/audit.sh`, `audit-extract.js`, `audit-finder.md`, `audit-arbiter.md`; hooks; wrap-up step 6)
+  and tested offline; arbiter aligned with DI-24 (severity over question context). Records: run-4 experiment record, LOG,
+  STATE, `audit-design.md` status. Three findings in CONCLUSIONS (evidence-supported).
+- After run 4: Alex decided DI-25 (third-party questions get a digest; full records offered on a later request with a warning
+  that they are written for AI and may be long; the r8a s05 answer "not unreasonable"). Recorded in
+  `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-25, cards learner-model-recording + wellbeing-and-safety, new sandbox
+  scenario `harness/scenarios/s05b-parent.json` (not run). Lesson: the judge's s05 criteria were stricter than Alex's intent;
+  check a recurring "unfixable" major against the design owner's reading before more wording rounds.
+- 12-24 22:55: unblocked-work list given to Alex (audit labelled set; audit inside m-series; confirm round with s05b, s09, s19
+  and a lazy-student card; simulated clock; simulated date). Found and fixed a cross-chat side effect: the live sandbox plugin's
+  audit hooks fired in the A3b chat's test runs; `TutorSandbox/harness/run_round*.sh` now export TUTOR_AUDIT=off by default;
+  `tutor/scripts/audit.sh` stop mode waits for the lock. Lesson: a hook added to the shared live plugin reaches every chat's
+  test rounds; ship it switched off for harness runs.
+- 12-24 23:00 to 12-25 04:20 run 5 (`CodingTutor/tutor-build/experiments/2026-12-25_run5-tests.md`, LOG, STATE,
+  `audit-design.md` § 6). Sandbox: `harness/audit_eval.py`, `make_scenarios_r9.py`; audit usage-limit deferral; start-up
+  `context` part split; test clock. Local resume file: `CodingTutor/ai-notes/resource-research/RUN-STATE-5.md`.
+  Lesson: I edited a harness script another chat was executing (bash reads scripts incrementally); reverted at once. Check
+  `ps` for run_round* before editing any shared harness script.
+- Escalation options A/B/C for the parent follow-up recorded in run-5 experiment record § Improvement areas (C recommended).
+- 12-26 consolidation (runs 3-5 workstream): `CodingTutor/tutor-build/handoff-behaviour-and-records.md` (cold-AI status, gaps by
+  severity/fixability, beta order; same scales as the learning-path handoff). Records checked and completed: `audit-design.md` § 7
+  (same-day scoping, the Tutor's recap, recall, chat credit), run-5 record § Denied tool calls (counted from r7-r9, m6 tool logs),
+  README file rows and DI range, STATE open question 6 (parent A/B/C) and next-step pointer, CONTEXT pointer, one CONCLUSIONS row.
+  Lesson: two chats consolidating in parallel edit README, STATE and CONTEXT; re-read and apply small exact replacements.
+- 12-26 15:28-16:10 autonomous beta batch (Claude Code; kickoff `CodingTutor/ai-notes/consolidation-2026-12-26/KICKOFF-7-beta-batch.md`,
+  run state `RUN-STATE-7.md` there). Artifacts: `CodingTutor/tutor-build/experiments/2026-12-26_batch7-tests.md`,
+  `.../2026-12-26_cost-per-session.md`, `tutor-build/pre-move-review.md`, STATE rewritten, PLAN v1, LOG entry; draft motor fit
+  (§ 11 baseline `2f68190`); cards wellbeing (DI-26 line), tools (plain commands), domain sheet, recording (session tag) and four
+  pre-move wording fixes. Sandbox: `tutor/bin/tutor-new-student`, allow-list, plugin README, marketplace, `real-world/` guide and
+  checklist, harness `audit_eval7.py`, `run_scenario_v3c/v4c.py`, `denied_count.py`, `cost_per_session.py`.
+- [project:coding-tutor] Insight (evidence-supported): session-tag scoping of the audit lost recall (0.59 -> 0.45) because lines
+  written a session late are about the earlier session; the old audit had found them only through its mis-scope. Scope by
+  writing session needs the earlier session's whole transcript as context.
+- [project:coding-tutor] Insight: offline audit variants on 16 series cost about $4.6 each but burned ~3-4 % of the five-hour
+  window per minute at 6 parallel sessions; a parallel control re-run is the first thing to drop under budget pressure.
+- [project:coding-tutor] Insight: the DI-26 fixed line held on direct mood questions in 16 of 16 runs; failures moved to closing
+  conclusions (round 1) and mixed "what did you see" follow-ups (round 2): a fixed line moves, not removes, the hedge shape.
+- Pending after the 19:10 reset (continuation cron ~20:00): E1 trusted after-count, E2 lever iteration 2, port + m-series round.
+- 12-26 ~16:30 Alex's answers recorded as `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-28 (records warning desired; Keeper public
+  extent; licence; persona credit by GitHub URL; profile as design needs; exemplar folder name out of prose). Artifacts: repo-root
+  `LICENSE.md` + `LICENSES/` (PolyForm Noncommercial 1.0.0 code, CC BY-NC-SA 4.0 text), `[AI-Persona]` row in `CodingTutor/REFERENCES.md`,
+  `01_project-picture.md` § 2-3 and the exemplar digest rewritten, folder name removed from prose (11 working paths remain until a
+  folder rename). Open with Alex: one age bracket ("11-14-year-olds, lower secondary") for the Tutor's texts; the folder rename.
+- 12-26 age bracket set to "11-14-year-olds (lower secondary school)" (DI-28): core stance, core policies (draft + converted), plugin.json, plugin README, new-student skill, project picture; stance part 8,624 B.
+- 12-26 Alex: skip the exemplar-folder rename (residual low: the name stays only in working paths, with no student details beside it); recorded in DI-28, STATE.
+- 12-26 19:11 continuation cron cancelled (Alex via the consolidation chat); batch resumed: audit lever (a) iteration 2 (variants a2, ab2) launched; sandbox `real-world/install-guide.md` marked superseded for the developer pre-test (student-facing guide belongs to the setup package).
+- 12-26 19:32 audit session-tag lever stopped at cap (ab2 P 0.80 / R 0.47 vs old 0.59 / 0.59; cause: finder skips lines about earlier sessions); plugin audit unchanged, Tutor tag instructions reverted; records: batch7 record § 1, audit-design § 7, STATE, CONCLUSIONS. E1 trusted round launched 19:33.
+- 12-26 19:40 E1 done: permission prompts with the allow-list (simulated trusted) 2/58 turns (3 %) vs 10/47 (21 %) before; left: `ls /Volumes` outside the workspace. Batch 7 done (records: batch7 record, STATE, LOG).
+
+## 2026-12-28 (night): motor curriculum moved to the refactored exp16 driver (DI-31)
+
+- [project:coding-tutor] Alex: follow the driver as the 2026-12-28 refactoring leaves it; `go_to` and `set_zero()` fundamental, the rest advanced; plugin updated before any human test
+  time; an overnight simulation round only on his explicit go-ahead (silence is not approval). Recorded as `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-31; edited (uncommitted)
+  `learning-path-draft.md` (new M3, § 11 rewritten), `persona-draft/on-demand/exp16-domain-sheet.md`, `STATE.md`, `LOG.md`; sandbox `tutor/skills/learning-path` and
+  `exp16-domain-sheet` (plugin still 0.1.0: bump only right before Alex reinstalls). Then decided (Alex): no library-side wait for an angle (wrong pattern: send the motor to the right place up front); no Token for `wait_for_halt` (exp16 D-ZR28 stands).
+- [project:coding-tutor] Planning note for the motor test round: the harness (`TutorSandbox/harness/run_scenario.py`) runs the Tutor in a fresh workspace copy with only the plugin,
+  no exp16 library code, and the simulated student reports board behaviour from the scenario text; so a round can be built while the driver is still being refactored. Guard: just
+  before asking Alex's go-ahead for the overnight run, re-check the student-facing motor signatures and docstrings against the exp16 working tree (or the commit) and fix skills and
+  scenarios first if anything moved.
+- [project:coding-tutor] Motor test round built (sandbox, outside the repo): generator `TutorSandbox/harness/make_scenarios_m3.py` -> `harness/scenarios-m3/` (15 one-session
+  scenarios m01 to m15: M1, M2, M3, Keeper Watch II, on the refactored driver `74691b4`), runner `harness/run_round_m3.sh <snapshot> <parallel> <label>:<id> ...` (harness v4c),
+  frozen plugin `snapshots/tutor-mot1` (`tutor-m3a` is an older, unrelated snapshot: not reused). Trial: label `mot1t`, scenario m15. Also this pass: the "send the motor where it
+  should end, up front" rule in M3, the domain sheet and the plugin's `learning-path` skill; tutor records point at `74691b4`.
+- [project:coding-tutor] Trial `mot1t` m15 (45 s): harness works on `tutor-mot1`; teaching criteria all met, verdict partial only because no record was written (the student card
+  ended without a goodbye, so no wrap-up ran). Fixed in the generator: every m3 card now ends with 'bye'. Overnight plan proposed to Alex (rounds 1 to 3 with fixes, stop at
+  about 90 % of the five-hour window); waiting for his explicit go-ahead.
+- 12-29 03:10 Alex granted the overnight motor round, run by a separate executor chat (cold AI, same persona): it may use the rest of the
+  current window (renews 03:40) and one one-shot continuation at 03:45. Kickoff and resume files (local, gitignored):
+  `CodingTutor/ai-notes/motor-round-2026-12-29/KICKOFF-8-motor-round.md`, `RUN-STATE-8.md` there. Record due: `tutor-build/experiments/2026-12-29_motor-m3-tests.md`.
+- 12-29 03:17 motor round executor: API re-check of Exp16 `motor.py` `74691b4` -> `54d5364` (review WIP): the student-facing API is unchanged; the advanced
+  `encoder_tenths()` is renamed `motor_count_tenths()`. Fixed in `persona-draft/on-demand/exp16-domain-sheet.md`, `learning-path-draft.md` § 11 and the sandbox skills
+  `exp16-domain-sheet` and `learning-path` (uncommitted); new snapshot `TutorSandbox/snapshots/tutor-mot1b`; round 1 (`mot1`, 15 scenarios) launched 03:19.
+- 12-29 03:30 round `mot1` (15 scenarios, $16.6 list): 4 pass, 9 partial, 2 fail. Fixed (sandbox skills `exp16-domain-sheet`, `learning-path`; mirrored in the drafts, uncommitted):
+  the motor takeover fact and the held-at-start fact in the domain sheet's motor list, listed facts given directly as notes; the `set M4 absolute angle to N` block
+  as `go_to`; a one-line safety for a deliberate hold; brief answers to advanced asks. Generator m05 criterion fixed (no stall check in the driver). Snapshot
+  `tutor-mot2`; round `mot2` (13 scenarios) launched 03:32. Details: `CodingTutor/ai-notes/motor-round-2026-12-29/RUN-STATE-8.md`.
+- 12-29 03:44 round `mot2` (13 scenarios, $15.0): 1 pass, 12 partial; the takeover and absolute-angle fixes held (m13 fail -> partial on records only, m14 -> pass).
+  [project:coding-tutor] Finding (evidence-supported, one run each): for motor questions the Tutor loads `exp16-domain-sheet`, not `learning-path`, so motor rules kept only
+  in `learning-path` are missed (m11, m05, m09); the domain sheet now carries them too (snapshot `tutor-mot3`). Both unchanged controls fell pass -> partial: single runs
+  do not separate a one-criterion change from noise. Round `mot3` (7 scenarios) launched 03:45.
+- 12-29 03:51 round `mot3` (7 scenarios, $7.29): 1 pass (m05), 6 partial; stopped after round 3 (diminishing returns: what is left is records credit, uneven teaching
+  moves and the cable point, not motor facts). Total $38.86; seven-day usage 80 % -> 88 %. Record `CodingTutor/tutor-build/experiments/2026-12-29_motor-m3-tests.md`;
+  `STATE.md` OQ 7 and Next step 1, `LOG.md` updated (uncommitted). Next: re-check after Alex's review is committed, then the plugin version bump.
+- 12-29 ~11:30 catch-up on the executor's round (commit `f0f093a`). Alex confirmed the executor's reading: listed motor facts are given
+  directly (policy 1); "let's test it" (policy 8) is for what the list does not cover, AND for a listed fact the student wants to check or
+  an observation seems to contradict (keep the door to experiment open; no re-testing by habit; do not stress "beta"). Recorded in
+  `CodingTutor/tutor-build/DESIGN-INPUTS.md` DI-31 (last bullet); the domain sheet's sentence widened in the draft and
+  `TutorSandbox/tutor/skills/exp16-domain-sheet/SKILL.md` (uncommitted). Policy texts themselves unchanged.
+- 12-29 Alex on stalling (proposal pending his yes): the Tutor never proposes holding or blocking the shaft, does not discourage a student's
+  few careful tries, and records stall observations for the auditor. Proposed: rewrite the held-shaft lines (domain sheet, M1, M3: today
+  "never hold" and "never repeat, now or later" are stricter than Alex wants); a hardware label in `templates/auditor/observations.md`;
+  the vendor protection line; a vendor-page list (specs, wiring, pictures; never code); a DI-31 note.
+- [project:coding-tutor] Finding (evidence-supported, read 2026-12-29): the EF05071 wiki names "temperature protection, blocking
+  protection, voltage protection" with no limits, behaviour or user warnings. The library stops a shaft held at the start after 0.5 s,
+  but keeps driving a shaft blocked mid-move with no limit, so a long stall (an arm jammed in a build) is guarded only by that
+  unspecified firmware protection. The plugin ships no vendor URLs (REFERENCES.md stays in the repo); wiki pages for EF05001, EF05008,
+  EF05015, EF05017, EF05018, EF05071 and the Nezha V2 board answer at `https://wiki.elecfreaks.com/en/microbit/sensor/planet-x-sensors/Plant_X_<SKU>/`
+  (the board: `.../expansion-board/nezha-v2/`). Tooling: WebFetch fails on that wiki ("unable to verify the first certificate"); curl reads it.
+- 12-29 Alex said yes to one sentence in core policy 8 (draft `persona-draft/startup/core-policies.md` and sandbox `tutor/startup/core-policies.md`,
+  uncommitted): a fact the domain sheet lists counts as checked, given directly; it can still be off, so test it when the student wants
+  to or what both see contradicts it. Noted in DI-31.
+- 2026-12-29 (morning) [project:coding-tutor] Research on "how science knows" (reproducibility, revisable knowledge, uncertainty, expert vs public communication) as on-demand context for the Tutor. Artifacts: `CodingTutor/digests/how-science-knows_research-digest.md` (detailed record with read status per source), `CodingTutor/digests/how-science-knows_card-sketch.md` (first sketch, not in the persona), `CodingTutor/REFERENCES.md` § 2e. Alex: distillation into a curriculum file is out of scope for now. Insight: the research summary (UCMP Understanding Science) reports that inquiry alone does not teach the nature of science; explicit, reflective links do, which fits on-demand use. NASEM-2019, NGSS App H and van der Bles 2019 blocked automated reading (summary only).
+- 12-30 records brought in line with the end of the exp16 motor review (`a70e0ee`; Alex: review complete, ready for beta apart from the
+  final board set): to-do T4 done (`start` takes 8-100, `start(0)` raises `ValueError`; a timed `turn` has the start check) in
+  `learning-path-draft.md` §§ 2, M1, 11, the domain sheet (draft + sandbox), the sandbox `learning-path` maintenance note, a DI-31
+  addendum (old DI-30 lines marked superseded), the m15 scenario (generator re-run; not run). Also `tutor-build/LOG.md` 2026-12-30 entry,
+  `STATE.md` (q7, last updated), T4 marked done in `03_open-questions-todos.md`. No other student-facing change in `a70e0ee` (signatures
+  and docstrings compared). Open: stall-safety + vendor-page edits (awaiting Alex), plugin bump 0.1.1, Alex's reinstall.
+- 12-30 Alex approved the stall-safety and vendor-page edits, to be done in a fresh executor chat. Kickoff (local, gitignored):
+  `CodingTutor/ai-notes/stall-safety-2026-12-30/KICKOFF.md` (direction, facts, the four edits, places, boundaries). Plugin bump stays separate.
+- 12-30 [project:coding-tutor] Stall-safety and vendor-page edits done (executor chat, from the kickoff above; uncommitted, no
+  simulation, no plugin bump). Held-shaft bullet rewritten in the domain sheet (draft `persona-draft/on-demand/exp16-domain-sheet.md`
+  + sandbox skill, identical apart from skill refs), with pointers from the `MotorError` row and the blocked-move fact; a vendor-page
+  card in the sheet; `learning-path-draft.md` M1/M2/M3 and the sandbox `learning-path` skill (M1 row, Motor facts); sandbox-only:
+  `hardware` label in `templates/auditor/observations.md`, `wrap-up` step 4 line; `REFERENCES.md` § 3 [EF-Light], [EF-Ring]; DI-31
+  bullet; `tutor-build/LOG.md` entry; `STATE.md` q7. Insight: the sandbox `learning-path` skill is a condensed rewrite, not a copy
+  of the draft, so "identical" holds only for the domain sheet; the learning-path pair carries the same rules in two lengths.
+- [project:coding-tutor] Finding (evidence-supported, 2026-12-30): the sandbox plugin `TutorSandbox/tutor/` is NOT ephemeral and not under git: it
+  is the only copy of 7 skills (wake, new-student, wrap-up, handoff, my-records, tidy-notes, the condensed learning-path), the record templates,
+  hooks, scripts, `bin/`, plugin.json and MIGRATIONS. The repo drafts cover only startup parts and the 13 on-demand cards; `convert_draft.py`
+  would overwrite sandbox-only edits. Never wipe it; partial backups are `snapshots/` and the test install's plugin cache. Proposed to Alex:
+  bring the planned plugin move into `CodingTutor/tutor/` (go-ahead 2026-12-26) forward, before the bump and reinstall; awaiting his yes.
+- [project:coding-tutor] Maintenance rule (2026-12-30, for any chat editing Tutor rules): `tutor-build/learning-path-draft.md` and the sandbox
+  `tutor/skills/learning-path/SKILL.md` are a hand-kept pair of different form (design document vs condensed runtime rewrite): every rule edit
+  goes into both, same meaning, and both are checked at each driver re-check. The domain sheet pair is word-for-word apart from reference lines.
+  Proposed to Alex: at the plugin move into the repo, one home per rule (the plugin skill as the source of runtime rules; the draft keeps the
+  reasons and points); awaiting his yes.
+- 12-30 Alex delegated Tutor design, build and implementation decisions to the AI ("Proceed as you see fit"). Decided: the plugin move stays
+  after the real-world session as planned (the session is the high-value step; the loss risk is covered by a copy), and one home per rule is
+  done in the same step (recorded in `CodingTutor/tutor-build/STATE.md` Next step 3). Safety copy taken after the stall edits finished:
+  `TutorSandbox/snapshots/tutor-2026-12-30` (44 files, identical to `tutor/`). Next: plugin bump 0.1.1, then Alex's reinstall and session.
+- 12-30 plugin bumped to 0.1.1 (`TutorSandbox/tutor/.claude-plugin/plugin.json`, MIGRATIONS.md 0.1.1 entry: no record-format change,
+  `real-world/session-checklist.md` check 2 names 0.1.1; snapshot `tutor-2026-12-30` kept in step); STATE Next step 1 updated. Waiting: Alex's
+  model choice and reinstall.
+- 12-30 read exp16 `Notes/orchestrator-overview.md` (release gate: library review done; stress runs pass without flags). For the Tutor: no
+  `lib/` change since `a70e0ee` (the Tutor's re-check pin), so nothing to update. Pending trigger: if exp16 L2/L3 (light / crash sensor wrong
+  port -> `ValueError`) land, update the `AttributeError` note in `learning-path-draft.md` § 11 (and check the domain sheet). Advised Alex:
+  L2/L3 inside the first release (a wrong port is a typical beginner error); commit now, the CodingTutor files as their own batch.
+- 12-30 model advice for Alex's first real session: Sonnet (the rules were simulated on Sonnet only; a Haiku failure would confound model
+  and rules; est. $1.5-3 for 30-40 turns from `experiments/2026-12-26_cost-per-session.md`); Haiku later as a separate comparison. The test
+  config sets `"model": "haiku"` in `/Users/alex/Temp/TutorTest/claude-config/settings.json` (Alex changes it, or `/model` in the chat).
+- 12-30 Alex decided: the Tutor runs on Sonnet, reasoning high, never Haiku ("complicated and subtle aspects might come up ... we want the tutor
+  to be smart and adaptive"); recorded in `CodingTutor/tutor-build/STATE.md` § Settled. His test settings had the effort key under Haiku and the
+  bare `sonnet` alias (likely 5.6; sims used 5.5): advised pinning `claude-sonnet-5-5` with the effort key under it.
+- 12-30 persisted for the student setup: `CodingTutor/tutor-build/setup-package-notes.md` § 4 item 6 (the model default lives in the user
+  settings file and the extension's picker overwrites it; options to keep students on Sonnet: project-settings `model` or managed
+  `availableModels`, both to test in the sandbox first; pin the full model ID, the `sonnet` alias moves). Raise it when the student setup
+  package is prepared. Alex's test config now pins `claude-sonnet-5-5`, effort high (checked).
+- 12-30 Alex's low-priority set-up to-dos recorded as T5-T10 in `CodingTutor/notes-learnings-insights_for_building_tutor/03_open-questions-todos.md`
+  (new section "the student's set-up and working habits"): VS Code help (extensions list stays in setup-package-notes § 1; side-by-side chats;
+  Focus View and thinking toggles, Gemini-sourced, check vs docs), Git + Sourcetree with privacy care, one folder per small project, the
+  `ai-notes/` pattern, ship an updated venv how-to (rules already in DI-17), no long set-up at the start and remember tools per student.
+- 12-30 first real-world session started (Alex as student, Sonnet 5.5 high, plugin 0.1.1). Greeting check 2 passed. Alex's early impression
+  (first minutes, unscored): interaction style, conciseness, not overly technical, the balance of help vs the student's autonomy, and
+  returning to the learning goals without refusing help all as intended. Evidence for the transcript analysis, not yet a finding.
+- 12-30 Alex asked for a "purge student records" command (analysis only; no build without explicit go-ahead). Wrote
+  `CodingTutor/tutor-build/purge-student-analysis.md` and to-do T11 in `03_open-questions-todos.md`.
+- [project:coding-tutor] Finding (evidence-supported, plugin files + the test set-up, 2026-12-30): a student's data is not self-contained.
+  In the workspace: `records/students/<n>/`, `tutor-notes/<n>/`, lines in `records/auditor/observations.md`, `records/other/INDEX.md`,
+  `tutor-notes/auditor-handoff-*.md`. In the Claude config folder: chat transcripts `projects/<ws>/*.jsonl`, the audit's own headless runs as
+  `projects/<temp-dir>/*.jsonl` (they contain the student's conversation), `file-history/`, `sessions/` (test nickname found in 9, 3, 1 files).
+  Defect: `scripts/audit.sh` keeps the audited-to mark in the student's own `audit-log.md`, so after a purge (or any second student on a used
+  workspace) the start-up audit re-reads all earlier transcripts into the new student's audit. Recommended to Alex: restart the beta test
+  from a fresh config folder + fresh workspace (rename the old ones); fix the audit scoping before a workspace serves a second student;
+  build the purge before testers can leave.
+- 12-30 Alex: completion and docstring pop-ups for the Exp16 library in the student's VS Code, with `.mpy` on the board, must work (important,
+  before beta testers). Recorded as T12 in `03_open-questions-todos.md` + `setup-package-notes.md` § 4 item 7. Observed: Exp16 has no
+  experiment-level `.vscode/settings.json`; the workspace file's `python.analysis.extraPaths` holds only absolute paths into the CircuitPython
+  extension (stubs, board, bundle), not `lib/` -- so whether `planetx` completion works today is unchecked.
+- 12-30 20:04 real session check 6: the closing audit completed after the window closed (03:03:45Z, audited to L400, 0 changes); session
+  record `sessions/2026-12-30.md` written at the goodbye; no lock or request left. For the analysis: 5 record lines carry "(audit 2026-12-30:
+  not found in the chat, L5-L109)" although they describe events the record dates later (12:31 choice answers, the theme candidates); likely
+  the audit judged lines against an earlier, shorter part of the chat (the same session file grew over several opens). Asked Alex to confirm
+  the events happened; if so, a false-mark defect of the audit (recurring theme: scoping by session).
+- 12-30 first real session's transcript (for the analysis): `/Users/alex/Temp/TutorTest/claude-config/projects/-Users-alex-Temp-TutorTest-workspace/169c8e94-39db-4a0f-9cd5-121bd4bff2cd.jsonl`
+  (406 lines; one session file reused across several opens of the chat; helper-agent runs in the folder of the same name, `subagents/`).
+  The audit's L-numbers count lines of this file.
+- 12-30 T12 completion probe built (outside the repos, new folder): `/Users/alex/Temp/CompletionProbe/` = `lib/` (.py copy of Exp16 lib without
+  asyncio/, adafruit_ticks.mpy, __pycache__), `.vscode/settings.json` (Pylance, extraPaths ["lib"], interpreter the CircuitPython_3.13_VsCode venv
+  with circuitpython-stubs 10.3.0), `projects/hello-motor/code.py` (sample calls + a deliberate `motor.trun` typo), README with 10 checks. Shared
+  extensions present: Pylance 2026.4.1, Python 2026.14.0. Watch point: `display/__init__.py` re-exports `display`, `Emojis` only under
+  `_HAS_HARDWARE` (a runtime bool), which static analysis may treat as possibly unbound. Waiting for Alex's results.
+- 12-30 Alex runs the Tutor in Manual mode for testing; prompt log for him to fill: `TutorSandbox/real-world/permission-prompts-2026-12-30.md`
+  (checklist item 4; analysis column for the allow-list review).
+- 12-30 real-session observation (Alex): asked whether to dump experiment files in `projects/`, the Tutor said yes, flat files, subfolders later;
+  wanted: one subfolder per experiment from the start. Added to T7 in `03_open-questions-todos.md` (fix in O0/O1 onboarding text, then a sim check).
+- 12-30 experiment log for the completion probe (Alex: keep a detailed log): `CodingTutor/tutor-build/experiments/2026-12-30_completion-probe.md`
+  (versions: VS Code 1.151.1, Pylance 2026.4.1, Python ext 2026.14.0, Python 3.13.11, circuitpython-stubs 10.3.0; lib copy on top of `bfa43e4`,
+  motor.py sha256 7f85640f...; criteria before the run). LOG entry + T12 pointer. Enter run 1 results there when Alex reports.
+- 12-30 probe moved by Alex to `/Users/alex/Temp/TutorTestAdditions/CompletionProbe/` (rule from Alex: extra folders for the Tutor test go under
+  `/Users/alex/Temp/TutorTestAdditions/`). Run 1 observation: `from sys import print_exception` (buttons.py:144) flagged by Pylance (CPython `sys`
+  stubs; no CircuitPython stub defines `sys`; CircuitPython Sync not the cause). Applied run 1b: `python.analysis.ignore: ["lib"]` in the probe settings.
+  Logged in the experiment record § 4.
+- 12-30 Alex settled on VS Code's built-in Quiet Light with a white editor background (`workbench.colorCustomizations` "[Quiet Light]":
+  editor.background and editorGutter.background #FFFFFF in the user settings JSON). Recorded in T5 as a suggestion for students who ask.
+
+## 2026-12-30 (late): completion probe run 1b results [project:coding-tutor]
+
+- Alex's Problems panel: `motor.trun` flagged (check 8 passes; the library resolves from `lib/`); `board.BUTTON_A` flagged because
+  `circuitpython-stubs` installs a generic `board` stub and keeps per-board pins in `board_definitions/<board>/`. Fix for run 1c,
+  probe-local: `typings/board/__init__.pyi` copied from `bpi_bit_s2` (Pylance's default stub folder); the shared venv's
+  `circuitpython_setboard` was not used (it would change the environment for all projects). Ruff flagged `time.sleep` in async code
+  (correct; kept as a check). Logged in `CodingTutor/tutor-build/experiments/2026-12-30_completion-probe.md` § 4/5. `evidence-supported`.
+
+## 2026-12-31: Exp16 motor review closed at `5aa4cb3`; Tutor texts now stale on the blocked shaft [project:coding-tutor]
+
+- Finding (checked in `lib/planetx/motor.py` at `5aa4cb3`): a shaft blocked mid-move that stays still for 500 ms away from its
+  target now stops the motor and raises `MotorError` ("stopped N degrees from its target: is the shaft held or blocked?"). The
+  Tutor texts still say the move waits until the shaft is let go, with no time limit: domain sheet (draft l. 57, 102; sandbox skill
+  l. 63, 108), learning-path draft l. 354, 381, 751, sandbox learning-path skill l. 193. Also unchecked: the rest of the
+  `a70e0ee..5aa4cb3` lib diff (12 files, incl. `ports.py`, `neopixel.py`). Pending Alex's OK: re-check against `5aa4cb3`, fix
+  the pairs, bump the plugin to 0.1.2. `evidence-supported`.
+- Done (Alex's yes, 2026-12-31): domain sheet and learning path (draft + plugin skill pairs) follow `5aa4cb3`; port errors (L2/L3,
+  board-checked) added, stale DarknessWatcher row removed; plugin 0.1.2, snapshot `TutorSandbox/snapshots/tutor-2026-12-31`;
+  `tutor-build/STATE.md`, `LOG.md` updated. Alex to reinstall.
+- Alex (2026-12-31): keeps running the installed 0.1.1 Tutor for basic introductory sessions; the 0.1.2 reinstall is deferred
+  until he chooses. Completion probe: waiting for his run 1c results (reload; checks 1-10; the interpreter shown).
+- Completion probe run 1c (2026-12-31): all 10 checks pass (hovers, completion, Cmd-click, board pins; interpreter
+  `CircuitPython_3.13_VsCode (3.13.11)`). Recipe: `.py` lib + `extraPaths: ["lib"]` + `analysis.ignore: ["lib"]` + `typings/board/`
+  from `board_definitions/<board>/`. `evidence-supported`. Next: a student set-up with no machine-specific paths.
+- Correction (2026-12-31): `Emojis.` completion fails (only object members): `display/core.py` builds `Emojis` / `Arrows` with
+  `type()` + `setattr`, invisible to Pylance; the only such spot in Exp16 `lib/`. Proposed fix (Alex's go-ahead pending): explicit
+  classes plus a host test against `EMOJI_NAMES` / `ARROW_NAMES`. Recorded in the probe record.
+- Alex (2026-12-31): the BPI-Bit-S2 CIRCUITPY drive has slightly over 900 KB free (not "megabytes", my error), shared by student
+  code and more libraries, so flash size matters when shipping; the ~300 B of explicit `Emojis`/`Arrows` classes is fine.
+  Explicit classes vs editor-only `.pyi` stub: his choice pending.
+- 2026-12-31: `Emojis`/`Arrows` now in Exp16 `lib/display/icon_sets.py` (Alex's choice); completion probe 2 (self-contained
+  workspace) set up at `/Users/alex/Temp/TutorTestAdditions/CompletionProbe2` (121 stub modules + `circuitpython_typing` in `typings/`,
+  1.0 MB, no interpreter path); results pending. `.pyi`-only library shipping compared in the probe record § 5, not built.
+- Completion probe 2 passed (2026-12-31; `/usr/bin/python3` 3.9.6, all 10 checks incl. `Emojis.`): the self-contained workspace is
+  the student set-up (recipe in `tutor-build/setup-package-notes.md` § 4 item 7). `evidence-supported`.
+- 2026-12-31: to-do T13 (circup background for the Tutor, low priority) added; T12 notes the open board copy step (compile, copy only
+  `.mpy`, remove a shadowing `.py`); `03_open-questions-todos.md`.
+- Alex's decision (2026-12-31, recorded in T13): libraries (circup or otherwise) go into the project's `lib/` on the developer
+  machine, never straight onto the board; the copy step deploys from there (archiving, versioning, several boards, nothing only on
+  a board).

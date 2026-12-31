@@ -15,15 +15,16 @@ All entries default to `unverified` unless specified otherwise. Code references 
 
 ## Active Project Detection (M1)
 
-> **Post-warm-reset (2026-06-14)**: "experiment" is now a **project** under a **family** (this CircuitPython work is family `circuitpython`; Bamboo-Lamp is its own family). The authoritative detector and path-globs live in **`memory/projects/_INDEX.md`** (M1). Treat `experiment` and `project` as synonyms when reading older entries.
-
-Detect the active project by matching the most-recently-edited / open file path against the **path-globs in `projects/_INDEX.md`** (e.g. `2026-04_Exp14_*/**` → `circuitpython-exp14-display`; `Bamboo-Lamp/**` → `bamboo-lamp`). Read + write only that project's `projects/<slug>/` folder (+ shared `universal/*`, `concepts/_INDEX.md`, central `SESSION_LOG.md`). If a path matches none or is ambiguous, **ask before writing per-project memory** — mis-routing into the wrong project's memory is the top failure mode (M1). Full routing procedure: `04-multi-project.mdc § Placement gate`.
+Match the open or most recently edited file path against the path-globs in **`memory/projects/_INDEX.md`**; read and write only that
+project's `projects/<slug>/` folder (plus the shared files). No match or an ambiguous one → **ask before writing per-project memory**.
+"Experiment" and "project" are synonyms in older entries (family `circuitpython`). Full procedure: `04-multi-project.mdc § M1` and
+`§ Placement gate`.
 
 ## Domain knowledge → concept graph (replaces the old `TECHNICAL.md` schema)
 
-Post-warm-reset, domain knowledge is **not** stored in a monolithic per-project `TECHNICAL.md`. It lives in the **concept graph** (`memory/concepts/`, D8): one `concepts/<domain>.md` per evidenced domain, indexed by `concepts/_INDEX.md`, related by `concepts/_RELATIONS.md`. Seed a domain only on evidence (C7); split a domain to per-concept files only when it grows unwieldy (graduation rule).
+Post-warm-reset, domain knowledge is **not** stored in a monolithic per-project `TECHNICAL.md`. It lives in the **concept graph** (`memory/concepts/`, D8): one `concepts/<domain>.md` per evidenced domain, indexed by `concepts/_INDEX.md`, related by `concepts/_RELATIONS.md`. Seed a domain on its first concrete concept, never an empty one (C7, `04 § Placement gate` step 3); split a domain to per-concept files only when it grows unwieldy (graduation rule).
 
-The categories below are **organizing lenses / candidate concept domains** (not storage sections): Terminology · Boards & MCUs (+ pin maps) · CircuitPython Library Map · Hardware-Interfacing Patterns · Pin / Peripheral Assumptions · Toolchain · Code Map · Verification Queue. Seeded domains today: `circuitpython-runtime`, `fonts`, `power`, `i2c`, `git`, `tooling`, `led-driving`, `nezha`, `sensors`, plus the `[meta]` self-tooling domain `ai-tooling` (seeded 2026-09-15, anticipatory, no evidence-supported concept yet) (see `concepts/_INDEX.md`). Candidate-but-unseeded: `deep-sleep`, `display`, `sensors`. `fuel-gauge` is folded into `power` (not a separate domain). A per-concept "Verification Queue" lives inside the relevant `concepts/<domain>.md`.
+The categories below are **organizing lenses / candidate concept domains** (not storage sections): Terminology · Boards & MCUs (+ pin maps) · CircuitPython Library Map · Hardware-Interfacing Patterns · Pin / Peripheral Assumptions · Toolchain · Code Map · Verification Queue. Seeded domains and candidates: `concepts/_INDEX.md`. `fuel-gauge` is folded into `power` (not a separate domain). A per-concept "Verification Queue" lives inside the relevant `concepts/<domain>.md`.
 
 ## CONCLUSIONS.md Conventions
 
@@ -49,24 +50,10 @@ When a finding holds across 2+ experiments, note it as `[cross-experiment]` and 
 
 ## Where to Put New Knowledge
 
-**Authoritative routing = `04-multi-project.mdc § Placement gate`.** The table below is the CircuitPython-flavored quick reference (post-warm-reset homes):
-
-| Discovery | Destination |
-|-----------|-------------|
-| New board / MCU, pin map, library, wiring, hardware idiom, toolchain quirk (domain knowledge) | `concepts/<domain>.md` (+ `concepts/_INDEX.md` line); seed a new domain only on evidence |
-| Validated end-to-end behaviour of a project | active `projects/<slug>/CONCLUSIONS.md` § Evidence-Supported |
-| Pattern observed in 2+ projects | log candidate in `crossref/BY_PATTERN.md`; on 2nd occurrence promote to `universal/PATTERNS.md` (technique/process) or `universal/WORKING_STYLE.md`/`CODING_PRINCIPLES.md` (directive), tagged `[cross-experiment]` (M3) |
-| Which projects touch a topic | `crossref/BY_TOPIC.md` |
-| Behavioural correction from the human | `universal/WORKING_STYLE.md` — matching section, increment reinforcement |
-| Open question that survives a session | active `projects/<slug>/SESSION_LOG.md` § Open Questions (cross-project → central `SESSION_LOG.md`) |
+Authoritative routing: `04-multi-project.mdc § Placement gate`. The CircuitPython quick-reference table: `11-domain-structure-detail.mdc
+§ Where to Put New Knowledge`.
 
 ## Open Mandates (triggered structural changes)
 
-The human has pre-declared structural evolutions of this persona, each gated behind an explicit trigger phrase. When the human utters the trigger, read the corresponding mandate file **in full** and follow its pre-flight checklist before acting.
-
-| Trigger phrase | Mandate file | Status |
-|---------------|--------------|--------|
-| `warm reset` | `mandates/multi-project.md` | **EXECUTED 2026-06-14** — flat `memory/` reorganized into the unified multi-project layout (`universal/`, `projects/`, `concepts/`, `crossref/`) per `working-docs/warm-reset-plan/warm-reset-plan_v1.0.md`. See `universal/CHANGELOG.md`. No longer a pending trigger. |
-
-Mandates are **declared intents**, not immediate actions. Do not pre-emptively restructure memory in anticipation; wait for the explicit trigger.
-
+No mandate is pending (the one declared, `warm reset`, was executed 2026-06-14). Register and rules for trigger phrases:
+`11-domain-structure-detail.mdc § Open Mandates`.

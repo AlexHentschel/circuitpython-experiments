@@ -1,0 +1,25 @@
+# Deployment 51, 2026-12-31 01:49, code_gpio_adapter.py -> /code.py (git blob 0144b735350983141c8aad840bb2740918c4ce87; a new file, untracked at the time). Only /code.py was written (dry run: 1 file); the board file was checked byte-equal to the snapshot (cmp) after the write. Host suite 1682 passed before the write; mpy-cross 10.3.0 compiles the file.
+# Library on the board: unchanged since deployment 50, the .mpy tree built from commit 5aa4cb3 (planetx/motor.mpy blob 735c07b3ed04a3a25903cc5b358100eff3ae9190). This bench uses only display, leds, buttons and planetx (Nezha2.J4, Nezha2.J3, PlanetXButtonSensor) from it. The -O3 fingerprints of the working-tree library (kept locally) equal run 50's except display/__init__.py and display/core.py, Alex's display changes (icons, icon_sets), which are not on the board.
+# Rig: Nezha V 1.0.2, power-cycled by Alex before this run; motors swapped by Alex before this run: D on M3, C on M4 (not used by this bench); PlanetX button module (C and D) on J3, rainbow ring on J2, the ELECFREAKS PlanetX GPIO Adapter (EF05052) alone on J4 on an RJ11 cable, nothing in its pads. Capture: python -u scripts/read_serial_log.py, started before the write, stopped after Alex's report.
+# Alex's multimeter measurements (DC volts, against a G pad of the adapter; Alex, 2026-12-31), copied from his message:
+#   Both ground pins have zero resistance against each other.
+#   Reading V: 3.34 V (both pins, measured against ground).
+#   cyan 1 (the start): S1 = S2 = 0 (measured against ground)
+#   red 1 (after C, S1 selected): S1 = 3.30 V and S2 = 0
+#   cyan 1 (after D): S1 = S2 = 0
+#   cyan 2 (after B): S1 = S2 = 0
+#   red 2 (after C, S2 selected): S1 = 0 and S2 = 3.31 V
+#   A (S2 goes low by itself): cyan 1, S1 low, S2 low: 0 V on both, as expected
+# The console lines below carry the time of each press: C 01:51:51, D 01:52:35, B 01:53:10, C 01:54:07, A 01:55:15. The order of the six pads along the adapter's header was not recorded.
+# The repo file's docstring was changed after the run (comment only; its -O3 fingerprint 8bb2c4f266573ae8e34b5b15e239922e922f5ee3 equals the deployed file's), so the board's /code.py differs from the repo file in comments.
+# reading /dev/cu.usbmodem0740D10F1BE91 at 115200 baud for 3000.0s (read-only, no writes)
+[01:49:12] soft reboot
+[01:49:12] [2K[0Gcode.py output:
+[01:49:13] ]0;🐍Wi-Fi: off | code.py | 10.3.0\Bench: the GPIO adapter on J4: S1 = pins[0] = board.IO15, S2 = pins[1] = board.IO16.
+[01:49:13] [gpio] A selects S1, B selects S2, C puts the selected wire high, D puts it low; at most one wire is high. Both wires are low now.
+[01:49:13] [gpio] start: S1 (J4 pins[0] = board.IO15) is selected; S1 low, S2 low
+[01:51:51] [gpio] high: S1 (J4 pins[0] = board.IO15) is selected; S1 high, S2 low
+[01:52:35] [gpio] low: S1 (J4 pins[0] = board.IO15) is selected; S1 low, S2 low
+[01:53:10] [gpio] select: S2 (J4 pins[1] = board.IO16) is selected; S1 low, S2 low
+[01:54:07] [gpio] high: S2 (J4 pins[1] = board.IO16) is selected; S1 low, S2 high
+[01:55:15] [gpio] select: S1 (J4 pins[0] = board.IO15) is selected; S1 low, S2 low

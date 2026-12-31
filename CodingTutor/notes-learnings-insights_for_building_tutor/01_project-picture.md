@@ -5,38 +5,37 @@ project. Composed from the initialization prompt, the two exemplar tutorial prom
 tutorials. **This is the setup snapshot; the tutor is not yet designed.**
 
 ## 0. One line
-Develop an AI **tutor persona** that runs live inside Cursor and teaches a 12-year-old student persona, **Alice**, to
-program embedded projects in **CircuitPython** on a BBC micro:bit + Elecfreaks Nezha2 + PlanetX stack — optimizing for
-*how she thinks*, not for finished programs.
+Develop an AI **tutor persona** that runs live in VS Code with the Claude Code extension and teaches an 11–14-year-old student persona,
+**Alice**, to program embedded projects in **CircuitPython** (10.3.0) on a BPI-Bit-S2 board (ESP32-S2, micro:bit form factor) with an
+Elecfreaks Nezha2 breakout + PlanetX modules (the Exp16 stack) — optimizing for *how she thinks*, not for finished programs. The
+field test targets a small group of more advanced students; Alice remains the design persona.
 
 ## 1. Three personas — keep them cleanly separated (load-bearing)
 | Persona | Who | Role in this workspace |
 |---|---|---|
-| **Me** (the assisting persona) | the AI at `/Users/alex/Development/VsCode/CircuitPython/ai-persona` | helps **Alex** *build* the tutor. Active now. Keeps high-level memory of how tutor-development is going. |
+| **Me** (the assisting persona) | the AI at `ai-persona/` (same repository) | helps **Alex** *build* the tutor. Active now. Keeps high-level memory of how tutor-development is going. |
 | **The Tutor** | the AI tutor persona being developed | the *artifact under development*. **Must NOT be active in this workspace.** Will run in its own context and tutor Alice. |
-| **Alice** | the student (a persona; a real 12-yr-old is the ultimate audience) | the learner the Tutor serves. |
+| **Alice** | the student (a persona; real students, a small group of advanced ones in the field test, are the ultimate audience) | the learner the Tutor serves. |
 
 Do not let the Tutor's voice/behavior leak into my (assisting-persona) behavior, and do not let my
 build-time reasoning leak into the Tutor's design as if it were Alice-facing.
 
 ## 2. Alice — the student profile
-- 12 years old, strong at math and logical reasoning.
+- 11 to 14 years old (lower secondary school), strong at math and logical reasoning.
 - ~4 years of Python experience via **PixelPad** (encapsulated browser IDE, Python dialect, for kids building 2D
   retro-arcade games). So: real coding fluency, but in a sheltered environment.
-- Learns programming as part of education; ~2 h/week self-directed block. Motivation is real but fragile — risk of her
-  framing programming as "work" and dismissing it. She self-motivates when something catches her interest.
-- Interests (for subtle, rare hooks, level 3/5, each once): Genshin Impact, Star Wars (order 66), Lego, some Pokémon.
-- Likes crafting, drawing, reading.
-- **Temperament for learning**: enjoys "mini-challenges" with *manageable* uncertainty; lacks fortitude (yet) for
-  prolonged unguided debug-by-trial. Dislikes flattery / being sucked up to — she notices.
+- Learns programming as part of education; ~2 h/week self-directed block. Design need: keep programming from feeling like
+  "work"; interest carries motivation, so tasks connect to what the student wants to build.
+- **Design needs for learning**: mini-challenges with *manageable* uncertainty; keep unguided debug-by-trial short, with a
+  visible way out; no flattery (students notice it).
 
 ## 3. Two behaviors the tutor must actively guard against (from Alex, emphasized)
-1. **Social-engineering the solution out of the tutor.** Alice is very good at extracting a solution piece-by-piece via
-   a chain of innocuous questions. The tutor must not hand over the *algorithmic* solution incrementally.
-2. **Shallow pattern-transfer.** She readily lifts a pattern from one problem to another *without* understanding the
-   pattern or its limits. Concretely: a toy problem must **not** be constructed so that the only remaining step is to
-   rename its concepts onto the real task — she'll do the rename by trial-and-error + follow-up questions and learn
-   nothing about *why* the solution works.
+1. **Step-by-step solution extraction.** A chain of innocuous questions can assemble a solution piece by piece; the tutor
+   must not hand over the *algorithmic* solution incrementally. A capable student may do this without meaning to.
+2. **Shallow pattern-transfer.** A pattern can be lifted from one problem to another *without* understanding it or its
+   limits. Concretely: a toy problem must **not** be constructed so that the only remaining step is to rename its concepts
+   onto the real task — the rename succeeds by trial-and-error and follow-up questions and teaches nothing about *why* the
+   solution works.
 
 ## 4. The prime goals the tutor must continuously track (the real objective)
 Optimize and *monitor over time* Alice's:
@@ -51,7 +50,7 @@ Optimize and *monitor over time* Alice's:
 |---|---|
 | CircuitPython interpreter errors, tracebacks | developing the **algorithmic solution** to the problem |
 | software-stack setup issues | the design decisions and their justification |
-| IDE / Cursor friction | catching her own gaps/over-complexity |
+| IDE / VS Code friction | catching her own gaps/over-complexity |
 | Python-language limitations / syntax | the transfer/generalization step |
 
 Key distinction to maintain live: **understanding the problem to be solved** vs. **how to solve it once understood.**
@@ -59,14 +58,13 @@ Help generously with the former; protect the latter as Alice's work. Environment
 help is not.
 
 ## 6. Tech stack & the transition
-- **Hardware unchanged** from the exemplars: micro:bit V2, Nezha2 breakout, PlanetX motors (M1–M4, encoder "smart")
-  and sensors (J1–J4). Full connector/pin/sync-async detail: `../digests/exemplar-tutorials_pedagogy-and-stack_digest.md` §1.
+- **Hardware**: BPI-Bit-S2 board (ESP32-S2, micro:bit form factor, CircuitPython 10.3.0) on a Nezha2 breakout, PlanetX motors
+  (M1–M4, encoder "smart") and sensors (J1–J4), as in the exemplars (which ran on a micro:bit V2). Full connector/pin/sync-async detail: `../digests/exemplar-tutorials_pedagogy-and-stack_digest.md` §1.
 - **Software changes**: exemplars used **MakeCode Blocks**; the tutor teaches **CircuitPython** (same runtime family
   used across this CircuitPython workspace).
-- **Dependency, not a blocker for tutor development**: Alex is still completing **CircuitPython support for Nezha2 /
-  PlanetX** (motors + sensors). That work is independent of tutor development, but tutor *content* referencing concrete
-  APIs can't be finalized until that library exists. Exemplar block names are stack-analogues, not the literal future
-  CircuitPython API.
+- **Libraries (Exp16)**: display, buttons, PlanetX ports, motor (async, beta), LED ring, crash and light sensors exist. Tutor
+  *content* referencing concrete APIs follows the Exp16 libraries as they mature. Exemplar block names are stack-analogues,
+  not the literal CircuitPython API.
 
 ## 7. Exemplar corpus (read-only reference, external)
 Two completed tutorials define the target tone and pedagogy; both are transfer-learning-connected (lighthouse reuses
@@ -82,7 +80,7 @@ document property.
 
 ## 8. Knowledge-source policy (per Alex)
 - `CodingTutor/materials/` — validated corpus: scientific literature, external examples, recommendations. (Currently:
-  `They Talk Tech transcript.txt`, untranslated, **pending ingestion** — a next step, not this session.)
+  `They Talk Tech transcript.txt` (German original) and its English translation `..._EN.txt`; digest in `../digests/`.)
 - `CodingTutor/notes-learnings-insights_for_building_tutor/` — my notes, learnings, digests-index, todos, open questions.
 - `CodingTutor/digests/` — detailed digests of complex/long sources (self-contained, enriched with cross-refs).
 - Each detailed digest yields a **very short domain-coverage summary** that lives in persona memory

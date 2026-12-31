@@ -35,7 +35,7 @@ Moved to `circuitpython-runtime-memory.md` § `memoryview` (2026-12-09, cycle 20
 Moved to `circuitpython-runtime-memory.md` § `const()` (2026-12-09, cycle 2026-12 split; text unchanged).
 
 ### `@micropython.native` and `@micropython.viper`
-Moved to `circuitpython-runtime-performance.md` § `@micropython.native` and `@micropython.viper` (2026-12-09, cycle 2026-12 split; text unchanged).
+Moved to `circuitpython-runtime-native.md` § `@micropython.native` and `@micropython.viper` (2026-12-16; first moved to `circuitpython-runtime-performance.md` 2026-12-09, cycle 2026-12 split; text unchanged).
 
 ### Name loading: LOAD_FAST vs LOAD_GLOBAL
 Moved to `circuitpython-runtime-performance.md` § Name loading: LOAD_FAST vs LOAD_GLOBAL (2026-12-09, cycle 2026-12 split; text unchanged).
@@ -95,10 +95,10 @@ Moved to `circuitpython-runtime-performance.md` § Caching `module.attr` in a lo
 Moved to `circuitpython-runtime-performance.md` § A Python function or method call is never inlined; merging two helpers saves one real call (2026-12-09, cycle 2026-12 split; text unchanged).
 
 ### On-device bytecode timings (BPI-Bit-S2, CP 10.3.0, 2026-11-16)
-Moved to `circuitpython-runtime-performance.md` § On-device bytecode timings (BPI-Bit-S2, CP 10.3.0, 2026-11-16) (2026-12-09, cycle 2026-12 split; text unchanged).
+Moved to `circuitpython-runtime-timings.md` § On-device bytecode timings (BPI-Bit-S2, CP 10.3.0, 2026-11-16) (2026-12-16; first moved to `circuitpython-runtime-performance.md` 2026-12-09, cycle 2026-12 split; text unchanged).
 
 ### ulab whole-buffer fades vs a 25-LED blit (2026-11-28)
-Moved to `circuitpython-runtime-performance.md` § ulab whole-buffer fades vs a 25-LED blit (2026-11-28) (2026-12-09, cycle 2026-12 split; text unchanged).
+Moved to `circuitpython-runtime-timings.md` § ulab whole-buffer fades vs a 25-LED blit (2026-11-28) (2026-12-16; first moved to `circuitpython-runtime-performance.md` 2026-12-09, cycle 2026-12 split; text unchanged).
 
 ### Import-time vs. hot-path allocation
 Moved to `circuitpython-runtime-memory.md` § Import-time vs. hot-path allocation (2026-12-09, cycle 2026-12 split; text unchanged).

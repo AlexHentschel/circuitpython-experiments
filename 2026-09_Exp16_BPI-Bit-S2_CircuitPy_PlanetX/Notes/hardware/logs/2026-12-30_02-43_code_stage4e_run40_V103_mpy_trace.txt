@@ -1,0 +1,19 @@
+# Deployment 40, 2026-12-30 02:43, code_stage4e.py -> /code.py (blob b8be40a, with the bus trace); library as deployment 35 (.mpy from commit a70e0ee, unchanged on the board, checked file by file)
+# Nezha firmware V 1.0.3 (Alex moved the board to it); motors C on M3, D on M4; button module J3, rainbow ring J2, M1, M2, J1, J4 empty. Alex copied code_stage0.py -> /code.py, then switched everything off, the Nezha on (it powers the board), then USB; the first lines are the end of code_stage0.py
+[02:43:28] ]0;🐍Wi-Fi: off | code.py | 10.3.0\
+[02:43:29] 2/6: set_pixel(0, 0, WHITE) -- exactly one LED lit, top-left corner
+[02:43:31] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[02:43:31] Code stopped by auto-reload. Reloading soon.
+[02:43:37] soft reboot
+[02:43:37] [2K[0Gcode.py output:
+[02:43:37] ]0;🐍Wi-Fi: off | code.py | 10.3.0\Stage 4e: motor stress test on M3, M4
+[02:43:37] Nezha motor controller firmware version: V 1.0.3 (raw 01 00 03)
+[02:43:46] starting counts: motor 1 -21600, motor 2 36003; stray zeros in the preparation 0; 60 turns per motor
+[02:44:11] all-zero angle replies (the first replies of a retry included, preparation and test): 12
+[02:44:11] reads [839, 512], turns finished [12, 13], cut short [48, 47], stops 311, retries 214, stray zeros 0, read errors 0, 34 s
+[02:44:11] RESULT STRESS PASS: no wrong value, no stalled turn, no read error; reads [839, 512], turns finished [12, 13], cut short [48, 47], stops 311, retries 214, stray zeros 0, read errors 0, 34 s
+[02:44:11] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[02:44:11] Code done running.
+[02:44:11] [2K[0GAuto-reload is on. Simply save files over USB to run them or enter REPL to disable.
+[02:44:11] 
+[02:44:11] Press any key to enter the REPL. Use CTRL-D to reload.

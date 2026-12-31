@@ -27,7 +27,17 @@ from planetx import (
     RainbowRing,
     PlanetXSmartMotor,
 )
-from planetx.motor import _fill, _encode_direction_to_byte, _encode_path_to_byte, _firmware_degrees_from, laps_per_sec
+import planetx.motor
+from planetx.ports import Port
+from planetx.motor import (
+    _ensure_valid_amount,
+    _encode_direction_to_byte,
+    _encode_path_to_byte,
+    _fill,
+    _firmware_tenths_from,
+    _normalized_degrees_from_tenths,
+    laps_per_sec,
+)
 from planetx.neopixel import (
     CLOCKWISE as SCROLL_CLOCKWISE,
     COUNTERCLOCKWISE as SCROLL_COUNTERCLOCKWISE,
@@ -64,21 +74,59 @@ class FakeEventQueue:
 
 
 class FakeBus:
-    """Records 8-byte frames. ``reads`` are consumed by encoder reads."""
+    """A stand-in for ``busio.I2C``: records the frames written and answers reads from ``reads``, then with ``default`` (zero bytes if None)."""
 
-    def __init__(self, reads=None):
+    def __init__(self, reads=None, default=None):
         self.writes = []
         self.reads = list(reads or [])
+        self.default = default
         self.read_sizes = []
+        self.locked = False
 
-    def write(self, buf):
+    def try_lock(self):
+        self.locked = True
+        return True
+
+    def unlock(self):
+        self.locked = False
+
+    def writeto(self, address, buf):
+        assert self.locked, "write without the lock"
         self.writes.append(bytes(buf))
 
-    def readinto(self, buf):
+    def readfrom_into(self, address, buf):
+        assert self.locked, "read without the lock"
         self.read_sizes.append(len(buf))
-        payload = self.reads.pop(0) if self.reads else b"\x00\x00\x00\x00"
+        payload = self.reads.pop(0) if self.reads else (self.default or b"\x00\x00\x00\x00")
         for i in range(len(buf)):
             buf[i] = payload[i] if i < len(payload) else 0
+
+
+@pytest.fixture
+def motor_on(monkeypatch, sleep_ms_shim):
+    """``motor_on(bus, port=Nezha2.M4, *, settle_s=0.004, poll_s=0.02)`` builds a real ``PlanetXSmartMotor`` whose I2C bus is ``bus``.
+
+    Tests pass ``settle_s=0`` and ``poll_s=0`` so the waits do not run (a wait of 0 still yields once). With ``at_rest`` (the default) the
+    motor counts as standing still and ``bus.writes`` starts empty (the construction's stop is dropped); ``at_rest=False`` keeps both. ``bus`` is what ``busio.I2C(...)`` returns,
+    so the motor goes through the same ``Nezha2.I2C`` bus and motor controller object as on the board. The fixture installs ``asyncio.sleep_ms``
+    (``sleep_ms_shim``), which the motor's reads and polls need on the host. ``tests/conftest.py`` frees the motor ports and drops the motor
+    controller objects after each test.
+    """
+
+    def make(bus, port=Nezha2.M4, *, settle_s=0.004, poll_s=0.02, at_rest=True):
+        monkeypatch.setattr("planetx.ports.busio", types.SimpleNamespace(I2C=lambda scl, sda, *, frequency: bus))
+        monkeypatch.setattr(Nezha2.I2C, "_bus", None)
+        motor = PlanetXSmartMotor(port=port)
+        motor._settle_ms = round(settle_s * 1000)
+        monkeypatch.setattr("planetx.motor._POLL_MS", int(poll_s * 1000))
+        if at_rest:
+            # The scripted reads of a test do not include the settle after construction: the shaft counts as standing still, and the stop that
+            # the construction sent is taken off the record.
+            motor._at_rest_from = planetx.motor._ticks_ms()  # at rest from now on
+            del bus.writes[:]
+        return motor
+
+    return make
 
 
 class FakePixels:
@@ -111,10 +159,14 @@ class FakePixels:
         self.colors[index] = color
 
 
-class StubPort:
+class StubPort(Port):
     def __init__(self):
-        self.pins = ("analog", "digital")
-        self.p_numbers = (2, 12)
+        super().__init__("stub", ("analog", "digital"), analog_pin="analog")
+
+
+def _analog_port():
+    """A fresh analog ``Port`` so occupancy of one light sensor does not leak into the next construction."""
+    return Port("light", ("analog", "other"), analog_pin="analog")
 
 
 def _tenths(degrees):
@@ -133,7 +185,7 @@ def test_lux_curve_matches_makecode_points(monkeypatch):
             self.value = 0
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=_analog_port())
 
     def at(raw: int) -> int:
         light._adc.value = raw
@@ -159,7 +211,7 @@ def test_u16_full_scale_is_1023_counts(monkeypatch):
             self.pin = pin
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=_analog_port())
     assert light.lux() == 14000
     light._adc.value = 0
     assert light.lux() == 0
@@ -179,7 +231,7 @@ def test_u16_clamps_and_steps_at_65(monkeypatch):
             self.value = 0
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=_analog_port())
 
     def at(raw: int) -> int:
         light._adc.value = raw
@@ -203,7 +255,7 @@ def test_counts_to_lux_neighbors_the_split(monkeypatch):
             self.value = 0
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=_analog_port())
     light._adc.value = 12812
     assert light.lux() == 1592
     light._adc.value = 12877
@@ -223,7 +275,7 @@ def test_lux_maps_raw_zero_the_split_and_midscale(monkeypatch):
             self.value = 0
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=_analog_port())
     assert light.lux() == 0
     light._adc.value = 12812
     assert light.lux() == 1592
@@ -251,7 +303,7 @@ def test_lux_reads_once(monkeypatch):
             return 65535
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=_analog_port())
     assert light.lux() == 14000
     assert len(reads) == 1
 
@@ -272,7 +324,7 @@ def test_lux_uses_only_the_current_reading(monkeypatch):
             return self._samples.pop(0)
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=_analog_port())
     assert light.lux() == 0
     assert light._adc._samples == [65535]
 
@@ -294,7 +346,7 @@ async def test_average_lux_waits_between_readings_and_converts_once(monkeypatch,
             return self._samples.pop(0)
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=_analog_port())
     assert await light.average_lux(2, pause_ms=20) == 6285
     assert sleep_ms_shim == [20]
 
@@ -314,7 +366,7 @@ async def test_average_lux_rejects_a_bad_sample_count(monkeypatch, sleep_ms_shim
             pass
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=_analog_port())
     with pytest.raises(ValueError, match="measurements"):
         await light.average_lux(0)
     with pytest.raises(ValueError, match="measurements"):
@@ -323,14 +375,106 @@ async def test_average_lux_rejects_a_bad_sample_count(monkeypatch, sleep_ms_shim
         await light.average_lux(True)
 
 
-def test_light_sensor_rejects_digital_jack():
-    """J3 has no analog wire.
+@pytest.mark.asyncio
+async def test_average_lux_rejects_a_bad_pause(monkeypatch):
+    """``pause_ms`` is an integer of at least 0.
 
-    - Covers: constructing a light sensor on J3/J4.
-    - How: ``PlanetXLightSensor(port=Nezha2.J3)`` raises ``ValueError``.
+    - Covers: ``True`` or ``1.5`` accepted as a pause, or a negative pause waiting.
+    - How: a fake ``AnalogIn``. ``True`` and ``1.5`` raise ``TypeError``. ``-1`` raises ``ValueError``. ``0`` returns.
+    """
+
+    class AnalogIn:
+        value = 0
+
+        def __init__(self, pin):
+            pass
+
+    monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
+    light = PlanetXLightSensor(port=_analog_port())
+    with pytest.raises(TypeError, match="pause_ms"):
+        await light.average_lux(1, pause_ms=True)
+    with pytest.raises(TypeError, match="pause_ms"):
+        await light.average_lux(1, pause_ms=1.5)
+    with pytest.raises(ValueError, match="pause_ms"):
+        await light.average_lux(1, pause_ms=-1)
+    assert await light.average_lux(1, pause_ms=0) == 0
+
+
+@pytest.mark.parametrize("jack", [Nezha2.J3, Nezha2.J4])
+def test_light_sensor_rejects_digital_jack(jack):
+    """J3 and J4 have no analog wire.
+
+    - Covers: constructing a light sensor on J3 or J4.
+    - How: ``PlanetXLightSensor(port=jack)`` raises ``ValueError``.
     """
     with pytest.raises(ValueError, match="J1 or J2"):
-        PlanetXLightSensor(port=Nezha2.J3)
+        PlanetXLightSensor(port=jack)
+
+
+@pytest.mark.parametrize("bad", [Nezha2.I2C, Nezha2.M1])
+def test_light_sensor_rejects_non_gpio_port(bad):
+    """I2C and motor ports are not analog GPIO jacks.
+
+    - Covers: ``AttributeError`` on ``analog_pin`` for ``Nezha2.I2C`` or a motor port.
+    - How: ``PlanetXLightSensor(port=bad)`` raises ``ValueError`` naming J1 or J2.
+    """
+    with pytest.raises(ValueError, match="J1 or J2"):
+        PlanetXLightSensor(port=bad)
+
+
+def test_light_sensor_second_object_on_same_jack_raises(monkeypatch):
+    """A second light sensor on the same jack raises until the first is deinited.
+
+    - Covers: two ``PlanetXLightSensor`` objects claiming J1.
+    - How: first construct succeeds; second raises ``already in use``; after ``deinit`` a new one constructs.
+    """
+    class AnalogIn:
+        def __init__(self, pin):
+            self.value = 0
+
+        def deinit(self):
+            pass
+
+    monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
+    first = PlanetXLightSensor(port=Nezha2.J1)
+    with pytest.raises(ValueError, match="already in use"):
+        PlanetXLightSensor(port=Nezha2.J1)
+    first.deinit()
+    second = PlanetXLightSensor(port=Nezha2.J1)
+    second.deinit()
+
+
+def test_light_deinit_frees_the_jack_even_if_adc_deinit_fails(monkeypatch):
+    """A firmware error while shutting the light sensor down does not keep the jack claimed.
+
+    - Covers: ``deinit`` leaving the GPIO jack blocked after ``AnalogIn.deinit`` raises.
+    - How: the fake ``deinit`` raises ``OSError``; ``light.deinit()`` returns; a new sensor on the same port constructs.
+    """
+
+    class AnalogIn:
+        def __init__(self, pin):
+            self.value = 0
+
+        def deinit(self):
+            raise OSError("pin busy")
+
+    monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
+    port = _analog_port()
+    light = PlanetXLightSensor(port=port)
+    light.deinit()
+    second = PlanetXLightSensor(port=port)
+    second.deinit()
+
+
+@pytest.mark.parametrize("bad", [Nezha2.I2C, Nezha2.M1])
+def test_ring_rejects_non_gpio_port(bad):
+    """The rainbow ring needs a GPIO jack.
+
+    - Covers: ``AttributeError`` on ``pins`` for I2C or a motor port.
+    - How: ``RainbowRing(port=bad)`` raises ``ValueError`` naming J1 to J4.
+    """
+    with pytest.raises(ValueError, match="J1 to J4"):
+        RainbowRing(port=bad)
 
 
 def test_ring_uses_second_wire_and_eight_pixels(monkeypatch):
@@ -353,8 +497,8 @@ def test_ring_uses_second_wire_and_eight_pixels(monkeypatch):
     assert ring._pin == "digital"
     assert ring.pixel_count == 8
     assert RAINBOW_RING_PIXELS == 8
-    assert Nezha2.J2.p_numbers[1] == 12
-    assert Nezha2.J1.p_numbers[1] == 8
+    assert Nezha2.J2.pins[1] == "IO12"
+    assert Nezha2.J1.pins[1] == "IO8"
     ring.fill((255, 150, 0))
     assert pixels.filled == (255, 150, 0)
     assert pixels.shows == 1
@@ -382,11 +526,35 @@ def test_light_sensor_reads_the_analog_pin(monkeypatch):
             self.deinited = True
 
     monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
-    light = PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+    light = PlanetXLightSensor(port=_analog_port())
     assert opened[0].pin == "analog"
     assert light.lux() == 14000
     light.deinit()
     assert opened[0].deinited is True
+
+
+def test_lux_after_deinit_raises(monkeypatch):
+    """After ``deinit``, ``lux()`` has no analog pin left. A second ``deinit`` is harmless.
+
+    - Covers: a reading after the pin was released, or a second ``deinit`` raising.
+    - How: fake ``analogio``; ``deinit``; ``lux()`` raises ``AttributeError``; ``deinit`` again returns.
+    """
+
+    class AnalogIn:
+        value = 0
+
+        def __init__(self, pin):
+            pass
+
+        def deinit(self):
+            pass
+
+    monkeypatch.setattr("planetx.light.analogio", types.SimpleNamespace(AnalogIn=AnalogIn))
+    light = PlanetXLightSensor(port=_analog_port())
+    light.deinit()
+    with pytest.raises(AttributeError):
+        light.lux()
+    light.deinit()
 
 
 def test_ring_builds_the_firmware_neopixel_on_the_second_wire(monkeypatch):
@@ -407,40 +575,19 @@ def test_ring_builds_the_firmware_neopixel_on_the_second_wire(monkeypatch):
     assert seen == [("digital", RAINBOW_RING_PIXELS, 0.20, False)]
 
 
-def test_motor_opens_the_shared_i2c_bus_once(monkeypatch):
-    """Without ``bus=``, the first command opens ``busio.I2C`` on the shared SCL/SDA pins at 100 kHz, and reuses it.
-
-    - Covers: the real-hardware bus path, a wrong frequency, or opening a new bus per command.
-    - How: fake ``busio`` and a fake shared ``I2C`` pin pair; two ``start`` calls, one bus, two frames.
-    """
-    opened = []
-
-    class I2C(FakeBus):
-        def __init__(self, scl, sda, *, frequency):
-            super().__init__()
-            opened.append((scl, sda, frequency, self))
-
-    monkeypatch.setattr("planetx.motor.busio", types.SimpleNamespace(I2C=I2C))
-    monkeypatch.setattr(Nezha2, "I2C", types.SimpleNamespace(scl="scl", sda="sda"))
-    motor = PlanetXSmartMotor(port=Nezha2.M4)
-    motor.start(10, CLOCKWISE)
-    motor.start(20, CLOCKWISE)
-    assert [(scl, sda, frequency) for scl, sda, frequency, _bus in opened] == [("scl", "sda", 100000)]
-    assert len(opened[0][3].writes) == 2
-
-
-def test_unreplaced_hardware_modules_fail_with_a_clear_message():
+@pytest.mark.asyncio
+async def test_unreplaced_hardware_modules_fail_with_a_clear_message():
     """In the test environment ``analogio``, ``neopixel`` and ``busio`` are ``None`` and say so when used.
 
     - Covers: a test that forgot its fake failing with ``'NoneType' has no attribute ...``.
     - How: no fakes; each constructor or first bus use raises ``AssertionError`` naming the missing replacement.
     """
     with pytest.raises(AssertionError, match="light.analogio"):
-        PlanetXLightSensor(port=types.SimpleNamespace(analog_p_number=1, analog_pin="analog"))
+        PlanetXLightSensor(port=_analog_port())
     with pytest.raises(AssertionError, match="planetx.neopixel.neopixel"):
         RainbowRing(port=StubPort())
-    with pytest.raises(AssertionError, match="motor.busio"):
-        PlanetXSmartMotor(port=Nezha2.M4).start(10, CLOCKWISE)
+    with pytest.raises(AssertionError, match="ports.busio"):
+        await PlanetXSmartMotor(port=Nezha2.M4).start(10, CLOCKWISE)
 
 
 def test_hsl_primary_colors():
@@ -525,18 +672,19 @@ def test_hsl_matches_the_standard_conversion_across_the_grid():
                     assert abs(channel - ideal * 255) < 6, (hue, saturation, luminosity, got)
 
 
-def test_motor_ports_are_indexes():
+def test_motor_ports_carry_their_numbers():
     """M1–M4 carry motor numbers 1–4 and are not jacks.
 
     - Covers: storing a GPIO pin on a motor port.
-    - How: ``index`` and ``isinstance(..., MotorPort)``.
+    - How: ``number`` and ``isinstance(..., MotorPort)``.
     """
-    assert (Nezha2.M1.index, Nezha2.M2.index, Nezha2.M3.index, Nezha2.M4.index) == (1, 2, 3, 4)
+    assert (Nezha2.M1.number, Nezha2.M2.number, Nezha2.M3.number, Nezha2.M4.number) == (1, 2, 3, 4)
     assert isinstance(Nezha2.M4, MotorPort)
     assert not hasattr(Nezha2.M4, "pins")
 
 
-def test_directions_are_shared_and_the_motor_translates_them_to_wire_bytes():
+@pytest.mark.asyncio
+async def test_directions_are_shared_and_the_motor_translates_them_to_wire_bytes(motor_on):
     """``CLOCKWISE`` and ``COUNTERCLOCKWISE`` are one pair for motor and strip. Only the motor turns them into wire bytes.
 
     - Covers: the strip and the motor disagreeing on the constants; a wire byte leaking out as the student constant.
@@ -556,7 +704,7 @@ def test_directions_are_shared_and_the_motor_translates_them_to_wire_bytes():
         with pytest.raises(ValueError, match="direction"):
             _encode_direction_to_byte(bad)
     bus = FakeBus()
-    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0)
     motor.start(10, COUNTERCLOCKWISE)
     assert bus.writes[-1][3] == 2
 
@@ -569,17 +717,18 @@ def test_directions_are_shared_and_the_motor_translates_them_to_wire_bytes():
         pytest.param(COUNTERCLOCKWISE, 100, 10, id="counterclockwise-count-falls-90"),
     ],
 )
-async def test_turn_counts_only_travel_in_the_asked_direction(direction, first_read, second_read):
+async def test_turn_counts_only_travel_in_the_asked_direction(direction, first_read, second_read, motor_on):
     """A turn of 100° in one direction is not finished after 90° in that direction.
 
     - Covers: ``turn`` waiting with the wrong direction's arithmetic, which reads 90° one way as 270° the other way.
-    - How: the encoder moves 90° the asked way, then the first wait sleep calls ``stop``. ``was_completed`` stays false.
+    - How: the encoder moves 90° the asked way, then the first wait after that poll calls ``stop``. ``was_completed`` stays false.
     """
     bus = FakeBus(reads=[_tenths(first_read), _tenths(second_read)])
-    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0.007)
 
     async def sleep_ms(ms):
-        motor.stop()
+        if not bus.reads:  # both scripted reads are used: this is the wait after the poll that saw 90° (7 ms, or 0 when the end looks near)
+            motor.stop()
         await asyncio.sleep(0)
 
     previous = getattr(asyncio, "sleep_ms", None)
@@ -621,7 +770,7 @@ def test_relative_move_frame_is_cw_then_degrees():
 
 
 def test_no_relative_angle_method():
-    """Students read the bookmarked coordinate with ``angle`` only.
+    """Students read the angle from the zero mark with ``angle`` only.
 
     - Covers: a second ``relative_angle`` that repeats ``angle``.
     - How: the name is absent on the class.
@@ -629,34 +778,86 @@ def test_no_relative_angle_method():
     assert not hasattr(PlanetXSmartMotor, "relative_angle")
 
 
-def test_set_zero_shifts_bookmark_without_encoder_opcode():
-    """``set_zero(45)`` stops the motor and does not send opcode 0x1D.
+@pytest.mark.asyncio
+async def test_set_zero_shifts_the_zero_offset_without_encoder_opcode(motor_on):
+    """``set_zero(45)`` on a resting motor shifts the offset without sending opcode 0x1D (and sends no stop or read when already at rest).
 
     - Covers: sending the firmware zero command from ``set_zero``.
-    - How: the only write is opcode ``0x5F``.
+    - How: ``set_zero(45)`` returns a completed, live token and sends no ``0x1D``.
     """
     bus = FakeBus(reads=[_tenths(55)])
-    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
-    motor.set_zero(45)
-    assert bus.writes[-1][4] == 0x5F
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    token = await motor.set_zero(45)
+    assert token.was_completed is True
+    assert token.is_expired is False
     assert all(frame[4] != 0x1D for frame in bus.writes)
 
 
 @pytest.mark.asyncio
-async def test_go_to_adds_bookmark_to_firmware_angle():
-    """``go_to(10)`` after ``set_zero(45)`` commands firmware angle 55.
+async def test_set_zero_stops_a_running_move_and_expires_its_token(motor_on, sleep_ms_shim):
+    """Both forms of ``set_zero`` with default ``stop_settle=True`` stop a running move, wait for stillness, expire the previous token, and
+    return a completed token.
 
-    - Covers: sending the student angle straight to 0x5D.
-    - How: the 0x5D frame's split 16-bit value is 55; the wait read reports 55°.
+    - Covers: ``set_zero`` leaving a move running while the zero moves under it (a waiting ``go_to`` would then never end).
+    - How: after ``start`` the token is current. ``set_zero(45)`` and then ``set_zero()`` (which reads 55°) each send ``0x5F``, settle,
+      expire the token that was current before them, and return a completed token.
     """
-    bus = FakeBus(reads=[_tenths(55)])
-    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
-    motor.set_zero(45)
+    bus = FakeBus(default=_tenths(55))
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    first = motor.start(10, CLOCKWISE)
+    z1 = await motor.set_zero(45)
+    assert first.is_expired is True
+    assert first.was_completed is False
+    assert z1.was_completed is True and z1.is_expired is False
+    assert 0x5F in [frame[4] for frame in bus.writes]
+    second = motor.start(10, CLOCKWISE)
+    writes_before = len(bus.writes)
+    z2 = await motor.set_zero()
+    assert second.is_expired is True
+    assert z2.was_completed is True and z2.is_expired is False
+    assert 0x5F in [frame[4] for frame in bus.writes[writes_before:]]
+
+
+@pytest.mark.asyncio
+async def test_set_zero_raises_after_deinit(motor_on):
+    """``set_zero`` raises ``RuntimeError`` on a motor that was given back, in both forms.
+
+    - Covers: a closed motor changing its zero.
+    - How: ``deinit()``, then ``set_zero(45)`` and ``set_zero()`` raise (for both ``stop_settle=True`` and ``stop_settle=False``).
+    """
+    bus = FakeBus()
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    motor.deinit()
+    with pytest.raises(RuntimeError):
+        await motor.set_zero(45)
+    with pytest.raises(RuntimeError):
+        await motor.set_zero()
+    with pytest.raises(RuntimeError):
+        await motor.set_zero(45, stop_settle=False)
+    with pytest.raises(RuntimeError):
+        await motor.set_zero(stop_settle=False)
+
+
+def _move_of(bus):
+    """The last relative move ``0x70`` written: (direction byte, whole degrees)."""
+    frame = next(item for item in reversed(bus.writes) if item[4] == 0x70)
+    assert frame[6] == 2  # DEGREES
+    return frame[3], (frame[5] << 8) | frame[7]
+
+
+@pytest.mark.asyncio
+async def test_go_to_adds_the_zero_offset_to_the_motor_angle(motor_on):
+    """``go_to(10)`` after ``set_zero(45)`` goes to motor angle 55, by a relative move from the angle read first.
+
+    - Covers: ignoring the zero offset; sending the absolute move ``0x5D``, which has no speed.
+    - How: the start read is 10°, so the move is 45° clockwise; the wait read reports 55°. No ``0x5D`` goes out.
+    """
+    bus = FakeBus(reads=[_raw_tenths(100), _raw_tenths(550)])
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    await motor.set_zero(45)
     token = await motor.go_to(10)
-    frame = next(item for item in reversed(bus.writes) if item[4] == 0x5D)
-    assert frame[4] == 0x5D
-    assert frame[6] == _encode_path_to_byte(SHORTEST)
-    assert ((frame[5] << 8) | frame[7]) == 55
+    assert _move_of(bus) == (1, 45)
+    assert all(frame[4] != 0x5D for frame in bus.writes)
     assert token.was_completed is True
     assert token.is_expired is False
     motor.stop()
@@ -664,14 +865,137 @@ async def test_go_to_adds_bookmark_to_firmware_angle():
     assert token.is_expired is True
 
 
-def test_stop_expires_start_token_with_one_stop_frame():
+def _raw_tenths(tenths):
+    return tenths.to_bytes(4, "little", signed=True)
+
+
+async def test_angles_inside_the_motor_keep_tenths_and_round_only_in_angle(motor_on):
+    """``set_zero()`` keeps the exact motor angle, so ``angle()`` rounds once, from tenths, and never from a rounded zero.
+
+    - Covers: rounding the motor angle or the zero offset to whole degrees before they are subtracted.
+    - How: ``set_zero()`` reads 55.5°. Then reads of 56.0°, 105.5°, 55.8° and 55.4° give 1°, 50°, 0° and 0° (the last is -0.1°, which wraps
+      to 359.9° and rounds to 0).
+    """
+    reads = [555, 560, 1055, 558, 554]
+    bus = FakeBus(reads=[_raw_tenths(count) for count in reads])
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    await motor.set_zero()
+    assert [await motor.angle() for _ in range(4)] == [1, 50, 0, 0]
+
+
+@pytest.mark.asyncio
+async def test_go_to_rounds_only_the_distance_and_waits_on_the_count_not_wrapped(motor_on, sleep_ms_shim):
+    """``go_to`` sends the distance in whole degrees and waits on the motor's own count, several turns from its zero.
+
+    - Covers: rounding the zero offset or the start; wrapping the count into one turn for the wait.
+    - How: the zero offset is 55.5°, so ``go_to(10)`` is motor angle 65.5°. The start count is two turns and 10°, so the way is 55.5°
+      clockwise and the frame carries 56. A reading 4° short does not end the wait (the margin is 3°); the reading at start + 56° does.
+    """
+    start = 2 * 3600 + 100
+    bus = FakeBus(reads=[_raw_tenths(555), _raw_tenths(start), _raw_tenths(start + 520), _raw_tenths(start + 560)])
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    await motor.set_zero()
+    token = await motor.go_to(10)
+    assert _move_of(bus) == (1, 56)
+    assert token.was_completed is True
+    assert bus.reads == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("start", "angle", "direction", "move"),
+    [
+        (100, 350, SHORTEST, (2, 20)),  # 10° to 350°: 20° counterclockwise is the short way
+        (100, 350, CLOCKWISE, (1, 340)),  # forced the long way round
+        (3500, 10, SHORTEST, (1, 20)),  # 350° to 10° across the zero
+        (3500, 10, COUNTERCLOCKWISE, (2, 340)),
+        (-900, 0, SHORTEST, (1, 90)),  # a negative count: -90° is 270°
+        (1000, 280, SHORTEST, (1, 180)),  # exactly half a turn goes clockwise
+    ],
+)
+async def test_go_to_picks_the_way_and_its_direction(motor_on, sleep_ms_shim, start, angle, direction, move):
+    """The way of ``go_to``: the short way, or the forced direction, also across the zero and from a negative count.
+
+    - Covers: a wrong sign or a wrong wrap in the distance.
+    - How: zero offset 0; the start read is ``start`` tenths; the wait read reports the end. The relative move carries ``move``.
+    """
+    sign = 1 if move[0] == 1 else -1
+    bus = FakeBus(reads=[_raw_tenths(start), _raw_tenths(start + sign * move[1] * 10)])
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    token = await motor.go_to(angle, direction)
+    assert _move_of(bus) == move
+    assert token.was_completed is True
+
+
+@pytest.mark.asyncio
+async def test_go_to_sends_its_speed_before_the_move_and_full_speed_by_default(motor_on, sleep_ms_shim, monkeypatch):
+    """``go_to`` sends the target speed ``0x77`` right before its move: the given speed, or 100 percent when none is given.
+
+    - Covers: a ``go_to`` without its own speed running at the speed of an earlier command.
+    - How: ``go_to(90, speed=30)`` and then ``go_to(0)``; the frame before each ``0x70`` is ``0x77`` with 270 and then 900. The scripted reads
+      have no stillness to wait for, so the wait after an arrival is off.
+    """
+    monkeypatch.setattr("planetx.motor._ARRIVAL_SETTLE_MS", 0)
+    bus = FakeBus(reads=[_raw_tenths(10), _raw_tenths(900), _raw_tenths(900), _raw_tenths(0), _raw_tenths(0)])
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    await motor.go_to(90, speed=30)
+    await motor.go_to(0)
+    limits = [(bus.writes[k - 1][5] << 8) | bus.writes[k - 1][7] for k, frame in enumerate(bus.writes) if frame[4] == 0x70]
+    assert limits == [270, 900]
+    assert all(bus.writes[k - 1][4] == 0x77 for k, frame in enumerate(bus.writes) if frame[4] == 0x70)
+
+
+@pytest.mark.asyncio
+async def test_go_to_at_the_angle_after_a_start_stops_settles_and_sends_no_move(motor_on, sleep_ms_shim):
+    """After ``start`` the shaft may still turn: ``go_to`` stops it, waits until it stands still, and sends nothing more when it stands within
+    half a degree of the angle.
+
+    - Covers: a ``start`` that keeps running past ``go_to``; a relative move of 0 degrees (its effect on the board is not known).
+    - How: ``start``, then ``go_to(45)`` with every read at 45.3°: one ``0x5F`` after the ``0x60``, no ``0x70``, and the token completes.
+    """
+    bus = FakeBus(default=_raw_tenths(453))
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    motor.start(10, CLOCKWISE)
+    token = await motor.go_to(45)
+    assert [frame[4] for frame in bus.writes if frame[4] not in (0x46, 0x47)] == [0x60, 0x5F]  # the commands, without the reads
+    assert token.was_completed is True
+
+
+@pytest.mark.asyncio
+async def test_go_to_at_the_angle_with_the_shaft_at_rest_sends_nothing(motor_on, sleep_ms_shim):
+    """A shaft at rest within half a degree of the angle: ``go_to`` reads once and completes, with no frame at all."""
+    bus = FakeBus(reads=[_raw_tenths(453)])
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    token = await motor.go_to(45)
+    assert bus.writes == [bytes([0xFF, 0xF9, 4, 0, 0x46, 0, 0xF5, 0])]
+    assert token.was_completed is True
+
+
+@pytest.mark.asyncio
+async def test_turn_adds_up_steps_of_a_fraction_of_a_degree(motor_on, sleep_ms_shim):
+    """``turn`` counts the distance in tenths, so steps of 0.4° add up.
+
+    - Covers: rounding each reading to whole degrees before the steps are summed.
+    - How: ``turn(10, CLOCKWISE)`` reads the start (0.4°; a start of exactly 0 would be read twice) and then every 0.4°. It is done when the sum
+      plus the 3° accuracy reaches 10°, which is at 7.2° (the 18th step): 19 reads.
+    """
+    reads = [_raw_tenths(4 * k) for k in range(1, 41)]
+    bus = FakeBus(reads=reads)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    token = await motor.turn(10, CLOCKWISE)
+    assert token.was_completed is True
+    assert len(reads) - len(bus.reads) == 19
+
+
+@pytest.mark.asyncio
+async def test_stop_expires_start_token_with_one_stop_frame(motor_on):
     """``stop`` expires the token from ``start`` and writes opcode 0x5F once.
 
     - Covers: ``stop`` returning a token, or a waiter sending a second stop.
     - How: one 0x60 frame, then one 0x5F frame; the start token is expired.
     """
     bus = FakeBus()
-    motor = PlanetXSmartMotor._for_test(Nezha2.M1, bus, settle_s=0)
+    motor = motor_on(bus, Nezha2.M1, settle_s=0)
     token = motor.start(10, CLOCKWISE)
     assert token.is_expired is False
     assert token.was_completed is False
@@ -687,7 +1011,61 @@ def test_stop_expires_start_token_with_one_stop_frame():
 
 
 @pytest.mark.asyncio
-async def test_bad_argument_does_not_take_the_motor():
+@pytest.mark.parametrize("speed", [1, 7])
+async def test_a_speed_below_the_lowest_raises_and_sends_nothing(motor_on, speed):
+    """The lowest speed is 8 percent: below it ``start`` often does not turn the shaft (hardware note C27). ``start``, ``turn``, ``go_to``
+    and ``go_zero`` raise ``ValueError`` before anything is sent, and the running command keeps the motor."""
+    bus = FakeBus()
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    held = motor.start(10, CLOCKWISE)
+    sent = len(bus.writes)
+    with pytest.raises(ValueError, match="at least 8"):
+        motor.start(speed, CLOCKWISE)
+    with pytest.raises(ValueError, match="at least 8"):
+        await motor.turn(90, CLOCKWISE, speed=speed)
+    with pytest.raises(ValueError, match="at least 8"):
+        await motor.go_to(90, speed=speed)
+    with pytest.raises(ValueError, match="at least 8"):
+        await motor.go_zero(speed=speed)
+    assert len(bus.writes) == sent
+    assert not held.is_expired
+
+
+@pytest.mark.asyncio
+async def test_start_and_the_moves_take_the_lowest_speed_but_not_0(motor_on):
+    """``start(8)`` turns the shaft; a speed of 0 raises in ``start`` (``stop()`` stops the shaft), ``turn`` and ``go_to`` (a move at speed 0 would never arrive)."""
+    bus = FakeBus()
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    motor.start(8, CLOCKWISE)
+    assert bus.writes[-1][5] == 8
+    with pytest.raises(ValueError, match="at least 8"):
+        motor.start(0, CLOCKWISE)
+    with pytest.raises(ValueError, match="at least 8"):
+        await motor.turn(90, CLOCKWISE, speed=0)
+    with pytest.raises(ValueError, match="at least 8"):
+        await motor.go_to(90, speed=0)
+
+
+def test_motor_speed_must_be_an_integer(motor_on):
+    """``True`` and ``1.5`` are not speeds.
+
+    - Covers: ``bool`` passing as speed 1, or a float being truncated.
+    - How: a running ``start``; ``start(True)`` and ``start(1.5)`` raise ``TypeError``; no new frame; the start stays current.
+    """
+    bus = FakeBus()
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
+    held = motor.start(10, CLOCKWISE)
+    sent = len(bus.writes)
+    with pytest.raises(TypeError, match="integer"):
+        motor.start(True, CLOCKWISE)
+    with pytest.raises(TypeError, match="integer"):
+        motor.start(1.5, CLOCKWISE)
+    assert len(bus.writes) == sent
+    assert not held.is_expired
+
+
+@pytest.mark.asyncio
+async def test_bad_argument_does_not_take_the_motor(motor_on):
     """A rejected argument leaves the running command and sends nothing new.
 
     - Covers: claiming the motor, then raising, so a waiting move is told someone took over.
@@ -695,7 +1073,7 @@ async def test_bad_argument_does_not_take_the_motor():
       The start token stays current. The only frame is still the ``0x60``.
     """
     bus = FakeBus()
-    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
     held = motor.start(10, CLOCKWISE)
     with pytest.raises(ValueError, match="speed"):
         motor.start(-1, CLOCKWISE)
@@ -705,6 +1083,8 @@ async def test_bad_argument_does_not_take_the_motor():
         await motor.turn(10, CLOCKWISE, speed=101)
     with pytest.raises(TypeError):
         await motor.turn(1.5, CLOCKWISE)
+    with pytest.raises(ValueError, match="amount"):
+        await motor.turn(65536, CLOCKWISE)
     with pytest.raises(ValueError, match="direction"):
         await motor.go_to(10, direction=9, speed=40)
     with pytest.raises(TypeError):
@@ -712,24 +1092,46 @@ async def test_bad_argument_does_not_take_the_motor():
     with pytest.raises(ValueError, match="direction"):
         await motor.go_zero(direction=9)
     with pytest.raises(TypeError):
-        motor.set_zero("x")
+        await motor.set_zero("x")
+    with pytest.raises(TypeError):
+        await motor.set_zero(True)
+    with pytest.raises(TypeError):
+        await motor.set_zero(stop_settle=1)
     assert held.is_expired is False
     assert held.was_completed is False
     assert [frame[4] for frame in bus.writes] == [0x60]
 
 
+def test_turn_amount_must_fit_the_two_bytes_of_the_frame():
+    """``amount`` runs from 0 to 65535: a bigger number cannot be sent, and a wrong type or a negative number is rejected too.
+
+    - Covers: ``turn`` sending a frame whose amount differs from the amount the wait expects (a 65536 degree turn would
+      be sent as 0 and then waited for until another command takes the motor).
+    - How: ``_ensure_valid_amount`` accepts 0 and 65535, raises ``ValueError`` for -1 and 65536, and ``TypeError`` for ``True`` and 1.5.
+    """
+    _ensure_valid_amount(0)
+    _ensure_valid_amount(65535)
+    for bad in (-1, 65536):
+        with pytest.raises(ValueError, match="amount must be in the range 0 to 65535"):
+            _ensure_valid_amount(bad)
+    for bad in (True, 1.5):
+        with pytest.raises(TypeError):
+            _ensure_valid_amount(bad)
+
+
 @pytest.mark.asyncio
-async def test_stop_during_turn_leaves_was_completed_false():
+async def test_stop_during_turn_leaves_was_completed_false(motor_on):
     """``stop`` during ``turn`` expires that token and does not mark it finished.
 
     - Covers: a cut-off move reporting ``was_completed``.
-    - How: the first wait sleep calls ``stop``. The shaft read stays at 0°.
+    - How: the first wait between two polls calls ``stop``. The shaft read stays at 0° (a zero angle is read twice, so two replies are queued).
     """
     bus = FakeBus(reads=[_tenths(0), _tenths(0)])
-    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0.007)
 
     async def sleep_ms(ms):
-        motor.stop()
+        if ms == 7:  # the wait between two polls; the waits inside the reads (0 ms) stay untouched
+            motor.stop()
         await asyncio.sleep(0)
 
     previous = getattr(asyncio, "sleep_ms", None)
@@ -747,21 +1149,25 @@ async def test_stop_during_turn_leaves_was_completed_false():
 
 
 @pytest.mark.asyncio
-async def test_a_clock_jump_does_not_finish_a_position_turn(monkeypatch):
+async def test_a_clock_jump_does_not_finish_a_position_turn(monkeypatch, motor_on):
     """A position ``turn`` does not finish because the clock jumped. It ends when another command takes the motor.
 
     - Covers: a host deadline that marks the token completed without arrival.
-    - How: the clock jumps 10 s on the first sleep, and that sleep calls ``stop``. The encoder stays at 0°.
+    - How: the library's clock (``_ticks_ms``) jumps 10 s on the first wait between two polls, and that wait calls ``stop``. The encoder stays at 0°.
     """
-    now = {"t": 0.0}
-    monkeypatch.setattr("planetx.motor.time.monotonic", lambda: now["t"])
+    import planetx.motor as motor_module
+
+    jump_ms = {"t": 0}
+    real_ticks = motor_module._ticks_ms
+    monkeypatch.setattr(motor_module, "_ticks_ms", lambda: (real_ticks() + jump_ms["t"]) & motor_module._TICKS_MASK)
 
     bus = FakeBus()
-    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0, poll_s=0)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0.007)
 
     async def sleep_ms(ms):
-        now["t"] += 10
-        motor.stop()
+        if ms == 7:  # the wait between two polls; the waits inside the reads (0 ms) stay untouched
+            jump_ms["t"] += 10_000
+            motor.stop()
         await asyncio.sleep(0)
 
     previous = getattr(asyncio, "sleep_ms", None)
@@ -777,42 +1183,85 @@ async def test_a_clock_jump_does_not_finish_a_position_turn(monkeypatch):
     assert token.is_expired is True
 
 
-def test_speed_reads_two_bytes_and_angle_reads_four():
+async def test_speed_reads_two_bytes_and_angle_reads_four(motor_on):
     """``speed`` reads the 2-byte reply. ``angle`` reads the 4-byte reply.
 
     - Covers: both reads using a 4-byte buffer.
     - How: raw 360 is 1.0 laps/s. The following angle read is 12°.
     """
     bus = FakeBus(reads=[(360).to_bytes(2, "little"), (360).to_bytes(2, "little"), _tenths(12)])
-    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0)
-    assert motor.angular_velocity() == 360
-    assert motor.speed() == pytest.approx(1.0)
-    assert motor.angle() == 12
+    motor = motor_on(bus, Nezha2.M4, settle_s=0)
+    assert await motor.angular_velocity() == 360
+    assert await motor.speed() == pytest.approx(1.0)
+    assert await motor.angle() == 12
     assert bus.read_sizes == [2, 2, 4]
 
 
-def test_angular_velocity_keeps_degrees_per_second():
+async def test_motor_count_tenths_is_the_signed_unwrapped_count_and_set_zero_does_not_change_it(motor_on):
+    """``motor_count_tenths`` returns the motor's own count, with its sign and whole turns, at full resolution.
+
+    - Covers: wrapping or rounding the public count like ``angle()``; ``set_zero`` shifting it; reading with the wrong buffer size.
+    - How: replies for -10, 3 turns + 55.5° and -2 turns - 0.7° come back unchanged; after ``set_zero`` the same reply still reads the same,
+      while ``angle()`` shows the wrapped, rounded and shifted value. Every read is a 4-byte read of opcode ``0x46``.
+    """
+    counts = [-10, 3 * 3600 + 555, -2 * 3600 - 7]
+    bus = FakeBus(reads=[count.to_bytes(4, "little", signed=True) for count in counts])
+    motor = motor_on(bus, Nezha2.M4, settle_s=0)
+    assert [await motor.motor_count_tenths() for _ in counts] == counts
+    assert bus.read_sizes == [4, 4, 4]
+    assert [frame[4] for frame in bus.writes] == [0x46, 0x46, 0x46]
+
+    bus = FakeBus(reads=[_tenths(100), (3 * 3600 + 555).to_bytes(4, "little", signed=True), _tenths(100)])
+    motor = motor_on(bus, Nezha2.M3, settle_s=0)  # a second motor in this test needs its own port
+    await motor.set_zero()  # reads 100 degrees and makes that the zero mark of ``angle()``
+    assert await motor.motor_count_tenths() == 3 * 3600 + 555
+    assert await motor.angle() == 0
+
+
+async def test_angular_velocity_keeps_degrees_per_second(motor_on):
     """``angular_velocity`` is the raw degree count. ``speed`` steps by 0.01 rotation per second.
 
     - Covers: returning the coarse rotations value from ``angular_velocity``.
     - How: raw 100 is 100 degrees per second and 0.27 rotations per second.
     """
     bus = FakeBus(reads=[(100).to_bytes(2, "little"), (100).to_bytes(2, "little")])
-    motor = PlanetXSmartMotor._for_test(Nezha2.M4, bus, settle_s=0)
-    assert motor.angular_velocity() == 100
-    assert motor.speed() == pytest.approx(0.27)
+    motor = motor_on(bus, Nezha2.M4, settle_s=0)
+    assert await motor.angular_velocity() == 100
+    assert await motor.speed() == pytest.approx(0.27)
 
 
 def test_firmware_tenths_round_and_speed_formula():
     """Encoder tenths round to degrees. Speed uses the MakeCode laps/sec formula.
 
     - Covers: truncating tenths, treating a negative encoder word as a large unsigned value, or the MicroPython ``raw * 0.0926`` speed.
-    - How: 555 tenths → 56°; −10 tenths in a 4-byte word and in a 2-byte word → 359°; raw 360 → 1.0 laps/s.
+    - How: 555 tenths → 56°; −10 tenths → 359°; the raw count keeps its sign and whole turns (−10, 3 turns + 55.5°, −2 turns − 0.7°); raw 360 → 1.0 laps/s.
     """
-    assert _firmware_degrees_from((555).to_bytes(4, "little", signed=True)) == 56
-    assert _firmware_degrees_from((-10).to_bytes(4, "little", signed=True)) == 359
-    assert _firmware_degrees_from((-10).to_bytes(2, "little", signed=True)) == 359
+    assert _normalized_degrees_from_tenths(555) == 56
+    assert _normalized_degrees_from_tenths(-10) == 359
+    # Just below one full turn the rounding reaches 360, which must read as 0, never 360.
+    assert [_normalized_degrees_from_tenths(t) for t in (3594, 3595, 3599, -5, -6)] == [359, 0, 0, 0, 359]
+    # The raw count keeps its sign, its tenths and its whole turns; only ``_normalized_degrees_from_tenths`` wraps it into one turn.
+    assert _firmware_tenths_from((-10).to_bytes(4, "little", signed=True)) == -10
+    assert _firmware_tenths_from((3 * 3600 + 555).to_bytes(4, "little", signed=True)) == 3 * 3600 + 555
+    assert _firmware_tenths_from((-2 * 3600 - 7).to_bytes(4, "little", signed=True)) == -2 * 3600 - 7
+    assert _normalized_degrees_from_tenths(3 * 3600 + 555) == 56
     assert laps_per_sec(360) == pytest.approx(1.0)
+
+
+def test_laps_per_sec_prints_as_plain_hundredths_for_every_raw_reply():
+    """``str(laps_per_sec(raw))`` is the plain hundredths text for every 2-byte reply, so a student who prints ``speed()`` sees no extra digits.
+
+    - Covers: a return of ``n * 0.01`` instead of ``n / 100``. The multiplication prints extra digits on the board for 1553 of the 18205 possible
+      hundredths (0.99 as ``0.9899998``, hardware note C31) and on CPython too (0.35000000000000003).
+    - How: every ``raw`` from 0 to 65535; the expected text is built from the integer hundredths ``n = raw * 10 // 36`` (trailing zeros dropped, ``.0`` added to
+      a whole number), the way CircuitPython and CPython print a float with at most two decimals.
+    """
+    for raw in range(65536):
+        n = raw * 10 // 36
+        expected = (str(n // 100) + "." + "%02d" % (n % 100)).rstrip("0").rstrip(".")
+        if "." not in expected:
+            expected += ".0"
+        assert str(laps_per_sec(raw)) == expected, raw
 
 
 @pytest.mark.asyncio
@@ -878,7 +1327,7 @@ def test_crash_sensor_source_uses_second_wire():
         if arg.value.attr == "pins" and isinstance(arg.value.value, ast.Name) and arg.value.value.id == "port":
             found = True
     assert found
-    assert Nezha2.J3.p_numbers[1] == 14
+    assert Nezha2.J3.pins[1] == "IO14"
 
 
 def _install_neopixel(monkeypatch):
@@ -3040,3 +3489,22 @@ def test_deinit_releases_the_firmware_strip_once_and_later_drawing_raises(monkey
         with pytest.raises((AttributeError, TypeError)):
             draw()
     assert strip.pixel_count == 4
+
+
+def test_deinit_frees_the_jack_even_if_pixel_deinit_fails(monkeypatch):
+    """A firmware error while shutting the strip down does not keep the jack claimed.
+
+    - Covers: ``deinit`` leaving the GPIO jack blocked after ``NeoPixel.deinit`` raises.
+    - How: the fake ``deinit`` raises ``OSError``; ``strip.deinit()`` returns; a new strip on the same port constructs.
+    """
+    made = _install_neopixel(monkeypatch)
+    port = Port("strip", ("analog", "digital"), analog_pin="analog")
+    strip = PlanetXNeoPixel(port=port, pixel_count=2)
+
+    def broken():
+        raise OSError("pin busy")
+
+    made[0].deinit = broken
+    strip.deinit()
+    second = PlanetXNeoPixel(port=port, pixel_count=2)
+    second.deinit()

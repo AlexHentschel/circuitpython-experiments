@@ -1,0 +1,129 @@
+# Deployment 50, 2026-12-31 00:50, committed tree 5aa4cb3 (Alex's commit 'PlanetX motor: turn-hang fix complete; final docstring review'): lib compiled with mpy-cross 10.3.0 (-s <path relative to lib>) to .mpy; only planetx/motor.mpy changed on the board (git blob 735c07b3ed04a3a25903cc5b358100eff3ae9190, from lib/planetx/motor.py git blob 42fee9c6b1eac71d09bf6c55aa8610f92436c616); code_stage4c.py (git blob ad2243760b2cf80c28d39ba3c52873af9a78c691) was already on the board, byte-equal; /code.py = code_stage4c_autorun.py of the commit with EXPERIMENTS = (15, 9) and WAIT_FOR = () (git blob 5663148a9a043a797121a3e2f2a45d5c7e053fbc)
+# Functional fingerprints (mpy-cross -O3 blobs): all 22 library sources as in run 49 except planetx/motor.py 5e7d9e8f7bdbe34798fe91f6c1e21128fd5da7b0 (run 49: 81db38eb640a35d0a0cd0a646005207aca859913); the two differ only in the stall MotorError text ('degrees from its target' against 'degrees before its target'): with the text changed back, the committed motor.py gives 81db38e exactly, and its AST without docstrings and comments differs in that one string only (per-file fingerprints and sources kept locally). Host suite 1669 passed before the write; board files byte-equal to the build (cmp) after it.
+# Nezha V 1.0.2 (printed below), not power-cycled since run 47; motors C on M3, D on M4 (confirmed by Alex); no hands needed (E15 and E9 only). Capture: python -u scripts/read_serial_log.py, started before the write, stopped after 'AUTORUN done'.
+# reading /dev/cu.usbmodem0740D10F1BE91 at 115200 baud for 900.0s (read-only, no writes)
+[00:50:16] soft reboot
+[00:50:16] [2K[0Gcode.py output:
+[00:50:16] ]0;🐍Wi-Fi: off | code.py | 10.3.0\
+[00:50:22] I2C devices that answer on the Nezha2 bus: ['0x10'] (0x10 is the motor controller)
+[00:50:22] Nezha motor controller firmware version: V 1.0.2 (raw 01 00 02)
+[00:50:22] Stage 4c: motor test bench. Motors on M3, M4.
+[00:50:22] C (blue) go, D (red) stop, B next, A previous. The experiments:
+[00:50:22]   E0: rest readings, one small turn per motor
+[00:50:22]   E1: start at 20/50/100 percent, one motor at a time
+[00:50:22]   E2: both motors: start at different speeds
+[00:50:22]   E3: both motors: turn at different speeds with gather
+[00:50:22]   E4: leak test: a fast turn starts while a slow turn runs
+[00:50:22]   E5: raw frames: speed limit with a motor number
+[00:50:22]   E6: raw frames: port 0 as all motors
+[00:50:22]   E7: stop one motor, go_to on both
+[00:50:22]   E8: one motor: go_to path byte, TURNS, SECONDS, go_home, raw count sign
+[00:50:22]   E9: independent turn sequences on both motors
+[00:50:22]   E10: a move while the shaft still turns; wait_for_halt
+[00:50:22]   E11: low speeds: the count while driven and after a stop
+[00:50:22]   E12: a move whose shaft does not start: empty ports; speed 7
+[00:50:22]   E13: start delay: 50 starts per motor at 5 to 8 percent
+[00:50:22]   E14: command paths: start during go_home, stop(), turn(0), timed turn, go_to next to its target
+[00:50:22]   E15: a long slow turn right after a short fast one, recorded (E9 on V 1.0.3)
+[00:50:22] selected E0: rest readings, one small turn per motor
+[00:50:22] 
+[00:50:22] === E15: a long slow turn right after a short fast one, recorded (E9 on V 1.0.3) ===
+[00:50:22] [E15] step 1/5: M3: spread turn of 436 degrees, then 10 transitions CW
+[00:50:27] [E15] M3 CW #1: short arrived at -35872, long: start -35853 (+19 after the arrival), target -28653, end -28653, end - target +0 tenths, start read waited 71 ms, ended by arrival, longest pause inside the move 0 ms, 2726 ms, ok
+[00:50:30] [E15] M3 CW #2: short arrived at -28225, long: start -28200 (+25 after the arrival), target -21000, end -21000, end - target +0 tenths, start read waited 138 ms, ended by arrival, longest pause inside the move 0 ms, 2782 ms, ok
+[00:50:33] [E15] M3 CW #3: short arrived at -20572, long: start -20547 (+25 after the arrival), target -13347, end -13350, end - target -3 tenths, start read waited 141 ms, ended by arrival, longest pause inside the move 0 ms, 2777 ms, ok
+[00:50:36] [E15] M3 CW #4: short arrived at -12877, long: start -12897 (-20 after the arrival), target -5697, end -5700, end - target -3 tenths, start read waited 150 ms, ended by arrival, longest pause inside the move 0 ms, 2795 ms, ok
+[00:50:40] [E15] M3 CW #5: short arrived at -5272, long: start -5247 (+25 after the arrival), target 1953, end 1950, end - target -3 tenths, start read waited 158 ms, ended by arrival, longest pause inside the move 0 ms, 2802 ms, ok
+[00:50:43] [E15] M3 CW #6: short arrived at 2416, long: start 2402 (-14 after the arrival), target 9602, end 9602, end - target +0 tenths, start read waited 112 ms, ended by arrival, longest pause inside the move 0 ms, 2745 ms, ok
+[00:50:46] [E15] M3 CW #7: short arrived at 10066, long: start 10055 (-11 after the arrival), target 17255, end 17255, end - target +0 tenths, start read waited 80 ms, ended by arrival, longest pause inside the move 0 ms, 2744 ms, ok
+[00:50:49] [E15] M3 CW #8: short arrived at 17722, long: start 17708 (-14 after the arrival), target 24908, end 24905, end - target -3 tenths, start read waited 163 ms, ended by arrival, longest pause inside the move 0 ms, 2819 ms, ok
+[00:50:53] [E15] M3 CW #9: short arrived at 25333, long: start 25358 (+25 after the arrival), target 32558, end 32555, end - target -3 tenths, start read waited 162 ms, ended by arrival, longest pause inside the move 0 ms, 2807 ms, ok
+[00:50:56] [E15] M3 CW #10: short arrived at 33028, long: start 33008 (-20 after the arrival), target 40208, end 40205, end - target -3 tenths, start read waited 134 ms, ended by arrival, longest pause inside the move 0 ms, 2778 ms, ok
+[00:50:56] [E15] step 2/5: M3: spread turn of 671 degrees, then 10 transitions CCW
+[00:51:01] [E15] M3 CCW #1: short arrived at 46469, long: start 46467 (-2 after the arrival), target 39267, end 39266, end - target -1 tenths, start read waited 182 ms, ended by arrival, longest pause inside the move 0 ms, 2834 ms, ok
+[00:51:04] [E15] M3 CCW #2: short arrived at 38800, long: start 38816 (+16 after the arrival), target 31616, end 31614, end - target -2 tenths, start read waited 172 ms, ended by arrival, longest pause inside the move 0 ms, 2823 ms, ok
+[00:51:07] [E15] M3 CCW #3: short arrived at 31155, long: start 31164 (+9 after the arrival), target 23964, end 23964, end - target +0 tenths, start read waited 155 ms, ended by arrival, longest pause inside the move 0 ms, 2823 ms, ok
+[00:51:10] [E15] M3 CCW #4: short arrived at 23511, long: start 23511 (+0 after the arrival), target 16311, end 16308, end - target -3 tenths, start read waited 140 ms, ended by arrival, longest pause inside the move 0 ms, 2794 ms, ok
+[00:51:13] [E15] M3 CCW #5: short arrived at 15877, long: start 15850 (-27 after the arrival), target 8650, end 8652, end - target +2 tenths, start read waited 63 ms, ended by arrival, longest pause inside the move 7 ms, 2701 ms, ok
+[00:51:17] [E15] M3 CCW #6: short arrived at 8222, long: start 8202 (-20 after the arrival), target 1002, end 1005, end - target +3 tenths, start read waited 152 ms, ended by arrival, longest pause inside the move 0 ms, 2795 ms, ok
+[00:51:20] [E15] M3 CCW #7: short arrived at 538, long: start 550 (+12 after the arrival), target -6650, end -6647, end - target +3 tenths, start read waited 121 ms, ended by arrival, longest pause inside the move 0 ms, 2774 ms, ok
+[00:51:23] [E15] M3 CCW #8: short arrived at -7122, long: start -7097 (+25 after the arrival), target -14297, end -14294, end - target +3 tenths, start read waited 155 ms, ended by arrival, longest pause inside the move 0 ms, 2801 ms, ok
+[00:51:26] [E15] M3 CCW #9: short arrived at -14727, long: start -14744 (-17 after the arrival), target -21944, end -21947, end - target -3 tenths, start read waited 125 ms, ended by arrival, longest pause inside the move 0 ms, 2789 ms, ok
+[00:51:30] [E15] M3 CCW #10: short arrived at -22422, long: start -22400 (+22 after the arrival), target -29600, end -29603, end - target -3 tenths, start read waited 136 ms, ended by arrival, longest pause inside the move 0 ms, 2779 ms, ok
+[00:51:30] [E15] step 3/5: M4: spread turn of 656 degrees, then 10 transitions CW
+[00:51:34] [E15] M4 CW #1: short arrived at 230037, long: start 230012 (-25 after the arrival), target 237212, end 237213, end - target +1 tenths, start read waited 137 ms, ended by arrival, longest pause inside the move 0 ms, 2774 ms, ok
+[00:51:38] [E15] M4 CW #2: short arrived at 237646, long: start 237665 (+19 after the arrival), target 244865, end 244865, end - target +0 tenths, start read waited 86 ms, ended by arrival, longest pause inside the move 0 ms, 2733 ms, ok
+[00:51:41] [E15] M4 CW #3: short arrived at 245332, long: start 245318 (-14 after the arrival), target 252518, end 252518, end - target +0 tenths, start read waited 123 ms, ended by arrival, longest pause inside the move 0 ms, 2776 ms, ok
+[00:51:44] [E15] M4 CW #4: short arrived at 252957, long: start 252968 (+11 after the arrival), target 260168, end 260168, end - target +0 tenths, start read waited 173 ms, ended by arrival, longest pause inside the move 0 ms, 2827 ms, ok
+[00:51:47] [E15] M4 CW #5: short arrived at 260602, long: start 260621 (+19 after the arrival), target 267821, end 267818, end - target -3 tenths, start read waited 64 ms, ended by arrival, longest pause inside the move 0 ms, 2694 ms, ok
+[00:51:50] [E15] M4 CW #6: short arrived at 268257, long: start 268271 (+14 after the arrival), target 275471, end 275468, end - target -3 tenths, start read waited 153 ms, ended by arrival, longest pause inside the move 0 ms, 2801 ms, ok
+[00:51:54] [E15] M4 CW #7: short arrived at 275935, long: start 275921 (-14 after the arrival), target 283121, end 283118, end - target -3 tenths, start read waited 133 ms, ended by arrival, longest pause inside the move 0 ms, 2766 ms, ok
+[00:51:57] [E15] M4 CW #8: short arrived at 283546, long: start 283571 (+25 after the arrival), target 290771, end 290771, end - target +0 tenths, start read waited 151 ms, ended by arrival, longest pause inside the move 0 ms, 2795 ms, ok
+[00:52:00] [E15] M4 CW #9: short arrived at 291202, long: start 291224 (+22 after the arrival), target 298424, end 298424, end - target +0 tenths, start read waited 55 ms, ended by arrival, longest pause inside the move 0 ms, 2687 ms, ok
+[00:52:03] [E15] M4 CW #10: short arrived at 298896, long: start 298877 (-19 after the arrival), target 306077, end 306077, end - target +0 tenths, start read waited 141 ms, ended by arrival, longest pause inside the move 0 ms, 2814 ms, ok
+[00:52:03] [E15] step 4/5: M4: spread turn of 417 degrees, then 10 transitions CCW
+[00:52:07] [E15] M4 CCW #1: short arrived at 309813, long: start 309794 (-19 after the arrival), target 302594, end 302596, end - target +2 tenths, start read waited 48 ms, ended by arrival, longest pause inside the move 0 ms, 2680 ms, ok
+[00:52:11] [E15] M4 CCW #2: short arrived at 302163, long: start 302144 (-19 after the arrival), target 294944, end 294946, end - target +2 tenths, start read waited 153 ms, ended by arrival, longest pause inside the move 0 ms, 2801 ms, ok
+[00:52:14] [E15] M4 CCW #3: short arrived at 294480, long: start 294494 (+14 after the arrival), target 287294, end 287293, end - target -1 tenths, start read waited 157 ms, ended by arrival, longest pause inside the move 0 ms, 2798 ms, ok
+[00:52:17] [E15] M4 CCW #4: short arrived at 286824, long: start 286841 (+17 after the arrival), target 279641, end 279641, end - target +0 tenths, start read waited 154 ms, ended by arrival, longest pause inside the move 0 ms, 2814 ms, ok
+[00:52:20] [E15] M4 CCW #5: short arrived at 279213, long: start 279191 (-22 after the arrival), target 271991, end 271988, end - target -3 tenths, start read waited 96 ms, ended by arrival, longest pause inside the move 0 ms, 2740 ms, ok
+[00:52:23] [E15] M4 CCW #6: short arrived at 271521, long: start 271538 (+17 after the arrival), target 264338, end 264341, end - target +3 tenths, start read waited 159 ms, ended by arrival, longest pause inside the move 0 ms, 2820 ms, ok
+[00:52:27] [E15] M4 CCW #7: short arrived at 263913, long: start 263885 (-28 after the arrival), target 256685, end 256690, end - target +5 tenths, start read waited 133 ms, ended by arrival, longest pause inside the move 0 ms, 2781 ms, ok
+[00:52:30] [E15] M4 CCW #8: short arrived at 256232, long: start 256238 (+6 after the arrival), target 249038, end 249040, end - target +2 tenths, start read waited 138 ms, ended by arrival, longest pause inside the move 0 ms, 2790 ms, ok
+[00:52:33] [E15] M4 CCW #9: short arrived at 248610, long: start 248588 (-22 after the arrival), target 241388, end 241388, end - target +0 tenths, start read waited 158 ms, ended by arrival, longest pause inside the move 0 ms, 2801 ms, ok
+[00:52:36] [E15] M4 CCW #10: short arrived at 240957, long: start 240935 (-22 after the arrival), target 233735, end 233735, end - target +0 tenths, start read waited 63 ms, ended by arrival, longest pause inside the move 0 ms, 2692 ms, ok
+[00:52:36] [E15] step 5/5: E9's two move lists once more, both motors at the same time
+[00:52:37] [E15] M3 turn(360, CW, 100%): 482 ms, ok
+[00:52:37] [E15] M3 turn(180, CCW, 40%): 565 ms, ok
+[00:52:38] [E15] M3 turn(90, CW, 70%): 228 ms, ok
+[00:52:39] [E15] M4 turn(720, CCW, 30%): 2660 ms, ok
+[00:52:39] [E15] M4 turn(360, CW, 90%): 556 ms, ok
+[00:52:41] [E15] M3 turn(720, CCW, 25%): 3220 ms, ok
+[00:52:41] [E15] M3 turn(270, CW, 90%): 477 ms, ok
+[00:52:42] [E15] M4 turn(1080, CW, 60%): 2035 ms, ok
+[00:52:42] [E15] M4 turn(45, CCW, 100%): 202 ms, ok
+[00:52:42] [E15] M3 turn(360, CW, 100%): 561 ms, ok
+[00:52:42] [E15] M3 turn(180, CCW, 40%): 572 ms, ok
+[00:52:43] [E15] M3 turn(90, CW, 70%): 230 ms, ok
+[00:52:44] [E15] M4 turn(720, CCW, 30%): 2724 ms, ok
+[00:52:45] [E15] M4 turn(360, CW, 90%): 545 ms, ok
+[00:52:46] [E15] M3 turn(720, CCW, 25%): 3317 ms, ok
+[00:52:46] [E15] M3 turn(270, CW, 90%): 461 ms, ok
+[00:52:47] [E15] M4 turn(1080, CW, 60%): 2035 ms, ok
+[00:52:47] [E15] M4 turn(45, CCW, 100%): 153 ms, ok
+[00:52:47] RESULT E15 PASS: every turn ended: 40 transitions and E9's lists
+[00:52:47] RESULTS E0=- E1=- E2=- E3=- E4=- E5=- E6=- E7=- E8=- E9=- E10=- E11=- E12=- E13=- E14=- E15=PASS
+[00:52:47] 
+[00:52:50] 
+[00:52:50] === E9: independent turn sequences on both motors ===
+[00:52:50] [E9] M3 runs 5 moves, M4 runs 4 moves, each list 2 times, at the same time
+[00:52:50] [E9] M3 turn(360, CW, 100%): 496 ms, ok
+[00:52:51] [E9] M3 turn(180, CCW, 40%): 575 ms, ok
+[00:52:51] [E9] M3 turn(90, CW, 70%): 252 ms, ok
+[00:52:52] [E9] M4 turn(720, CCW, 30%): 2688 ms, ok
+[00:52:53] [E9] M4 turn(360, CW, 90%): 523 ms, ok
+[00:52:54] [E9] M3 turn(720, CCW, 25%): 3208 ms, ok
+[00:52:55] [E9] M3 turn(270, CW, 90%): 465 ms, ok
+[00:52:55] [E9] M4 turn(1080, CW, 60%): 2027 ms, ok
+[00:52:55] [E9] M4 turn(45, CCW, 100%): 150 ms, ok
+[00:52:55] [E9] M3 turn(360, CW, 100%): 540 ms, ok
+[00:52:56] [E9] M3 turn(180, CCW, 40%): 563 ms, ok
+[00:52:56] [E9] M3 turn(90, CW, 70%): 211 ms, ok
+[00:52:58] [E9] M4 turn(720, CCW, 30%): 2756 ms, ok
+[00:52:58] [E9] M4 turn(360, CW, 90%): 541 ms, ok
+[00:52:59] [E9] M3 turn(720, CCW, 25%): 3210 ms, ok
+[00:53:00] [E9] M3 turn(270, CW, 90%): 489 ms, ok
+[00:53:01] [E9] M4 turn(1080, CW, 60%): 2055 ms, ok
+[00:53:01] [E9] M4 turn(45, CCW, 100%): 151 ms, ok
+[00:53:01] [E9] M3: 10 of 10 moves ended, travel -359 deg, expected -360 deg
+[00:53:01] [E9] M4: 8 of 8 moves ended, travel +1350 deg, expected +1350 deg
+[00:53:01] RESULT E9 PASS: both motors ran their own sequences at the same time and travelled the requested total
+[00:53:01] RESULTS E0=- E1=- E2=- E3=- E4=- E5=- E6=- E7=- E8=- E9=PASS E10=- E11=- E12=- E13=- E14=- E15=PASS
+[00:53:01] 
+[00:53:04] AUTORUN done: E15 E9
+[00:53:04] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[00:53:04] Code done running.
+[00:53:04] [2K[0GAuto-reload is on. Simply save files over USB to run them or enter REPL to disable.
+[00:53:04] 
+[00:53:04] Press any key to enter the REPL. Use CTRL-D to reload.
+# (A KeyboardInterrupt at the end of a capture, if shown, is the capture stopped by the assistant with SIGINT after the run had ended; it is not a board error.)

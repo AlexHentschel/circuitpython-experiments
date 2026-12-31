@@ -79,3 +79,25 @@ def sleep_ms_shim():
             asyncio.sleep_ms = previous
         else:
             del asyncio.sleep_ms
+
+
+@pytest.fixture(autouse=True)
+def _free_the_nezha2_motor_ports():
+    """A test that creates a real ``PlanetXSmartMotor`` claims its port and creates the motor controller object of the bus.
+    Free all four ports and drop the controller objects around every test."""
+    import planetx.motor
+    from planetx import Nezha2
+
+    ports = (Nezha2.M1, Nezha2.M2, Nezha2.M3, Nezha2.M4)
+    gpio = (Nezha2.J1, Nezha2.J2, Nezha2.J3, Nezha2.J4)
+    for port in ports:
+        port.in_use = False
+    for jack in gpio:
+        jack.release_jack()
+    planetx.motor._controllers.clear()  # a motor controller object keeps its pause stamps; each test starts without one
+    yield
+    for port in ports:
+        port.in_use = False
+    for jack in gpio:
+        jack.release_jack()
+    planetx.motor._controllers.clear()

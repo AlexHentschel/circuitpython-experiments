@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# SessionStart hook: loads the ai-persona identity layer into Claude Code, only for sessions whose cwd is the ai-persona
+# workspace. Cursor injects the persona's `alwaysApply` .mdc rules itself; Claude Code does not read `.cursor/rules`, so this
+# hook supplies the part that must be resident (destructive-ops hard gate + update triggers) and the session-start read
+# order, and tells the model which files to read next. The large memory files are read on demand, not inlined, to keep the
+# injected context small.
+#
+# Fires on startup, resume, clear and compact (no matcher), so the gate survives context compaction.
+
+AI_PERSONA="/Users/alex/Development/VsCode/CircuitPython/ai-persona"
+RULES="$AI_PERSONA/.cursor/rules"
+
+input=$(cat)
+cwd=$(printf '%s' "$input" | jq -r '.cwd // ""' 2>/dev/null)
+[ -n "$cwd" ] && { [ "$cwd" = "$AI_PERSONA" ] || [[ "$cwd" == "$AI_PERSONA"/* ]]; } || exit 0
+[ -d "$RULES" ] || exit 0
+
+# Print a rule file without its YAML frontmatter.
+body() { awk 'NR==1 && $0=="---"{fm=1; next} fm && $0=="---"{fm=0; next} !fm' "$1"; }
+
+header() {
+  cat <<EOF
+# ai-persona is the persona for this workspace (injected by the SessionStart hook)
+
+This workspace is governed by the persona in $RULES. Cursor loads its always-on rules automatically; Claude Code does not,
+so follow this block and the read order below. The persona's memory tree is $RULES/memory/ (write learnings there, not to
+Claude auto-memory).
+
+## Read at session start, in this order (the persona's M5 read order; full text in 04-multi-project.mdc)
+1. Rules (read now): $RULES/01-interaction-style.mdc and $RULES/04-multi-project.mdc
+2. Always read: memory/universal/DIRECTIVES_INDEX.md (one line per directive card of WORKING_STYLE.md and CODING_PRINCIPLES.md), the
+   WORKING_STYLE.md header lines the index names, memory/universal/MONITORING.md, memory/projects/_INDEX.md, memory/concepts/_INDEX.md,
+   and the "Current State (living summary)" section at the top of memory/SESSION_LOG.md (paths relative to $RULES). Each file is
+   kept under a size budget (00-memory-system.mdc § Maintenance) so that it reads whole in one Read call; read it whole. Then open
+   each card whose index line matches the task, at its line, and follow its Act text; an index line is a pointer, not the directive.
+3. Code work: the CODING_PRINCIPLES.md cards the index matches, as in step 2.
+4. Active project only: pick it by matching the open file path against the path-globs in memory/projects/_INDEX.md (M1), then read that
+   project's CONTEXT.md, the last 1-2 entries of its SESSION_LOG.md, and CONCLUSIONS.md if evaluating findings. If the match is none
+   or ambiguous, ask before writing any per-project memory.
+5. On demand: concepts/<domain>.md, crossref/, reference/ (index: reference/_INDEX.md). Do not read other projects' folders.
+
+## Destructive-operations hard gate (06-destructive-operations.mdc, always on)
+EOF
+}
+
+# Regrowth guard: one warning block when a session-start file is over its size budget (the script prints nothing otherwise).
+BUDGETS="$RULES/memory/projects/ai-tooling/lifecycle-kit/harness/check_budgets.py"
+size_warning() { [ -f "$BUDGETS" ] && command -v python3 >/dev/null && python3 "$BUDGETS" "$RULES" --hook 2>/dev/null; true; }
+
+# Staging window: announce an active maintenance-cycle stage (ai-notes/<cycle>/staging/ACTIVE, mode opt-in or all).
+staging_note() {
+  for a in "$AI_PERSONA"/ai-notes/*/staging/ACTIVE; do
+    [ -f "$a" ] || continue
+    m=$(sed -n 's/^mode: *//p' "$a" | head -1)
+    [ "$m" = "opt-in" ] || [ "$m" = "all" ] || continue
+    d=$(dirname "$a")
+    printf '\n## Staging window (mode %s)\n' "$m"
+    if [ "$m" = "all" ]; then
+      printf 'A memory-maintenance cycle is folding in. Do not write the live memory tree: stage every learning in %s/entries/ following %s/README.md.\n' "$d" "$d"
+    else
+      printf 'A memory-maintenance cycle has a stage at %s. Sessions told to stage, or under a no-live-edit rule, write learnings there following its README.md; other sessions write live as usual.\n' "$d"
+    fi
+    return
+  done
+}
+
+# Stale-index guard: the directive index carries card line numbers; warn when a catalog changed after the last regeneration.
+INDEXGEN="$RULES/memory/projects/ai-tooling/lifecycle-kit/harness/gen_directive_index.py"
+index_warning() {
+  [ -f "$INDEXGEN" ] && command -v python3 >/dev/null || return 0
+  python3 "$INDEXGEN" "$RULES" --check >/dev/null 2>&1 && return 0
+  printf '## Directive index is stale\nmemory/universal/DIRECTIVES_INDEX.md does not match the catalogs (line numbers may be off). Regenerate it first:\npython3 %s\n' "$INDEXGEN"
+}
+
+ctx=$(
+  header
+  body "$RULES/06-destructive-operations.mdc"
+  printf '\n## Memory-update triggers (03-memory-update-triggers.mdc, always on)\n'
+  body "$RULES/03-memory-update-triggers.mdc"
+  w=$(size_warning); [ -n "$w" ] && printf '\n%s\n' "$w"
+  w=$(index_warning); [ -n "$w" ] && printf '\n%s\n' "$w"
+  staging_note
+)
+
+jq -n --arg ctx "$ctx" '{hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $ctx}}'

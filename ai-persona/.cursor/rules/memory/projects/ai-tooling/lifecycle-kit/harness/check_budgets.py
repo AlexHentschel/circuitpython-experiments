@@ -5,6 +5,8 @@ The session-start read order (`04-multi-project.mdc § M5`) works only if each a
 compares each file against its byte budget (`00-memory-system.mdc § Maintenance`) and lists the ones over budget.
 
 usage: check_budgets.py [RULES_DIR] [--project SLUG] [--hook]
+  Each line also shows the headroom (bytes and percent left); a maintenance pass aims for at least HEADROOM_TARGET percent
+  (`00-memory-system.mdc § Maintenance` item 7), and a file below it is marked `low`.
   RULES_DIR   the persona's `.cursor/rules` folder; default: found from this file's location.
   --project   also check `memory/projects/<SLUG>/CONTEXT.md` (default: every project folder that has a CONTEXT.md).
   --hook      print only the over-budget lines, as one short warning block, and always exit 0 (for a SessionStart hook).
@@ -16,14 +18,16 @@ import sys
 # Bytes, not characters: the Read tool's size limit is in bytes. Keep in step with `00-memory-system.mdc § Maintenance`.
 BUDGETS = {
     'memory/universal/DIRECTIVES_INDEX.md': 30_000,
-    'memory/universal/WORKING_STYLE.md': 50_000,
-    'memory/universal/CODING_PRINCIPLES.md': 50_000,
     'memory/universal/MONITORING.md': 30_000,
     'memory/concepts/_INDEX.md': 20_000,
 }
 CENTRAL_SL = 'memory/SESSION_LOG.md'
 CENTRAL_SL_BUDGET = 12_000  # only the sections read at session start: living summary + Source-of-truth map
 CONTEXT_BUDGET = 20_000     # the active project's CONTEXT.md
+HEADROOM_TARGET = 15        # percent of the budget left after a maintenance pass (room to learn before the next limit)
+# The two directive catalogs have no file budget (never read whole; the index is the read path); each card stays short instead.
+CATALOGS = ('memory/universal/WORKING_STYLE.md', 'memory/universal/CODING_PRINCIPLES.md')
+CARD_MAX = 1_400            # bytes per card row; longer detail belongs in the card's *_EVIDENCE.md entry
 
 
 def default_rules():
@@ -79,8 +83,18 @@ def main(argv):
                 print(f'- {rel}: {size:,} B > budget {budget:,} B — it no longer reads whole in one Read call.')
             print('Read it in parts for now. Do not trim it mid-task; add an entry to memory/MAINTENANCE_BACKLOG.md and tell Alex.')
         return 0
+    for rel in CATALOGS:
+        p = os.path.join(rules, rel)
+        if os.path.exists(p):
+            with open(p, encoding='utf-8') as f:
+                cards = [len(l.encode('utf-8')) for l in f if l.startswith('| **')]
+            long_ = sum(1 for c in cards if c > CARD_MAX)
+            print(f"{'long' if long_ else 'ok  '} {len(cards):>3} cards, {long_} over {CARD_MAX:,} B, largest {max(cards, default=0):,} B  {rel} (no file budget)")
     for rel, size, budget in res:
-        print(f"{'OVER' if size > budget else 'ok  '} {size:>7,} / {budget:>7,} B  {rel}")
+        left = budget - size
+        pct = 100 * left / budget
+        tag = 'OVER' if size > budget else ('low ' if pct < HEADROOM_TARGET else 'ok  ')
+        print(f"{tag} {size:>7,} / {budget:>7,} B  headroom {left:>7,} B ({pct:4.1f}%)  {rel}")
     return 1 if over else 0
 
 

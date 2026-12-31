@@ -139,12 +139,13 @@ def xy_to_index(x: int, y: int, lut: bytearray) -> int:
       ``lut[x_base + y]``.
     - Looping over columns: do not multiply at all. Start with ``x_base = 0`` (or some offset)
       and add ``x_base += HEIGHT`` after each processed column.
-
+      ```
         x_base = 0
         for x in range(WIDTH):
             for y in range(HEIGHT):
                 index = lut[x_base + y]
                 ...
             x_base += HEIGHT
+      ```
     """
     return lut[x * HEIGHT + y]

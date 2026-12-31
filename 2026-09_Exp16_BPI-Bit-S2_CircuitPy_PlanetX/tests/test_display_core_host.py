@@ -3372,3 +3372,30 @@ def test_sleep_pollable_just_inside_the_tick_horizon_waits_the_full_duration(hos
     sleeps, elapsed = _run_sleep_pollable(host, host.core.Token(), total, poll_ms=poll)
     assert sum(sleeps) == total
     assert elapsed == total
+
+
+@pytest.mark.parametrize("namespace_name, names_name, data_name", [("Emojis", "EMOJI_NAMES", "EMOJIS"), ("Arrows", "ARROW_NAMES", "ARROWS")])
+def test_icon_namespace_matches_the_name_list(host, namespace_name, names_name, data_name):
+    """``Emojis`` / ``Arrows`` in ``icon_sets.py`` list the same names as ``EMOJI_NAMES`` / ``ARROW_NAMES`` in ``icons.py``, each with its own slot.
+
+    - Covers: the names are written out in ``icon_sets.py`` (for editor completion) and listed again in ``icons.py``; a name added, removed or
+      moved in one place only would give a missing icon, an extra one, or a name that draws another icon's pixels.
+    - Approach: the public attributes of the class equal the name list as a set, and each name's Icon holds the ``WIDTH`` bytes of the slot
+      that its position in the list names.
+    """
+    from display import icons
+
+    sys.modules.pop("display.icon_sets", None)  # load it against the stubbed ``core`` of this fixture
+    try:
+        import display.icon_sets as icon_sets
+    finally:
+        sys.modules.pop("display.icon_sets", None)
+    namespace = getattr(icon_sets, namespace_name)
+    names = getattr(icons, names_name)
+    data = getattr(icons, data_name)
+    public = {name for name in vars(namespace) if not name.startswith("_")}
+    assert public == set(names)
+    for slot, name in enumerate(names):
+        icon = getattr(namespace, name)
+        assert isinstance(icon, host.core.Icon)
+        assert icon._columns == data[slot * WIDTH : (slot + 1) * WIDTH], name

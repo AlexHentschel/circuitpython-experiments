@@ -3,6 +3,47 @@
 Per-project session memory for **ai-tooling** (`meta` family: AI tooling + self-improvement of *this* persona). Behavioral/process directives: `../../universal/`. Method-discipline references: `../../../reference/*` + `../../../00-memory-system.mdc`. Roster + routing: `../_INDEX.md`. External method/harness source (read-only, not this persona): `high-assurance-engineering` — see `CONTEXT.md § Entry points`.
 
 ## Sessions
+## 2026-12-18: Session — [project:ai-tooling] (switchover of cycle 2026-12-16; discoverability rule; PlanetX / Nezha V2 hub)
+
+- Wrap-up (`/experiment-wrapup-to-memory`, plan approved by Alex): experiment log + records in `lifecycle-kit/archive/2026-12-16_*`;
+  lessons in `../../concepts/ai-tooling.md`; skill rewritten for Claude Code as maintainer. Open: the Claude Code skill link points at
+  the high-assurance copy (`../../MAINTENANCE_BACKLOG.md`); the working folder, its cleanup script and the old `ai-notes/pr-body.md` were moved to the macOS Trash by Alex (2026-12-18).
+
+- Later the same day: always-on / on-demand rule split, as in the high-assurance persona (`../../universal/CHANGELOG.md § 2026-12-18 —
+  always-on and on-demand rules`). New on-demand rules `../../../10-memory-system-detail.mdc`, `../../../11-domain-structure-detail.mdc`;
+  Claude Code hook `~/Development/claude-code/hooks/ai-persona-session-start.sh` names `00`, `01`, `02`, `04`.
+  Check: one cold Haiku/low probe ("a session log got long; how do I move old entries out without losing anything, and is there a
+  script?") went from the `00` summary to `10 § Maintenance` and answered with the procedure and `archive_logs.py`; no new broken
+  reference; every line of old `00` / `02` kept verbatim except the two condensed `02` paragraphs (M1 pointer, seeded-domain list).
+
+- Switchover to `v8` done on Alex's grant (rollback tag `persona/pre-2026-12-16-switch`, result tag `persona/2026-12-16-cycle`). The
+  live tree had not changed since the cycle's baseline, so no fold-in was needed.
+- Alex's direction: persona knowledge is structured for discovery by a cold AI with a vague task, by the knowledge's own subject. Added
+  as `04` § Placement gate *Discoverability test* and a WS card; first application: hub `../../concepts/planetx-nezha.md`. Details:
+  `../../universal/CHANGELOG.md § 2026-12-18`.
+- Check: three cold Haiku/low probes with vague questions (motor reads 0; LED ring wire and pixel order; plug-in buttons) all reached the
+  hub from its index line and answered correctly; every always-read file read whole in one call (smoke test of the switch). The button
+  answer came only from the exp16 repo note: nothing about the buttons is consolidated in a concept file yet (backlog item).
+- Self-consistency pass after the rule changes (Alex's request): todo list and fixes in `../../universal/CHANGELOG.md § 2026-12-18`
+  (*Self-consistency pass*). Not changed, by design: four session-start files sit under the 15% headroom target (MONITORING, concepts
+  index, central living summary, exp16 CONTEXT), a target for maintenance passes; the three promotion-due cards wait for Alex (backlog).
+
+## 2026-12-16: Session — [project:ai-tooling] (memory-maintenance cycle 2026-12-16, one autonomous run)
+
+- Scheduled by Alex (`/schedule`, 5 am local) as a self-contained kickoff; ran without a human on staged copies `v0`–`v7` in the gitignored
+  working folder (records now in `lifecycle-kit/archive/2026-12-16_cycle/records/`: plan, lens sweep, heartbeat, ledgers, probes). Outcome and numbers:
+  `../../universal/CHANGELOG.md § 2026-12-16 — cycle 2026-12-16`; instruments `lifecycle-kit/harness/cycle-2026-12-16/`.
+- Insight: probes on all 13 questions answered correctly on both arms (reach saturated a third time); with grep-first probes, verbatim
+  archives in the same folder cost little (tokens within ±35%), so the window rule trades almost no retrieval for one-read logs.
+- Insight: the coverage check of cycle 2026-12 searched the whole tree, including the read-only archive of that cycle, which quotes live
+  text; excluding it closed a path by which a lost fragment could pass.
+- Review round (Alex, same day; staged copy `v8`): the three staged `00` items accepted. The directive catalogs leave the file budgets
+  (modelled on the high-assurance persona, whose 265 KB style catalog is never read whole): the index is confirmed as their read path,
+  each card is capped at about 1.4 KB, and the index splits per catalog when it nears its budget. The zero-read investigation is not a
+  second incident for *instrument stages before speculating* (Alex: exploratory work); new MONITORING entry on reading vendor reference
+  code before a board sweep. Details: `../../universal/CHANGELOG.md § 2026-12-16`.
+- Open: Alex's switchover grant; the exp16 `CONCLUSIONS.md` size item (suggestions given to Alex, not applied).
+
 ## 2026-12-10: Session — [project:ai-tooling] (cycle 2026-12 archived for later learning)
 
 - Alex asked for "a well-organized experiment log that later persona memory can inspect for inspiration and learning" and for an archive

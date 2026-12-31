@@ -1,0 +1,14 @@
+hdf5plugin
+h5py
+numexpr
+Cython
+blosc2
+tables
+
+numpy
+pandas
+scipy
+scikit-learn
+
+matplotlib
+seaborn

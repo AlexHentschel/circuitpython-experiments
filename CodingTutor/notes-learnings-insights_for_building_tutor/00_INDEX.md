@@ -23,10 +23,16 @@ open-source tutor code, benchmarks/datasets, products, prompt libraries).
 Layout is intentionally minimal and not pre-designed; restructure (add subfolders, split files) only when retrievability
 or clarity materially improves.
 
+## Building the Tutor
+- `../tutor-build/` — build workspace (AI-facing): agent instructions (`README.md`, read first for any planning, build, test or
+  deployment task), current state and go-aheads (`STATE.md`), software versions (`ENVIRONMENT.md`), session and experiment log
+  (`LOG.md`).
+
 ## Outreach
-- `../outreach/scheiter-email_de.md` — email to Prof. Katharina Scheiter (DE, **sent 2026-08-14**).
-- `../outreach/biswas-email_en.md` — email to Prof. Gautam Biswas re: Betty's Brain access (EN, **sent 2026-08-15**).
+- `../outreach/scheiter-email_de.md` — email to Prof. Katharina Scheiter (DE, **sent 2026-08-14**; no reply).
+- `../outreach/biswas-email_en.md` — email to Prof. Gautam Biswas re: Betty's Brain access (EN, **sent 2026-08-15**; no reply).
 
 ## External read-only reference (not in this repo)
-- Exemplar tutorials: `/Users/alex/Development/Isana/Crash-Sensor_Mini-Challenge/` and `/Users/alex/Development/Isana/LightTower-challenge/`.
+- Exemplar tutorials [Exemplar-Feeder], [Exemplar-Lighthouse]: Alex's local project folders `Crash-Sensor_Mini-Challenge/` and
+  `LightTower-challenge/` (outside this repository; see `../REFERENCES.md` § Internal / prior-work sources).
 - Initialization prompt: `../Initialization-Prompt.txt`.

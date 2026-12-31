@@ -1,0 +1,15 @@
+# Deployment 38, 2026-12-30 02:25, code_stage4e.py -> /code.py (blob b8be40a: bus trace of every stray zero, _BusTrace); library as deployment 35 (.mpy from commit a70e0ee)
+# Nezha firmware V 1.0.2, NOT power-cycled: on since the power cycle before run 36 (about 13 min); motors C on M3, D on M4
+[02:25:39] soft reboot
+[02:25:39] [2K[0Gcode.py output:
+[02:25:39] ]0;🐍Wi-Fi: off | code.py | 10.3.0\Stage 4e: motor stress test on M3, M4
+[02:25:39] Nezha motor controller firmware version: V 1.0.2 (raw 01 00 02)
+[02:25:48] starting counts: motor 1 -38625, motor 2 79156; stray zeros in the preparation 0; 60 turns per motor
+[02:26:13] all-zero angle replies (the first replies of a retry included, preparation and test): 0
+[02:26:13] reads [800, 483], turns finished [8, 13], cut short [52, 47], stops 307, retries 214, stray zeros 0, read errors 0, 33 s
+[02:26:13] RESULT STRESS PASS: no wrong value, no stalled turn, no read error; reads [800, 483], turns finished [8, 13], cut short [52, 47], stops 307, retries 214, stray zeros 0, read errors 0, 33 s
+[02:26:13] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[02:26:13] Code done running.
+[02:26:13] [2K[0GAuto-reload is on. Simply save files over USB to run them or enter REPL to disable.
+[02:26:13] 
+[02:26:13] Press any key to enter the REPL. Use CTRL-D to reload.

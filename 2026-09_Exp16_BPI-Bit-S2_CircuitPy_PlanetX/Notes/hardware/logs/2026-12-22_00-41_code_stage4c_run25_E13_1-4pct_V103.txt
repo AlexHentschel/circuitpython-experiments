@@ -1,0 +1,58 @@
+Serial console log of code_stage4c.py E13 alone at 1, 2, 3 and 4 percent (below the library lowest speed; E13 lifts the limit for itself),
+50 rounds per speed, both motors at once, direction alternating (clockwise first, so odd positions in DELAYS are counterclockwise; "-" = not
+started within 2 s), through code_stage4c_autorun.py (E13_SPEEDS = (1, 2, 3, 4)); Nezha V2 firmware V 1.0.3, the motors of run 24 in the same
+ports; deployment 25 of Notes/hardware/EF05071_speed-and-arrival-log.md. Hardware note C29 (4).
+
+# 2026-12-22 00:40:25 capture of /dev/cu.usbmodem0740D10F1BE91 for 900 s; soft reboot sent: False
+[00:40:32] soft reboot
+[00:40:32] [2K[0Gcode.py output:
+[00:40:40] ]0;🐍Wi-Fi: off | code.py | 10.3.0\I2C devices that answer on the Nezha2 bus: ['0x10'] (0x10 is the motor controller)
+[00:40:40] Nezha motor controller firmware version: V 1.0.3 (raw 01 00 03)
+[00:40:40] Stage 4c: motor test bench. Motors on M3, M4.
+[00:40:40] C (blue) go, D (red) stop, B next, A previous. The experiments:
+[00:40:40]   E0: rest readings, one small turn per motor
+[00:40:40]   E1: start at 20/50/100 percent, one motor at a time
+[00:40:40]   E2: both motors: start at different speeds
+[00:40:40]   E3: both motors: turn at different speeds with gather
+[00:40:40]   E4: leak test: a fast turn starts while a slow turn runs
+[00:40:40]   E5: raw frames: speed limit with a motor number
+[00:40:40]   E6: raw frames: port 0 as all motors
+[00:40:40]   E7: stop one motor, go_to on both
+[00:40:40]   E8: one motor: go_to path byte, TURNS, SECONDS, go_home, raw count sign
+[00:40:40]   E9: independent turn sequences on both motors
+[00:40:40]   E10: a move while the shaft still turns; wait_for_halt
+[00:40:40]   E11: low speeds: the count while driven and after a stop
+[00:40:40]   E12: a move whose shaft does not start: empty ports; speed 7
+[00:40:40]   E13: start delay: 50 starts per motor at 5 to 8 percent
+[00:40:40] selected E0: rest readings, one small turn per motor
+[00:40:40] 
+[00:40:40] === E13: start delay: 50 starts per motor at 5 to 8 percent ===
+[00:40:40] [E13] step 1/4: 50 starts of both motors at 1%
+[00:41:36] DELAYS E13 M3 1%: 76,76,74,76,79,102,45,92,78,78,60,76,76,110,60,60,78,63,90,61,76,59,59,74,91,62,-,61,77,75,59,76,77,78,75,59,59,60,61,74,77,60,81,77,59,77,59,75,77,60
+[00:41:36] [E13] M3 1%: not started 1 of 50, late (over 300 ms) 0, median delay 75 ms
+[00:41:36] DELAYS E13 M4 1%: 70,1278,74,-,73,72,76,-,71,-,61,-,71,-,68,-,80,-,83,202,71,-,106,-,100,86,67,111,53,258,85,1085,70,-,640,-,-,-,123,781,70,131,57,-,91,117,60,-,-,-
+[00:41:36] [E13] M4 1%: not started 17 of 50, late (over 300 ms) 4, median delay 80 ms
+[00:41:36] [E13] step 2/4: 50 starts of both motors at 2%
+[00:42:07] DELAYS E13 M3 2%: 59,77,61,60,75,59,100,59,60,44,76,76,76,60,58,76,44,44,76,61,61,45,61,44,61,74,45,60,45,59,77,59,62,43,76,44,78,75,59,60,62,59,59,44,75,58,45,74,76,44
+[00:42:07] [E13] M3 2%: not started 0 of 50, late (over 300 ms) 0, median delay 60 ms
+[00:42:07] DELAYS E13 M4 2%: 69,70,60,61,68,-,68,100,52,69,69,133,69,68,76,76,52,63,84,330,54,54,62,53,572,-,54,77,53,-,68,84,53,76,70,69,54,-,59,124,56,92,74,69,52,60,69,-,70,69
+[00:42:07] [E13] M4 2%: not started 5 of 50, late (over 300 ms) 2, median delay 69 ms
+[00:42:07] [E13] step 3/4: 50 starts of both motors at 3%
+[00:42:36] DELAYS E13 M3 3%: 62,43,60,63,77,47,61,61,60,60,59,60,59,60,61,60,45,44,61,61,46,44,76,58,43,61,59,62,60,43,45,60,43,46,43,60,75,43,60,60,42,62,44,62,61,43,59,62,77,60
+[00:42:36] [E13] M3 3%: not started 0 of 50, late (over 300 ms) 0, median delay 60 ms
+[00:42:36] DELAYS E13 M4 3%: 54,62,52,124,71,-,53,54,53,93,51,119,52,83,53,78,61,1259,61,82,63,-,53,-,44,54,59,61,54,78,53,53,45,64,54,52,52,60,53,61,59,54,57,71,55,76,51,63,53,52
+[00:42:36] [E13] M4 3%: not started 3 of 50, late (over 300 ms) 1, median delay 55 ms
+[00:42:36] [E13] step 4/4: 50 starts of both motors at 4%
+[00:42:58] DELAYS E13 M3 4%: 44,44,60,44,60,60,59,44,60,44,59,46,43,45,44,45,44,43,60,44,45,59,58,62,43,59,45,45,61,59,60,61,47,44,44,62,61,60,61,59,45,59,59,60,44,59,60,46,59,44
+[00:42:58] [E13] M3 4%: not started 0 of 50, late (over 300 ms) 0, median delay 59 ms
+[00:42:58] DELAYS E13 M4 4%: 44,60,52,52,53,53,53,54,53,70,52,61,45,46,53,76,46,62,52,62,45,51,52,71,54,52,37,46,54,52,53,69,40,55,51,55,54,76,53,52,37,52,52,52,45,75,53,55,62,60
+[00:42:58] [E13] M4 4%: not started 0 of 50, late (over 300 ms) 0, median delay 53 ms
+[00:42:58] RESULT E13 INFO: not started / late per motor and speed: M3 1% 1/0, M4 1% 17/4, M3 2% 0/0, M4 2% 5/2, M3 3% 0/0, M4 3% 3/1, M3 4% 0/0, M4 4% 0/0
+[00:42:58] RESULTS E0=- E1=- E2=- E3=- E4=- E5=- E6=- E7=- E8=- E9=- E10=- E11=- E12=- E13=INFO
+[00:42:58] 
+[00:43:01] AUTORUN done: E13
+[00:43:01] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[00:43:01] Code done running.
+[00:43:01] [2K[0GAuto-reload is on. Simply save files over USB to run them or enter REPL to disable.
+[00:43:01] 
+[00:43:01] Press any key to enter the REPL. Use CTRL-D to reload.

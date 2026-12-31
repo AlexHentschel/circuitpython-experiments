@@ -1,0 +1,90 @@
+Python tooling notes: Matplotlib, Jupyter, IPython, PyCharm, pyenv, Poetry
+================================================================================
+
+Matplotlib
+================================================================================
+Docs (configuration): https://matplotlib.org/stable/users/explain/customizing.html
+
+* Backends: the backend decides how and where figure windows appear.
+  o macOS default: "macosx". Alternatives: "QtAgg" (needs PyQt6 or PySide6),
+    "TkAgg" (uses Tk, usually included with Python).
+  o Choose one in code, before importing pyplot:
+        import matplotlib
+        matplotlib.use("QtAgg")
+        import matplotlib.pyplot as plt
+  o Find a backend that works on this machine:
+        import matplotlib
+        for backend in ["macosx", "QtAgg", "TkAgg"]:
+            try:
+                matplotlib.use(backend, force=True)
+                import matplotlib.pyplot as plt
+                break
+            except Exception:
+                continue
+        print("Using:", matplotlib.get_backend())
+  o Make the choice permanent in the matplotlibrc file:
+        backend: QtAgg
+    The folder is shown by `matplotlib.get_configdir()`.
+  o QtAgg needs a Qt binding:
+        $> python -m pip install PyQt6
+
+* Interactive figure navigation and keyboard shortcuts:
+  https://matplotlib.org/stable/users/explain/figure/interactive.html
+
+Jupyter
+================================================================================
+Docs: https://docs.jupyter.org
+
+* Install (in the activated virtual environment)
+  $> python -m pip install jupyterlab
+* Start (opens in the browser)
+  $> jupyter lab
+* Plots in a notebook
+  o static, inline: shown by default
+  o interactive (zoom, pan): `python -m pip install ipympl`, then in a cell
+        %matplotlib widget
+* Show the value of every expression in a cell, not only the last one,
+  in ~/.ipython/profile_default/ipython_config.py
+  (create it with `ipython profile create`):
+        c.InteractiveShell.ast_node_interactivity = "all"
+* Stop the server: File > Shut Down in Jupyter, or Ctrl+C in the terminal
+  that runs it.
+
+PyCharm
+================================================================================
+* Project modules not found in the Python console:
+  o Mark the folder that contains the top-level package as "Sources Root"
+    (right-click the folder > Mark Directory as > Sources Root).
+  o Or install the project in editable mode in the project's environment:
+        $> python -m pip install -e <path-to-project-root>
+  o Check what Python searches, in the console:
+        >>> import sys
+        >>> sys.path
+* Choose the interpreter: Settings > Project > Python Interpreter.
+
+pyenv (several Python versions side by side)
+================================================================================
+Docs: https://github.com/pyenv/pyenv#readme
+
+* Install
+  $> brew install pyenv
+* In ~/.zshrc:
+    export PYENV_ROOT="$HOME/.pyenv"
+    [[ -d $PYENV_ROOT/bin ]] && export PATH="$PYENV_ROOT/bin:$PATH"
+    eval "$(pyenv init - zsh)"
+* Commands
+  $> pyenv install --list   # versions available to install
+  $> pyenv install 3.13     # install the latest 3.13.x
+  $> pyenv versions         # installed versions
+  $> pyenv global 3.13      # default version for this user
+  $> pyenv local 3.13       # version for the current folder (.python-version)
+* Build problems (e.g. missing zlib or OpenSSL): install the build
+  dependencies listed in the pyenv wiki:
+  https://github.com/pyenv/pyenv/wiki#suggested-build-environment
+
+Poetry (dependency and project management)
+================================================================================
+Docs: https://python-poetry.org/docs/cli/
+
+* Path of the project's virtual environment
+  $> poetry env info --path

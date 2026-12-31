@@ -21,8 +21,8 @@ import sys
 # re-export so the pure sub-modules remain importable. Detected by the interpreter
 # name, not by importing ``board``: a working Blinka ``board`` would otherwise make
 # the test environment look like runnin on the real hardware.
-# ``Emojis`` / ``Arrows`` are constructed inside core.py (they are Icon
-# instances), so they ship with the hardware import group too.
+# ``Emojis`` / ``Arrows`` live in icon_sets.py; they are Icon instances
+# (Icon comes from core.py), so they ship with the hardware import group too.
 _HAS_HARDWARE = sys.implementation.name == "circuitpython"
 
 if _HAS_HARDWARE:
@@ -31,9 +31,8 @@ if _HAS_HARDWARE:
         Image,
         Icon,
         Token,
-        Emojis,
-        Arrows,
         display,
         color,
         colorwheel,
     )
+    from .icon_sets import Emojis, Arrows  # noqa: F401

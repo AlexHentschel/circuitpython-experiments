@@ -2,6 +2,94 @@
 
 Resumption-point entries moved out of `CONTEXT.md` on 2026-12-09 (cycle 2026-12) to keep the session-start digest within budget; verbatim, newest first. Older status-digest and entry-point text: § Moved from CONTEXT.md (2026-12-09). Current state: `CONTEXT.md` § Resumption point.
 
+## Moved from CONTEXT.md (2026-12-31)
+
+Moved verbatim during the 2026-12-31 wrap-up of the turn-hang fix to keep `CONTEXT.md` within its 20 KB budget; superseded by the first entry of `CONTEXT.md` § Resumption point; newest first.
+
+**2026-12-30 (night) — board run 43 on V 1.0.3 passed E15 (40 of 40, no hang); E14 result lost; `_ARRIVAL_SETTLE_MS` 300 and `_NEAR_STOP_MS` 40 (Alex).** Next: run 44 (final library; E15 and E14 again), then stress, small moves, then V 1.0.2. Deployments 43 of 58 used. Alex has the B-cost question (59 to 175 ms). Details: exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md` row 43.
+
+**2026-12-30 (earlier) — turn-hang fix B plus C applied on the host, uncommitted; board runs 43 to 48 pending.** Values as proposed (300 ms, 10 degrees, 60 ms, 500 ms); suite **1669 passed**. Resume at exp16 `Notes/motor-turn-hang-fix-plan.md` (board plan; the code and host-test steps are done) and the decision row D-ZR42 of `Notes/motor-zero-read-fix-plan.md`. Waiting for Alex: stray zero as a blocking flag, deployments beyond 48, the board attached. Run 43 sets `_ARRIVAL_SETTLE_MS` (twice the longest printed settle wait).
+
+**2026-12-30 (night) — pre-release board set: a library bug found, fix decision open.** A `turn` right after an arrived fast short move can
+hang (V 1.0.3, run 42: 7 of 40). Resume at exp16 `Notes/motor-turn-hang-fix-plan.md` (implementation plan; Alex chose B plus C, "apply" open) and
+`Notes/motor-turn-after-arrival-hang.md` (finding, options, decisions). Board set state and ledger: exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md` (rows 34 to 42; 42 of 48
+deployments used). The zero-angle retry stays for the release (Alex). Library on the board compiled to `.mpy`; rig on the V 1.0.3 Nezha.
+
+**2026-12-30: host-test analyses, then safe missing tests added.** Superseded as current tree state by the L2/L3 commit `f5ecc26` above. Analysis suite 1622; after the added tests, 1635. **Release gate (Alex):** library review essentially completed, including `neopixel.py`; stress tests must pass without flags and without additionally discovered risks. Board set ongoing: run 34 stress PASS with 3 stray zeros; run 35 `code_stage4c.py` all PASS on `.mpy`. Orchestrator map: exp16 `Notes/orchestrator-overview.md`.
+
+## Moved from CONTEXT.md (2026-12-26)
+
+Moved verbatim during the 2026-12-26 motor-notes and persona-memory consolidation pass to bring `CONTEXT.md` back under its 20 KB budget with headroom; newest first.
+
+**2026-12-22 — motor library committed as `a00cd0d` (tentative first stable version; Alex: still needs human review and refinement).** All
+board work done on both Nezhas (V 1.0.2 and V 1.0.3; 25 of 30 deployments; hand checks V1 to V3; hardware note C24 to C29). Start at exp16
+`Notes/hardware/EF05071_speed-and-arrival-log.md` (status row; section 6, item 9) and fix plan D-ZR32 to D-ZR38. Board disconnected, rig off.
+Open motor findings from code reading (2026-12-22), to raise with Alex before motor work: exp16 `Notes/motor-review-todo.md` T11
+(incl. whether `start(0)` stops the shaft; a ten-second board test). Non-motor findings (light, crash, ports, LED Token): exp16
+`Notes/library-review-todo.md` L1–L4. Next (Alex leads): his review and refinement; later the zero retry goes (D-ZR37); label the motors before any further board run.
+**Next chat: consolidation round** (Alex, 2026-12-22): one pass over every record of the motor, the Nezha and their experiments, so a cold
+reader finds one current-state source per fact. Repo: `Notes/hardware/EF05071_*.md` (hardware note, bench log, experiment log),
+`Notes/motor-*.md` (async-read plan, zero-read fix plan, open items, review todo), `Notes/hardware/README.md`, `Notes/hardware/logs/`,
+`scripts/nezha_zero_read_probe/*.md`, the docstrings and note references of `lib/planetx/motor.py` and `code_stage4*.py`, stray files
+such as `Notes/2026-12-20_17-37_code_stage4c_output.md`. Persona: `concepts/nezha.md`, `concepts/planetx-nezha.md`, this project's
+CONTEXT, SESSION_LOG, CONCLUSIONS, `ZERO_READ_BUG.md`, the motor entries of `universal/MONITORING.md`, `crossref/`. Inventory and a plan
+first, Alex approves restructuring; no code behaviour changes; no deletes or untracking without a specific grant; no commits.
+
+**2026-12-21 — motor: settle, stop at construction, `wait_for_halt`, `MotorError`, 0x77 skip built (host-tested, not on the board).** Start at
+exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md` (status row: next four deployments of the six left; section 6 items 1 to 8), fix
+plan D-ZR21 to D-ZR30. Board disconnected; Alex committed `880150a`. Next: the four board runs (run C of `code_stage4g.py` needs Alex).
+
+**2026-12-20 — motor: board runs 7 to 9 recorded; readiness tests answered; bench work done.** Start at `ZERO_READ_BUG.md`, then exp16
+`Notes/hardware/EF05071_bench-log.md` (runs 1 to 9, H1 to H10) and `Notes/motor-zero-read-fix-plan.md` section 5.7 (go_home: hold 1 s, keep the
+student zero from the count or the jump; D-ZR10). Next: the refactoring round (fix plan section 6); then `code_stage4c.py` on the refactored library.
+
+**2026-12-19 (night) — motor: board runs 1 to 6 recorded; bench work done.** Start at `ZERO_READ_BUG.md`, then exp16
+`Notes/hardware/EF05071_bench-log.md` (every run, results, H1 to H8) and `Notes/motor-zero-read-open-items.md`. M13/M14: turns dropped, path
+byte 3 falling, a stop does not halt `go_home`'s drive, pause stays `+ 6`. Next: Alex commits; then the refactoring round (fix plan section 6); before "ready": the two board tests of open items section 2.
+
+**2026-12-19 — motor: first refactoring round planned and fully decided.** Start at exp16 `Notes/motor-zero-read-fix-plan.md` (work plan:
+motor-controller object, asynchronous reads, review items T1 to T8; decisions D-ZR1 to D-ZR8). An interim fix with blocking reads is in
+`lib/planetx/` (host-tested, uncommitted). Next: implement the round (section 6); Alex runs `code_stage4d.py`, then `code_stage4c.py` on the
+refactored library. No dead-reads detection in the student library (Alex).
+
+**2026-12-16 — motor zero-read bug found and characterized on the board; fix designed, not implemented.** Start at `ZERO_READ_BUG.md` (digest: what to read next, working rules, state). Next: Alex answers the decisions in exp16 `Notes/motor-zero-read-fix-plan.md` section 8; then the library change, host tests, and `code_stage4c.py` E0 to E9 on a power-cycled Nezha. Repo changes on `alex/PlanetX-motor` are uncommitted.
+
+**2026-12-11 — motor test bench and shared I2C bus written, not yet run on the board.** Next: Alex runs `code_stage4c.py` with two motors on M3 and M4 and sends the serial log (bus scan, then `RESULT E<n>` lines); that answers whether motors can run at different speeds at the same time. Library state, the agreed design and the deferred decisions: `SESSION_LOG.md § 2026-12-11`; claims: `CONCLUSIONS.md` rows dated 2026-12-11. Everything is uncommitted on `alex/PlanetX-motor`.
+
+## Moved from CONTEXT.md (2026-12-20, night)
+
+**2026-12-20 (late) — motor: refactoring committed (`63b283f`), notes consolidated; waiting for Alex's board run.** Start at exp16
+`Notes/motor-zero-read-fix-plan.md` (Status) and `Notes/motor-zero-read-open-items.md` section 2. Next: Alex copies `code_stage4c.py` (E0 to E9),
+then `code_stage4e.py`, to a power-cycled Nezha and sends logs; the AI analyses them into the hardware note, bench log and plans. Open for Alex's
+end review: D-ZR10, D-ZR11, D-ZR15; T9, T10 open; pause per motor deferred.
+
+**2026-12-20 (evening) — motor: refactoring round implemented and host-tested (1471 tests); board run next.** Start at exp16
+`Notes/motor-zero-read-fix-plan.md` (Status table, decisions D-ZR11 to D-ZR18). Next: Alex reviews the library once and commits; copies
+`code_stage4c.py`, then `code_stage4e.py` (new stress script; its `cpfiles.txt` line is Alex's) to a power-cycled Nezha; results go into the hardware
+note and the async plan. Open for the end review: D-ZR10 (`go_home` hold), D-ZR11 (two removed tests), D-ZR15 (held commands). T9, T10 stay open.
+
+## Moved from CONTEXT.md (2026-12-16)
+
+Moved verbatim by the memory-maintenance cycle 2026-12-16, to keep `CONTEXT.md` under its 20 KB budget with headroom; newest first.
+
+From § Status digest (the Open threads bullet as it stood on 2026-12-16):
+
+- **Open threads**: (1) Stage 4 review: active `cpfiles.txt` line is `code_stage4b.py` (ring on J2); `code_stage4.py` is commented (light J1 and ring J2 confirmed; motor needs Sync Lib of the sign-extend fix). (2) Then Stage 5 (`code_stage5.py`, commented). (3) **Built 2026-09-29, not run on the board:** each switch's handlers run in order in their own lane (`_SwitchLane`, cap 64; a handler exception is printed and that lane continues); `set_rotation` rebuilds the LUT, re-shows the current colors and does not cancel. Stage 3 idle-scroll and press details, font Phase 5 marquee checks: `CONTEXT.history.md § Moved from CONTEXT.md (2026-12-09)`.
+
+From § Resumption point:
+
+**2026-12-10 (wrap-up) — the strip and ring library review is finished and merged to master; the motor work is on branch `alex/PlanetX-motor`.** `RainbowRing.scroll_rotate(pixels, *, start=0, steps=None, direction, interval_ms, loop)` clips the picture to the ring once (`cells[first:last]`, `lo`), then each frame copies that sub-sequence to the LED `(lo + direction * frame) % pixel_count` with `_write_wrapped(pixels, pixel_count, cells, first, last, offset)`: four range loops, no allocation. `rotate` wraps its source index with `%`. On the board a single `%` is the cheapest wrap (2.3 µs per frame against 2.8 to 3.5 for a running offset; the `rotate` kernel is 4.7 to 11.2 µs faster); every decision that depends on the cost of `%`, with the alternatives built, and the test plan T0 to T8 for a new board such as the RP2350: exp16 `Notes/modulo-and-wrap-decisions.md` (figures: `concepts/circuitpython-runtime-performance.md` § Strip, ring and wait costs). Open: the motor call hangs when no motor is attached (`PlanetXSmartMotor.__init__` does no I/O and `turn` has no timeout, so a constructor probe would only catch a missing Nezha board); `code_stage4.py` repeats every 5 s so the hardware can be connected late; Stage 4 on the board with the `Nezha2` ports and the current `_write_wrapped` (not timed); benchmark scripts for T3 to T8 are not written; the `raw % 3600` TODO in `motor.py` can be closed. Board state: the `rotate` wrap benchmark is `/code.py`; redeploy `code_stage4b.py`. Host tests: run the venv `pytest` binary, not `python -m pytest` (the repo-root `code.py` shadows the standard-library `code` module that `pdb` imports; `concepts/tooling.md` § Host pytest invocation). Details: `SESSION_LOG.md` 2026-12-10 (evening).
+
+**2026-12-10 (night) — ports live on `Nezha2` (`Nezha2.J1`, `Nezha2.M4`, `Nezha2.I2C`); integer `loop` parked.** `lib/planetx/ports.py` has `class Nezha2` as a namespace for the board's jacks and bus (Alex: ports belong to the board; another PlanetX-compatible board would get its own class). The flat names are gone from `planetx`, no aliases; examples, `code_stage3/4/4b.py`, README, `Notes/student-api-portability.md` and tests use `Nezha2.*`. Host `pytest` 1395 passed (re-run at wrap-up); not on the board, nothing committed. **Parked by Alex: generalizing `loop` (bool) to an integer in `scroll_sequence` and `RainbowRing.scroll_rotate`; not started, no plan file.** Proposal and open points (name, chaining of trips, final frame): `SESSION_LOG.md` 2026-12-10 (night). Predicted `scroll_rotate` times for `steps` 7 to 32: `concepts/circuitpython-runtime-performance.md` § Strip, ring and wait costs (`unverified`). Next, in order: Sync Lib and run `code_stage4b.py` on the board (ports rename, `scroll_rotate`, `scroll_sequence` have only host evidence); then the `loop` decision. `Notes/scroll-direction-plan.md` is superseded and still shows `loop: bool`.
+
+**2026-12-07/08 state (digest; still current where the entries above do not replace it; full entry verbatim in `CONTEXT.history.md`).** Alex edits `lib/planetx/neopixel.py` himself: read the live file before any edit and refine on top of his text. Settled (Alex, 2026-12-07): "By default," before "cell 0 … lands on pixel 0" stays in the class docstring, `render_sequence` and `show_sequence` — do not propose removing it again; a cell is "not shown", a pixel is "off". `set_brightness(value)` does not `_acquire` (a running show/scroll keeps going); `brightness` is read-only. `_place` writes each pixel once in three loops (`p_min` / `p_max`; clamps by compares, not `min`/`max` — 91 µs slower on the board; FURB136 / PLR1730 lint warnings expected); Alex chose this over `fill` + stores. Open: Alex's maintainer comment on `p_min ≥ p_max` — its "Corollary" is false for case (b) (`start = 20`, `pixel_count = 8`, 3 cells), so an `elif` would be wrong; the case (6) wording is his call. Manifest: active `.vscode/cpfiles.txt` line `code_stage4b.py -> /code.py`; `code_stage4.py`, `code_stage5.py` commented; `Notes/scroll-direction-plan.md` is superseded. Motor items and Stage 5: the 2026-12-02 entry in `CONTEXT.history.md`. Earlier digest wording (with the API line): `CONTEXT.history.md § Moved from CONTEXT.md (2026-12-09)`.
+
+## Moved from CONTEXT.md (2026-12-10, wrap-up)
+
+Moved verbatim when the wrap-up entry was added, to keep `CONTEXT.md` under its 20 KB budget.
+
+**2026-12-10 (board run) — Groups A and B done on the board; the library changed only in two comments and one docstring line.** Cancellation, `wait_for` timeout and take-over behave as designed on CP 10.3.0 (`CONCLUSIONS.md`, rows dated 2026-12-10). Two host assumptions were wrong and are fixed as documentation and test edits (Alex's call, 2026-12-10): a wait of 2**28 ms or more raises `OverflowError` on the board (maintainer comments in `_sleep` and `_sleep_pollable` say so; no `ValueError` check), and the board keeps U+00A0 / U+2003 in `strip()` and `split()` (host whitespace tests are ASCII only; the `PixelSequence` docstring says so). Costs (`CONCLUSIONS.md`, `concepts/circuitpython-runtime-performance.md` § Strip, ring and wait costs): the `try/finally` is 4 to 13 µs per call, no edit; a fast path in `_sleep` would save 12 to 28 µs per scroll frame (Alex decides); `render_pattern` wins for 1 to 2 draws; the 8-pixel ring `show()` is 1943 µs. The `_sleep` fast path is skipped (Alex agreed, 2026-12-10): about 0.1 % of a 20 ms scroll frame. The host `ticks_add` fakes (`tests/conftest.py`, `test_display_core_host.py`) now raise like the real one; the F6 xfail became an `OverflowError` test. Board state: the idle stub `code_idle.py` is `/code.py`, `bench_cost.mpy` stays on the volume; redeploy `code_stage4b.py` (or any `code.py`) when done. `code_idle.py` (repo root, commented line in `.vscode/cpfiles.txt`) is the stub that ends. Working folder: exp16 `ai-notes/2026-12-10_board-measurements/` (`NOTES.md`). Details: `SESSION_LOG.md` 2026-12-10 (board run, Group A).
+
 ## Moved from CONTEXT.md (2026-12-10, night)
 
 Moved verbatim when the ports / parked-`loop` entry was added, to keep `CONTEXT.md` under its 20 KB budget. Entries as they stood, newest first (the 2026-12-10 scroll chat, then the 2026-12-09 API names). Not in `CONTEXT.md` any more: `Notes/scroll-direction-plan.md` and `neopixel_unfinished_scrolling.py` named `_run_frames` / `_scroll_starts` (the first is marked superseded; `PlanetXNeoPixel` there is the old class name).

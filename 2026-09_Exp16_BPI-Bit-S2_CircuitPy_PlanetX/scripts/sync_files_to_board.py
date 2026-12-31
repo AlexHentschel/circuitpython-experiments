@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import filecmp
+import posixpath
 import shutil
 import sys
 from pathlib import Path
@@ -70,6 +71,30 @@ def parse_manifest(path: Path) -> list[tuple[Path, str]]:
             dst = line
         entries.append((EXPERIMENT_ROOT / src, dst))
     return entries
+
+
+def manifest_errors(entries: list[tuple[Path, str]]) -> list[str]:
+    """Return one message per manifest problem; an empty list means the manifest is valid.
+
+    Two rules, both checked before anything is written to the board:
+    - no two entries may share a destination (the second copy would silently overwrite the first);
+    - exactly one entry must target ``code.py`` (none leaves the board running a stale program).
+
+    Destinations are compared case-insensitively because the board's FAT volume is.
+    """
+    sources_by_dest: dict[str, list[str]] = {}
+    for source, dest_rel in entries:
+        key = posixpath.normpath(dest_rel).lower()
+        sources_by_dest.setdefault(key, []).append(str(source.relative_to(EXPERIMENT_ROOT)))
+
+    errors = [
+        f"{len(sources)} sources for /{dest}: {', '.join(sources)}"
+        for dest, sources in sources_by_dest.items()
+        if len(sources) > 1
+    ]
+    if "code.py" not in sources_by_dest:
+        errors.append("no source for /code.py (comment in exactly one `... -> /code.py` line)")
+    return errors
 
 
 def needs_copy(source: Path, dest: Path, force: bool) -> bool:
@@ -117,14 +142,17 @@ def main() -> int:
         print(f"ERROR: manifest not found: {args.manifest}", file=sys.stderr)
         return 1
 
+    entries = parse_manifest(args.manifest)
+    errors = manifest_errors(entries)
+    if errors:
+        for message in errors:
+            print(f"ERROR: manifest {args.manifest}: {message}", file=sys.stderr)
+        print("ERROR: nothing was written to the board.", file=sys.stderr)
+        return 1
+
     boot_out_text = verify_board(args.drive)
     print(f"# target drive: {args.drive}")
     print(f"# board:        {boot_out_text.splitlines()[0]}")
-
-    entries = parse_manifest(args.manifest)
-    if not entries:
-        print("# manifest has no active entries -- nothing to do")
-        return 0
 
     n_copied = n_unchanged = 0
     for source, dest_rel in entries:

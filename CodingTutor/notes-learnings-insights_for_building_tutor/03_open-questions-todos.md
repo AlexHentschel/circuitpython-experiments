@@ -11,16 +11,16 @@ Living list. Resolved items move to the session log / picture; new ones append h
    agents, productive failure, cognitive load, metacognitive laziness). Catalog + triage + ranked can't-access list:
    `05_research-corpus_iteration-1.md`. Local PDFs in `../materials/papers/`. **Scheiter's *specific* tutorial-dialogue paper
    remains unconfirmed** (not in her Potsdam list) — flagged for Alex (`05...md § B.2`).
-3. **NEXT — iteration 2 (deep read)**: digest the T1/T2 set (`05...md § A`), starting with Bauer/Scheiter-2025, Kosmyna-2025,
-   Ruffle&Riley, Kasneci-2026-sycophancy, Weintrop-2019, Fan-2024. Produce per-source digests + fold concrete learnings into `04...`.
+3. **DONE (2026-12-22) — iteration 2 (the distillation run)**: per-source digests, group digests and a synthesis of the local corpus
+   (local working notes; the draft persona portion is in `../tutor-build/persona-draft/`). Current state: `../tutor-build/STATE.md`.
 4. **Awaiting Alex — obtaining sources**:
    - **Email SENT to Prof. Scheiter (2026-08-14)**: friendly German outreach referencing the podcast; asked for **non-paper
      resources** — specifically a public **GitHub repository / prompts / materials / open-source system** for the
-     tutorial-dialogue system she mentioned, plus pointers to further work. Awaiting reply. Capture whatever she sends into
-     `materials/` + `REFERENCES.md`; if she names/points to the specific system, that closes `05...md § B.2` (the top
-     unconfirmed lead).
-   - **Alex to fetch** the ranked gated *publications* (`MISSING-REFERENCES.md`; also `05...md § B` / `REFERENCES.md § 2b`) —
-     esp. #1 Blocks-to-Text-Misconceptions (our exact micro:bit->Python transition).
+     tutorial-dialogue system she mentioned, plus pointers to further work. No reply (Alex, 2026-12-21). `05...md § B.2` (the top
+     unconfirmed lead) stays open.
+   - **Prof. Biswas** (Betty's Brain access, email sent 2026-08-15): no reply (Alex, 2026-12-21).
+   - **Gated publications**: 18 obtained 2026-12-22 (`../REFERENCES.md` § 2a batch 2); 4 items still missing
+     (`../MISSING-RESOURCES.md` Part 1).
 5. **Then**: compile a detailed, research-grounded tutor-design guidelines list; survey remaining secondary leads (`05...md § C`).
 
 Only after the research: begin designing the tutor.
@@ -28,8 +28,8 @@ Only after the research: begin designing the tutor.
 ## Open questions (need Alex input or later resolution)
 | # | Question | Why it matters | Status |
 |---|---|---|---|
-| Q1 | What is the current state of Alex's **CircuitPython Nezha2/PlanetX** support (API surface, motor + sensor coverage, event/interrupt model)? | Tutor content referencing concrete APIs can't be finalized without it; determines how close exemplar block-logic maps to real code. | open |
-| Q2 | **Deployment model** of the tutor: its own Cursor persona / `.cursor/rules` set? A prompt template? A separate workspace? How is it invoked so it stays inactive here? | Shapes the whole build; also the mechanism that keeps Tutor ≠ assisting-persona. | open |
+| Q1 | What is the current state of Alex's **CircuitPython Nezha2/PlanetX** support (API surface, motor + sensor coverage, event/interrupt model)? | Tutor content referencing concrete APIs can't be finalized without it; determines how close exemplar block-logic maps to real code. | answerable by reading Exp16 (libraries exist: display, buttons, PlanetX ports, motor (async, beta), LED ring, crash and light sensors) |
+| Q2 | **Deployment model** of the tutor: its own Claude Code configuration (CLAUDE.md, skills, hooks) in the students' VS Code? A prompt template? A separate workspace? How is it invoked so it stays inactive here? | Shapes the whole build; also the mechanism that keeps Tutor ≠ assisting-persona. | open |
 | Q3 | How should the tutor **measure & track the three prime skills** over time (i translate, ii critique, iii transfer)? What are the observable signals per skill? | The prompt says "track continuously" — needs a concrete, non-hand-wavy mechanism. | open |
 | Q4 | How is **Alice simulated** during tutor development/testing (to validate anti-gaming behavior)? Real child, Alex role-play, or an AI Alice? | Determines how we can test the social-engineering-resistance. | open |
 | Q5 | **Image generation**: can the tutor generate figures in its runtime, or must it emit prompts for Alex (as the exemplar prompts assumed for Copilot Chat)? | Exemplars lean heavily on figures; affects tutorial delivery. | open |
@@ -52,7 +52,149 @@ Added 2026-10-02 (Alex). Not started.
   3. Is the diagnostic visible to a 12-year-old: wording, severity (error squiggle vs hint), and does it run in the editor the student uses without setup?
   4. False positives: fire-and-forget `create_task(...)` returns a Task (not a coroutine), so it is not flagged; `lambda: display.show_string(...)` passed to `repeat_until_cancelled` must not be flagged.
   5. Where does the config live (per-experiment `pyrightconfig.json` or workspace settings; note VS Code does not merge arrays across settings layers)?
-  Outcome wanted: a recommendation plus, if viable, the config or rule file shipped with the student project template. Related: persona concept `concepts/tooling.md` (stub completion, Pyright) and exp16 `ai-notes/`.
+  Outcome wanted: a recommendation plus, if viable, the config or rule file shipped with the student project template. Related: persona concept `concepts/tooling.md` (stub completion, Pyright) and the Exp16 experiment's local (unversioned) working notes.
+
+## TODOs: explanations the Tutor gives on demand (minor)
+Added 2026-12-29 (Alex). Not started.
+
+- **T2 — "Modulo" explained with a clock, when a student asks.** The motor library's docs say that `angle()` reads 0 to 359 because the motor's own
+  count is taken *modulo* 3600 (one full turn), while `motor_count_tenths()` keeps counting past a full turn and below 0. The library docs use the
+  word "modulo" (the remainder after dividing), not "wrap". Suggested picture for the Tutor, to offer only when the student asks or is puzzled:
+  a clock face reads 1 to 12 (or 0 to 23 on a 24-hour clock) and starts again after the last hour, which is the modulo; the total of hours since
+  the student's birthday keeps growing and is the unwrapped count. `angle()` is the clock face, `motor_count_tenths()` is the hours since birth.
+  Where to put it: the domain sheet (`exp16-domain-sheet` skill) as an on-demand explanation, and a mention under M3's facts in
+  `tutor-build/learning-path-draft.md` (`angle()` just below the mark reads 359, not -1). Check the picture against a simulated student before
+  it ships (the Tutor explains the idea, the student does the arithmetic).
+
+- **T3 — Mini-lesson on demand: angle, modulo and reference frames (not urgent; Alex, 2026-12-29).** A concept lesson for a student who asks
+  or is puzzled (T2 is its short form: a clock picture in a few lines). It teaches ideas, not code: the Tutor provides complete starting
+  programs, a set of files **verified on the physical board beforehand**, and expands them with the student on demand.
+  - **Set-up:** one motor on a free port; the grey pin and a black pin (the pins go into the slots of the red disc; the disc has 4 slots, one
+    taken by the grey pin at the home pose); optionally the Elecfreaks button sensor to nudge or step without typing; a photo of the home mark
+    (the line on the body and the grey pin's slot at the home pose).
+  - **Flow (restructured by the AI; Alex's list is the content, this is the build-up).** Principle: concrete before abstract, one new idea
+    per step, and a number is always "measured from which mark": the two frames are named only at the step where two marks give two
+    numbers for one pose.
+
+    | Step | The student does | Idea |
+    |---|---|---|
+    | 1. Home | Finds the home mark; the grey pin goes into the slot at the home pose; runs the given program (`go_home()`, then `set_zero()`, then `angle()`). | A pose of the disc you can point at, and a number for it; the number needs a starting mark (the zero mark). |
+    | 2. Round the clock | Predicts, then prints `angle()` after four turns of 90 degrees clockwise: 90, 180, 270, then **0**, not 360. | The same pose has one number (0 to 359): the angle forgets whole turns. This is the modulo, seen before it is named. |
+    | 3. Modulo by clock | Two questions, answered in the head, small numbers (for example: 450 degrees, where does the disc end? -90 degrees?); then the clock picture of T2. | Modulo: the remainder after dividing by 360 (or by 12 hours). A negative angle exists (counterclockwise from the zero mark), the modulo gives it a positive twin (-90 is 270). Concept check, not arithmetic skill. |
+    | 4. The count remembers | The same moves with `motor_count_tenths()` printed beside `angle()`: after four turns 3600 against 0; one turn counterclockwise: -900 against 270. Then: "from the count, can you get the angle?" | The count is in tenths of a degree, counts every whole turn, and goes negative. `angle()` is (count / 10) modulo 360 (here the two share their zero mark; true only then). Analogy: the angle is where the valve of a wheel is, the count is how far the wheel has rolled, forward and back cancelling (a wheel on the disc and a straight line is an optional experiment; the clock version: the hour hand against the hours since birth). |
+    | 5. Own zero mark | Puts the black pin in a free slot, brings it to the body mark (buttons or small turns), calls `set_zero()`; predicts what `angle()` reads when the disc drives back to the grey pin (`go_home()`); checks. | The zero mark is a choice: `angle()` changes, the motor's count does not move. Two marks, two numbers for the same pose: **that is a reference frame** (a zero mark plus a direction). The home is fixed in the motor; the student's zero mark is theirs. |
+    | 6. Name the frames (stage 2, later) | Shifts the zero mark again, `set_zero(degrees)`, and tells which number each mark has now. | Words: motor reference frame (the count), home position (the grey pin), student reference frame (`angle()`); one question for each reading: "measured from which mark?". |
+
+  - **Open before it ships:**
+    - Whether the disc's 4 slots are 90 degrees apart, and where the body mark is (look at a real disc; the pin positions of steps 1 and 5
+      depend on it).
+    - Step 1: `go_home()` keeps the student's zero mark where it was (`home_position()` then reads the home in the student's frame), so the
+      lesson program calls `set_zero()` after it. The home is reached within about 4 degrees, so `(count / 10) modulo 360` and `angle()`
+      can differ by that offset in step 4 (hardware note C28). Decide on the board how to present it (or say "about").
+    - Use only the two frame words `motor` and `student` (as T9 and T10 of `Notes/motor-review-todo.md` in the Exp16 folder), and the home as a
+      third, separate thing; `motor_count_tenths` and `angle()` docstrings use "modulo" the same way.
+    - Fit with the Tutor's contract: here the Tutor supplies the code, which departs from the usual "the student writes the program"; mark it as
+      a concept lesson with given programs (a lesson type), after M3 (`go_to`, `set_zero()`) in `learning-path-draft.md`.
+    - Safety: pins on a turning disc: low speed (about 30 to 50 percent), fingers clear, pins seated before every run.
+
+- **T4 (done 2026-12-30: drafts, sandbox skills and the m15 scenario updated; no simulation run) (addendum: a timed `turn` now has the start check) — the `DESIGN-INPUTS.md` DI-31 text "`unit=SECONDS` … with no start check" is out of date: `turn(..., unit=SECONDS)` raises `MotorError` after half a second when the shaft does not start (Exp16 decision D-ZR40); fix it with the items below.**
+- **T4 (done 2026-12-30: drafts, sandbox skills and the m15 scenario updated; no simulation run) — `start(0)` now raises `ValueError`; bring the tutor material in line (Alex, 2026-12-29; do before the next tutor plugin version).** The motor library no longer
+  accepts a speed of 0 in `start` ("to stop the shaft, call `stop()`"); the accepted range is 8 to 100 for `start`, `turn` and `go_to`. Places that still say `start(0)` stops
+  or that speed 0 is allowed (search `start(0`, `speed 0 or 8`, `0 or 8`): `tutor-build/learning-path-draft.md` (the motors row of § 3, the M1 facts, and the DI-31 note on
+  `start()`), `tutor-build/persona-draft/on-demand/exp16-domain-sheet.md` (the speed rule), `tutor-build/DESIGN-INPUTS.md` (DI-31 text) and the matching line of
+  `tutor-build/LOG.md`; also the plugin's `learning-path` and `exp16-domain-sheet` skills, which carry copies. Then re-check M1's check question ("what happens without the
+  `time.sleep`") and the simulated-student rounds that used `start(0)`.
+
+## TODOs: the student's set-up and working habits (low priority; Alex, 2026-12-30)
+
+Collected for the setup package and the Tutor's cards; none blocks the first real-world session. Where a rule already has a home,
+the item points there instead of repeating it.
+
+- **T5 — VS Code help for the student's set-up.**
+  - Recommended extensions: the list exists in `../tutor-build/setup-package-notes.md` § 1; keep it current there.
+  - Several Claude chats side by side (worked for the auditor; from a Gemini answer, not checked against the docs): Command
+    Palette (Cmd+Shift+P on macOS, Ctrl+Shift+P on Windows and Linux), run "Claude Code: Open in New Tab", then drag or split the
+    tabs into separate editor groups; locking an editor group keeps files from opening over the chats. References:
+    https://github.com/anthropics/claude-code/issues/95906, https://code.claude.com/docs/en/vs-code-guide.
+  - Less clutter in the chat (same source and status): there is no setting that collapses file-edit blocks or stops diff tabs
+    from opening by default. Focus View hides or shows all tool activity, including file-edit blocks: Ctrl+Option+F (macOS),
+    Ctrl+Alt+F (Windows, Linux). Ctrl+O expands or collapses all thinking blocks. Check both shortcuts against the current docs
+    before shipping them.
+  - A light theme with a white editor (the auditor's choice, 2026-12-30; a suggestion for a student who asks, the theme stays
+    the student's choice): VS Code's built-in Quiet Light (Command Palette > "Preferences: Color Theme" > Quiet Light), plus in
+    the user settings ("Preferences: Open User Settings (JSON)"):
+    `"workbench.colorCustomizations": { "[Quiet Light]": { "editor.background": "#FFFFFF", "editorGutter.background": "#FFFFFF" } }`.
+    Built in, so nothing to install (no safety check of a theme package needed).
+- **T6 — Git for versioning, with privacy care.** Git, with Sourcetree as a graphical client. The Tutor recommends not to publish
+  the repository openly on the internet, and keeps the student careful about what goes into tracked files and what into an
+  unversioned folder: no private information in a repository that is or may become public (records, names, school, location).
+- **T7 — Folder organisation for new (mini) projects.** Students have little practice with it; the Tutor helps avoid one large
+  folder. Model: the auditor's own layout, one IDE workspace with shared Tutor and settings over many small, self-contained
+  experiment folders. Encourage one self-contained folder per small project.
+  Observed in the first real-world session (2026-12-30, plugin 0.1.1): asked "do I just dump my experiment files in there
+  [projects folder]?", the Tutor said yes, one file per experiment side by side in `projects/`, subfolders "once you have many
+  files". Wanted instead: from the first experiment, one subfolder per experiment (its code and any notes in it). To fix in the
+  Tutor's set-up and onboarding text (O0/O1 in the learning path, where the first files are created), then a simulated check.
+- **T8 — An untracked working-notes folder.** The `ai-notes/` pattern (local, gitignored scratch for the AI's working context,
+  never committed) has proven useful in this repository; the Tutor should keep it for its own interim notes where the records
+  rules allow (see `../tutor-build/DESIGN-INPUTS.md` DI-17 on where didactic material lives).
+- **T9 — Installs and the Python environment.** The rules exist (DI-17: no installs without the student's explicit instruction,
+  advice on how to install is fine; a dedicated Python environment for CircuitPython where the student installs tools with
+  `pip`). To do: ship an updated version of the virtual-environment how-to (`../materials/mini-how-tos/PythonVirtualEnvironments.txt`)
+  with the Tutor, checked against current sources.
+- **T10 — No long set-up at the start.** The Tutor asks for a tool when it becomes relevant (and for a preference, which is rare),
+  and remembers what is available, above all the Python environment, across chat sessions for the same student (in the learner
+  model's profile or the working notes; to decide which).
+
+- **T11 — A "purge student records" command (Alex, 2026-12-30; analysis only, not to be built without his explicit go-ahead).**
+  Two confirmations with fixed words, one archive of all the student's records in a place the student chooses, then the student
+  deletes their folders themselves; afterwards the Tutor is as if it had never known the student. Analysis, risks and design
+  sketch: `../tutor-build/purge-student-analysis.md`. Findings: a student's data is not in one folder (two per-student folders,
+  lines in three shared files, and Claude Code's own chat transcripts, audit-run transcripts and file snapshots outside the
+  workspace); the start-up audit would read a purged student's chats into the next student's audit (fix needed before a second
+  student uses a workspace).
+
+- **T12 — Completion and documentation pop-ups for the Exp16 library in the student's VS Code, while the board runs compiled
+  `.mpy` files (Alex, 2026-12-30; important, must work before beta testers start).** Wanted: typing `motor.` lists the methods,
+  hovering `turn` shows its docstring, for `planetx`, `display`, `buttons`, `leds` and the CircuitPython modules (`board`, ...).
+  Notes for the design (to check, not yet tested):
+  - `.mpy` files carry no docstrings and the editor cannot read them, so the student's workspace needs the `.py` sources as a
+    reference copy that the editor indexes (not edited by the student), and the copy step compiles them with the `mpy-cross` that
+    matches the board's CircuitPython (10.x) and sends only the `.mpy` files to the board. Check what the board does when a
+    `.py` and an `.mpy` of the same name are both present, so a stale `.py` cannot shadow the compiled file.
+  - Pylance finds the sources through `python.analysis.extraPaths` (a workspace-relative path such as `lib`), together with the
+    CircuitPython stubs (`../tutor-build/setup-package-notes.md` § 2.3 and open point 2). VS Code replaces an array set at a
+    deeper level instead of merging it: one settings file must list every path. The auditor's own workspace file uses absolute,
+    machine-specific paths into the CircuitPython extension's folders; the student's set-up needs relative paths or the stubs in
+    the Tutor's Python environment.
+  - Exp16's own folder has no `.vscode/settings.json` with `extraPaths` for `lib/`: check whether completion for `planetx` works
+    there today, and copy what works.
+  - Test: a probe in the sandbox's workspace template (completion list and hover text for one call per library), then on the
+    real student set-up.
+  - Experiment log: `../tutor-build/experiments/2026-12-30_completion-probe.md`. Editor side settled 2026-12-31 (run 2: the
+    self-contained workspace, recipe in `../tutor-build/setup-package-notes.md` § 4 item 7). Still open: the copy step to the board.
+    No such step exists yet: Exp16's `scripts/sync_lib_to_board.py` copies the `.py` tree as it is (without `__pycache__`,
+    `.DS_Store`, `README.md`) and never deletes on the board; Exp16's `.mpy` board runs were compiled and copied by hand. The
+    student's step compiles each library `.py` with `mpy-cross` (the board's CircuitPython version), copies only the `.mpy` files
+    into the board's `lib/`, and removes a same-named `.py` there (from memory, to check on the board: CircuitPython imports a
+    `.py` before an `.mpy` of the same name, so a stale `.py` would win).
+
+- **T13 — circup, Adafruit's library updater, as background for the Tutor (Alex, 2026-12-31; low priority, later).** The Tutor
+  ships with background context on circup, Adafruit's command-line tool that installs and updates CircuitPython libraries on a
+  connected board: https://learn.adafruit.com/keep-your-circuitpython-libraries-on-devices-up-to-date-with-circup/overview.
+  Notes to check against that page when building (from memory, not checked): installed with `pip install circup`; it finds the
+  board's drive and CircuitPython version and installs the matching `.mpy` builds from the Adafruit and community bundles
+  (`circup install <name>`, `circup update`, `circup list`, `circup freeze`, `install -r requirements.txt`; `--py` for `.py`
+  sources). It covers bundle libraries only: the Exp16 library is in no bundle, so it still needs the T12 copy step. Questions
+  for the design: whether the Tutor offers circup at all (it needs a Python install, see T9); when a student needs a bundle library
+  (for example `adafruit_ticks`); how it fits the never-install-automatically rule (T9, T10).
+  **Decided (Alex, 2026-12-31): libraries are installed into the project's own `lib/` folder on the developer machine, never
+  straight onto the board.** Then the copy step (the CircuitPython Sync extension or our scripts, T12) sends that folder to the
+  board. Why: the project folder on the developer machine holds the complete deployment, so it can be archived and versioned,
+  and deployed to different boards, with nothing that exists only on a board. For circup this means pointing it at the project
+  folder instead of the board's drive (from memory, to check: a `--path` option). To settle: whether the project's `lib/` keeps
+  bundle libraries as `.py` (circup `--py`; pop-ups in the editor, compiled at the copy step like the Exp16 library) or as `.mpy`
+  (no pop-ups; copied as they are).
 
 ## Tutor screening items (watch-list for Alice's code)
 Items the tutor persona should screen for when reviewing Alice's programs or error reports. Added by the assisting persona. Each is a Python/CircuitPython *language* fact, so the tutor may explain it directly under the tutoring contract. The algorithmic fix stays Alice's.

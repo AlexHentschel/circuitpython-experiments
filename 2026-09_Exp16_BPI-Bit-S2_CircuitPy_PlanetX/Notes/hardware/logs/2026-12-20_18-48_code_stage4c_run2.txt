@@ -1,0 +1,237 @@
+Serial console log of code_stage4c.py (through code_stage4c_autorun.py, no buttons) on the board (BPI-Bit-S2, CircuitPython 10.3.0, UID
+0740D10F1BE9; Nezha V2 firmware 01 00 02), deployment 2 of Notes/hardware/EF05071_speed-and-arrival-log.md: library lib/planetx/motor.py blob
+94b40f7 (fixes A and B), code_stage4c.py blob d3b8e5e, code_stage4c_autorun.py blob d7ec6cd, on library commit db25d11. Nezha not power-cycled
+since 17:37. Started by one Ctrl-D (the board was in its REPL); captured by a read-only script after that byte, with the host's receive times.
+----------------------------------------------------------------------------------------------------------------------------------------
+# 2026-12-20 18:48:19 capture of /dev/cu.usbmodem0740D10F1BE91 for 660 s; soft reboot sent: True
+[18:48:19] 
+[18:48:19] ]0;🐍Wi-Fi: off | Done | 10.3.0\soft reboot
+[18:48:19] [2K[0Gcode.py output:
+[18:48:27] ]0;🐍Wi-Fi: off | code.py | 10.3.0\I2C devices that answer on the Nezha2 bus: ['0x10'] (0x10 is the motor controller)
+[18:48:27] Nezha motor controller firmware version: V 1.0.2 (raw 01 00 02)
+[18:48:27] Stage 4c: motor test bench. Motors on M3, M4.
+[18:48:27] C (blue) go, D (red) stop, B next, A previous. The experiments:
+[18:48:27]   E0: rest readings, one small turn per motor
+[18:48:27]   E1: start at 20/50/100 percent, one motor at a time
+[18:48:27]   E2: both motors: start at different speeds
+[18:48:27]   E3: both motors: turn at different speeds with gather
+[18:48:27]   E4: leak test: a fast turn starts while a slow turn runs
+[18:48:27]   E5: raw frames: speed limit with a motor number
+[18:48:27]   E6: raw frames: port 0 as all motors
+[18:48:27]   E7: stop one motor, go_to on both
+[18:48:27]   E8: one motor: go_to path byte, TURNS, SECONDS, go_home, raw count sign
+[18:48:27]   E9: independent turn sequences on both motors
+[18:48:27] selected E0: rest readings, one small turn per motor
+[18:48:27] 
+[18:48:27] === E0: rest readings, one small turn per motor ===
+[18:48:27] [E0] step 1/3: rest: read every motor for 0.6 s
+[18:48:28] [E0] M3: angle 225 deg, drift 0 deg, raw speed count max 0, speed() 0.00 rps
+[18:48:28] [E0] M4: angle 125 deg, drift 0 deg, raw speed count max 0, speed() 0.00 rps
+[18:48:28] [E0] step 2/3: M3: turn(20, CLOCKWISE, speed=30), then turn(20, COUNTERCLOCKWISE, speed=30)
+[18:48:28] [E0] M3: angle 225 -> 245 -> 225 deg (moved +20, then -20); out 116 ms, back 93 ms
+[18:48:28] [E0] step 3/3: M4: turn(20, CLOCKWISE, speed=30), then turn(20, COUNTERCLOCKWISE, speed=30)
+[18:48:29] [E0] M4: angle 125 -> 145 -> 126 deg (moved +20, then -19); out 89 ms, back 86 ms
+[18:48:29] RESULT E0 PASS: every motor answers, stands still, and CLOCKWISE increases the angle
+[18:48:29] RESULTS E0=PASS E1=- E2=- E3=- E4=- E5=- E6=- E7=- E8=- E9=-
+[18:48:29] 
+[18:48:31] 
+[18:48:31] === E1: start at 20/50/100 percent, one motor at a time ===
+[18:48:31] [E1] step 1/8: M3: start(20, CW) and measure
+[18:48:33] [E1] M3 CW 20%: +234.1 deg/s, k 11.71, raw speed count mean 233.9
+[18:48:34] [E1] step 2/8: M3: start(50, CW) and measure
+[18:48:36] [E1] M3 CW 50%: +565.1 deg/s, k 11.30, raw speed count mean 562.4
+[18:48:36] [E1] step 3/8: M3: start(100, CW) and measure
+[18:48:38] [E1] M3 CW 100%: +1033.7 deg/s, k 10.34, raw speed count mean 1031.3
+[18:48:39] [E1] step 4/8: M3: start(50, CCW) and measure
+[18:48:40] [E1] M3 CCW 50%: -558.4 deg/s, k 11.17, raw speed count mean 559.2
+[18:48:41] [E1] step 5/8: M4: start(20, CW) and measure
+[18:48:43] [E1] M4 CW 20%: +237.2 deg/s, k 11.86, raw speed count mean 237.4
+[18:48:43] [E1] step 6/8: M4: start(50, CW) and measure
+[18:48:45] [E1] M4 CW 50%: +562.5 deg/s, k 11.25, raw speed count mean 571.8
+[18:48:45] [E1] step 7/8: M4: start(100, CW) and measure
+[18:48:47] [E1] M4 CW 100%: +1052.8 deg/s, k 10.53, raw speed count mean 1051.4
+[18:48:48] [E1] step 8/8: M4: start(50, CCW) and measure
+[18:48:50] [E1] M4 CCW 50%: -576.9 deg/s, k 11.54, raw speed count mean 574.7
+[18:48:50] [E1] mean k at 50%: 11.28 deg/s per percent (MakeCode nominal 9.0)
+[18:48:50] RESULT E1 PASS: CLOCKWISE increases the angle, speed is proportional to the percent, k 11.28 deg/s per percent
+[18:48:50] RESULTS E0=PASS E1=PASS E2=- E3=- E4=- E5=- E6=- E7=- E8=- E9=-
+[18:48:50] 
+[18:48:53] 
+[18:48:53] === E2: both motors: start at different speeds ===
+[18:48:53] [E2] step 1/3: start both: M3 30% CW with M4 80% CW
+[18:48:54] [E2] M3 30% CW with M4 80% CW: M3 +342.3 deg/s (k 11.41), M4 +906.1 deg/s (k 11.33)
+[18:48:55] [E2] step 2/3: start both: M3 80% CW with M4 30% CW
+[18:48:57] [E2] M3 80% CW with M4 30% CW: M3 +896.4 deg/s (k 11.20), M4 +357.3 deg/s (k 11.91)
+[18:48:58] [E2] step 3/3: start both: M3 40% CW with M4 40% CCW
+[18:48:59] [E2] M3 40% CW with M4 40% CCW: M3 +455.4 deg/s (k 11.39), M4 -465.0 deg/s (k 11.63)
+[18:49:00] RESULT E2 PASS: each motor follows its own start speed and direction while the other runs
+[18:49:00] RESULTS E0=PASS E1=PASS E2=PASS E3=- E4=- E5=- E6=- E7=- E8=- E9=-
+[18:49:00] 
+[18:49:02] 
+[18:49:02] === E3: both motors: turn at different speeds with gather ===
+[18:49:02] [E3] step 1/2: gather: M3 turn(1080, 30%) with M4 turn(1440, 80%)
+[18:49:06] [E3] M3: 3977 ms, ok; M4: 2028 ms, ok
+[18:49:06] [E3] M3 turn(1080, 30%) with M4 turn(1440, 80%): M3 +276.5 deg/s (k 9.22), M4 +756.0 deg/s (k 9.45)
+[18:49:06] [E3] slow motor M3: +276.5 deg/s while both ran, +276.8 deg/s after the other finished
+[18:49:07] [E3] step 2/2: gather: M3 turn(1440, 80%) with M4 turn(1080, 30%)
+[18:49:11] [E3] M3: 1999 ms, ok; M4: 4005 ms, ok
+[18:49:11] [E3] M3 turn(1440, 80%) with M4 turn(1080, 30%): M3 +757.4 deg/s (k 9.47), M4 +277.0 deg/s (k 9.23)
+[18:49:11] [E3] slow motor M4: +277.0 deg/s while both ran, +276.5 deg/s after the other finished
+[18:49:12] RESULT E3 PASS: two awaited turns at different speeds run at their own speeds
+[18:49:12] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=- E5=- E6=- E7=- E8=- E9=-
+[18:49:12] 
+[18:49:14] 
+[18:49:14] === E4: leak test: a fast turn starts while a slow turn runs ===
+[18:49:14] [E4] step 1/3: M3: turn(1800, CLOCKWISE, speed=30) starts
+[18:49:16] [E4] step 2/3: M4: turn(1440, CLOCKWISE, speed=90) starts while M3 is still turning
+[18:49:18] [E4] step 3/3: waiting for M3 to finish
+[18:49:21] [E4] M3: +274.5 deg/s alone, +274.6 while M4 turns, +274.2 after M4 finished; M4: +860.4 deg/s
+[18:49:21] RESULT E4 PASS: a later turn at another speed does not change a running turn: M3 kept +274.5 deg/s while M4 ran at +860.4 deg/s (3.1 times faster)
+[18:49:21] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=- E6=- E7=- E8=- E9=-
+[18:49:21] 
+[18:49:23] 
+[18:49:23] === E5: raw frames: speed limit with a motor number ===
+[18:49:23] [E5] step 1/3: limit 60% for port 0; then limit 30% addressed to M3 (port 3) and a 3600 degree move on M3
+[18:49:25] [E5] step 2/3: limit 90% addressed to M4 (port 4) and a 2160 degree move on M4
+[18:49:27] [E5] step 3/3: measure
+[18:49:27] [E5] M3: +272.4 deg/s alone, +272.1 while M4 runs; M4: +841.3 deg/s
+[18:49:27] RESULT E5 PASS: a motor number in the speed-limit frame is accepted and private: M3 +272.4 deg/s kept, M4 +841.3 deg/s (3.1 times faster)
+[18:49:27] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=PASS E6=- E7=- E8=- E9=-
+[18:49:27] 
+[18:49:30] 
+[18:49:30] === E6: raw frames: port 0 as all motors ===
+[18:49:30] [E6] step 1/2: one start frame (0x60, 40% clockwise) addressed to port 0
+[18:49:32] [E6] speeds after the port 0 start: M3 +0.0 deg/s, M4 +467.0 deg/s (a motor at 40% would show about 451)
+[18:49:33] [E6] step 2/2: both motors started one by one at 40%, then one stop frame (0x5F) addressed to port 0
+[18:49:35] [E6] speeds after the port 0 stop: M3 +456.6 deg/s, M4 +0.0 deg/s
+[18:49:35] RESULT E6 INFO: a start frame for port 0 moved 1 of 2 motors, a stop frame for port 0 halted 1 of 2
+[18:49:35] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=PASS E6=INFO E7=- E8=- E9=-
+[18:49:35] 
+[18:49:37] 
+[18:49:37] === E7: stop one motor, go_to on both ===
+[18:49:37] [E7] step 1/3: start(M3, 30%) and start(M4, 60%); then stop M3 only
+[18:49:41] [E7] M3: +348.0 then +0.0 deg/s after its stop; M4: +689.7 then +693.1 deg/s
+[18:49:41] [E7] tokens: M3 is_expired=True, M4 is_expired=False
+[18:49:42] [E7] step 2/3: set_zero on both motors (no movement)
+[18:49:42] [E7] step 3/3: gather: M3.go_to(170, speed=30) with M4.go_to(190, speed=80)
+[18:49:43] [E7] M3: ended at 170 deg (target 170) after 226 ms; M4: ended at 190 deg (target 190) after 244 ms
+[18:49:43] RESULT E7 CHECK: go_to at 30% took 226 ms and at 80% took 244 ms, which is not the expected 2.7 to 1
+[18:49:43] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=PASS E6=INFO E7=CHECK E8=- E9=-
+[18:49:43] 
+[18:49:45] 
+[18:49:45] === E8: one motor: go_to path byte, TURNS, SECONDS, go_home, raw count sign ===
+[18:49:45] [E8] step 1/9: M3: set_zero, the current pose becomes 0 (no movement)
+[18:49:46] [E8] step 2/9: go_to(270, SHORTEST) from 0: expect -90 deg of travel
+[18:49:46] [E8] go_to(270, SHORTEST): travelled -90 deg, expected -90; ok
+[18:49:47] [E8] step 3/9: go_to(270, CLOCKWISE) from 0: expect +270 deg of travel
+[18:49:47] [E8] go_to(270, CLOCKWISE): travelled +270 deg, expected +270; ok
+[18:49:48] [E8] step 4/9: go_to(90, COUNTERCLOCKWISE) from 0: expect -270 deg of travel
+[18:49:49] [E8] go_to(90, COUNTERCLOCKWISE): travelled -270 deg, expected -270; ok
+[18:49:49] [E8] step 5/9: go_to(90, SHORTEST) from 0: expect +90 deg of travel
+[18:49:49] [E8] go_to(90, SHORTEST): travelled +90 deg, expected +90; ok
+[18:49:50] [E8] step 6/9: turn(1, CLOCKWISE, speed=60, unit=TURNS): expect +360 deg
+[18:49:51] [E8] TURNS: travelled +360 deg; ok
+[18:49:51] [E8] step 7/9: turn(2, CLOCKWISE, speed=30, unit=SECONDS): expect about 2 s
+[18:49:53] [E8] SECONDS: took 2.02 s, travelled +468 deg (about 677 expected); ok
+[18:49:53] [E8] step 8/9: go_home after moving to 120 deg: the token completes after about 1 s, the count reads 0, angle() reads home_position()
+[18:49:55] [E8] go_home from count 132181 (angle() 120): took 1.02 s, completed True, count 0, angle() 219, home_position() 219
+[18:49:55] [E8] step 9/9: raw angle count: turn(30, COUNTERCLOCKWISE) from the zero: expect a negative count of about -300 tenths of a degree
+[18:49:56] [E8] raw angle reply D2 FE FF FF = -302 tenths of a degree; the library reads it as 330 deg (expected 330)
+[18:49:56] [E8] COUNTERCLOCKWISE makes the count negative, sent as 32-bit two's complement, and the library decodes it
+[18:49:56] RESULT E8 PASS: go_to path bytes, TURNS, SECONDS, go_home and the raw count sign behave as documented; go_home from count 132181 (angle() 120): took 1.02 s, completed True, count 0, angle() 219, home_position() 219; COUNTERCLOCKWISE makes the count negative, sent as 32-bit two's complement, and the library decodes it
+[18:49:56] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=PASS E6=INFO E7=CHECK E8=PASS E9=-
+[18:49:56] 
+[18:49:58] 
+[18:49:58] === E9: independent turn sequences on both motors ===
+[18:49:58] [E9] M3 runs 5 moves, M4 runs 4 moves, each list 2 times, at the same time
+[18:49:59] [E9] M3 turn(360, CW, 100%): 456 ms, ok
+[18:49:59] [E9] M3 turn(180, CCW, 40%): 497 ms, ok
+[18:49:59] [E9] M3 turn(90, CW, 70%): 195 ms, ok
+[18:50:01] [E9] M4 turn(720, CCW, 30%): 2680 ms, ok
+[18:50:01] [E9] M4 turn(360, CW, 90%): 461 ms, ok
+[18:50:02] [E9] M3 turn(720, CCW, 25%): 3192 ms, ok
+[18:50:03] [E9] M3 turn(270, CW, 90%): 389 ms, ok
+[18:50:03] [E9] M4 turn(1080, CW, 60%): 2014 ms, ok
+[18:50:03] [E9] M3 turn(360, CW, 100%): 482 ms, ok
+[18:50:03] [E9] M4 turn(45, CCW, 100%): 145 ms, ok
+[18:50:04] [E9] M3 turn(180, CCW, 40%): 521 ms, ok
+[18:50:04] [E9] M3 turn(90, CW, 70%): 184 ms, ok
+[18:50:06] [E9] M4 turn(720, CCW, 30%): 2642 ms, ok
+[18:50:07] [E9] M4 turn(360, CW, 90%): 485 ms, ok
+[18:50:07] [E9] M3 turn(720, CCW, 25%): 3184 ms, ok
+[18:50:08] [E9] M3 turn(270, CW, 90%): 388 ms, ok
+[18:50:09] [E9] M4 turn(1080, CW, 60%): 2013 ms, ok
+[18:50:09] [E9] M4 turn(45, CCW, 100%): 99 ms, ok
+[18:50:09] [E9] M3: 10 of 10 moves ended, travel -359 deg, expected -360 deg
+[18:50:09] [E9] M4: 8 of 8 moves ended, travel +1356 deg, expected +1350 deg
+[18:50:09] RESULT E9 PASS: both motors ran their own sequences at the same time and travelled the requested total
+[18:50:09] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=PASS E6=INFO E7=CHECK E8=PASS E9=PASS
+[18:50:09] 
+[18:50:12] 
+[18:50:12] === E3: both motors: turn at different speeds with gather ===
+[18:50:12] [E3] step 1/2: gather: M3 turn(1080, 30%) with M4 turn(1440, 80%)
+[18:50:16] [E3] M3: 3992 ms, ok; M4: 2017 ms, ok
+[18:50:16] [E3] M3 turn(1080, 30%) with M4 turn(1440, 80%): M3 +276.4 deg/s (k 9.21), M4 +764.9 deg/s (k 9.56)
+[18:50:16] [E3] slow motor M3: +276.4 deg/s while both ran, +272.7 deg/s after the other finished
+[18:50:17] [E3] step 2/2: gather: M3 turn(1440, 80%) with M4 turn(1080, 30%)
+[18:50:20] [E3] M3: 1995 ms, ok; M4: 3996 ms, ok
+[18:50:20] [E3] M3 turn(1440, 80%) with M4 turn(1080, 30%): M3 +764.6 deg/s (k 9.56), M4 +276.9 deg/s (k 9.23)
+[18:50:20] [E3] slow motor M4: +276.9 deg/s while both ran, +276.5 deg/s after the other finished
+[18:50:21] RESULT E3 PASS: two awaited turns at different speeds run at their own speeds
+[18:50:21] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=PASS E6=INFO E7=CHECK E8=PASS E9=PASS
+[18:50:21] 
+[18:50:24] 
+[18:50:24] === E8: one motor: go_to path byte, TURNS, SECONDS, go_home, raw count sign ===
+[18:50:24] [E8] step 1/9: M3: set_zero, the current pose becomes 0 (no movement)
+[18:50:24] [E8] step 2/9: go_to(270, SHORTEST) from 0: expect -90 deg of travel
+[18:50:24] [E8] go_to(270, SHORTEST): travelled -90 deg, expected -90; ok
+[18:50:25] [E8] step 3/9: go_to(270, CLOCKWISE) from 0: expect +270 deg of travel
+[18:50:25] [E8] go_to(270, CLOCKWISE): travelled +270 deg, expected +270; ok
+[18:50:26] [E8] step 4/9: go_to(90, COUNTERCLOCKWISE) from 0: expect -270 deg of travel
+[18:50:27] [E8] go_to(90, COUNTERCLOCKWISE): travelled -270 deg, expected -270; ok
+[18:50:27] [E8] step 5/9: go_to(90, SHORTEST) from 0: expect +90 deg of travel
+[18:50:28] [E8] go_to(90, SHORTEST): travelled +90 deg, expected +90; ok
+[18:50:28] [E8] step 6/9: turn(1, CLOCKWISE, speed=60, unit=TURNS): expect +360 deg
+[18:50:29] [E8] TURNS: travelled +360 deg; ok
+[18:50:29] [E8] step 7/9: turn(2, CLOCKWISE, speed=30, unit=SECONDS): expect about 2 s
+[18:50:32] [E8] SECONDS: took 2.02 s, travelled +470 deg (about 677 expected); ok
+[18:50:32] [E8] step 8/9: go_home after moving to 120 deg: the token completes after about 1 s, the count reads 0, angle() reads home_position()
+[18:50:33] [E8] go_home from count 30008 (angle() 120): took 1.01 s, completed True, count 0, angle() 359, home_position() 359
+[18:50:33] [E8] step 9/9: raw angle count: turn(30, COUNTERCLOCKWISE) from the zero: expect a negative count of about -300 tenths of a degree
+[18:50:34] [E8] raw angle reply D4 FE FF FF = -300 tenths of a degree; the library reads it as 330 deg (expected 330)
+[18:50:34] [E8] COUNTERCLOCKWISE makes the count negative, sent as 32-bit two's complement, and the library decodes it
+[18:50:34] RESULT E8 PASS: go_to path bytes, TURNS, SECONDS, go_home and the raw count sign behave as documented; go_home from count 30008 (angle() 120): took 1.01 s, completed True, count 0, angle() 359, home_position() 359; COUNTERCLOCKWISE makes the count negative, sent as 32-bit two's complement, and the library decodes it
+[18:50:34] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=PASS E6=INFO E7=CHECK E8=PASS E9=PASS
+[18:50:34] 
+[18:50:36] 
+[18:50:36] === E9: independent turn sequences on both motors ===
+[18:50:36] [E9] M3 runs 5 moves, M4 runs 4 moves, each list 2 times, at the same time
+[18:50:37] [E9] M3 turn(360, CW, 100%): 455 ms, ok
+[18:50:37] [E9] M3 turn(180, CCW, 40%): 518 ms, ok
+[18:50:38] [E9] M3 turn(90, CW, 70%): 177 ms, ok
+[18:50:39] [E9] M4 turn(720, CCW, 30%): 2661 ms, ok
+[18:50:40] [E9] M4 turn(360, CW, 90%): 466 ms, ok
+[18:50:41] [E9] M3 turn(720, CCW, 25%): 3194 ms, ok
+[18:50:41] [E9] M3 turn(270, CW, 90%): 390 ms, ok
+[18:50:42] [E9] M4 turn(1080, CW, 60%): 2005 ms, ok
+[18:50:42] [E9] M3 turn(360, CW, 100%): 470 ms, ok
+[18:50:42] [E9] M4 turn(45, CCW, 100%): 155 ms, ok
+[18:50:42] [E9] M3 turn(180, CCW, 40%): 519 ms, ok
+[18:50:42] [E9] M3 turn(90, CW, 70%): 167 ms, ok
+[18:50:44] [E9] M4 turn(720, CCW, 30%): 2656 ms, ok
+[18:50:45] [E9] M4 turn(360, CW, 90%): 494 ms, ok
+[18:50:45] [E9] M3 turn(720, CCW, 25%): 3184 ms, ok
+[18:50:46] [E9] M3 turn(270, CW, 90%): 374 ms, ok
+[18:50:47] [E9] M4 turn(1080, CW, 60%): 1999 ms, ok
+[18:50:47] [E9] M4 turn(45, CCW, 100%): 91 ms, ok
+[18:50:47] [E9] M3: 10 of 10 moves ended, travel -358 deg, expected -360 deg
+[18:50:47] [E9] M4: 8 of 8 moves ended, travel +1353 deg, expected +1350 deg
+[18:50:47] RESULT E9 PASS: both motors ran their own sequences at the same time and travelled the requested total
+[18:50:47] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=PASS E6=INFO E7=CHECK E8=PASS E9=PASS
+[18:50:47] 
+[18:50:50] AUTORUN done: E0 E1 E2 E3 E4 E5 E6 E7 E8 E9 E3 E8 E9
+[18:50:50] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[18:50:50] Code done running.
+[18:50:50] [2K[0GAuto-reload is on. Simply save files over USB to run them or enter REPL to disable.
+[18:50:50] 
+[18:50:50] Press any key to enter the REPL. Use CTRL-D to reload.

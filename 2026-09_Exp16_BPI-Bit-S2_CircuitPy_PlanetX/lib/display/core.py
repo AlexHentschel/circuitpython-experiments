@@ -126,7 +126,6 @@ from leds import OFF, WHITE, Token
 from ._constants import WIDTH, HEIGHT, NUM_PIXELS
 from .geometry import build_lut
 from .text_layout import ScreenText, _reader_for
-from .icons import EMOJIS, ARROWS, EMOJI_NAMES, ARROW_NAMES
 
 
 # ---------------------------------------------------------------------------
@@ -534,26 +533,6 @@ class Icon:
     def _columns(self) -> bytes:
         """Raw backing data: WIDTH column-major bytes. Internal: ``Display`` reads it to draw the icon."""
         return self._data
-
-
-# ---------------------------------------------------------------------------
-# Emojis / Arrows — Icon instances constructed once at import from the bulk
-# ``EMOJIS`` / ``ARROWS`` bytes; names/ordering come from ``EMOJI_NAMES`` /
-# ``ARROW_NAMES`` in ``icons.py`` (single source of truth). ``bytes``
-# slicing copies, so each Icon owns its own WIDTH-byte backing block;
-# the bulk arrays exist for deterministic ordering, not byte-sharing.
-# ---------------------------------------------------------------------------
-def _build_icon_namespace(names: tuple[str, ...], data: bytes) -> type:
-    """Populate a bare class with Icon instances indexed by name order."""
-    cls = type("_IconNamespace", (), {})
-    for i, name in enumerate(names):
-        start = i * WIDTH
-        setattr(cls, name, Icon._from_columns(data[start : start + WIDTH]))
-    return cls
-
-
-Emojis = _build_icon_namespace(EMOJI_NAMES, EMOJIS)
-Arrows = _build_icon_namespace(ARROW_NAMES, ARROWS)
 
 
 # ---------------------------------------------------------------------------
@@ -1413,20 +1392,20 @@ class Display:
         With ``loop=True``, the scroll repeats until another display call takes over and only at that point, ``scroll_image`` returns (leaving the display to
         the other caller). So the first line below never finishes, and the code after it never runs. To keep your program going, run the scroll as a background
         task and stop it later with any other display call, such as ``clear()``:
-
+        ```
             await display.scroll_image(my_image, loop=True)  # never returns
 
             task = asyncio.create_task(display.scroll_image(my_image, loop=True))  # runs alongside the rest of your program
             ...
             display.clear()  # takes over the display: the scroll stops and its task ends
-
+        ```
         The display is not cleared after the scroll ends. To clear it after a scroll that ends on a lit frame (``blank_edges=False``), check the token this call
         returns first. If the token is expired, another display call has taken over the display, and ``clear()`` would erase its picture. Example:
-
+        ```
             token = await display.scroll_image(my_image, blank_edges=False)
             if not token.is_expired:
                 display.clear()
-
+        ```
         To show an image without scrolling it (images wider than the display are cut off), use ``render_image`` (it stays until the next display call) or
         ``show_image`` (it stays for a set time).
 
@@ -1566,23 +1545,23 @@ class Display:
         With ``loop=True``, the scroll repeats until another display call takes over and only at that point, ``scroll_string`` returns (leaving the display to
         the other caller). So the first line below never finishes, and the code after it never runs. To keep your program going, run the scroll as a background
         task and stop it later with any other display call, such as ``clear()``:
-
+        ```
             await display.scroll_string("Hello", loop=True)  # never returns
 
             task = asyncio.create_task(display.scroll_string("Hello", loop=True))  # runs alongside the rest of your program
             ...
             display.clear()  # takes over the display: the scroll stops and its task ends
-
+        ```
         ``text`` may be a Python ``str`` or a ``ScreenText``. A plain ``str`` is the easy choice for text you scroll once.
         A ``ScreenText`` remembers how many columns the text needs.
 
         The display is not cleared after the scroll ends. To clear it after a scroll that ends on a lit frame (``blank_edges=False``), check the token this call
         returns first. If the token is expired, another display call has taken over the display, and ``clear()`` would erase its picture. Example:
-
+        ```
             token = await display.scroll_string("Hello", blank_edges=False)
             if not token.is_expired:
                 display.clear()
-
+        ```
         To show text without scrolling it (text wider than the display is cut off), use ``render_string`` (it stays until the next display call) or
         ``show_string`` (it stays for a set time).
 
@@ -1620,20 +1599,20 @@ class Display:
         With ``loop=True``, the scroll repeats until another display call takes over and only at that point, ``scroll_number`` returns (leaving the display to
         the other caller). So the first line below never finishes, and the code after it never runs. To keep your program going, run the scroll as a background
         task and stop it later with any other display call, such as ``clear()``:
-
+        ```
             await display.scroll_number(12345, loop=True)  # never returns
 
             task = asyncio.create_task(display.scroll_number(12345, loop=True))  # runs alongside the rest of your program
             ...
             display.clear()  # takes over the display: the scroll stops and its task ends
-
+        ```
         The display is not cleared after the scroll ends. To clear it after a scroll that ends on a lit frame (``blank_edges=False``), check the token this call
         returns first. If the token is expired, another display call has taken over the display, and ``clear()`` would erase its picture. Example:
-
+        ```
             token = await display.scroll_number(12345, blank_edges=False)
             if not token.is_expired:
                 display.clear()
-
+        ```
         To show a number without scrolling it (numbers wider than the display are cut off), use ``render_number`` (it stays until the next display call) or
         ``show_number`` (it stays for a set time).
 
@@ -1650,10 +1629,10 @@ class Display:
 
         ``hold`` does not draw anything, and it does not wipe the display afterwards. Use it after a ``render_*`` call to keep that
         picture up for a set time:
-
+        ```
             display.render_number(7)
             await display.hold(2000)  # the 7 stays up for 2 seconds and is not wiped afterwards
-
+        ```
         Calling ``hold`` takes over the display. A scroll or ``show_*`` that is still running stops, and the picture it had drawn stays up.
         If another display call takes over during the wait, ``hold`` returns at that point (leaving the display to the other caller).
 
@@ -1683,10 +1662,10 @@ class Display:
         uses ``await``). If it is an ``async def`` function, ``repeat_until_cancelled`` waits until it is done.
 
         Say you want to repeat this function:
-
+        ```
             async def say_hello():
                 await display.show_string("Hello", duration_ms=500)
-
+        ```
         Pass the function itself, ``repeat_until_cancelled(say_hello)``, without parentheses: it is
         ``repeat_until_cancelled`` that calls ``say_hello``, once per round. Just for comparison, with
         ``say_hello()`` Python would call it on the spot and pass on what that returns. Essentially
@@ -1695,7 +1674,7 @@ class Display:
 
         ``repeat_until_cancelled`` is itself ``async`` and it never returns on its own. So the code you write after it, in the
         same place, never runs, unless you start ``repeat_until_cancelled`` as a task (way 3 below). There are three ways:
-
+        ```
             # 1. In the main part of your program, outside any async function, as its last line.
             #    No code after this line will ever run, so use it only when repeating is the whole program:
             asyncio.run(display.repeat_until_cancelled(say_hello))
@@ -1709,7 +1688,7 @@ class Display:
             task = asyncio.create_task(display.repeat_until_cancelled(say_hello))
             await asyncio.sleep(10)  # ...do other things, for example wait for a button press
             task.cancel()            # stops ``repeat_until_cancelled`` at its next ``await``
-
+        ```
         Cancelling stops ``repeat_until_cancelled`` and the ``callback`` that is running at that moment, and
         leaves whatever is on the LEDs lit. Call ``display.clear()`` afterwards if you want the display cleared.
 

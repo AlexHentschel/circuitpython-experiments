@@ -1,0 +1,62 @@
+Python virtual environments (venv)
+================================================================================
+Docs: https://docs.python.org/3/library/venv.html
+
+One environment per purpose, all in one folder, e.g. ~/Development/PythonVEs/.
+Base interpreter: Anaconda Python (or any current Python 3).
+
+* Create
+  $> python -m venv --symlinks ~/Development/PythonVEs/CircuitPython_3.13_VsCode
+* Activate (zsh or bash)
+  $> source ~/Development/PythonVEs/CircuitPython_3.13_VsCode/bin/activate
+* Check which Python is active
+  $> which python
+  $> python --version
+* Deactivate
+  $> deactivate
+
+In VS Code: Command Palette > "Python: Select Interpreter" > pick
+~/Development/PythonVEs/<env-name>/bin/python.
+
+Installing packages (inside the activated environment)
+================================================================================
+* One package
+  $> python -m pip install <package>
+* From a requirements file
+  $> python -m pip install -r <path-to>/requirements.txt
+  e.g. standard_numerics_requirements.txt in this folder
+* A local package in editable (developer) mode: changes to its source take
+  effect without reinstalling
+  $> python -m pip install -e <path-to-package-root>
+  Docs: https://packaging.python.org/en/latest/tutorials/installing-packages/
+* Jupyter
+  $> python -m pip install jupyterlab
+
+`python -m pip` makes sure pip belongs to the active environment.
+
+Troubleshooting
+================================================================================
+
+ISSUE: pip is missing in a new environment (e.g. "No module named pip")
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Inside the activated environment:
+  $> python -m ensurepip --upgrade
+
+ISSUE: h5py or PyTables cannot find the HDF5 library
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Usually the prebuilt wheels from pip include HDF5. If a package must be built
+from source:
+  $> brew install hdf5
+  $> export HDF5_DIR="$(brew --prefix hdf5)"
+  then install the package again.
+
+ISSUE: "required filter ... is not registered" when reading compressed HDF5 data
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The compression filters come with the package `hdf5plugin`. Import it before
+h5py or pandas; if the filters are still not found, point HDF5 to them:
+```python
+import os
+import hdf5plugin
+os.environ["HDF5_PLUGIN_PATH"] = hdf5plugin.PLUGIN_PATH
+import h5py
+```

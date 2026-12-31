@@ -1,75 +1,64 @@
-# Concept domain: nezha (ElecFreaks Nezha expansion board)
+# Concept domain: nezha (ElecFreaks Nezha V2 / Pro expansion board)
 
-`[domain:nezha]` `[cross-experiment]` — **seeded 2026-09-14** (first concrete concept). Smart-motor / breakout I2C protocol for Nezha V2 (哪吒2), used by exp16 LightTower mast (later) and coding-tutor's Nezha2 target. Retrieval: `_INDEX.md` → here → `#concept`; lateral edges in `_RELATIONS.md`. **Not** general I2C-bus properties (`i2c.md`) and **not** PlanetX GPIO buttons (`lib/planetx/`).
+`[domain:nezha]` `[cross-experiment]` — **seeded 2026-09-14; rewritten as current-state claims 2026-12-26.** Smart-motor and breakout I2C protocol for Nezha V2 / Nezha Pro (哪吒2), used by exp16 and the coding-tutor Nezha2 target. General I2C bus physics live in `i2c.md`; all PlanetX / Nezha hardware pointers are mapped in `planetx-nezha.md`.
 
-**No CircuitPython driver existed until 2026-09-28.** Exp16 `lib/planetx/motor.py` (`PlanetXSmartMotor`) sends this frame. Host tests cover opcodes and the bookmark. On-device behavior is still `unverified` (`code_stage4.py`, not deployed). The student API is one motor with a bookmarked zero (`angle` / `go_to` / `set_zero` / `go_zero`), not a lighthouse `mast` class. Car combo blocks are not in the driver.
+**Reference driver & full board evidence:** exp16 `lib/planetx/motor.py` (`PlanetXSmartMotor`, `_MotorController`; committed `a00cd0d`), `Notes/hardware/EF05071_smart-brick-motor.md` (conclusions C1–C29), `Notes/motor-zero-read-fix-plan.md` (decisions D-ZR1 to D-ZR38), and `Notes/motor-review-todo.md` (open items).
 
 ## Concepts
 
-### Vendor names for the Nezha Pro connectors — `evidence-supported` (vendor wiki diagram, read 2026-10-20)
+### Vendor names for the Nezha Pro connectors — `evidence-supported` (vendor wiki diagram, 2026-10-20)
 
-The wiki page `https://wiki.elecfreaks.com/en/microbit/expansion-board/nezha-v2/` titles the board **Nezha Pro Breakout Board (EF05070)**. MakeCode calls it "Nezha Breakout board V2", with extension `nezha2`. Its interface diagram (`nezha-v2-interface-diagram.png`) labels the connectors **"GPIO Interface"** (J1–J4), **"IIC Interface"** (the four blue-labelled I2C connectors), and **"Motor Interface"** (M1–M4). The prose headings say "IO Ports" and "IIC Connections", and the spec table says "Sensors Connectors: 8 Units". All of them are RJ11. **Act:** in student-facing docs, name J1–J4 "GPIO interface ports" and the I2C ones "IIC/I2C interface ports". "Jack" is our word, not the vendor's. Alex's direction (exp16 `lib/planetx/button.py`); the labels were checked against the diagram image. `[domain:nezha]`
+ElecFreaks' wiki titles the board **Nezha Pro Breakout Board (EF05070)** (MakeCode calls it "Nezha Breakout board V2", extension `nezha2`). Its interface diagram labels the RJ11 connectors **"GPIO Interface"** (J1–J4), **"IIC Interface"** (the four blue I2C connectors, all wired to one shared bus), and **"Motor Interface"** (M1–M4). In student-facing docs, call J1–J4 "GPIO interface ports" and the I2C connectors "IIC/I2C interface ports" ("jack" is internal shorthand, not vendor wording).
 
-### Nezha V2 smart-motor I2C protocol (8-byte frame @ `0x10`) — decode `evidence-supported`; on-device `unverified`
+### Nezha V2 smart-motor I2C protocol (8-byte frame @ `0x10`) — `evidence-supported` (board-confirmed on V 1.0.2 & V 1.0.3)
 
-**Claim.** Nezha V2 intelligent motors (encoder servo-motor hybrids on ports M1–M4) are driven by **8-byte I2C writes** to 7-bit address **`0x10`**, header `0xFF 0xF9`. This is **not** Nezha V1 (`Nezha.py`: 4-byte DC-motor + 0–180° hobby-servo packets at the same address). Mixing V1/V2 frames is undefined.
+Nezha V2 intelligent motors (EF05071 encoder servo-motor hybrids on ports M1–M4) share one controller at 7-bit I2C address **`0x10`**, driven by **8-byte writes** with header `0xFF 0xF9`. This is **not** Nezha V1 (`Nezha.py`: 4-byte DC/servo packets at the same address; do not mix V1/V2 frames).
 
-**Bus on BPI-Bit-S2:** goldfinger P19/P20 = `board.SCL` / `board.SDA` (GPIO16/15). Every Nezha **IIC** jack is the **same** bus, not four independent I2C buses (`lib/planetx/ports.py` `Nezha2.I2C`). First on-device check: `0x10 in board.I2C().scan()`.
+- **Shared bus:** all four IIC ports and the motor controller sit on one 100 kHz I2C bus (`P19` SCL / `P20` SDA = `board.IO19`/`board.IO20` on BPI-Bit-S2; `Nezha2.I2C`). The Nezha powers the bus pull-ups: opening `busio.I2C` while the Nezha is switched off raises `RuntimeError: No pull up found on SDA or SCL` before any frame (`2/2`, C28).
+- **Exclusive sockets vs shared I2C (Alex, 2026-12-30):** one device per GPIO jack J1–J4 and per motor connector M1–M4. Those eight ports are the occupancy grain. The four IIC jacks are not exclusive; I2C occupancy is the device address on the shared bus, including the motor controller at `0x10`.
+- **GPIO signal wires S1 and S2:** ELECFREAKS GPIO Adapter EF05052 labels the two RJ11 signal wires S1 (analog/digital, library `Port.pins[0]`) and S2 (digital, `Port.pins[1]`). Occupancy bits `_S1_MASK` / `_S2_MASK` in exp16 `lib/planetx/ports.py`. Detail: exp16 `Notes/hardware/EF05052_gpio-adapter.md`. S1=first wire is concordant with the light sensor on the analog wire; not yet a continuity check.
+- **Frame layout:** `[0]=0xFF  [1]=0xF9  [2]=motor(1–4 or 0=global)  [3]=arg_a  [4]=opcode  [5]=value_H  [6]=mode or 0xF5  [7]=value_L`. 16-bit values split across `[5]` (high) and `[7]` (low); reads are little-endian.
 
-**Frame:**
+| Opcode | Job | Board-confirmed behavior (V 1.0.2 & V 1.0.3) |
+|--------|-----|----------------------------------------------|
+| `0x70` | relative move | `[3]` dir CW=1 CCW=2; `[6]` Turn=1 Degree=2 Second=3; 16-bit value in `[5]`/`[7]`. Latches the active `0x77` speed limit at its frame (~9.2–10.6 deg/s per %; ends within 0.6°). |
+| `0x5D` | absolute angle 0–359 | `[6]` ShortPath=1, CW=2, CCW=3 (MakeCode enum confirmed; MicroPython's `Nezha_V2.py` enum is wrong). Moves to nearest matching angle without unwinding turns; **ignores `0x77`** (~1030 deg/s). Needs ≥ 2 ms (vendor 4 ms) before any next frame (C14). |
+| `0x60` | start at speed | `[5]` = abs(speed) 0–100; `[3]` dir CW=1 CCW=2. Carries its own speed (~11.3 deg/s per %). |
+| `0x5F` | stop | `[6]=0xF5`. Halts `0x60`, `0x5D`, and `0x70` moves (coasting 7–41° depending on speed); **does not halt `0x1D` drive home** (C18). |
+| `0x5E` | start (legacy) | No speed byte; present in MicroPython `Nezha_V2.py`, dropped from current MakeCode. Unused by exp16. |
+| `0x77` | speed limit | `[2]=0x00` (port byte ignored — one controller-wide setting); value = `percent * 9` (power-on default 100 %). Unaffected by any other library frame (C23). |
+| `0x46` | read angle | Wait ≥ 3 ms turning / ≥ 2 ms idle (use 4 ms); read 4 bytes signed LE = cumulative tenths of a degree (no wrap). Preserved across MCU soft reboot; resets to `0` on Nezha power cycle. |
+| `0x47` | read speed | Wait 4 ms; read 2 bytes LE. **Raw value is degrees per second** (neither MakeCode `floor(raw/3.6)*0.01` nor MicroPython `raw*0.0926` gives deg/s). Lags angle count by 200–300 ms at move end. |
+| `0x1D` | drive home / zero | Drives shaft the short way to the motor's fixed marked home (~640 deg/s, ~0.5 s), drops counted turns, sets count to `0` there. Moves sent during drive or ≤ 200 ms after arrival are lost; hold commands for 1 s (C15, C18). |
+| `0x88` | firmware version | Read 3 bytes immediately (no wait) → `V x.y.z` (controller-wide, e.g. `01 00 02` = V 1.0.2, `01 00 03` = V 1.0.3). |
 
-```
-[0]=0xFF  [1]=0xF9  [2]=motor(1–4 or 0=global)  [3]=arg_a
-[4]=opcode  [5]=value_H  [6]=mode or filler 0xF5  [7]=value_L
-```
+- **Turning sense:** viewed facing the shaft end (red disk, per DIN EN / IEC 60034-8 drive-end definition), `CLOCKWISE` (byte 1) turns clockwise and increases the angle count; IEC 60034-8 defines viewing direction and clockwise default, not angle sign.
+- **Vendor code pitfalls:** MakeCode `pxt-nezha2` is the canonical protocol reference (its "wait until done" is an estimated host timer, not encoder feedback); MicroPython `Nezha_V2.py` has wrong `0x5D` path values, no `0x77`, no pre-read wait, and reads negative angles `169.6°` off (C20).
 
-16-bit values (move distance, target angle, speed-limit) are **split around byte 6** (high in `[5]`, low in `[7]`). Reads (position/speed/version) are little-endian.
+### Back-to-back I2C frames trigger the zero-read bug; read pacing & exclusivity — `evidence-supported` (V 1.0.2 & V 1.0.3)
 
-**Opcodes — prefer MakeCode [`pxt-nezha2` `main.ts`](https://github.com/elecfreaks/pxt-nezha2/blob/master/main.ts) over MicroPython `Nezha_V2.py`:**
+- **Sticky zero-read bug (C1–C7, C13, C24):** a command for motor `p` (`0x70`, `0x5F`, `0x60`) followed immediately by a read of the **same** motor `p` puts the controller into a sticky state (`3/3` first pairs) where every angle and speed read returns `0` while motors still obey commands. Only power-cycling the Nezha clears it (an MCU reboot does not). Speed-limit pairs (`0x77`, 400 pairs) and cross-motor pairs (559 pairs, 2/279 transient single zeros) did not trigger sticky death.
+- **Required cool-down:** failure rate drops ~10× per 120 µs at rest (0–250 µs failed, 500 µs passed 25 rounds), **but a turning shaft or interrupted read needs much more**: a command inside a pending same-motor read killed at 2.62 ms (safe ≥ 3.05 ms, 214/214, C13), and a 3-tick (> 1.5 ms) cool-down after plain commands killed `2/2` runs after stopping a turning shaft (C24). **Rule:** wait **`_COOLDOWN_TICKS = 6` (> 3.9 ms)** after every command before any read request (matches MakeCode's 4 ms pre-read busy-wait, C10). Passed all board tests and stress runs on V 1.0.2 and V 1.0.3 with `0` stray zeros.
+- **Single reply buffer & wiped replies (C8, C11, C12):** all four motors share one reply buffer (a second read request overwrites the first, `60/60`). A command arriving > ~0.5–1.5 ms after a read request still acts on the motor but wipes that single reply to `0` without sticky harm. Once ready (~2 ms idle, ~3 ms turning), a reply stays valid for ≥ 100 ms and captures the angle at request time.
+- **Async driver rule:** serialize reads with an `asyncio.Lock`, count every frame sent to the controller, discard and retry any read whose frame count changed between request and fetch (bounded retries), and never block commands behind reads. Full record: exp16 `Notes/hardware/EF05071_smart-brick-motor.md` and `Notes/motor-zero-read-fix-plan.md`.
+- **Unexplained bus loss (`unverified`, C9):** 200 back-to-back gap-0 move/stop frames on M4 caused the Nezha to vanish from I2C once; not reproduced in 12 paced pairs.
 
-| Opcode | Job | Notes |
-|--------|-----|--------|
-| `0x70` | relative move | `[3]` dir CW=1 CCW=2; `[6]` Circle=1 Degree=2 Second=3; 16-bit value in `[5]`/`[7]` |
-| `0x5D` | absolute angle 0–359 | `[6]` **ShortPath=1 CW=2 CCW=3** (MakeCode `ServoMotionMode`) |
-| `0x60` | start at speed | `[5]` = abs(speed) 0–100; sign → `[3]` dir. Current MakeCode public `start()` |
-| `0x5F` | stop | filler `0xF5` in `[6]` |
-| `0x5E` | start, direction only | bak + MP `nezha2MotorStart`; **dropped from current MakeCode** |
-| `0x77` | global speed-limit | `[2]=0x00`; limit = percent×9 (default 900 = 100%). MakeCode sends this **before** `0x70` |
-| `0x46` | read position | wait ~4 ms; read 4 bytes LE; degrees = `(raw % 3600) * 0.1` |
-| `0x47` | read speed | wait ~4 ms; read 2 bytes LE; MakeCode: `floor(raw/3.6)*0.01` laps/s |
-| `0x1D` | encoder zero | MakeCode then host-delays 1 s |
-| `0x88` | firmware version | read 3 bytes → `V x.y.z` |
+### Speed limit `0x77`, turn arrival, home pose & low-speed limits — `evidence-supported` (V 1.0.2 & V 1.0.3)
 
-**Do not copy MP blindly (`disputed` until on-device):**
+- **Multi-motor speeds (C21, C23):** because `0x77` is one controller setting latched by `0x70` at its frame, send `0x77` (only when `target_speed` changed) and `0x70` back to back with no `await` between them; read the start angle before both. Because `0x5D` ignores `0x77`, `go_to(angle, speed=...)` is implemented as a relative `0x70` move.
+- **End-of-turn detection & settling (C22, C25):** initial reads of a turn can sit 3–11 tenths behind start (7/18 turns), `0x47` speed lags by 200–300 ms, and low speeds produce equal consecutive counts. Compare the unwrapped cumulative count against `start ± amount` (3° arrival margin; board ends within 0.6°), polling faster near arrival. Before a new move from a possibly moving shaft, stop and wait until the count moves ≤ 0.2° over **20 ms** (`_STILL_MS`, valid at ≥ 8 % where driven quiet stretches are ≤ 9 ms). Empty ports read `0` without error; a start check (no > 1° move within 0.5 s → stop + `MotorError`) catches unplugged or blocked shafts at start.
+- **A move right after an arrived fast short move (V 1.0.3 runs 42 to 44, V 1.0.2 runs 47 and 50, 2026-12-30/31; `evidence-supported`, one rig):** a relative move `0x70` ends at the shaft's true position when its frame arrives plus the amount. A fast short move (`turn(45)` at 100 %) counts as arrived within 3° while the shaft runs on for **48–182 ms (median 119–140)**; a start count read in that run-out made the next move end 3.1–5.0° short, and 7 of 40 `turn(720, 30 %)` hung (V 1.0.3, unfixed). Fix in exp16 `motor.py`: wait for stillness (20 ms still, no stop frame) before the start read when the last arrival is < 300 ms old, plus an exit for a shaft that stands still (near its target: arrived; far: stop and `MotorError` after 0.5 s). With the fix 40 of 40 ended by arrival on both firmware versions (end within -0.8..+1.1° of target); the stall exit also fired once by accident on a held shaft (0.53 s after it stood still, count steady). C23's "final 20–50 ms" was for other moves; the unfixed hang was not measured on V 1.0.2. Record: exp16 `Notes/motor-turn-after-arrival-hang.md`, hardware note C32.
+- **True angle vs `0x1D` jump & marked home (C15, C17, C18, C28):** the printed-dial check confirmed the angle count is the true shaft angle (within 1–3° across 7 moves of ±120°/±170°). Every EF05071 motor shares the same fixed marked home pose (thin lines on white body and red disk), preserved across power cycles and port swaps. `go_home` stops within ~4° of the marks with count `0.0` there. Its initial count jump is inaccurate — already ~9° short at 120° from home, capped near `+157°`/`-162°`, often starting near `-102°` on the negative side near half a turn, with a non-sharp split a few degrees below `+180°` per motor. Keeping a student zero across `go_home` uses the pre-command count `C` once already referenced to home (exact) and falls back to the jump `J` only on the first `go_home` after power-on.
+- **Low-speed `start` weakness & firmware shift (C26, C27, C29):** V 1.0.2 failed `36/100` starts at 5 % and `3/100` at 6 % (`0/200` at 7–8 %; weakness followed one weaker motor across a port swap); V 1.0.3 shifted failures down ~3 % (`0/400` at 5–8 %, failing at 1–3 %, mostly CCW). Exp16 enforces a uniform **8 %** minimum speed (`ValueError` for 1–7 %) across both firmwares.
 
-| Axis | MakeCode (canonical) | `Nezha_V2.py` |
-|------|----------------------|---------------|
-| 0x5D path enum | ShortPath=1, CW=2, CCW=3 | clockwise=1, CCW=2, shortest=3 — MP “CW” is firmware ShortPath |
-| start | `0x60` + speed | also public `0x5E` (no speed) |
-| 0x70 | preceded by `0x77` | `0x77` omitted |
-| 0x47 formula | `floor(raw/3.6)*0.01` laps/s | `raw * 0.0926` (not equivalent) |
+### Controller identity, electrical spec & USB-C — IC `unverified`; electrical/USB `evidence-supported` (2026-12-02..20)
 
-**Host vs firmware:** MakeCode “wait until done” is an **estimated** `motorDelay` from `servoSpeedGlobal` (100% ≈ 900 deg/s + 500 ms fudge), not an encoder-done handshake. Absolute-move “sync” is a **fixed 0.5 s**. Relative-angle zero is a **host array**. Combo/diff-drive is two I2C writes + host wheelbase math — unused by LightTower.
-
-**LightTower Watch II (M4):** 10°/240° nudges = `0x77` then `0x70` Degree; `parkposition` = `0x46` stored in a student variable; continuous spin = `0x60` until `0x5F`. Mounting decides which way is “West”.
-
-**CircuitPython constraints (when a driver exists):** `board.I2C()` lock around write and around write+settle+read; **no yield** in the ~4 ms 0x5D/0x46/0x47 settle (MakeCode: “do not insert other tasks”). Do not wrap Exp09/`elecfreaks_planetx` (V1).
-
-**How to check status:** on-device queue in the unpack digest §8 (`i2c.scan` → `0x88` → 0x60/0x5F smoke → 0x46 delta after 0x70 90° → 0x5D enum A/B). Until scan sees `0x10`, every on-device claim stays `unverified`.
-
-### The opcodes do not identify a catalog motor-driver IC — chip `unverified`; frame mismatch `evidence-supported` (2026-12-02)
-
-**Claim.** No published source names the IC at I2C `0x10`. The opcode set (absolute angle, encoder tenths, speed, firmware version `0x88`) is motion-controller firmware, not a TB6612 / DRV8833 / L298 / PCA9685 register map. Controllers that share only the address `0x10` or a `0xFF` header (Nezha V1, Rhino RMCS-220x, Mini-SSC, DFRobot SDB, M5Stack RoverC-Pro) use different frames. WRO's connector table labels M1–M4 UART and the blue jacks IIC. The H-bridge is then likely on the far side of that UART, in or behind the PlanetX Smart Brick Motor (EF05071). That split is not confirmed by a schematic.
-
-**SKU conflict, same day.** Elecfreaks wiki title says EF05070; that page's spec table says EF02055. WRO says EF05070. Do not pick one until the board label is read. EF05071 no-load speed is 125 rpm (750 deg/s). MakeCode's 100% code is 900. Those numbers are both published and are not the same.
-
-**Act.** Do not add a chip register map to `lib/planetx/motor.py`. Keep the MakeCode frame. Source table: exp16 `ai-notes/digests/nezha-v2-motor-controller-identity.md`.
-
-**Unpack (gitignored, may vanish):** exp16 `ai-notes/digests/nezha-v2-motor-protocol.md` — full source ranking, bak-vs-current names, combo math, verification steps. Durable facts are **this concept**; do not treat the notes folder as the only home. The 2026-12-02 identity search is exp16 `ai-notes/digests/nezha-v2-motor-controller-identity.md`.
+- **No catalog driver IC:** no published source names the IC at `0x10`; the opcodes are motion-controller firmware, not a TB6612/DRV8833/L298/PCA9685 register map. Do not add a chip register map to `motor.py`.
+- **Motor ports M1–M4:** ElecFreaks' Nezha V2 pin diagram labels each motor jack `RX, TX, VCC, GND` (four separate full-duplex UARTs; H-bridge likely inside EF05071). WRO Nezha Pro spec table gives motor output **6.4–8.4 V** (7.4 V 2-cell 900 mAh battery; 1 A rated / 2 A max; EF05071 runs 5.0–9.0 V) vs RJ11 GPIO 3.3 V — meter every conductor before attaching a GPIO.
+- **SKU conflict:** ElecFreaks wiki title says `EF05070` (agrees with WRO), spec table says `EF02055`; EF05071 wiki lists 125 rpm (750 deg/s) no-load while measured 100 % reaches ~1030–1130 deg/s.
+- **USB-C is power-only (`evidence-supported`, 2026-12-20):** nothing enumerates over USB-A on macOS, and a Mac C-to-C cable supplies no power (no CC pull-downs inferred); charge from USB-A. No published firmware-update path.
 
 **Vendor sources (not CircuitPython imports):**
-- MakeCode: <https://github.com/elecfreaks/pxt-nezha2> (GitHub only — not in the local snapshot tree)
-- MicroPython V2: <https://github.com/elecfreaks/EF_Produce_MicroPython/blob/master/Nezha_V2.py>
-- MicroPython V1 (wrong protocol): <https://github.com/elecfreaks/EF_Produce_MicroPython/blob/master/Nezha.py>
-- Exp16 README § *ElecFreaks PlanetX / Nezha — protocol sources*
-- **Local alternate (may vanish; check freshness):** exp16 `ai-notes/Elecfreaks-Repos/EF_Produce_MicroPython/{Nezha_V2.py,Nezha.py}` — pin `c0b3a53`; PlanetX sensors: `…/PlanetX_MicroPython/` pin `268740c`. Procedure: exp16 CONTEXT *Local vendor snapshots*.
+- MakeCode (canonical): <https://github.com/elecfreaks/pxt-nezha2> (`main.ts`)
+- MicroPython V2: <https://github.com/elecfreaks/EF_Produce_MicroPython/blob/master/Nezha_V2.py> (V1 `Nezha.py` is the wrong protocol)
+- Local `source.txt`-pinned snapshot (check freshness before relying on it): exp16 `ai-notes/Elecfreaks-Repos/EF_Produce_MicroPython/` (pin `c0b3a53`).

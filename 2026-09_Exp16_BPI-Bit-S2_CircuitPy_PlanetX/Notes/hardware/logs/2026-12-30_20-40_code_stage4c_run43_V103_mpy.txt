@@ -1,0 +1,433 @@
+# Deployment 43, 2026-12-30 20:41, whole lib/ as .mpy (7 changed files written) with the turn-hang fix B plus C, code_stage4c.py -> /code_stage4c.py (E15 extended, E14 pause), autorun variant -> /code.py (kept outside the repository: EXPERIMENTS (15, 0..10, 7, 10, 12, 14), WAIT_FOR (10,)); library on top of commit bfa43e4, uncommitted
+# Nezha firmware V 1.0.3; motors C on M3, D on M4; Alex pressed C for both E10 runs and watched both shafts (both moved, about 6 times each, green check)
+# The capture was ended by the agent at 20:49:10 by mistake, during E14 step 2: the rest of E14 (steps 2 to 5) is NOT in this log. The final Traceback below is the capture script's KeyboardInterrupt, not the board's.
+# Reproducibility: code_stage4c.py git blob ad2243760b2cf80c28d39ba3c52873af9a78c691 (the board file was not rewritten in run 44, so the same bytes); autorun variant git blob bddcb38bbdbf1e638a5615c435968910bf6ac478 (run35 variant with EXPERIMENTS (15, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 7, 10, 12, 14), WAIT_FOR (10,)); planetx/motor.mpy git blob a7cc19571d600814d244d1ed5b5b32a3336048bb (built by mpy-cross 10.3.0 with -s planetx/motor.py; the source had _ARRIVAL_SETTLE_MS 300 and the pair _may_move / _arrived_at; not committed, so only the blob identifies it); library base commit bfa43e4
+# reading /dev/cu.usbmodem0740D10F1BE91 at 115200 baud for 1500.0s (read-only, no writes)
+[20:40:39] ]0;🐍Wi-Fi: off | code.py | 10.3.0\
+[20:40:41] 6/6: set_brightness(0.04) -- solid blue fill, watch for the visual floor
+[20:40:43] 6/6: set_brightness(0.03) -- solid blue fill, watch for the visual floor
+[20:40:45] 6/6: set_brightness(0.02) -- solid blue fill, watch for the visual floor
+[20:40:47] 6/6: set_brightness(0.01) -- solid blue fill, watch for the visual floor
+[20:40:49] 6/6: set_brightness(0.005) -- solid blue fill, watch for the visual floor
+[20:40:51] 6/6: set_brightness(0.0) -- solid blue fill, watch for the visual floor
+[20:40:51] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[20:40:51] Code stopped by auto-reload. Reloading soon.
+[20:41:09] soft reboot
+[20:41:09] [2K[0Gcode.py output:
+[20:41:10] ]0;🐍Wi-Fi: off | code.py | 10.3.0\
+[20:41:16] I2C devices that answer on the Nezha2 bus: ['0x10'] (0x10 is the motor controller)
+[20:41:16] Nezha motor controller firmware version: V 1.0.3 (raw 01 00 03)
+[20:41:16] Stage 4c: motor test bench. Motors on M3, M4.
+[20:41:16] C (blue) go, D (red) stop, B next, A previous. The experiments:
+[20:41:16]   E0: rest readings, one small turn per motor
+[20:41:16]   E1: start at 20/50/100 percent, one motor at a time
+[20:41:16]   E2: both motors: start at different speeds
+[20:41:16]   E3: both motors: turn at different speeds with gather
+[20:41:16]   E4: leak test: a fast turn starts while a slow turn runs
+[20:41:16]   E5: raw frames: speed limit with a motor number
+[20:41:16]   E6: raw frames: port 0 as all motors
+[20:41:16]   E7: stop one motor, go_to on both
+[20:41:16]   E8: one motor: go_to path byte, TURNS, SECONDS, go_home, raw count sign
+[20:41:16]   E9: independent turn sequences on both motors
+[20:41:16]   E10: a move while the shaft still turns; wait_for_halt
+[20:41:16]   E11: low speeds: the count while driven and after a stop
+[20:41:16]   E12: a move whose shaft does not start: empty ports; speed 7
+[20:41:16]   E13: start delay: 50 starts per motor at 5 to 8 percent
+[20:41:16]   E14: command paths: start during go_home, stop(), turn(0), timed turn, go_to next to its target
+[20:41:16]   E15: a long slow turn right after a short fast one, recorded (E9 on V 1.0.3)
+[20:41:16] selected E0: rest readings, one small turn per motor
+[20:41:16] 
+[20:41:16] === E15: a long slow turn right after a short fast one, recorded (E9 on V 1.0.3) ===
+[20:41:16] [E15] step 1/5: M3: spread turn of 464 degrees, then 10 transitions CW
+[20:41:21] [E15] M3 CW #1: short arrived at 29778, long: start 29791 (+13 after the arrival), target 36991, end 36989, end - target -2 tenths, start read waited 147 ms, ended by arrival, longest pause inside the move 0 ms, 2816 ms, ok
+[20:41:24] [E15] M3 CW #2: short arrived at 37414, long: start 37441 (+27 after the arrival), target 44641, end 44642, end - target +1 tenths, start read waited 164 ms, ended by arrival, longest pause inside the move 0 ms, 2799 ms, ok
+[20:41:27] [E15] M3 CW #3: short arrived at 45100, long: start 45092 (-8 after the arrival), target 52292, end 52292, end - target +0 tenths, start read waited 114 ms, ended by arrival, longest pause inside the move 0 ms, 2792 ms, ok
+[20:41:30] [E15] M3 CW #4: short arrived at 52736, long: start 52744 (+8 after the arrival), target 59944, end 59942, end - target -2 tenths, start read waited 68 ms, ended by arrival, longest pause inside the move 0 ms, 2709 ms, ok
+[20:41:34] [E15] M3 CW #5: short arrived at 60367, long: start 60392 (+25 after the arrival), target 67592, end 67589, end - target -3 tenths, start read waited 131 ms, ended by arrival, longest pause inside the move 0 ms, 2786 ms, ok
+[20:41:37] [E15] M3 CW #6: short arrived at 68044, long: start 68042 (-2 after the arrival), target 75242, end 75239, end - target -3 tenths, start read waited 59 ms, ended by arrival, longest pause inside the move 0 ms, 2699 ms, ok
+[20:41:40] [E15] M3 CW #7: short arrived at 75697, long: start 75692 (-5 after the arrival), target 82892, end 82889, end - target -3 tenths, start read waited 144 ms, ended by arrival, longest pause inside the move 0 ms, 2810 ms, ok
+[20:41:43] [E15] M3 CW #8: short arrived at 83320, long: start 83342 (+22 after the arrival), target 90542, end 90542, end - target +0 tenths, start read waited 125 ms, ended by arrival, longest pause inside the move 0 ms, 2788 ms, ok
+[20:41:46] [E15] M3 CW #9: short arrived at 91020, long: start 90995 (-25 after the arrival), target 98195, end 98192, end - target -3 tenths, start read waited 113 ms, ended by arrival, longest pause inside the move 0 ms, 2773 ms, ok
+[20:41:50] [E15] M3 CW #10: short arrived at 98664, long: start 98642 (-22 after the arrival), target 105842, end 105839, end - target -3 tenths, start read waited 135 ms, ended by arrival, longest pause inside the move 0 ms, 2796 ms, ok
+[20:41:50] [E15] step 2/5: M3: spread turn of 513 degrees, then 10 transitions CCW
+[20:41:54] [E15] M3 CCW #1: short arrived at 110534, long: start 110517 (-17 after the arrival), target 103317, end 103323, end - target +6 tenths, start read waited 163 ms, ended by arrival, longest pause inside the move 0 ms, 2803 ms, ok
+[20:41:57] [E15] M3 CCW #2: short arrived at 102873, long: start 102867 (-6 after the arrival), target 95667, end 95672, end - target +5 tenths, start read waited 173 ms, ended by arrival, longest pause inside the move 0 ms, 2826 ms, ok
+[20:42:00] [E15] M3 CCW #3: short arrived at 95217, long: start 95217 (+0 after the arrival), target 88017, end 88022, end - target +5 tenths, start read waited 150 ms, ended by arrival, longest pause inside the move 0 ms, 2799 ms, ok
+[20:42:04] [E15] M3 CCW #4: short arrived at 87556, long: start 87567 (+11 after the arrival), target 80367, end 80372, end - target +5 tenths, start read waited 157 ms, ended by arrival, longest pause inside the move 0 ms, 2806 ms, ok
+[20:42:07] [E15] M3 CCW #5: short arrived at 79933, long: start 79917 (-16 after the arrival), target 72717, end 72722, end - target +5 tenths, start read waited 146 ms, ended by arrival, longest pause inside the move 0 ms, 2813 ms, ok
+[20:42:10] [E15] M3 CCW #6: short arrived at 72289, long: start 72267 (-22 after the arrival), target 65067, end 65072, end - target +5 tenths, start read waited 124 ms, ended by arrival, longest pause inside the move 0 ms, 2791 ms, ok
+[20:42:13] [E15] M3 CCW #7: short arrived at 64628, long: start 64611 (-17 after the arrival), target 57411, end 57422, end - target +11 tenths, start read waited 121 ms, ended by arrival, longest pause inside the move 0 ms, 2781 ms, ok
+[20:42:17] [E15] M3 CCW #8: short arrived at 56994, long: start 56967 (-27 after the arrival), target 49767, end 49772, end - target +5 tenths, start read waited 87 ms, ended by arrival, longest pause inside the move 0 ms, 2771 ms, ok
+[20:42:20] [E15] M3 CCW #9: short arrived at 49292, long: start 49317 (+25 after the arrival), target 42117, end 42122, end - target +5 tenths, start read waited 167 ms, ended by arrival, longest pause inside the move 0 ms, 2832 ms, ok
+[20:42:23] [E15] M3 CCW #10: short arrived at 41658, long: start 41667 (+9 after the arrival), target 34467, end 34472, end - target +5 tenths, start read waited 166 ms, ended by arrival, longest pause inside the move 0 ms, 2815 ms, ok
+[20:42:23] [E15] step 3/5: M4: spread turn of 602 degrees, then 10 transitions CW
+[20:42:28] [E15] M4 CW #1: short arrived at -5597, long: start -5569 (+28 after the arrival), target 1631, end 1630, end - target -1 tenths, start read waited 139 ms, ended by arrival, longest pause inside the move 0 ms, 2778 ms, ok
+[20:42:31] [E15] M4 CW #2: short arrived at 2058, long: start 2083 (+25 after the arrival), target 9283, end 9280, end - target -3 tenths, start read waited 153 ms, ended by arrival, longest pause inside the move 0 ms, 2791 ms, ok
+[20:42:34] [E15] M4 CW #3: short arrived at 9725, long: start 9733 (+8 after the arrival), target 16933, end 16930, end - target -3 tenths, start read waited 137 ms, ended by arrival, longest pause inside the move 0 ms, 2780 ms, ok
+[20:42:37] [E15] M4 CW #4: short arrived at 17377, long: start 17383 (+6 after the arrival), target 24583, end 24580, end - target -3 tenths, start read waited 144 ms, ended by arrival, longest pause inside the move 0 ms, 2803 ms, ok
+[20:42:40] [E15] M4 CW #5: short arrived at 25055, long: start 25030 (-25 after the arrival), target 32230, end 32230, end - target +0 tenths, start read waited 108 ms, ended by arrival, longest pause inside the move 0 ms, 2746 ms, ok
+[20:42:44] [E15] M4 CW #6: short arrived at 32700, long: start 32683 (-17 after the arrival), target 39883, end 39880, end - target -3 tenths, start read waited 84 ms, ended by arrival, longest pause inside the move 0 ms, 2719 ms, ok
+[20:42:47] [E15] M4 CW #7: short arrived at 40314, long: start 40333 (+19 after the arrival), target 47533, end 47533, end - target +0 tenths, start read waited 87 ms, ended by arrival, longest pause inside the move 0 ms, 2729 ms, ok
+[20:42:50] [E15] M4 CW #8: short arrived at 47964, long: start 47983 (+19 after the arrival), target 55183, end 55181, end - target -2 tenths, start read waited 165 ms, ended by arrival, longest pause inside the move 0 ms, 2813 ms, ok
+[20:42:53] [E15] M4 CW #9: short arrived at 55661, long: start 55631 (-30 after the arrival), target 62831, end 62831, end - target +0 tenths, start read waited 175 ms, ended by arrival, longest pause inside the move 0 ms, 2824 ms, ok
+[20:42:56] [E15] M4 CW #10: short arrived at 63292, long: start 63283 (-9 after the arrival), target 70483, end 70481, end - target -2 tenths, start read waited 152 ms, ended by arrival, longest pause inside the move 0 ms, 2805 ms, ok
+[20:42:56] [E15] step 4/5: M4: spread turn of 583 degrees, then 10 transitions CCW
+[20:43:01] [E15] M4 CCW #1: short arrived at 75858, long: start 75858 (+0 after the arrival), target 68658, end 68658, end - target +0 tenths, start read waited 71 ms, ended by arrival, longest pause inside the move 0 ms, 2707 ms, ok
+[20:43:04] [E15] M4 CCW #2: short arrived at 68208, long: start 68208 (+0 after the arrival), target 61008, end 61008, end - target +0 tenths, start read waited 152 ms, ended by arrival, longest pause inside the move 0 ms, 2786 ms, ok
+[20:43:07] [E15] M4 CCW #3: short arrived at 60581, long: start 60558 (-23 after the arrival), target 53358, end 53361, end - target +3 tenths, start read waited 157 ms, ended by arrival, longest pause inside the move 0 ms, 2803 ms, ok
+[20:43:11] [E15] M4 CCW #4: short arrived at 52903, long: start 52908 (+5 after the arrival), target 45708, end 45711, end - target +3 tenths, start read waited 126 ms, ended by arrival, longest pause inside the move 0 ms, 2773 ms, ok
+[20:43:14] [E15] M4 CCW #5: short arrived at 45233, long: start 45258 (+25 after the arrival), target 38058, end 38058, end - target +0 tenths, start read waited 127 ms, ended by arrival, longest pause inside the move 0 ms, 2800 ms, ok
+[20:43:17] [E15] M4 CCW #6: short arrived at 37625, long: start 37603 (-22 after the arrival), target 30403, end 30408, end - target +5 tenths, start read waited 127 ms, ended by arrival, longest pause inside the move 0 ms, 2773 ms, ok
+[20:43:20] [E15] M4 CCW #7: short arrived at 29966, long: start 29958 (-8 after the arrival), target 22758, end 22758, end - target +0 tenths, start read waited 167 ms, ended by arrival, longest pause inside the move 0 ms, 2804 ms, ok
+[20:43:24] [E15] M4 CCW #8: short arrived at 22302, long: start 22308 (+6 after the arrival), target 15108, end 15108, end - target +0 tenths, start read waited 101 ms, ended by arrival, longest pause inside the move 0 ms, 2750 ms, ok
+[20:43:27] [E15] M4 CCW #9: short arrived at 14652, long: start 14661 (+9 after the arrival), target 7461, end 7463, end - target +2 tenths, start read waited 169 ms, ended by arrival, longest pause inside the move 0 ms, 2806 ms, ok
+[20:43:30] [E15] M4 CCW #10: short arrived at 6986, long: start 7008 (+22 after the arrival), target -192, end -191, end - target +1 tenths, start read waited 116 ms, ended by arrival, longest pause inside the move 0 ms, 2787 ms, ok
+[20:43:30] [E15] step 5/5: E9's two move lists once more, both motors at the same time
+[20:43:30] [E15] M3 turn(360, CW, 100%): 471 ms, ok
+[20:43:31] [E15] M3 turn(180, CCW, 40%): 532 ms, ok
+[20:43:31] [E15] M3 turn(90, CW, 70%): 213 ms, ok
+[20:43:33] [E15] M4 turn(720, CCW, 30%): 2669 ms, ok
+[20:43:33] [E15] M4 turn(360, CW, 90%): 530 ms, ok
+[20:43:35] [E15] M3 turn(720, CCW, 25%): 3356 ms, ok
+[20:43:35] [E15] M3 turn(270, CW, 90%): 431 ms, ok
+[20:43:35] [E15] M4 turn(1080, CW, 60%): 2068 ms, ok
+[20:43:35] [E15] M4 turn(45, CCW, 100%): 190 ms, ok
+[20:43:36] [E15] M3 turn(360, CW, 100%): 505 ms, ok
+[20:43:36] [E15] M3 turn(180, CCW, 40%): 599 ms, ok
+[20:43:36] [E15] M3 turn(90, CW, 70%): 200 ms, ok
+[20:43:38] [E15] M4 turn(720, CCW, 30%): 2750 ms, ok
+[20:43:39] [E15] M4 turn(360, CW, 90%): 542 ms, ok
+[20:43:40] [E15] M3 turn(720, CCW, 25%): 3223 ms, ok
+[20:43:40] [E15] M3 turn(270, CW, 90%): 439 ms, ok
+[20:43:41] [E15] M4 turn(1080, CW, 60%): 2058 ms, ok
+[20:43:41] [E15] M4 turn(45, CCW, 100%): 135 ms, ok
+[20:43:41] RESULT E15 PASS: every turn ended: 40 transitions and E9's lists
+[20:43:41] RESULTS E0=- E1=- E2=- E3=- E4=- E5=- E6=- E7=- E8=- E9=- E10=- E11=- E12=- E13=- E14=- E15=PASS
+[20:43:41] 
+[20:43:43] 
+[20:43:43] === E0: rest readings, one small turn per motor ===
+[20:43:44] [E0] step 1/3: rest: read every motor for 0.6 s
+[20:43:44] [E0] M3: angle 207 deg, drift 0 deg, raw speed count max 0, speed() 0.00 rps
+[20:43:44] [E0] M4: angle 251 deg, drift 0 deg, raw speed count max 0, speed() 0.00 rps
+[20:43:44] [E0] step 2/3: M3: turn(20, CLOCKWISE, speed=30), then turn(20, COUNTERCLOCKWISE, speed=30)
+[20:43:45] [E0] M3: angle 207 -> 227 -> 207 deg (moved +20, then -20); out 92 ms, back 107 ms
+[20:43:45] [E0] step 3/3: M4: turn(20, CLOCKWISE, speed=30), then turn(20, COUNTERCLOCKWISE, speed=30)
+[20:43:46] [E0] M4: angle 251 -> 271 -> 251 deg (moved +20, then -20); out 88 ms, back 112 ms
+[20:43:46] RESULT E0 PASS: every motor answers, stands still, and CLOCKWISE increases the angle
+[20:43:46] RESULTS E0=PASS E1=- E2=- E3=- E4=- E5=- E6=- E7=- E8=- E9=- E10=- E11=- E12=- E13=- E14=- E15=PASS
+[20:43:46] 
+[20:43:48] 
+[20:43:48] === E1: start at 20/50/100 percent, one motor at a time ===
+[20:43:48] [E1] step 1/8: M3: start(20, CW) and measure
+[20:43:50] [E1] M3 CW 20%: +236.9 deg/s, k 11.85, raw speed count mean 236.1
+[20:43:50] [E1] step 2/8: M3: start(50, CW) and measure
+[20:43:52] [E1] M3 CW 50%: +571.4 deg/s, k 11.43, raw speed count mean 571.2
+[20:43:53] [E1] step 3/8: M3: start(100, CW) and measure
+[20:43:55] [E1] M3 CW 100%: +716.0 deg/s, k 7.16, raw speed count mean 1043.4
+[20:43:55] [E1] step 4/8: M3: start(50, CCW) and measure
+[20:43:57] [E1] M3 CCW 50%: -570.9 deg/s, k 11.42, raw speed count mean 568.6
+[20:43:57] [E1] M3: 100% gives k 7.16 against 11.43 at 50%, so the top speed saturates
+[20:43:57] [E1] step 5/8: M4: start(20, CW) and measure
+[20:43:59] [E1] M4 CW 20%: +233.4 deg/s, k 11.67, raw speed count mean 232.9
+[20:44:00] [E1] step 6/8: M4: start(50, CW) and measure
+[20:44:02] [E1] M4 CW 50%: +568.5 deg/s, k 11.37, raw speed count mean 568.7
+[20:44:02] [E1] step 7/8: M4: start(100, CW) and measure
+[20:44:04] [E1] M4 CW 100%: +1046.4 deg/s, k 10.46, raw speed count mean 1046.4
+[20:44:04] [E1] step 8/8: M4: start(50, CCW) and measure
+[20:44:06] [E1] M4 CCW 50%: -566.1 deg/s, k 11.32, raw speed count mean 565.4
+[20:44:07] [E1] mean k at 50%: 11.40 deg/s per percent (MakeCode nominal 9.0)
+[20:44:07] RESULT E1 PASS: CLOCKWISE increases the angle, speed is proportional to the percent, k 11.40 deg/s per percent
+[20:44:07] RESULTS E0=PASS E1=PASS E2=- E3=- E4=- E5=- E6=- E7=- E8=- E9=- E10=- E11=- E12=- E13=- E14=- E15=PASS
+[20:44:07] 
+[20:44:09] 
+[20:44:09] === E2: both motors: start at different speeds ===
+[20:44:09] [E2] step 1/3: start both: M3 30% CW with M4 80% CW
+[20:44:11] [E2] M3 30% CW with M4 80% CW: M3 +340.7 deg/s (k 11.36), M4 +905.1 deg/s (k 11.31)
+[20:44:12] [E2] step 2/3: start both: M3 80% CW with M4 30% CW
+[20:44:14] [E2] M3 80% CW with M4 30% CW: M3 +888.7 deg/s (k 11.11), M4 +350.7 deg/s (k 11.69)
+[20:44:14] [E2] step 3/3: start both: M3 40% CW with M4 40% CCW
+[20:44:16] [E2] M3 40% CW with M4 40% CCW: M3 +456.5 deg/s (k 11.41), M4 -451.7 deg/s (k 11.29)
+[20:44:17] RESULT E2 PASS: each motor follows its own start speed and direction while the other runs
+[20:44:17] RESULTS E0=PASS E1=PASS E2=PASS E3=- E4=- E5=- E6=- E7=- E8=- E9=- E10=- E11=- E12=- E13=- E14=- E15=PASS
+[20:44:17] 
+[20:44:19] 
+[20:44:19] === E3: both motors: turn at different speeds with gather ===
+[20:44:19] [E3] step 1/2: gather: M3 turn(1080, 30%) with M4 turn(1440, 80%)
+[20:44:23] [E3] M3: 4080 ms, ok; M4: 2075 ms, ok
+[20:44:23] [E3] M3 turn(1080, 30%) with M4 turn(1440, 80%): M3 +276.0 deg/s (k 9.20), M4 +756.3 deg/s (k 9.45)
+[20:44:23] [E3] slow motor M3: +276.0 deg/s while both ran, +276.8 deg/s after the other finished
+[20:44:24] [E3] step 2/2: gather: M3 turn(1440, 80%) with M4 turn(1080, 30%)
+[20:44:28] [E3] M3: 2009 ms, ok; M4: 3993 ms, ok
+[20:44:28] [E3] M3 turn(1440, 80%) with M4 turn(1080, 30%): M3 +756.0 deg/s (k 9.45), M4 +277.5 deg/s (k 9.25)
+[20:44:28] [E3] slow motor M4: +277.5 deg/s while both ran, +277.1 deg/s after the other finished
+[20:44:28] RESULT E3 PASS: two awaited turns at different speeds run at their own speeds
+[20:44:28] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=- E5=- E6=- E7=- E8=- E9=- E10=- E11=- E12=- E13=- E14=- E15=PASS
+[20:44:28] 
+[20:44:31] 
+[20:44:31] === E4: leak test: a fast turn starts while a slow turn runs ===
+[20:44:31] [E4] step 1/3: M3: turn(1800, CLOCKWISE, speed=30) starts
+[20:44:33] [E4] step 2/3: M4: turn(1440, CLOCKWISE, speed=90) starts while M3 is still turning
+[20:44:35] [E4] step 3/3: waiting for M3 to finish
+[20:44:38] [E4] M3: +273.7 deg/s alone, +273.6 while M4 turns, +274.4 after M4 finished; M4: +856.5 deg/s
+[20:44:38] RESULT E4 PASS: a later turn at another speed does not change a running turn: M3 kept +273.7 deg/s while M4 ran at +856.5 deg/s (3.1 times faster)
+[20:44:38] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=- E6=- E7=- E8=- E9=- E10=- E11=- E12=- E13=- E14=- E15=PASS
+[20:44:38] 
+[20:44:40] 
+[20:44:40] === E5: raw frames: speed limit with a motor number ===
+[20:44:40] [E5] step 1/3: limit 60% for port 0; then limit 30% addressed to M3 (port 3) and a 3600 degree move on M3
+[20:44:42] [E5] step 2/3: limit 90% addressed to M4 (port 4) and a 2160 degree move on M4
+[20:44:44] [E5] step 3/3: measure
+[20:44:44] [E5] M3: +272.4 deg/s alone, +272.2 while M4 runs; M4: +843.5 deg/s
+[20:44:44] RESULT E5 PASS: a motor number in the speed-limit frame is accepted, and a running move keeps its speed: M3 +272.4 deg/s kept, M4 +843.5 deg/s (3.1 times faster)
+[20:44:44] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=PASS E6=- E7=- E8=- E9=- E10=- E11=- E12=- E13=- E14=- E15=PASS
+[20:44:44] 
+[20:44:47] 
+[20:44:47] === E6: raw frames: port 0 as all motors ===
+[20:44:47] [E6] step 1/2: one start frame (0x60, 40% clockwise) addressed to port 0
+[20:44:49] [E6] speeds after the port 0 start: M3 +0.0 deg/s, M4 +0.0 deg/s (a motor at 40% would show about 456)
+[20:44:49] [E6] step 2/2: both motors started one by one at 40%, then one stop frame (0x5F) addressed to port 0
+[20:44:52] [E6] speeds after the port 0 stop: M3 +0.0 deg/s, M4 +461.5 deg/s
+[20:44:52] RESULT E6 INFO: a start frame for port 0 moved 0 of 2 motors, a stop frame for port 0 halted 1 of 2
+[20:44:52] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=PASS E6=INFO E7=- E8=- E9=- E10=- E11=- E12=- E13=- E14=- E15=PASS
+[20:44:52] 
+[20:44:54] 
+[20:44:54] === E7: stop one motor, go_to on both ===
+[20:44:54] [E7] step 1/3: start(M3, 30%) and start(M4, 60%); then stop M3 only
+[20:44:58] [E7] M3: +347.2 then +0.0 deg/s after its stop; M4: +685.0 then +689.6 deg/s
+[20:44:58] [E7] tokens: M3 is_expired=True, M4 is_expired=False
+[20:44:59] [E7] step 2/3: set_zero on both motors (no movement)
+[20:44:59] [E7] step 3/3: gather: M3.go_to(170, speed=30) with M4.go_to(190, speed=80)
+[20:45:00] [E7] M3: ended at 170 deg (target 170) after 629 ms; M4: ended at 190 deg (target 190) after 311 ms
+[20:45:00] RESULT E7 PASS: stop(), tokens and go_to are independent per motor
+[20:45:00] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=PASS E6=INFO E7=PASS E8=- E9=- E10=- E11=- E12=- E13=- E14=- E15=PASS
+[20:45:00] 
+[20:45:03] 
+[20:45:03] === E8: one motor: go_to path byte, TURNS, SECONDS, go_home, raw count sign ===
+[20:45:03] [E8] step 1/9: M3: set_zero, the current pose becomes 0 (no movement)
+[20:45:03] [E8] step 2/9: go_to(270, SHORTEST) from 0: expect -90 deg of travel
+[20:45:03] [E8] go_to(270, SHORTEST): travelled -90 deg, expected -90; ok
+[20:45:04] [E8] step 3/9: go_to(270, CLOCKWISE) from 0: expect +270 deg of travel
+[20:45:05] [E8] go_to(270, CLOCKWISE): travelled +270 deg, expected +270; ok
+[20:45:05] [E8] step 4/9: go_to(90, COUNTERCLOCKWISE) from 0: expect -270 deg of travel
+[20:45:06] [E8] go_to(90, COUNTERCLOCKWISE): travelled -270 deg, expected -270; ok
+[20:45:07] [E8] step 5/9: go_to(90, SHORTEST) from 0: expect +90 deg of travel
+[20:45:07] [E8] go_to(90, SHORTEST): travelled +90 deg, expected +90; ok
+[20:45:08] [E8] step 6/9: turn(1, CLOCKWISE, speed=60, unit=TURNS): expect +360 deg
+[20:45:09] [E8] TURNS: travelled +360 deg; ok
+[20:45:09] [E8] step 7/9: turn(2, CLOCKWISE, speed=30, unit=SECONDS): expect about 2 s
+[20:45:11] [E8] SECONDS: took 2.03 s, travelled +468 deg (about 684 expected); ok
+[20:45:11] [E8] step 8/9: go_home after moving to 120 deg: the token completes after about 1 s, the count reads 0, angle() reads home_position()
+[20:45:13] [E8] go_home from count 160315 (angle() 120): took 1.03 s, completed True, count 0, angle() 6, home_position() 6
+[20:45:13] [E8] step 9/9: raw angle count: turn(30, COUNTERCLOCKWISE) from the zero: expect a negative count of about -300 tenths of a degree
+[20:45:13] [E8] raw angle reply D4 FE FF FF = -300 tenths of a degree; the library reads it as 330 deg (expected 330)
+[20:45:13] [E8] COUNTERCLOCKWISE makes the count negative, sent as 32-bit two's complement, and the library decodes it
+[20:45:13] RESULT E8 PASS: go_to path bytes, TURNS, SECONDS, go_home and the raw count sign behave as documented; go_home from count 160315 (angle() 120): took 1.03 s, completed True, count 0, angle() 6, home_position() 6; COUNTERCLOCKWISE makes the count negative, sent as 32-bit two's complement, and the library decodes it
+[20:45:13] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=PASS E6=INFO E7=PASS E8=PASS E9=- E10=- E11=- E12=- E13=- E14=- E15=PASS
+[20:45:13] 
+[20:45:16] 
+[20:45:16] === E9: independent turn sequences on both motors ===
+[20:45:16] [E9] M3 runs 5 moves, M4 runs 4 moves, each list 2 times, at the same time
+[20:45:16] [E9] M3 turn(360, CW, 100%): 488 ms, ok
+[20:45:17] [E9] M3 turn(180, CCW, 40%): 544 ms, ok
+[20:45:17] [E9] M3 turn(90, CW, 70%): 207 ms, ok
+[20:45:19] [E9] M4 turn(720, CCW, 30%): 2673 ms, ok
+[20:45:19] [E9] M4 turn(360, CW, 90%): 519 ms, ok
+[20:45:20] [E9] M3 turn(720, CCW, 25%): 3266 ms, ok
+[20:45:21] [E9] M3 turn(270, CW, 90%): 413 ms, ok
+[20:45:21] [E9] M4 turn(1080, CW, 60%): 2046 ms, ok
+[20:45:21] [E9] M4 turn(45, CCW, 100%): 142 ms, ok
+[20:45:21] [E9] M3 turn(360, CW, 100%): 538 ms, ok
+[20:45:22] [E9] M3 turn(180, CCW, 40%): 557 ms, ok
+[20:45:22] [E9] M3 turn(90, CW, 70%): 247 ms, ok
+[20:45:24] [E9] M4 turn(720, CCW, 30%): 2786 ms, ok
+[20:45:25] [E9] M4 turn(360, CW, 90%): 513 ms, ok
+[20:45:25] [E9] M3 turn(720, CCW, 25%): 3226 ms, ok
+[20:45:26] [E9] M3 turn(270, CW, 90%): 456 ms, ok
+[20:45:27] [E9] M4 turn(1080, CW, 60%): 2049 ms, ok
+[20:45:27] [E9] M4 turn(45, CCW, 100%): 141 ms, ok
+[20:45:27] [E9] M3: 10 of 10 moves ended, travel -360 deg, expected -360 deg
+[20:45:27] [E9] M4: 8 of 8 moves ended, travel +1350 deg, expected +1350 deg
+[20:45:27] RESULT E9 PASS: both motors ran their own sequences at the same time and travelled the requested total
+[20:45:27] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=PASS E6=INFO E7=PASS E8=PASS E9=PASS E10=- E11=- E12=- E13=- E14=- E15=PASS
+[20:45:27] 
+[20:45:30] WAIT: E10 starts when button C (blue) is pressed
+[20:46:27] button C pressed: E10 starts
+[20:46:27] 
+[20:46:27] === E10: a move while the shaft still turns; wait_for_halt ===
+[20:46:27] [E10] step 1/8: M3: turn(3, TURNS, speed=100), after 300 ms turn(90, speed=50)
+[20:46:28] [E10] M3 replace: ok, the 90 degree turn took 402 ms, drift after it 0 tenths
+[20:46:28] [E10] step 2/8: M3: turn(3, TURNS, speed=100), after 300 ms stop(), then turn(90, speed=50)
+[20:46:30] [E10] M3 after stop: ok, the 90 degree turn took 351 ms, drift after it 0 tenths
+[20:46:30] [E10] step 3/8: M3: start(30), 0.5 s, stop(), wait_for_halt()
+[20:46:30] [E10] M3 stop at 30%: still after 120 ms
+[20:46:30] [E10] step 4/8: M3: start(100), 0.5 s, stop(), wait_for_halt()
+[20:46:31] [E10] M3 stop at 100%: still after 182 ms
+[20:46:31] [E10] step 5/8: M4: turn(3, TURNS, speed=100), after 300 ms turn(90, speed=50)
+[20:46:32] [E10] M4 replace: ok, the 90 degree turn took 406 ms, drift after it 0 tenths
+[20:46:32] [E10] step 6/8: M4: turn(3, TURNS, speed=100), after 300 ms stop(), then turn(90, speed=50)
+[20:46:34] [E10] M4 after stop: ok, the 90 degree turn took 336 ms, drift after it 0 tenths
+[20:46:34] [E10] step 7/8: M4: start(30), 0.5 s, stop(), wait_for_halt()
+[20:46:34] [E10] M4 stop at 30%: still after 89 ms
+[20:46:34] [E10] step 8/8: M4: start(100), 0.5 s, stop(), wait_for_halt()
+[20:46:35] [E10] M4 stop at 100%: still after 175 ms
+[20:46:35] [E10] settle times after a stop (includes the 20 ms quiet window): [120, 182, 89, 175] ms
+[20:46:35] RESULT E10 PASS: every move after a running move or a stop ended; settle after a stop 89 to 182 ms
+[20:46:35] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=PASS E6=INFO E7=PASS E8=PASS E9=PASS E10=PASS E11=- E12=- E13=- E14=- E15=PASS
+[20:46:35] 
+[20:46:37] 
+[20:46:37] === E7: stop one motor, go_to on both ===
+[20:46:37] [E7] step 1/3: start(M3, 30%) and start(M4, 60%); then stop M3 only
+[20:46:41] [E7] M3: +348.7 then +0.0 deg/s after its stop; M4: +686.6 then +688.9 deg/s
+[20:46:41] [E7] tokens: M3 is_expired=True, M4 is_expired=False
+[20:46:42] [E7] step 2/3: set_zero on both motors (no movement)
+[20:46:42] [E7] step 3/3: gather: M3.go_to(170, speed=30) with M4.go_to(190, speed=80)
+[20:46:43] [E7] M3: ended at 170 deg (target 170) after 645 ms; M4: ended at 190 deg (target 190) after 305 ms
+[20:46:43] RESULT E7 PASS: stop(), tokens and go_to are independent per motor
+[20:46:43] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=PASS E6=INFO E7=PASS E8=PASS E9=PASS E10=PASS E11=- E12=- E13=- E14=- E15=PASS
+[20:46:43] 
+[20:46:46] WAIT: E10 starts when button C (blue) is pressed
+[20:48:49] button C pressed: E10 starts
+[20:48:49] 
+[20:48:49] === E10: a move while the shaft still turns; wait_for_halt ===
+[20:48:49] [E10] step 1/8: M3: turn(3, TURNS, speed=100), after 300 ms turn(90, speed=50)
+[20:48:50] [E10] M3 replace: ok, the 90 degree turn took 397 ms, drift after it 0 tenths
+[20:48:50] [E10] step 2/8: M3: turn(3, TURNS, speed=100), after 300 ms stop(), then turn(90, speed=50)
+[20:48:51] [E10] M3 after stop: ok, the 90 degree turn took 380 ms, drift after it 0 tenths
+[20:48:51] [E10] step 3/8: M3: start(30), 0.5 s, stop(), wait_for_halt()
+[20:48:52] [E10] M3 stop at 30%: still after 117 ms
+[20:48:52] [E10] step 4/8: M3: start(100), 0.5 s, stop(), wait_for_halt()
+[20:48:53] [E10] M3 stop at 100%: still after 185 ms
+[20:48:53] [E10] step 5/8: M4: turn(3, TURNS, speed=100), after 300 ms turn(90, speed=50)
+[20:48:54] [E10] M4 replace: ok, the 90 degree turn took 385 ms, drift after it 0 tenths
+[20:48:54] [E10] step 6/8: M4: turn(3, TURNS, speed=100), after 300 ms stop(), then turn(90, speed=50)
+[20:48:55] [E10] M4 after stop: ok, the 90 degree turn took 275 ms, drift after it 0 tenths
+[20:48:55] [E10] step 7/8: M4: start(30), 0.5 s, stop(), wait_for_halt()
+[20:48:56] [E10] M4 stop at 30%: still after 147 ms
+[20:48:56] [E10] step 8/8: M4: start(100), 0.5 s, stop(), wait_for_halt()
+[20:48:57] [E10] M4 stop at 100%: still after 171 ms
+[20:48:57] [E10] settle times after a stop (includes the 20 ms quiet window): [117, 185, 147, 171] ms
+[20:48:57] RESULT E10 PASS: every move after a running move or a stop ended; settle after a stop 117 to 185 ms
+[20:48:57] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=PASS E6=INFO E7=PASS E8=PASS E9=PASS E10=PASS E11=- E12=- E13=- E14=- E15=PASS
+[20:48:57] 
+[20:48:59] 
+[20:48:59] === E12: a move whose shaft does not start: empty ports; speed 7 ===
+[20:48:59] [E12] step 1/6: empty port M1: turn(90, speed=50)
+[20:49:00] [E12] empty port M1 turn(90, speed=50): MotorError: motor M1 does not turn: is a motor plugged into M1? Is the shaft held, or the speed too low? after 592 ms
+[20:49:00] [E12] step 2/6: empty port M1: go_to(180)
+[20:49:00] [E12] empty port M1 go_to(180): MotorError: motor M1 does not turn: is a motor plugged into M1? Is the shaft held, or the speed too low? after 594 ms
+[20:49:00] [E12] step 3/6: empty port M2: turn(90, speed=50)
+[20:49:01] [E12] empty port M2 turn(90, speed=50): MotorError: motor M2 does not turn: is a motor plugged into M2? Is the shaft held, or the speed too low? after 598 ms
+[20:49:01] [E12] step 4/6: empty port M2: go_to(180)
+[20:49:01] [E12] empty port M2 go_to(180): MotorError: motor M2 does not turn: is a motor plugged into M2? Is the shaft held, or the speed too low? after 583 ms
+[20:49:01] [E12] step 5/6: M3: start(7) and turn(30, speed=7), below the lowest speed
+[20:49:01] [E12] M3 start(7): ValueError: Got motor speed '7', but speed must be at least 8 (percent of top speed; if slower, the motor may not turn at all)
+[20:49:02] [E12] M3 turn(30, speed=7): ValueError: Got motor speed '7', but speed must be at least 8 (percent of top speed; if slower, the motor may not turn at all)
+[20:49:02] [E12] step 6/6: M4: start(7) and turn(30, speed=7), below the lowest speed
+[20:49:02] [E12] M4 start(7): ValueError: Got motor speed '7', but speed must be at least 8 (percent of top speed; if slower, the motor may not turn at all)
+[20:49:02] [E12] M4 turn(30, speed=7): ValueError: Got motor speed '7', but speed must be at least 8 (percent of top speed; if slower, the motor may not turn at all)
+[20:49:02] RESULT E12 PASS: a move on an empty port stops and raises MotorError after about half a second; speed 7 raises ValueError
+[20:49:02] RESULTS E0=PASS E1=PASS E2=PASS E3=PASS E4=PASS E5=PASS E6=INFO E7=PASS E8=PASS E9=PASS E10=PASS E11=- E12=PASS E13=- E14=- E15=PASS
+[20:49:02] 
+[20:49:04] 
+[20:49:04] === E14: command paths: start during go_home, stop(), turn(0), timed turn, go_to next to its target ===
+[20:49:04] [E14] step 1/5: M3: go_home in a task; M3.start during the drive home, M4.start meanwhile
+[20:49:04] [E14] M3 start during go_home: MotorError: motor M3 is driving home: wait for go_home() to finish before start()
+[20:49:05] [E14] M4 start during the drive home of M3: moved 950 tenths
+[20:49:05] [E14] M3 go_home: completed=True, expired=False
+[20:49:06] [E14] M3 start after go_home: moved 955 tenths
+[20:49:06] [E14] step 2/5: stop() after a running start, both motors
+[20:49:07] [E14] M3 stop(): turned 2706 tenths in 0.5 s, still=True, drift after the stop 0 tenths
+Traceback (most recent call last):
+  File "/Users/alex/Development/VsCode/CircuitPython/2026-09_Exp16_BPI-Bit-S2_CircuitPy_PlanetX/scripts/read_serial_log.py", line 120, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/Users/alex/Development/VsCode/CircuitPython/2026-09_Exp16_BPI-Bit-S2_CircuitPy_PlanetX/scripts/read_serial_log.py", line 107, in main
+    raw = ser.readline()  # read-only; this script never calls ser.write()
+  File "/Users/alex/Development/PythonVEs/CircuitPython_3.13_VsCode/lib/python3.13/site-packages/serial/serialposix.py", line 565, in read
+    ready, _, _ = select.select([self.fd, self.pipe_abort_read_r], [], [], timeout.time_left())
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt
+
+# --- REPL port checks of Notes/l2-l3-board-check.md, typed after the run (read-only otherwise) ---
+--- after CR: '\r\n>>> '
+>>> PlanetXLightSensor(port=Nezha2.J3)
+PlanetXLightSensor(port=Nezha2.J3)
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "planetx/light.py", line 86, in __init__
+ValueError: The light sensor needs an analog port: J1 or J2.
+>>> >>> PlanetXLightSensor(port=Nezha2.I2C)
+PlanetXLightSensor(port=Nezha2.I2C)
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "planetx/light.py", line 86, in __init__
+ValueError: The light sensor needs an analog port: J1 or J2.
+>>> >>> PlanetXLightSensor(port=Nezha2.M1)
+PlanetXLightSensor(port=Nezha2.M1)
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "planetx/light.py", line 86, in __init__
+ValueError: The light sensor needs an analog port: J1 or J2.
+>>> --- after CR: '\r\n>>> '
+>>> PlanetXCrashSensor(port=Nezha2.I2C)
+PlanetXCrashSensor(port=Nezha2.I2C)
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "planetx/crash.py", line 43, in __init__
+ValueError: The crash sensor needs a GPIO port: J1 to J4.
+>>> --- after CR: '\r\n>>> '
+>>> PlanetXCrashSensor(port=Nezha2.M1)
+PlanetXCrashSensor(port=Nezha2.M1)
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "planetx/crash.py", line 43, in __init__
+ValueError: The crash sensor needs a GPIO port: J1 to J4.
+>>> >>> a = PlanetXCrashSensor(port=Nezha2.J4)
+a = PlanetXCrashSensor(port=Nezha2.J4)
+>>> >>> PlanetXCrashSensor(port=Nezha2.J4)
+PlanetXCrashSensor(port=Nezha2.J4)
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "planetx/crash.py", line 44, in __init__
+  File "planetx/ports.py", line 127, in claim_jack
+  File "planetx/ports.py", line 118, in claim_wire
+ValueError: J4 is already in use; call deinit() on that object first
+>>> >>> a.deinit()
+a.deinit()
+>>> >>> b = PlanetXCrashSensor(port=Nezha2.J4)
+b = PlanetXCrashSensor(port=Nezha2.J4)
+>>> >>> b.deinit()
+b.deinit()
+>>> >>> from planetx import PlanetXButtonSensor
+from planetx import PlanetXButtonSensor
+>>> >>> PlanetXButtonSensor(port=Nezha2.I2C)
+PlanetXButtonSensor(port=Nezha2.I2C)
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "planetx/button.py", line 95, in __init__
+ValueError: The button module needs a GPIO port: J1 to J4.
+>>> >>> from planetx import RainbowRing
+from planetx import RainbowRing
+>>> >>> RainbowRing(port=Nezha2.I2C)
+RainbowRing(port=Nezha2.I2C)
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "planetx/neopixel.py", line 979, in __init__
+ValueError: RainbowRing(): needs a GPIO port: J1 to J4.
+>>> # --- average_lux timing (light sensor object on J1, nothing plugged in) ---
+--- after CR: '\r\n>>> '
+>>> import asyncio, supervisor
+import asyncio, supervisor
+>>> >>> l = PlanetXLightSensor(port=Nezha2.J1)
+l = PlanetXLightSensor(port=Nezha2.J1)
+>>> >>> exec("async def t(n):\n    r = []\n    for _ in range(7):\n        a = supervisor.ticks_ms()\n        await l.average_lux(measurements=n)\n        r.append(supervisor.ticks_ms() - a)\n    return r")
+exec("async def t(n):\n    r = []\n    for _ in range(7):\n        a = supervisor.ticks_ms()\n        await l.average_lux(measurements=n)\n        r.append(supervisor.ticks_ms() - a)\n    return r")
+>>> >>> asyncio.run(t(70))
+asyncio.run(t(70))
+[67, 70, 68, 68, 73, 69, 68]
+>>> >>> asyncio.run(t(10))
+asyncio.run(t(10))
+[9, 10, 9, 10, 10, 9, 9]
+>>> >>> l.deinit()
+l.deinit()
+>>> 

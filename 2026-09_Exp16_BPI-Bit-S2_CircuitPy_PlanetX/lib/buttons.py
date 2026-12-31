@@ -10,7 +10,7 @@ In the following example, ``log_button_press`` is a normal function. It runs to 
 end before anything else runs. So keep your handlers short; never call ``time.sleep``
 in a handler. If you want actions to be delayed or timed, then schedule them from within
 the handler with ``asyncio.create_task(...)`` and return quickly from the handler itself.
-
+```
     import asyncio
     import display
     from buttons import OnboardButtons
@@ -24,12 +24,12 @@ the handler with ``asyncio.create_task(...)`` and return quickly from the handle
         await buttons.run()
 
     asyncio.run(main())
-
+```
 The following ``announce_and_wait`` is an ``async def``. The button library waits until
 it is done. While it is paused at ``await``, the display and the other button keep running.
 The next press or release of this button has to wait until the prior call of
 ``announce_and_wait`` returns:
-
+```
     import asyncio
     import display
     from buttons import OnboardButtons
@@ -43,13 +43,13 @@ The next press or release of this button has to wait until the prior call of
         await buttons.run()
 
     asyncio.run(main())
-
+```
 Function ``scroll_hello`` below starts a scroll and returns, so the next press can be processed
 immediately without waiting for the scroll to finish. ``create_task`` only schedules that work.
 The scroll starts after your function has returned. Registering a different handler later does
 not stop a scroll you already started. An error inside that scroll just ends the task, but
 is not visible to the ``scroll_hello`` handler.
-
+```
     import asyncio
     import display
     from buttons import OnboardButtons
@@ -63,7 +63,7 @@ is not visible to the ``scroll_hello`` handler.
         await buttons.run()
 
     asyncio.run(main())
-
+```
 For a handler, implement a normal function or an ``async def``. A normal function ``f`` is run as ``f()``.
 A function ``a`` defined as ``async def`` is run as ``await a()``. Inside an ``async def``, ``await``
 the work you want to finish. Do not return a coroutine from either kind of handler.
@@ -78,7 +78,7 @@ to the A and B buttons on this board. ``buttons_cd`` is a ``PlanetXButtonSensor`
 
 1. ``gather`` waits on each ``run()``. Those calls run forever, so any lines
    after ``gather`` are never reached.
-
+   ```
         import asyncio
         from buttons import OnboardButtons
         from planetx import Nezha2, PlanetXButtonSensor
@@ -89,13 +89,13 @@ to the A and B buttons on this board. ``buttons_cd`` is a ``PlanetXButtonSensor`
             await asyncio.gather(buttons_ab.run(), buttons_cd.run())
 
         asyncio.run(main())
-
+   ```
 2. ``create_task`` starts ``run()`` in the background and returns right away, so your
    function can continue. You can register a handler after ``run()`` has started.
    ``log_button_press`` below runs on the next press of A after it was registered as
    handler. When ``main`` returns, ``asyncio.run`` finishes and those background
    tasks (``buttons_ab.run`` and ``buttons_cd.run``) stop.
-
+   ```
         import asyncio
         from buttons import OnboardButtons
         from planetx import Nezha2, PlanetXButtonSensor
@@ -112,7 +112,7 @@ to the A and B buttons on this board. ``buttons_cd`` is a ``PlanetXButtonSensor`
             await asyncio.sleep(60)
 
         asyncio.run(main())
-
+   ```
 ``Button`` is one physical switch you construct yourself, specifying which GPIO pin it is
 connected to. ``OnboardButtons`` is this board's A and B. ``OnboardButtons.deinit()`` releases
 both pins. PlanetX modules (C/D, and the crash sensor) are in the ``planetx`` package. The
@@ -162,10 +162,10 @@ except ImportError:
 
 
 # Milliseconds ``Button.run`` waits between scans when the queue is empty.
-# 10 ms is half of keypad.Keys' default scan interval (20 ms). After an event
-# is already queued, the average extra wait is ``_POLL_MS / 2`` (5 ms).
-# So on average, this library increases the latency by 5 ms.
-_POLL_MS = 10
+# 17 ms is slightly shorter than keypad.Keys' default scan interval (20 ms). After an event is already queued, the average extra wait
+# is ``_POLL_MS / 2`` (8.5 ms). So on average, this library increases the latency by 8.5 ms. 17 is prime so that this poll does not
+# stay in step with other periodic tasks (for example the 20 ms motor poll), which spreads the load.
+_POLL_MS = const(17)
 
 _OVERFLOW_WARNING = "button event queue overflowed; events were dropped"
 
@@ -292,14 +292,17 @@ class _Switch:
         individual buttons of multi-button sensors cannot be deinitialized individually,
         which would leave the multi-button sensor in an inconsistent state.
         Idempotent: calling ``_deinit()`` on an already deinitialized button is a no-op.
+        Does not raise. A scanner error is printed, and the switch is still marked deinitialized.
         """
         if self._state == _STATE_DEINIT:
             return
         self._state = _STATE_DEINIT
-        keys = self._keys
-        if keys is None:  # A button built with ``_from_queue`` has no scanner and no pin to release.
+        if self._keys is None:  # A button built with ``_from_queue`` has no scanner and no pin to release.
             return
-        keys.deinit()
+        try:
+            self._keys.deinit()
+        except Exception as error:
+            _print_exception(error)
         self._keys = None
 
     async def _run(self) -> None:
@@ -378,13 +381,11 @@ class Button(_Switch):
         Typically use ``await asyncio.gather(button.run(), ...)`` (blocking).
         If a handler raises an error, the error is printed and the button keeps running.
 
-        Internally, the logic checks if new events (button presses or releases) have
-        arrived and executes the respective handler. If no events have arrived, it
-        waits for 10 ms before checking again. If events have been queued up, it
-        processes them one at a time in the order they happened.
+        Internally, the logic checks if new events (button presses or releases) have arrived and executes the
+        respective handler. If no events have arrived, it waits for 17 ms before checking again. If events have
+        been queued up, it processes them one at a time in the order they happened.
 
-        After an event has happened and been queued, it takes on average 5 ms
-        and 10 ms at worst for the event to be processed.
+        After an event has happened and been queued, it takes on average 8.5 ms and 17 ms at worst for the event to be processed.
         """
         await self._run()
 
@@ -401,9 +402,9 @@ class OnboardButtons:
 
     def __init__(self, a_pin: Pin | None = None, b_pin: Pin | None = None) -> None:
         """Bind to this board's A and B buttons. Typically requires no arguments:
-
+        ```
             buttons = OnboardButtons()
-
+        ```
         ``a_pin`` / ``b_pin`` default to ``board.BUTTON_A`` / ``board.BUTTON_B``;
         pass them only if you want to act on buttons connected to different pins instead.
         """
@@ -436,9 +437,11 @@ class OnboardButtons:
         Both pins are released right away, so you can reuse them for something right after
         ``buttons.deinit()`` returns. A ``run()`` task that is going stops by itself: the handler
         already running finishes, then ``run()`` raises ``RuntimeError``.
+
+        Never raises.
         """
-        self._a._deinit()
-        self._b._deinit()
+        self._a._deinit()  # never raises (see ``_Switch._deinit`` documentation)
+        self._b._deinit()  # never raises (see ``_Switch._deinit`` documentation)
 
     @property
     def button_a(self) -> _Switch:

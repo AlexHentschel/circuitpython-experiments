@@ -175,21 +175,21 @@ async def main() -> None:
             await asyncio.sleep(0.8)
 
             print(f"5 scroll_sequence of the picture twice in a row, start={start}, {name}: same frames, same pace as the rotate above")
-            token = await ring.scroll_sequence(doubled, start=start, steps=n, direction=direction, interval_ms=500)
+            token = await ring.scroll_sequence(doubled, start=start, steps=n, direction=direction, interval_ms=300)
             print("   was_completed", token.was_completed, "is_expired", token.is_expired)
             await asyncio.sleep(_HOLD_S)
             ring.clear()
-            await asyncio.sleep(2)
+            await asyncio.sleep(0.8)
 
             print(f"5 scroll_rotate({name}): the RainbowRing method that does all of the above in one call, same frames, same pace")
-            token = await ring.scroll_rotate(parsed, direction=direction, interval_ms=500)
+            token = await ring.scroll_rotate(parsed, direction=direction, interval_ms=100)
             print("   was_completed", token.was_completed, "is_expired", token.is_expired)
             await asyncio.sleep(_HOLD_S)
             ring.clear()
             await asyncio.sleep(2)
 
         print("5 scroll_rotate COUNTERCLOCKWISE with loop=True: keeps turning (no repeated frame) until clear() cuts it off after 8 s")
-        turning = asyncio.create_task(ring.scroll_rotate(parsed, direction=COUNTERCLOCKWISE, interval_ms=500, loop=True))
+        turning = asyncio.create_task(ring.scroll_rotate(parsed, direction=COUNTERCLOCKWISE, interval_ms=150, loop=True))
         await asyncio.sleep(8)
         ring.clear()  # takes the ring, so the turning is expired and returns
         token = await turning

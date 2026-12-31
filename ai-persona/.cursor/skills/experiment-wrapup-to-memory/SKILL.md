@@ -24,7 +24,7 @@ argument-hint: "[project-slug] [phase]"
 - Placement + active-project detection: `.cursor/rules/04-multi-project.mdc § Placement gate` / `§ M1`; roster `.cursor/rules/memory/projects/_INDEX.md`.
 - ai-notes scratch: `.cursor/rules/reference/ai-notes-convention.md` — working tree lives in gitignored `ai-persona/ai-notes/<slug>/`.
 
-**Consumer:** local CircuitPython multi-experiment persona in `CircuitPython/ai-persona`. Reachable in other workspaces only when `ai-persona` is an open Cursor workspace root (the persona loads under that condition; see `00-memory-system.mdc`). Do **not** symlink into `~/.cursor/skills/` — Cursor would list `/name` twice.
+**Consumer:** local CircuitPython multi-experiment persona in `CircuitPython/ai-persona`. Loaded in Claude Code sessions whose working directory is under `ai-persona/` (SessionStart hook) and in Cursor when `ai-persona` is an open workspace root (see `00-memory-system.mdc`). Do **not** symlink into `~/.cursor/skills/` — Cursor would list `/name` twice.
 
 **Vehicle:** local command-triggered project skill; **human-triggered only** — the slash command `/experiment-wrapup-to-memory`, or a verbal instruction the agent **confirms before running**. Never auto-run (`disable-model-invocation: true`). A wrap-up is a normal task/project-close step; the reminder duty + now-vs-defer discipline live in `03-memory-update-triggers.mdc` and `04-multi-project.mdc`.
 
@@ -32,12 +32,14 @@ argument-hint: "[project-slug] [phase]"
 
 ## Identity (load-bearing — restate in every ingest/review prompt)
 
-| | Cursor (this chat) | Wrapped host (subject) |
+| | Maintainer chat (this chat) | Wrapped host (subject) |
 |---|---|---|
-| **Agent** | CircuitPython persona | e.g. Claude Code sibling, a tool, a transcript corpus |
+| **Agent** | CircuitPython persona, run from Claude Code in the `ai-persona` workspace (the persona's maintainer since 2026-12, Alex) or from Cursor with `ai-persona` open | e.g. another tool, another host's chat, a transcript corpus |
 | **Role** | Wrap-up **executor** of every granted phase, including migrate | **Subject.** Never writes durable persona memory. Never the migrator. |
 
-Durable-memory **writer is always this Cursor chat** (on migrate grant). Discard first-person executor language from the wrapped host. A Claude **compiler** (other chat) may have staged a tree for you — ingest it; do not treat that compiler as a migrator.
+Durable-memory **writer is always the maintainer chat** (on migrate grant). Discard first-person executor language from the wrapped
+host. A **compiler** chat that cannot load the persona (a session outside the `ai-persona` workspace) may have staged a tree for you:
+ingest it; do not treat that compiler as a migrator.
 
 ## Layered commitment (this skill = meta-plan; `flexible-plans-for-ai-execution.md`)
 
@@ -53,7 +55,7 @@ Resolve (1) [reference.md](reference.md) § Playbook (2) `.cursor/rules/referenc
 
 ## When invoked
 
-0. **Persona preflight** (above). (If this chat is Claude Code, run **Preflight (Claude)** in [reference.md](reference.md) § Claude compiler addendum and follow the compiler-only rules instead — do not continue this list.)
+0. **Persona preflight** (above). (If this chat cannot load the persona — it runs outside the `ai-persona` workspace — run **Preflight (compiler)** in [reference.md](reference.md) § Compiler addendum and follow the compiler-only rules instead; do not continue this list.)
 1. **Resolve the experiment/project + mode.** Slug / paths from `$ARGUMENTS` or conversation; match against `projects/_INDEX.md` globs (M1). If the path matches none or is ambiguous, **ask before writing any per-project memory** (M1 — the top failure mode is mis-routing into the wrong project's folder). **Modes** (same output shape; default to the first that fits):
    - **resume-phase** — a PLAN / `WRAP-STATE.md` exists and a phase is GRANTED → execute **only** that phase.
    - **draft-plan** — no PLAN yet → draft a phase-gated wrap-up plan (`flexible-plans-for-ai-execution.md` layering), then stop at the plan-review checkpoint.
@@ -105,7 +107,7 @@ The plan-refinement loop has its own DR+cap — do not add a second. If a resume
 
 ## Default-and-degrade
 
-Dominant case: **this Cursor chat** wrapping a cross-host experiment with a phase-gated PLAN. Degrade to ingest-handoff (Claude already compiled), same-host / tool wrap-up (identity split still named), or a small no-plan corpus (embed the minimum in `WRAP-STATE.md`; keep the reference bias). Output shape stays: survey → granted-phase work → checkpoint → grant or close.
+Dominant case: **the maintainer chat** wrapping an experiment with a phase-gated PLAN. Degrade to ingest-handoff (a compiler chat already staged), same-host / tool wrap-up (identity split still named), or a small no-plan corpus (embed the minimum in `WRAP-STATE.md`; keep the reference bias). Output shape stays: survey → granted-phase work → checkpoint → grant or close.
 
 ## Durable-memory targets (this persona's layout)
 
@@ -125,16 +127,18 @@ Migrate lands under `.cursor/rules/memory/` per the placement gate:
 
 ---
 
-## Claude Code (compiler-only)
+## Compiler-only mode (a chat that cannot load the persona)
 
-Reach this section only when **this chat is Claude Code** (sibling host). Cursor performance is the default above. See `.cursor/rules/reference/host-adaptation-claude-code.md` for the primitive mapping and coexistence gotchas.
+Reach this section only when **this chat runs outside the `ai-persona` workspace** (any host), so the persona's rules and hooks are not
+loaded, or when Alex asks for staging only. A Claude Code chat inside the workspace is the maintainer and follows the sections above.
+Host notes: `.cursor/rules/reference/host-adaptation-claude-code.md`.
 
 **May:** survey (read durable memory); classify; draft/revise a wrap-up PLAN; compile, distill, condense, and **hierarchically** structure learnings into the dedicated staging root.
 
-**Must not:** write **any** path under `.cursor/rules/` (especially `memory/`); migrate; `rm` / cleanup. A migrate grant **in this Claude chat** does not lift this — Cursor migrates later.
+**Must not:** write **any** path under `.cursor/rules/` (especially `memory/`); migrate; `rm` / cleanup. A migrate grant in a compiler chat does not lift this: the maintainer migrates later.
 
-**Staging root** (gitignored; not persona memory): `ai-persona/ai-notes/wrap-up-staging/<slug>/`. Templates: [reference.md](reference.md) § Claude compiler addendum (`HANDOFF.md`, `staging/INDEX.md`).
+**Staging root** (gitignored; not persona memory): `ai-persona/ai-notes/wrap-up-staging/<slug>/`. Templates: [reference.md](reference.md) § Compiler addendum (`HANDOFF.md`, `staging/INDEX.md`).
 
-**Preflight (Claude):** resolve the embedded playbook + `flexible-plans-for-ai-execution.md` + `06-destructive-operations.mdc` + `04-multi-project.mdc § Placement gate`. Missing playbook → **stop**. A native review loop is Cursor-driven — do not invent one here.
+**Preflight (compiler):** resolve the embedded playbook + `flexible-plans-for-ai-execution.md` + `06-destructive-operations.mdc` + `04-multi-project.mdc § Placement gate`. Missing playbook → **stop**. The review loop is run by the maintainer — do not invent one here.
 
-**Close:** write `HANDOFF.md` (not a migrate grant) and **stop**. Cursor later runs **ingest-handoff** on that tree.
+**Close:** write `HANDOFF.md` (not a migrate grant) and **stop**. The maintainer later runs **ingest-handoff** on that tree.

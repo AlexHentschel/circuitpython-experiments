@@ -110,6 +110,11 @@ from __future__ import annotations
 import asyncio
 import sys
 
+try:  # CircuitPython / MicroPython have ``sys.print_exception``; CPython does not.
+    from sys import print_exception as _print_exception
+except ImportError:
+    from traceback import print_exception as _print_exception
+
 from leds import WHITE, Token
 
 # Type hints only. ``typing`` does not exist on CircuitPython, so nothing after it in this block runs there.
@@ -414,11 +419,12 @@ class PlanetXNeoPixel:
                       ╰──────── Strip with `pixel_count` LEDs ────────╯
     ```
 
-    ``fill``, ``set_pixel``, ``rotate``, ``clear``, ``render_sequence``, ``render_pattern``, and ``set_brightness`` change the LEDs once
-    and then return right away, so you do not write ``await`` before them. ``show_sequence``, ``show_pattern`` and ``scroll_sequence``
-    take time, so you write ``await`` before them. These three calls give you a ``Token``, which is an object that tells you afterwards how the call
-    ended: ``token.was_completed`` is ``True`` if it ran to its own end, and ``token.is_expired`` is ``True`` if a later call took over
-    the LED strip before the call completed. The module docstring explains the two tiers and what happens when a call is interrupted.
+    ``fill``, ``set_pixel``, ``rotate``, ``clear``, ``render_sequence``, ``render_pattern``, and ``set_brightness`` change the LEDs once and then
+    return right away, so you do not write ``await`` before them. ``show_sequence``, ``show_pattern`` and ``scroll_sequence`` take time, so you write
+    ``await`` before them. These three calls give you a ``Token``, which is an object that tells you afterwards how the call ended:
+    ``token.was_completed`` is ``True`` if it ran to its own end, and ``token.is_expired`` is ``True`` once a later call has taken over the LED strip.
+    This also holds when the earlier call had already completed. The module docstring explains the two tiers and what happens when a call is
+    interrupted.
 
     By default, cell 0 of a ``PixelSequence`` lands on pixel 0 unless you pass ``start``. Cells that fall before pixel 0 or past the
     last LED are not shown. A ``RainbowRing``, which is a ``PlanetXNeoPixel`` with 8 LEDs in a circle, works the same way. The
@@ -461,6 +467,8 @@ class PlanetXNeoPixel:
     on the "only if" direction: it reads ``None`` as "already shut down", so a second ``deinit`` does nothing."""
 
     def __init__(self, *, port: Port, pixel_count: int, brightness: float = _DEFAULT_BRIGHTNESS) -> None:
+        if not isinstance(port, Port):
+            raise ValueError("PlanetXNeoPixel(): needs a GPIO port: J1 to J4.")
         if type(pixel_count) is not int:  # type check is strict; rejects ``bool`` even though ``bool`` is a subclass of ``int``
             raise TypeError(f"PlanetXNeoPixel(): 'pixel_count' must be an integer, got '{pixel_count}'")
         if pixel_count < 1:
@@ -472,9 +480,19 @@ class PlanetXNeoPixel:
         first, so its error messages name its own class."""
         self._pixel_count = pixel_count
         self._pin = port.pins[1]
-        self._token = Token()
         assert neopixel is not None, "neopixel is CircuitPython-only; tests must replace planetx.neopixel.neopixel"
-        self._pixels = neopixel.NeoPixel(self._pin, pixel_count, brightness=brightness, auto_write=False)
+        port.claim_jack()
+        pixels = None
+        try:
+            pixels = neopixel.NeoPixel(self._pin, pixel_count, brightness=brightness, auto_write=False)
+            self._pixels = pixels
+            self._port = port
+            self._token = Token()
+        except Exception:
+            if pixels is not None:
+                pixels.deinit()
+            port.release_jack()
+            raise
 
     def _acquire(self) -> Token:
         """Start a new strip-operation generation.
@@ -851,10 +869,14 @@ class PlanetXNeoPixel:
         if self._token is None:  # ``self._token`` is ``None`` if and only if ``deinit`` has run, as per attribute docs on this class
             return
         self._acquire()
-        pixels = self._pixels
-        self._pixels = None
         self._token = None
-        pixels.deinit()
+        try:
+            self._pixels.deinit()  # deinit only runs once (then _token is none and exits early); for properly initialized PlanetXNeoPixel, ``_pixels`` is never None
+        except Exception as error:
+            _print_exception(error)
+        self._pixels = None
+        self._port.release_jack()  # deinit only runs once (then _token is none and exits early); for properly initialized PlanetXNeoPixel, ``_port`` is never None
+        self._port = None
 
 
 def _write_wrapped(pixels, pixel_count: int, cells: tuple[RGBcolor, ...], first: int, last: int, offset: int) -> None:
@@ -954,6 +976,8 @@ class RainbowRing(PlanetXNeoPixel):
     def __init__(self, *, port: Port, brightness: float = _DEFAULT_BRIGHTNESS) -> None:
         # Skips ``PlanetXNeoPixel.__init__`` on purpose: its checks are for a caller-supplied ``pixel_count``, and the ring's is fixed.
         # Checks on the ring's own arguments go here, with ``RainbowRing()`` in their messages.
+        if not isinstance(port, Port):
+            raise ValueError("RainbowRing(): needs a GPIO port: J1 to J4.")
         self._init_strip(port, RAINBOW_RING_PIXELS, brightness)
 
     async def scroll_rotate(

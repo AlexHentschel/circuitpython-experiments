@@ -1,0 +1,39 @@
+SSH keys on macOS
+================================================================================
+Docs: https://docs.github.com/en/authentication/connecting-to-github-with-ssh
+
+Generate a key
+================================================================================
+* Personal key (Ed25519)
+  $> ssh-keygen -t ed25519 -C "you@example.com"
+  Accept the default file (~/.ssh/id_ed25519) and set a passphrase.
+* Separate key for a role or service (own file name)
+  $> ssh-keygen -t ed25519 -C "service-role" -f ~/.ssh/id_ed25519_service
+
+Load keys into the ssh-agent, passphrase in the macOS keychain
+================================================================================
+* Start the agent (normally already running on macOS)
+  $> eval "$(ssh-agent -s)"
+* In ~/.ssh/config:
+      Host *
+        AddKeysToAgent yes
+        UseKeychain yes
+        IdentityFile ~/.ssh/id_ed25519
+* Add the key and store its passphrase in the keychain
+  $> ssh-add --apple-use-keychain ~/.ssh/id_ed25519
+
+Agent forwarding
+================================================================================
+Lets a remote host use your local keys. Enable it only for hosts you trust, in
+~/.ssh/config:
+      Host <trusted-host>
+        ForwardAgent yes
+
+Managing loaded keys
+================================================================================
+* List loaded keys
+  $> ssh-add -l
+* Remove one key from the agent
+  $> ssh-add -d ~/.ssh/<key-file>
+* Remove all keys from the agent
+  $> ssh-add -D

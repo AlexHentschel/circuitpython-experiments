@@ -1,0 +1,28 @@
+# Deployment 48, 2026-12-30 22:43, code_stage4e.py -> /code.py (git blob 8f7a3c6ec8fad884811a1141226331a0f0d9fb7c, TRACE = False: no bus trace, the real load) and planetx/motor.mpy (git blob 86235486530a3b405cbc504cd3120d9360602c0b, mpy-cross 10.3.0 with -s planetx/motor.py, from lib/planetx/motor.py git blob bde3dc59f274b70bc1fecf9491d403f2cdc30ca5; only a comment of motor.py changed since run 47)
+# Functional fingerprints (mpy-cross -O3 blobs) of all 22 library sources are equal to run 47's: planetx/motor.py 81db38eb640a35d0a0cd0a646005207aca859913, combined ad9e6f1c800c84db073fe7455c7cfc6b (per-file fingerprints and sources kept locally). Library base commit bfa43e4, working tree uncommitted. Host suite 1669 passed before the write; board files checked byte-equal to the build (cmp) after it.
+# Nezha V 1.0.2 (printed below), powered on by Alex before run 47 (about 22:25), not power-cycled since; motors C on M3, D on M4 (not re-confirmed after the swap); no hands needed. Capture: python -u scripts/read_serial_log.py, started before the write, stopped after 'Code done running'.
+# reading /dev/cu.usbmodem0740D10F1BE91 at 115200 baud for 240.0s (read-only, no writes)
+[22:43:07] soft reboot
+[22:43:07] [2K[0Gcode.py output:
+[22:43:07] ]0;🐍Wi-Fi: off | code.py | 10.3.0\Stage 4e: motor stress test on M3, M4
+[22:43:07] Nezha motor controller firmware version: V 1.0.2 (raw 01 00 02)
+[22:43:19] starting counts: motor 1 -36428, motor 2 230882; stray zeros in the preparation 0; 60 turns per motor
+[22:43:43] reads [1001, 567], turns finished [11, 9], cut short [49, 51], stops 313, retries 223, stray zeros 0, read errors 0, 35 s
+[22:43:43] RESULT STRESS PASS: no wrong value, no stalled turn, no read error; reads [1001, 567], turns finished [11, 9], cut short [49, 51], stops 313, retries 223, stray zeros 0, read errors 0, 35 s
+[22:43:43] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[22:43:43] Code done running.
+[22:43:43] [2K[0GAuto-reload is on. Simply save files over USB to run them or enter REPL to disable.
+[22:43:43] 
+[22:43:43] Press any key to enter the REPL. Use CTRL-D to reload.
+Traceback (most recent call last):
+  File "/Users/alex/Development/VsCode/CircuitPython/2026-09_Exp16_BPI-Bit-S2_CircuitPy_PlanetX/scripts/read_serial_log.py", line 120, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/Users/alex/Development/VsCode/CircuitPython/2026-09_Exp16_BPI-Bit-S2_CircuitPy_PlanetX/scripts/read_serial_log.py", line 107, in main
+    raw = ser.readline()  # read-only; this script never calls ser.write()
+  File "/Users/alex/Development/PythonVEs/CircuitPython_3.13_VsCode/lib/python3.13/site-packages/serial/serialposix.py", line 565, in read
+    ready, _, _ = select.select([self.fd, self.pipe_abort_read_r], [], [], timeout.time_left())
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt
+# (The KeyboardInterrupt traceback above is the capture stopped by the assistant with SIGINT after the run had ended; it is not a board error.)
+# Alex confirmed afterwards (2026-12-30): motors C on M3 and D on M4 after the Nezha swap.

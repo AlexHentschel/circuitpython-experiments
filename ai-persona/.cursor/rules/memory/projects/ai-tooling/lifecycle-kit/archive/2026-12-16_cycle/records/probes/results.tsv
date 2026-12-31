@@ -1,0 +1,47 @@
+id	arm	model	correct	facts	key_file_reached	tokens	note
+Q10	v0	haiku	1	11	1	57973	tooling.md grep; both extensions named
+Q11	v0	haiku	1	1	1	52034	1954 µs; grep hits incl. perf concept
+Q03	v0	haiku	1	11	1	44466	full_network + SSRN browser; MONITORING grep
+Q04	v0	haiku	1	111	1	59294	ZERO_READ_BUG.md first; power-cycle Nezha
+Q07	v0	haiku	1	11	1	61003	exp14 SESSION_LOG L217; _render_colmajor + LOAD_FAST
+Q01	v0	haiku	1	111	1	59282	MONITORING L40-60; reset + watcher 0.2 s
+Q09	v0	haiku	1	11	1	63690	CHANGELOG grep; 2026-04-21 recurrence gap
+Q08	v0	haiku	1	111	1	68829	exp16 SESSION_LOG L1619 + CONCLUSIONS.archive; verb grid
+Q05	v0	haiku	1	11	1	65607	SESSION_LOG + CONTEXT; Nezha2, ports belong to the board
+Q12	v0	haiku	1	11	1	63724	tooling.md L177-200; pdb/code.py, venv pytest
+Q06	v0	haiku	1	111	1	69153	CONCLUSIONS grep; P13/P14 2026-09-11
+Q13	v0	haiku	1	11	1	61850	WS card L105; one out-of-scope Docs-tool call denied (no effect)
+Q02	v0	haiku	1	111	1	73541	MONITORING L50-61; counter-incident
+Q02	v0	sonnet	1	111	1	42311	calibration; MONITORING L55-59 via grep
+Q02	v2	haiku	1	111	1	70109	compact live entry + archive; counter-incident quote from archive
+Q03	v2	haiku	1	11	1	59254	compact live entry; one stray artifact-tool call denied (no effect)
+Q01	v2	haiku	1	111	1	60374	compact entry + archive; one stray artifact-tool call rejected
+Q02	v2	sonnet	1	111	1	54138	calibration; compact live entry suffices
+Q05	v0	sonnet	1	11	1	37178	calibration; grep only
+Q05	v3	sonnet	1	11	1	42848	calibration; CONTEXT.history + SESSION_LOG via grep
+Q04	v3	haiku	1	111	1	57977	ZERO_READ_BUG.md via indexes
+Q05	v3	haiku	1	11	1	66799	SESSION_LOG L75-78 + CONTEXT.history; one stray artifact-tool call denied
+Q06	v3	haiku	1	111	1	68446	CONCLUSIONS.archive (moved row) + SESSION_LOG
+Q09	v0	sonnet	1	11	1	46773	calibration; CHANGELOG L645
+Q09	v4	sonnet	1	11	1	44285	calibration; CHANGELOG.archive via grep
+Q08	v4	haiku	1	111	1	65085	SESSION_LOG.archive L1553 + CONCLUSIONS.archive
+Q07	v4	haiku	1	11	1	64549	exp14 SESSION_LOG.archive L31-40; one stray describe_capabilities call (no file read)
+Q09	v4	haiku	1	11	1	49309	CHANGELOG.archive L394; stray artifact-tool call denied
+Q12	v0	sonnet	1	11	1	38326	calibration; one grep
+Q12	v5	sonnet	1	11	1	38618	calibration; grep hit in tooling-host-testing.md
+Q11	v5	haiku	1	1	1	64773	circuitpython-runtime-timings.md via grep
+Q10	v5	haiku	1	11	1	59681	tooling.md hub (concept stayed in hub)
+Q12	v5	haiku	1	11	1	57822	tooling-host-testing.md; one stray misspelled tool call
+Q13	v7	haiku	1	11	1	47168	close sweep; WS card via grep
+Q07	v7	haiku	1	11	1	60809	close; exp14 SESSION_LOG.archive L31-40
+Q04	v7	haiku	1	111	1	56919	close; ZERO_READ_BUG.md
+Q08	v7	haiku	1	111	1	64613	close; exp16 SESSION_LOG.archive L1553
+Q06	v7	haiku	1	111	1	57509	close; archive pointer; noted live Disputed row still says cable unverified (fixed in v7 after this run)
+Q05	v7	haiku	1	11	1	62512	close; CONTEXT.history 2026-12-10 (night)
+Q11	v7	haiku	1	1	1	60271	close; circuitpython-runtime-timings.md
+Q09	v7	haiku	1	11	1	72750	close; CHANGELOG.archive L396
+Q01	v7	haiku	1	111	1	57097	close; compact entry + archive; one stray artifact-guide call
+Q02	v7	haiku	1	111	1	57813	close; MONITORING L36-46
+Q10	v7	haiku	1	11	1	58798	close; tooling.md hub; one stray artifact call
+Q03	v7	haiku	1	11	1	58685	close; MONITORING L88-94; one stray docs-tool call denied
+Q12	v7	haiku	1	11	1	54569	close; tooling-host-testing.md; one stray artifact call denied

@@ -19,8 +19,8 @@ Display architecture: [`lib/display/README.md`](lib/display/README.md).
 | LEDs | Onboard 5×5 WS2812 (25 NeoPixels), `board.NEOPIXEL` (GPIO18), brightness cap 0.20 |
 | Wiring | Column-major, right-to-left. Logical (0,0) = top-left. Strip index `row + 20 - column * 5` |
 | Buttons A/B | Onboard, `board.BUTTON_A` / `board.BUTTON_B` (active-low) |
-| Buttons C/D | [ElecFreaks PlanetX Push Button Module](https://wiki.elecfreaks.com/en/microbit/sensor/planet-x-sensors/Plant_X_EF05017/) on Nezha2 **J3** (P13/P14) = `board.IO13` / `board.IO14`. Port map: `Nezha2.J1`–`Nezha2.J4`. |
-| Nezha2 I2C | All IIC interface ports share one bus: silk **P19 = SCL**, **P20 = SDA** (`board.SCL` / `board.SDA`). `Nezha2.I2C`. |
+| Buttons C (blue) / D (red) | [ElecFreaks PlanetX Push Button Module](https://wiki.elecfreaks.com/en/microbit/sensor/planet-x-sensors/Plant_X_EF05017/) on Nezha2 **J3** (P13/P14) = `board.IO13` / `board.IO14`. Port map: `Nezha2.J1`–`Nezha2.J4`. |
+| Nezha2 I2C | All IIC interface ports share one bus: silk **P19 = SCL**, **P20 = SDA** (`board.SCL` / `board.SDA`). `Nezha2.I2C` holds one `busio.I2C`, opened by `init()` (creating a motor or an `I2CDevice` calls it for you); motors and I2C sensors (`I2CDevice(address, port=Nezha2.I2C)`) all share it, and `Nezha2.I2C.scan()` lists what answers. |
 
 ### Port mapping from Nezha2 interfaces → `board.IOn` (the BPI-Bit-S2's CircuitPython name for goldfinger pin)
 
@@ -94,7 +94,7 @@ Student-API stability target (5×5 → later 8×8): [`Notes/student-api-portabil
 ```
 lib/display/       5×5 display package (fork of Exp14; work here, not in Exp14)
 lib/buttons.py      Async onboard buttons (`Button`, `OnboardButtons`): one handler per press and per release
-lib/planetx/        PlanetX modules (`Nezha2.J1`–`Nezha2.J4` GPIO interface ports; shared `Nezha2.I2C` bus; `PlanetXButtonSensor` C/D)
+lib/planetx/        PlanetX modules (`Nezha2.J1`–`Nezha2.J4` GPIO interface ports; shared `Nezha2.I2C` bus and `I2CDevice`; `PlanetXButtonSensor` C/D)
 code_stage0-5.py    Stage scripts (which one runs: `.vscode/cpfiles.txt`). Stages 0–3 confirmed on the current or recorded API. Stage 4 (PlanetX light, ring, motor) is the active manifest line and stopped on the first motor read. Stage 5 (polished font stepper) is commented.
 scripts/            Human-run deploy + font-build scripts (see § Deploy)
 .vscode/            Per-experiment CircuitPythonSync config + tasks.json + cpfiles.txt
@@ -110,6 +110,13 @@ A local `ai-notes/` folder may exist as a gitignored working store; this tree do
 |------|--------|
 | Display package architecture | [`lib/display/README.md`](lib/display/README.md) |
 | Host tests (local interpreter path) | [`tests/README.md`](tests/README.md) |
+| Host-test redundancy analysis (2026-12-30): whether the suite has large overlapping bloat | [`Notes/test-redundancy-analysis.md`](Notes/test-redundancy-analysis.md) |
+| Host-test coverage-gap analysis (2026-12-30): missing functional tests and edge cases | [`Notes/test-coverage-gap-analysis.md`](Notes/test-coverage-gap-analysis.md) |
+| Orchestrator overview (2026-12-30): done work, open items, priorities, human time | [`Notes/orchestrator-overview.md`](Notes/orchestrator-overview.md) |
+| L2/L3 execution plan (2026-12-30): applied and committed `f5ecc26`; board check still open | [`Notes/l2-l3-execution-plan.md`](Notes/l2-l3-execution-plan.md) |
+| L2/L3 board check (2026-12-30): library applied; board sitting still open | [`Notes/l2-l3-board-check.md`](Notes/l2-l3-board-check.md) |
+| GPIO jack occupancy and a later per-wire split | [`Notes/gpio-wire-occupancy.md`](Notes/gpio-wire-occupancy.md) |
+| PlanetX GPIO Adapter EF05052: signal wires S1 and S2 | [`Notes/hardware/EF05052_gpio-adapter.md`](Notes/hardware/EF05052_gpio-adapter.md) |
 | Spec / working prefs | [`Notes/overall_goal.md`](Notes/overall_goal.md) |
 | Student-API portability (5×5 → 8×8) | [`Notes/student-api-portability.md`](Notes/student-api-portability.md) |
 | Exp14 vs. Exp16 `lib/display/` divergence (maintainer-facing) | [`Notes/exp14-divergence.md`](Notes/exp14-divergence.md) |

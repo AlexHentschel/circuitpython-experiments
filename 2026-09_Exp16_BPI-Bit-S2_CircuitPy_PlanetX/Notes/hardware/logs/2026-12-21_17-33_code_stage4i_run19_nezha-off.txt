@@ -1,0 +1,13 @@
+Serial console log of code_stage4i.py (hands-on bench) with the Nezha switched off at the start, on the board (BPI-Bit-S2, CircuitPython
+10.3.0, UID 0740D10F1BE9; Nezha V2 firmware V 1.0.2), deployment 19 of Notes/hardware/EF05071_speed-and-arrival-log.md. Started by the file
+write; captured read-only. Result: RuntimeError (no pull-ups) when the first motor is created; hardware note C28 (1).
+
+[17:33:14] ]0;🐍Wi-Fi: off | Done | 10.3.0\[2K[0GAuto-reload is on. Simply save files over USB to run them or enter REPL to disable.
+[17:33:14] 
+[17:33:14] Press any key to enter the REPL. Use CTRL-D to reload.
+[17:33:20] soft reboot
+[17:33:20] [2K[0Gcode.py output:
+[17:33:21] ]0;🐍Wi-Fi: off | code.py | 10.3.0\
+[17:33:22] Stage 4i: the hands-on tests V2 and V3. Creating the motors (the first write to the Nezha).
+[17:33:22] RESULT construct attempt 1: RuntimeError: No pull up found on SDA or SCL; check your wiring
+[17:33:22] [4i] switch the Nezha on, then press A to try again

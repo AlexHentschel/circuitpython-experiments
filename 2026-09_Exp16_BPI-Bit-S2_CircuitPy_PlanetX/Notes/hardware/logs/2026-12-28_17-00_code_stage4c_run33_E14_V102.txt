@@ -1,0 +1,70 @@
+# Deployment 33, 2026-12-28 17:00, code_stage4c.py -> /code_stage4c.py (blob 8da0bc7: E14 without the import), autorun variant -> /code.py (blob ab7a49e: EXPERIMENTS (14,)); library as deployment 29
+# Nezha firmware V 1.0.2, not power-cycled since deployment 29; motor C on M3, motor D on M4; port M1 empty. No hands needed
+# Captured with scripts/read_serial_log.py (read-only), 180 s window
+[17:00:32] soft reboot
+[17:00:32] [2K[0Gcode.py output:
+[17:00:32] ]0;🐍Wi-Fi: off | code.py | 10.3.0\
+[17:00:40] I2C devices that answer on the Nezha2 bus: ['0x10'] (0x10 is the motor controller)
+[17:00:40] Nezha motor controller firmware version: V 1.0.2 (raw 01 00 02)
+[17:00:40] Stage 4c: motor test bench. Motors on M3, M4.
+[17:00:40] C (blue) go, D (red) stop, B next, A previous. The experiments:
+[17:00:40]   E0: rest readings, one small turn per motor
+[17:00:40]   E1: start at 20/50/100 percent, one motor at a time
+[17:00:40]   E2: both motors: start at different speeds
+[17:00:40]   E3: both motors: turn at different speeds with gather
+[17:00:40]   E4: leak test: a fast turn starts while a slow turn runs
+[17:00:40]   E5: raw frames: speed limit with a motor number
+[17:00:40]   E6: raw frames: port 0 as all motors
+[17:00:40]   E7: stop one motor, go_to on both
+[17:00:40]   E8: one motor: go_to path byte, TURNS, SECONDS, go_home, raw count sign
+[17:00:40]   E9: independent turn sequences on both motors
+[17:00:40]   E10: a move while the shaft still turns; wait_for_halt
+[17:00:40]   E11: low speeds: the count while driven and after a stop
+[17:00:40]   E12: a move whose shaft does not start: empty ports; speed 7
+[17:00:40]   E13: start delay: 50 starts per motor at 5 to 8 percent
+[17:00:40]   E14: command paths: start during go_home, start(0), turn(0), timed turn, go_to next to its target
+[17:00:40] selected E0: rest readings, one small turn per motor
+[17:00:40] 
+[17:00:40] === E14: command paths: start during go_home, start(0), turn(0), timed turn, go_to next to its target ===
+[17:00:40] [E14] step 1/5: M3: go_home in a task; M3.start during the drive home, M4.start meanwhile
+[17:00:40] [E14] M3 start during go_home: MotorError: motor M3 is driving home: wait for go_home() to finish before start()
+[17:00:41] [E14] M4 start during the drive home of M3: moved 903 tenths
+[17:00:41] [E14] M3 go_home: completed=True, expired=False
+[17:00:42] [E14] M3 start after go_home: moved 944 tenths
+[17:00:42] [E14] step 2/5: start(0) after a running start, both motors
+[17:00:43] [E14] M3 start(0): turned 2698 tenths in 0.5 s, still=True, drift after the stop 0 tenths
+[17:00:44] [E14] M4 start(0): turned 2667 tenths in 0.5 s, still=True, drift after the stop 0 tenths
+[17:00:44] [E14] step 3/5: turn(0) in DEGREES, TURNS and SECONDS, then with a turning shaft, both motors
+[17:00:44] [E14] M3 turn(0, unit=DEGREES): completed=True, expired=False, 0 ms
+[17:00:44] [E14] M3 turn(0, unit=TURNS): completed=True, expired=False, 0 ms
+[17:00:44] [E14] M3 turn(0, unit=SECONDS): completed=True, expired=False, 0 ms
+[17:00:44] [E14] M3 turn(0) while the shaft turns: the count moved 730 tenths in 0.2 s afterwards
+[17:00:44] [E14] M4 turn(0, unit=DEGREES): completed=True, expired=False, 0 ms
+[17:00:44] [E14] M4 turn(0, unit=TURNS): completed=True, expired=False, 0 ms
+[17:00:44] [E14] M4 turn(0, unit=SECONDS): completed=True, expired=False, 0 ms
+[17:00:45] [E14] M4 turn(0) while the shaft turns: the count moved 712 tenths in 0.2 s afterwards
+[17:00:45] [E14] step 4/5: M3: a timed turn from rest and after a running start; the empty port M1
+[17:00:48] [E14] M3 turn(1, SECONDS): 1027 ms from rest, 1155 ms after a running start (completed=True)
+[17:00:49] [E14] empty port M1 turn(1, SECONDS): completed=True, 1070 ms
+[17:00:49] [E14] step 5/5: go_to(0, direction) with the shaft 0.2 degrees from its target, both sides, both motors
+[17:00:49] [E14] M3 go_to(0, CLOCKWISE), target -2 tenths away: completed=True, 7 ms, the count moved 0 tenths
+[17:00:49] [E14] M3 go_to(0, COUNTERCLOCKWISE), target -2 tenths away: completed=True, 8 ms, the count moved 0 tenths
+[17:00:49] [E14] M3 go_to(0, SHORTEST), target -2 tenths away: completed=True, 7 ms, the count moved 0 tenths
+[17:00:49] [E14] M3 go_to(0, CLOCKWISE), target +2 tenths away: completed=True, 8 ms, the count moved 0 tenths
+[17:00:49] [E14] M3 go_to(0, COUNTERCLOCKWISE), target +2 tenths away: completed=True, 8 ms, the count moved 0 tenths
+[17:00:49] [E14] M3 go_to(0, SHORTEST), target +2 tenths away: completed=True, 7 ms, the count moved 0 tenths
+[17:00:49] [E14] M4 go_to(0, CLOCKWISE), target -2 tenths away: completed=True, 7 ms, the count moved 0 tenths
+[17:00:49] [E14] M4 go_to(0, COUNTERCLOCKWISE), target -2 tenths away: completed=True, 8 ms, the count moved 0 tenths
+[17:00:49] [E14] M4 go_to(0, SHORTEST), target -2 tenths away: completed=True, 7 ms, the count moved 0 tenths
+[17:00:49] [E14] M4 go_to(0, CLOCKWISE), target +2 tenths away: completed=True, 7 ms, the count moved 0 tenths
+[17:00:49] [E14] M4 go_to(0, COUNTERCLOCKWISE), target +2 tenths away: completed=True, 7 ms, the count moved 0 tenths
+[17:00:49] [E14] M4 go_to(0, SHORTEST), target +2 tenths away: completed=True, 9 ms, the count moved 0 tenths
+[17:00:49] RESULT E14 PASS: start during go_home raises, start(0) stops, turn(0) does nothing, a timed turn stops first, go_to next to its target does not turn
+[17:00:49] RESULTS E0=- E1=- E2=- E3=- E4=- E5=- E6=- E7=- E8=- E9=- E10=- E11=- E12=- E13=- E14=PASS
+[17:00:49] 
+[17:00:52] AUTORUN done: E14
+[17:00:52] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[17:00:52] Code done running.
+[17:00:52] [2K[0GAuto-reload is on. Simply save files over USB to run them or enter REPL to disable.
+[17:00:52] 
+[17:00:52] Press any key to enter the REPL. Use CTRL-D to reload.

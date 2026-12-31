@@ -1,0 +1,32 @@
+Homebrew (macOS package manager)
+================================================================================
+Docs: https://docs.brew.sh
+
+Terms
+* Formula: a package (command-line tool or library).
+* Cask:    a graphical app (e.g. `brew install --cask visual-studio-code`).
+* Tap:     a Git repository of formulae.
+* Cellar:  where Homebrew keeps installed formulae on this machine.
+
+Everyday commands
+================================================================================
+* Update Homebrew itself, then upgrade outdated packages
+  $> brew update && brew upgrade
+* Information on a formula (versions, dependencies, caveats)
+  $> brew info <formula>
+* Installed versions
+  $> brew list --versions <formula>
+* Keep a formula at its current version / release it
+  $> brew pin <formula>
+  $> brew unpin <formula>
+  $> brew list --pinned
+* Several major versions side by side use versioned formulae, e.g.
+  $> brew install python@3.13
+  Switch which one is linked:
+  $> brew unlink <formula> && brew link <formula@version>
+* Remove a formula
+  $> brew uninstall <formula>
+* Remove old versions and caches
+  $> brew cleanup
+* Check the setup for problems
+  $> brew doctor

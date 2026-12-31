@@ -1,0 +1,32 @@
+# Deployment 39, 2026-12-30 02:31, code_stage4e.py -> /code.py (blob b8be40a, the same bytes as deployment 38, rewritten with --force to restart the program); library as deployment 35 (.mpy from commit a70e0ee)
+# Nezha firmware V 1.0.2, switched off and on by Alex just before the run; motors C on M3, D on M4
+[02:31:49] soft reboot
+[02:31:49] [2K[0Gcode.py output:
+[02:31:50] ]0;🐍Wi-Fi: off | code.py | 10.3.0\Stage 4e: motor stress test on M3, M4
+[02:31:50] Nezha motor controller firmware version: V 1.0.2 (raw 01 00 02)
+[02:31:53] STRAY ZERO in the preparation on M4, 3.415 s after the start; the last bus events (time before the last fetch):
+[02:31:53]      -65.37 ms  R 0x46 M4 00 00 00 00
+[02:31:53]      -63.45 ms  W 0x46 M4 
+[02:31:53]      -57.56 ms  R 0x46 M4 00 00 00 00
+[02:31:53]      -54.84 ms  W 0x46 M4 
+[02:31:53]      -48.77 ms  R 0x46 M4 00 00 00 00
+[02:31:53]      -46.88 ms  W 0x46 M4 
+[02:31:53]      -40.99 ms  R 0x46 M4 00 00 00 00
+[02:31:53]      -38.24 ms  W 0x46 M4 
+[02:31:53]      -32.17 ms  R 0x46 M4 00 00 00 00
+[02:31:53]      -30.24 ms  W 0x46 M4 
+[02:31:53]      -24.35 ms  R 0x46 M4 00 00 00 00
+[02:31:53]      -21.45 ms  W 0x70 M4 
+[02:31:53]      -14.04 ms  W 0x46 M4 
+[02:31:53]       -7.72 ms  R 0x46 M4 00 00 00 00
+[02:31:53]       -5.83 ms  W 0x46 M4 
+[02:31:53]        0.00 ms  R 0x46 M4 0B 00 00 00
+[02:31:58] starting counts: motor 1 -21600, motor 2 36003; stray zeros in the preparation 1; 60 turns per motor
+[02:32:24] all-zero angle replies (the first replies of a retry included, preparation and test): 13
+[02:32:24] reads [831, 514], turns finished [9, 13], cut short [51, 47], stops 331, retries 219, stray zeros 0, read errors 0, 34 s
+[02:32:24] RESULT STRESS PASS: no wrong value, no stalled turn, no read error; reads [831, 514], turns finished [9, 13], cut short [51, 47], stops 331, retries 219, stray zeros 0, read errors 0, 34 s
+[02:32:24] ]0;🐍Wi-Fi: off | Done | 10.3.0\
+[02:32:24] Code done running.
+[02:32:24] [2K[0GAuto-reload is on. Simply save files over USB to run them or enter REPL to disable.
+[02:32:24] 
+[02:32:24] Press any key to enter the REPL. Use CTRL-D to reload.

@@ -19,12 +19,11 @@ Specifically, the emoji is ``WIDTH`` bytes, each byte representing one column of
 Identical convention applies for ``ARROWS``.
 
 Name lists ``EMOJI_NAMES`` and ``ARROW_NAMES`` are ordered tuples of
-strings that describe which emoji/arrow lives at each slot. ``core.py``
-consumes these lists at import time to populate the user-facing
-``Emojis`` / ``Arrows`` classes whose attributes are ``Icon`` instances
-backed by the matching slice. Any name-vs-byte drift therefore surfaces
-as a single-place mismatch in this file, not as silent slot corruption
-across the API.
+strings that describe which emoji/arrow lives at each slot. The user-facing
+``Emojis`` / ``Arrows`` classes in ``icon_sets.py`` write the same names out,
+each with its slot, as ``Icon`` instances backed by the matching slice; a host
+test checks them against these lists, so a name added, removed or moved here
+must be changed there too.
 
 Bitmaps are converted from Exp09 ``microbit.Image.*`` 25-byte row-major
 (brightness 0–9, any non-zero = on) to this column-major 1-bit form.

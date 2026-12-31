@@ -1,8 +1,8 @@
-"""ElecFreaks PlanetX push-button module: buttons C and D.
+"""ElecFreaks PlanetX push-button module: button C (blue) and button D (red).
 
 Plug the module into one of the Nezha2's GPIO interface ports (J1 to J4) and pass that port to the constructor
 with ``port=``. Then set a handler for each button event you care about, and run the buttons:
-
+```
     import asyncio
     from planetx import Nezha2, PlanetXButtonSensor
 
@@ -19,7 +19,7 @@ with ``port=``. Then set a handler for each button event you care about, and run
         await buttons.run()
 
     asyncio.run(main())
-
+```
 As long as the buttons are supposed to be active, the ``run()`` method needs to keep running.
 Handlers are only called while ``buttons.run()`` is running, and it runs forever. Handlers
 work the same way as for the board's A and B buttons (the ``buttons`` module has more examples):
@@ -34,7 +34,7 @@ work the same way as for the board's A and B buttons (the ``buttons`` module has
   program keep running. The next event of the same button waits until the handler returns.
 
 To watch the board's A and B buttons as well, make one object for each and run both:
-
+```
     import asyncio
     from buttons import OnboardButtons
     from planetx import Nezha2, PlanetXButtonSensor
@@ -46,7 +46,7 @@ To watch the board's A and B buttons as well, make one object for each and run b
         await asyncio.gather(buttons_ab.run(), buttons_cd.run())
 
     asyncio.run(main())
-
+```
 Each module you plug in is its own ``PlanetXButtonSensor``. With two modules on J3 and J4, you
 construct two objects, and each one has its own ``button_c`` and ``button_d``.
 """
@@ -69,7 +69,7 @@ except ImportError:
 
 class PlanetXButtonSensor:
     """One PlanetX push-button module with two buttons labelled ``C`` and ``D`` on the module,
-    which the code calls ``button_c`` and ``button_d``.
+    which the code calls ``button_c`` and ``button_d``. Button C is blue and button D is red.
 
     Each of ``button_c`` and ``button_d`` has ``on_pressed`` and ``on_released`` to set its handlers.
     Setting a handler to ``None`` means that event does nothing. ``run()`` processes the events of
@@ -79,9 +79,9 @@ class PlanetXButtonSensor:
 
     def __init__(self, c_pin: Pin | None = None, d_pin: Pin | None = None, *, port: Port | None = None) -> None:
         """Create a PlanetXButtonSensor for a module plugged into the GPIO interface ``port`` (J1 to J4). Example:
-
+        ```
             buttons = PlanetXButtonSensor(port=Nezha2.J3)
-
+        ```
         If the module is wired to other pins, pass ``c_pin`` and ``d_pin`` instead of ``port``.
         Pass board pin objects such as ``board.IO13``, not the integer 13;
         see the project README's "Port mapping" section for the J1-J4/IIC table, or
@@ -91,10 +91,19 @@ class PlanetXButtonSensor:
         if port is not None:
             if c_pin is not None or d_pin is not None:
                 raise ValueError("provide either parameter `port` or the pair `c_pin` and `d_pin`, not both")
+            if not isinstance(port, Port):
+                raise ValueError("The button module needs a GPIO port: J1 to J4.")
+            port.claim_jack()
             c_pin, d_pin = port.pins
         elif c_pin is None or d_pin is None:
             raise ValueError("port= or c_pin and d_pin are required")
-        self._c, self._d = _make_buttons(c_pin, d_pin)
+        try:
+            self._c, self._d = _make_buttons(c_pin, d_pin)
+            self._port = port
+        except Exception:
+            if port is not None:
+                port.release_jack()
+            raise
 
     @classmethod
     def _from_buttons(cls, button_c: _Switch, button_d: _Switch) -> PlanetXButtonSensor:
@@ -102,7 +111,14 @@ class PlanetXButtonSensor:
         obj = cls.__new__(cls)
         obj._c = button_c
         obj._d = button_d
+        obj._port = None
         return obj
+
+    def _release_port(self) -> None:
+        """Releases the port currently occupied by this button sensor (if any). Never raises. Private service method."""
+        if self._port is not None:
+            self._port.release_jack()  # never raises (see ``Port.release_jack`` documentation)
+            self._port = None
 
     def deinit(self) -> None:
         """Turn the scanners off and release the GPIO pins for buttons C and D.
@@ -111,17 +127,18 @@ class PlanetXButtonSensor:
         ``buttons.deinit()`` returns. A ``run()`` task that is running stops by itself: the handler
         already running finishes, then ``run()`` raises ``RuntimeError``.
         """
-        self._c._deinit()
-        self._d._deinit()
+        self._c._deinit()  # never raises (see ``_Switch._deinit`` documentation)
+        self._d._deinit()  # never raises (see ``_Switch._deinit`` documentation)
+        self._release_port()  # never raises
 
     @property
     def button_c(self) -> _Switch:
-        """Button C. Set its handlers with ``on_pressed`` and ``on_released``."""
+        """Button C, blue. Set its handlers with ``on_pressed`` and ``on_released``."""
         return self._c
 
     @property
     def button_d(self) -> _Switch:
-        """Button D. Set its handlers with ``on_pressed`` and ``on_released``."""
+        """Button D, red. Set its handlers with ``on_pressed`` and ``on_released``."""
         return self._d
 
     async def run(self) -> None:
@@ -134,4 +151,8 @@ class PlanetXButtonSensor:
         is printed and the buttons keep running. When this task ends, for example because it was
         cancelled, both GPIO pins are released, and this object cannot run again.
         """
-        await asyncio.gather(self._c._run(), self._d._run())
+        try:
+            await asyncio.gather(self._c._run(), self._d._run())
+        finally:
+            # ``_run`` deinits each switch when the task ends; free the jack then too, not only in ``deinit()``.
+            self._release_port()
