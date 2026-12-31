@@ -113,7 +113,7 @@ A local `ai-notes/` folder may exist as a gitignored working store; this tree do
 | Host-test redundancy analysis (2026-12-30): whether the suite has large overlapping bloat | [`Notes/test-redundancy-analysis.md`](Notes/test-redundancy-analysis.md) |
 | Host-test coverage-gap analysis (2026-12-30): missing functional tests and edge cases | [`Notes/test-coverage-gap-analysis.md`](Notes/test-coverage-gap-analysis.md) |
 | Orchestrator overview (2026-12-30): done work, open items, priorities, human time | [`Notes/orchestrator-overview.md`](Notes/orchestrator-overview.md) |
-| L2/L3 execution plan (2026-12-30): applied on the host; not committed | [`Notes/l2-l3-execution-plan.md`](Notes/l2-l3-execution-plan.md) |
+| L2/L3 execution plan (2026-12-30): applied and committed `f5ecc26`; board check still open | [`Notes/l2-l3-execution-plan.md`](Notes/l2-l3-execution-plan.md) |
 | L2/L3 board check (2026-12-30): library applied; board sitting still open | [`Notes/l2-l3-board-check.md`](Notes/l2-l3-board-check.md) |
 | GPIO jack occupancy and a later per-wire split | [`Notes/gpio-wire-occupancy.md`](Notes/gpio-wire-occupancy.md) |
 | PlanetX GPIO Adapter EF05052: signal wires S1 and S2 | [`Notes/hardware/EF05052_gpio-adapter.md`](Notes/hardware/EF05052_gpio-adapter.md) |

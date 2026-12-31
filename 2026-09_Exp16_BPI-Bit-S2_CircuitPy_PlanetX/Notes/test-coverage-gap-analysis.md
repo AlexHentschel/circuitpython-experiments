@@ -1,7 +1,7 @@
 # Host-test functional coverage and edge-case analysis (Exp16)
 
 **Audience:** a later AI session. Not a student document.
-**Date:** 2026-12-30. The analysis itself changed no test and no library file. Later the same day Alex asked to add the safe missing tests; those additions are in § Tests added after the analysis. Later still the same day L2/L3 were applied: suite **1648 passed**. The L2/L3 rows below describe the tree **before** that apply.
+**Date:** 2026-12-30. The analysis itself changed no test and no library file. Later the same day Alex asked to add the safe missing tests; those additions are in § Tests added after the analysis. Later still the same day L2/L3 were applied and committed (`f5ecc26`); after the deinit cleanup the suite is **1653 passed**. The L2/L3 rows below describe the tree **before** that apply.
 **Question asked:** gaps in **functional** coverage or edge cases on the current tree. Standing decisions about what not to test stay in force. A missing test is not the same thing as a library bug.
 **Companion:** `Notes/test-redundancy-analysis.md` (same day): no large redundancy-driven bloat. This file is the gap side.
 **Status of claims:** host probes, greps, branch coverage and scratch-copy mutants this day are `evidence-supported`. Whether a missing test is worth adding is engineering judgement. Board-only behaviour stays `unverified` unless a CONCLUSIONS row already says otherwise.
@@ -250,7 +250,7 @@ Alex asked later on 2026-12-30 to add the safe missing tests. Library files were
 | 9 | `test_button_sensor_constructs_from_port_and_deinits` | `tests/test_buttons.py` |
 | 10 | `test_write_then_read_honours_settle` | `tests/test_planetx_i2c.py` |
 
-**Not added:** rank 3 (L2/L3). Pinning today’s `AttributeError` or the crash sensor binding SDA would lock a library defect. Wait for the driver fix, or for Alex to ask for a regression lock.
+**Added after the L2/L3 apply:** wrong-port and occupancy tests for light, crash, button, and LED. The earlier “not added” note applied only before the driver fix.
 
 Left untested on purpose (low value, from the analysis table): crash sensor on J4; button `run()` deinitialized during a handler; `laps_per_sec` of a negative raw; `_encode_path_to_byte` of a bad direction.
 

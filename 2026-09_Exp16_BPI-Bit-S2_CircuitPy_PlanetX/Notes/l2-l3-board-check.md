@@ -1,6 +1,6 @@
 # Board check: light/crash port errors and GPIO occupancy
 
-**Status:** library apply is done (host suite 1648 passed, 2026-12-30). This board check is still **not run**. Pull it into the next board sitting. Host tests cover the same constructor errors; this check confirms CircuitPython raises the same way.
+**Status:** library apply is done and committed (`f5ecc26`, host suite 1653 passed, 2026-12-30). This board check is still **not run**. Pull it into the next board sitting. Host tests cover the same constructor errors; this check confirms CircuitPython raises the same way.
 **Audience:** Alex, or a board-test chat pulling this into the next deploy. Not a student script.
 **Find this record from:** `Notes/l2-l3-execution-plan.md`; `Notes/library-review-todo.md`; experiment `README.md` § Further reading; persona `CONTEXT.md` § Resumption point.
 
@@ -26,25 +26,25 @@ from planetx import Nezha2, PlanetXLightSensor, PlanetXCrashSensor
 PlanetXLightSensor(port=Nezha2.J3)
 ```
 
-2. Light on I2C → `ValueError` naming J1 or J2. Today this is `AttributeError`.
+2. Light on I2C → `ValueError` naming J1 or J2. Before the apply this was `AttributeError`.
 
 ```python
 PlanetXLightSensor(port=Nezha2.I2C)
 ```
 
-3. Light on M1 → `ValueError` naming J1 or J2. Today this is `AttributeError`.
+3. Light on M1 → `ValueError` naming J1 or J2. Before the apply this was `AttributeError`.
 
 ```python
 PlanetXLightSensor(port=Nezha2.M1)
 ```
 
-4. Crash on I2C → `ValueError` naming J1 to J4. Today this constructs and binds SDA.
+4. Crash on I2C → `ValueError` naming J1 to J4. Before the apply this constructed and bound SDA.
 
 ```python
 PlanetXCrashSensor(port=Nezha2.I2C)
 ```
 
-5. Crash on M1 → `ValueError` naming J1 to J4. Today this is `AttributeError`.
+5. Crash on M1 → `ValueError` naming J1 to J4. Before the apply this was `AttributeError`.
 
 ```python
 PlanetXCrashSensor(port=Nezha2.M1)

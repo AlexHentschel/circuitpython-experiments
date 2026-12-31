@@ -4,6 +4,14 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: entries older than `2026-12-20` (314 entries `2026-09-20` to `2026-12-10` moved 2026-12-16; 25 entries `2026-12-11` to `2026-12-19 (night)` plus the interleaved `2026-12-20` USB-C entry moved 2026-12-26) live verbatim, in original order, in `SESSION_LOG.archive.md`. Search there for older dates.
 
+## 2026-12-30 (orchestrator overview refreshed)
+
+- [project:circuitpython-exp16-planetx] Rewrote exp16 `Notes/orchestrator-overview.md` for a cold orchestrator: done work in broad strokes; pre-release pending P1 hang fix, P2 board set, P4 L2/L3 board check. Pin: HEAD `f5ecc26`, suite 1653, deployments 42 of 48.
+
+## 2026-12-30 (catch-up: L2/L3 committed; board check still open)
+
+- [project:circuitpython-exp16-planetx] Cold-AI status after commit `f5ecc26`. Host: wrong-port `ValueError`; whole-jack occupancy; deinit logs and returns. Suite **1653 passed**. Open: board check `Notes/l2-l3-board-check.md`; L5 `average_lux(70)` timing; per-wire student API; L4 token docstring; motor turn-after-arrival hang; remaining pre-release board set. This persist pass is uncommitted. CodingTutor dirty files are a different project.
+
 ## 2026-12-30 (crash `_deinit` docstring kept)
 
 - [project:circuitpython-exp16-planetx] Alex kept the crash `_deinit` docstring “Releases the port currently occupied by this crash sensor (if any). Never raises.” He treats “port” there as covering the switch pin and the jack.
@@ -123,6 +131,15 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 ## 2026-12-30 (coverage and redundancy analyses of `a70e0ee`)
 
 - [project:circuitpython-exp16-planetx] Independent host-test pass; tests and `lib/` unchanged; no commit; no `mpy-cross`; no board run. Suite **1622 passed** in 50.83 s. Branch coverage of `lib/`: 97% statements, 96% branches (`coverage` 7.18.1, installed by Alex). Records rewritten in place: exp16 `Notes/test-coverage-gap-analysis.md`, `Notes/test-redundancy-analysis.md`. Pointers updated in `README.md`, `tests/README.md`, both review-todo files. No large redundancy. Closed since 2026-12-27: `turn(0)`, timed turns, short moves, `start(0)`, `go_to` next to its target. Still unpinned: `go_zero()` happy path (mutant `go_to(1)` survived 697 motor tests), bad `turn` unit (dropped check survived). L2/L3 constructor errors re-probed, still the open library items. Display and strip: stop, diminishing returns. Finding row in `CONCLUSIONS.md`.
+
+## 2026-12-30 (phase transition, about 03:45) — turn-hang fix goes to a fresh chat
+
+- [project:circuitpython-exp16-planetx] State: HEAD `f5ecc26` (Alex: GPIO jack occupancy, wrong-port checks, safer `deinit`; host suite 1653 passed; `motor.py` hang path
+  unchanged). Turn-hang fix decided (Alex): B plus C, `MotorError` beyond the tolerance; values proposed, "apply" still open. Implementation plan: exp16
+  `Notes/motor-turn-hang-fix-plan.md` (code changes, 11 host tests, bench changes, board runs 43 to 48 with pass rules); decision record `Notes/motor-turn-after-arrival-hang.md`.
+  Board: V 1.0.3 Nezha on the rig, our libraries on the board as `.mpy` of `a70e0ee` (not yet `f5ecc26`); 42 of 48 deployments used, 4 more asked for. Open with Alex: the 500 ms
+  window before `MotorError`, T measured in run 43, whether a stray zero blocks the release, the trace switch of `code_stage4e.py`. Handoff prompt (local): exp16
+  `ai-notes/2026-12-30_board-set/turn-hang-fix-handoff-prompt.md`.
 
 ## 2026-12-30 (about 01:00) — pre-release board set started: run 34 stress PASS, but 3 stray zeros
 

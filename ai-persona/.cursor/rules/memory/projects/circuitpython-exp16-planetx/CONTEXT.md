@@ -41,7 +41,7 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 | Host-test redundancy analysis (2026-12-30) | `…/2026-09_Exp16_…/Notes/test-redundancy-analysis.md` |
 | Host-test coverage-gap analysis (2026-12-30; tests added the same day) | `…/2026-09_Exp16_…/Notes/test-coverage-gap-analysis.md` |
 | Orchestrator overview (2026-12-30): done, open, priorities, human time | `…/2026-09_Exp16_…/Notes/orchestrator-overview.md` |
-| L2/L3 execution plan (2026-12-30; applied on host, not committed) | `…/2026-09_Exp16_…/Notes/l2-l3-execution-plan.md` |
+| L2/L3 execution plan (2026-12-30; applied, committed `f5ecc26`) | `…/2026-09_Exp16_…/Notes/l2-l3-execution-plan.md` |
 | L2/L3 board check (after the apply) | `…/2026-09_Exp16_…/Notes/l2-l3-board-check.md` |
 | Non-motor library TODOs, including L5 `average_lux(70)` board timing | `…/2026-09_Exp16_…/Notes/library-review-todo.md` |
 | GPIO per-wire occupancy (pending) | `…/2026-09_Exp16_…/Notes/gpio-wire-occupancy.md` |
@@ -90,14 +90,14 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 
 ## Resumption point
 
-**2026-12-30 — L2/L3 applied on the host, not committed.** Wrong-port `ValueError`, GPIO jack occupancy (S1/S2 masks; `claim_jack`/`release_jack` claim both). GPIO constructors assign `_port` (and the strip's `_pixels` / `_token`) only inside the success `try`. Strip, crash, motor, button, and light `deinit` log hardware errors, finish cleanup, and return. Suite **1653 passed**. Board check: exp16 `Notes/l2-l3-board-check.md`. S1/S2 names: `Notes/hardware/EF05052_gpio-adapter.md`. Lower-priority board TODO: time `average_lux(70)` (L5 in `Notes/library-review-todo.md`).
+**2026-12-30 — L2/L3 and deinit cleanup committed (`f5ecc26`).** Wrong-port `ValueError`; whole-jack occupancy (S1/S2 bits). `deinit` logs a hardware error, finishes cleanup, and returns. Suite **1653 passed**. **Open:** board check `Notes/l2-l3-board-check.md`; L5 `average_lux(70)`; per-wire API `Notes/gpio-wire-occupancy.md`; L4 token docstring. Persist notes after the commit are uncommitted.
 
 **2026-12-30 (night) — pre-release board set: a library bug found, fix decision open.** A `turn` right after an arrived fast short move can
-hang (V 1.0.3, run 42: 7 of 40). Resume at exp16 `Notes/motor-turn-after-arrival-hang.md` (status, mechanism, options, proposal B plus C',
-plan after Alex's "apply"). Board set state and ledger: exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md` (rows 34 to 42; 42 of 48
+hang (V 1.0.3, run 42: 7 of 40). Resume at exp16 `Notes/motor-turn-hang-fix-plan.md` (implementation plan; Alex chose B plus C, "apply" open) and
+`Notes/motor-turn-after-arrival-hang.md` (finding, options, decisions). Board set state and ledger: exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md` (rows 34 to 42; 42 of 48
 deployments used). The zero-angle retry stays for the release (Alex). Library on the board compiled to `.mpy`; rig on the V 1.0.3 Nezha.
 
-**2026-12-30: host-test analyses, then safe missing tests added.** Redundancy: exp16 `Notes/test-redundancy-analysis.md` (no large bloat). Coverage: exp16 `Notes/test-coverage-gap-analysis.md`. Analysis suite 1622; after the added tests, **1635 passed**. L2/L3 stay unpinned library defects. **Release gate (Alex):** library review essentially completed, including `neopixel.py`; stress tests must pass without flags and without additionally discovered risks. Board set ongoing: run 34 stress PASS with 3 stray zeros; run 35 `code_stage4c.py` all PASS on `.mpy`. **Tree:** branch `alex/coding-tutor-planning`, HEAD `a70e0ee`, `lib/` unchanged, four test files edited and uncommitted. Orchestrator map: exp16 `Notes/orchestrator-overview.md`.
+**2026-12-30: host-test analyses, then safe missing tests added.** Superseded as current tree state by the L2/L3 commit `f5ecc26` above. Analysis suite 1622; after the added tests, 1635. **Release gate (Alex):** library review essentially completed, including `neopixel.py`; stress tests must pass without flags and without additionally discovered risks. Board set ongoing: run 34 stress PASS with 3 stray zeros; run 35 `code_stage4c.py` all PASS on `.mpy`. Orchestrator map: exp16 `Notes/orchestrator-overview.md`.
 
 **2026-12-26 — motor library tentative stable (`a00cd0d`); motor-notes & persona-memory consolidation pass complete (uncommitted).** Board disconnected, rig off (25/30 deployments done on Nezha V 1.0.2 & V 1.0.3; label motors before any further board run).
 - **Motor notes role split:** `Notes/motor-review-todo.md` is the one home for open motor work (T9–T11, incl. `start(0)` check, plus deferred per-motor pause & dropping the zero retry per D-ZR37); `Notes/motor-zero-read-fix-plan.md` holds settled decisions (D-ZR1 to D-ZR38); `Notes/archive/motor-zero-read-open-items.md` archived. Non-motor review items: `Notes/library-review-todo.md` (L1–L4).

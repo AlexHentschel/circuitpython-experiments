@@ -102,3 +102,5 @@ and do not go into the student guide.
    over the user file; unchecked whether the picker then writes into the project file), or an `availableModels` list in a
    managed (administrator) settings file, which limits the models anyone can pick. The bare alias `sonnet` follows Claude Code
    releases (Sonnet 5.6 on 2026-12-30): pin the full model ID the Tutor was tested on.
+7. Completion and docstring pop-ups for the Exp16 library while the board runs `.mpy` builds: to-do T12 in
+   `../notes-learnings-insights_for_building_tutor/03_open-questions-todos.md` (the `.py` sources as an editor reference, `mpy-cross` in the copy step).

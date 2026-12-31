@@ -9,7 +9,7 @@ Run-by-run evidence: `Notes/hardware/EF05071_speed-and-arrival-log.md`, section 
 | Item | State (2026-12-30) |
 |---|---|
 | Bug | confirmed on the board (Nezha firmware V 1.0.3), `evidence-supported` on one rig; not yet measured on V 1.0.2 |
-| Library | unchanged (commit `a70e0ee`); no fix applied |
+| Library | hang fix not applied. Tree HEAD is `f5ecc26` (L2/L3 and deinit cleanup); `motor.py` hang path is still the pre-fix code. |
 | Decision | Alex (2026-12-30): B plus C, C with `MotorError` beyond the tolerance (so T11.5's held-shaft decision of 2026-12-28 is reversed: a shaft held or blocked far from its target ends the turn with `MotorError`). Open: the two refinements under "Values proposed" (a longer window before the `MotorError`; the B window measured on the board first), and Alex's "apply" |
 | Board budget | 42 of 48 granted deployments used (ledger, section 2 of the speed-and-arrival log) |
 | Rig | BPI-Bit-S2 (UID `0740D10F1BE9`) on the Nezha with firmware V 1.0.3; motors C on M3, D on M4; button module J3, rainbow ring J2; M1, M2, J1, J4 empty; our own libraries on the board compiled to `.mpy` (no `.py` copies) |
@@ -124,20 +124,10 @@ blocked shaft into a `MotorError` instead of a wait without end. Not applied: wa
 - The C exit must not fire during the start of a move (the shaft starts 6 to 114 ms after the frame): it applies only after the start check
   has seen the shaft move more than 1 degree.
 
-## Plan once Alex says "apply"
+## Plan
 
-1. Library (the stillness exit with back-to-back reads while its window runs, see "Values proposed"): `_finish_move` notes the tick of the arrival; `_halt_and_read_tenths` with `_may_move` False waits for stillness (no stop frame,
-   no 1 s error limit) when that arrival was less than 300 ms ago; `_wait_turned` gets the C exit. New constants with docstrings below them.
-2. Host tests on the controller model (`tests/test_planetx_zero_read_gate.py` `NezhaModel`): reproduce the hang (a start count read while
-   the shaft still moves, the move ending more than 3 degrees short), which must then end within the tolerance; a shaft stopped halfway
-   raises `MotorError`; a move after a pause sends no extra reads; a back-to-back move waits for stillness; the stillness exit comes no earlier than 60 ms after the first equal read, also when reads are delayed, and the reads in its window follow each other at once. Full suite must pass.
-3. `code_stage4c.py` E15 also prints, per long turn, how long B waited, whether C ended the wait, and the longest pause of unchanged counts
-   that was followed by more movement.
-4. Board, V 1.0.3 (1 deployment): E15, E9, E10, E14. Pass: every turn ends, end minus target within about 1 degree, C never needed.
-5. Board, V 1.0.2 (1 deployment, after Alex swaps the Nezha): the same run.
-6. Then the open part of the pre-release board set: `code_stage4j.py` (small moves) on V 1.0.3 (1 deployment, Alex presses A).
-7. Records: ledger rows, a decision row in `Notes/motor-zero-read-fix-plan.md`, a finding in `Notes/hardware/EF05071_smart-brick-motor.md`,
-   this record updated to the outcome.
+The implementation plan (code changes with line numbers at `f5ecc26`, host tests, bench changes, board runs with pass rules, records):
+`Notes/motor-turn-hang-fix-plan.md`.
 
 ## Context: the rest of the pre-release board set (2026-12-30)
 

@@ -1,7 +1,7 @@
 # L2 / L3 execution plan (2026-12-30)
 
-**Status:** applied 2026-12-30 after Alex's go-ahead. Host suite **1648 passed**. Not committed. Board check not run: `Notes/l2-l3-board-check.md`.
-**Apply included:** light/crash/button/LED `isinstance(..., Port)` checks; GPIO jack occupancy as packed bits on `Port._claimed`; crash example J4. Per-wire split still later.
+**Status:** applied 2026-12-30 after Alex's go-ahead. Committed `f5ecc26`. Host suite **1653 passed** after the later deinit cleanup. Board check not run: `Notes/l2-l3-board-check.md`.
+**Apply included:** light/crash/button/LED `isinstance(..., Port)` checks; GPIO jack occupancy as packed bits on `Port._claimed`; crash example J4. Later the same day: constructors assign hardware fields only on success; `deinit` logs a hardware error, finishes cleanup, and returns. Per-wire split still later.
 **Audience:** a cold AI with this persona and file access. Human-facing summary was given in chat; this file is the durable plan.
 **Pin at writing:** branch `alex/coding-tutor-planning`, HEAD `960b6d4`. Re-read the driver files, `Notes/library-review-todo.md`, and the test files below before executing. Another chat may have moved HEAD.
 
@@ -25,7 +25,9 @@ A student who passes a non-allowed Nezha2 socket to a GPIO driver gets a clear `
 
 ## Still open
 
-- Button module and LED strip type checks: recommended yes (localized `isinstance(..., Port)`), not yet confirmed. If included, LED tests that pass `StubPort()` must use a real `Port`. Occupancy must cover every GPIO driver, or a light sensor and a crash sensor can still share a jack.
+- Board check not run: `Notes/l2-l3-board-check.md`.
+- Per-wire student API later: `Notes/gpio-wire-occupancy.md`.
+- Button and LED type checks were included in the apply (Alex, 2026-12-30).
 
 ## Constraints (fixed)
 
@@ -36,22 +38,22 @@ A student who passes a non-allowed Nezha2 socket to a GPIO driver gets a clear `
 - I2C occupancy is out: shared bus.
 - Motor occupancy stays on `MotorPort.in_use`.
 
-## Current behaviour (re-check before executing)
+## Current behaviour (after the apply)
 
-| Call | Today |
+| Call | Now |
 |---|---|
 | `PlanetXLightSensor(port=Nezha2.J3)` or `J4` | `ValueError`: needs J1 or J2 |
-| `PlanetXLightSensor(port=Nezha2.I2C)` or `M1`..`M4` | `AttributeError`: no `analog_pin` |
+| `PlanetXLightSensor(port=Nezha2.I2C)` or `M1`..`M4` | `ValueError`: needs J1 or J2 |
 | `PlanetXCrashSensor(port=J1..J4)` | constructs; uses `pins[1]` |
-| `PlanetXCrashSensor(port=Nezha2.I2C)` | constructs; binds SDA (`IO20`) |
-| `PlanetXCrashSensor(port=M1..M4)` | `AttributeError`: no `pins` |
-| Two GPIO drivers on the same J jack | both construct |
+| `PlanetXCrashSensor(port=Nezha2.I2C)` or `M1`..`M4` | `ValueError`: needs J1 to J4 |
+| Two GPIO drivers on the same J jack | second construct raises `already in use` |
+| Button or LED on I2C or a motor port | `ValueError`: needs J1 to J4 |
 
 ## Implementation sketch (provisional)
 
 **Type checks.** `isinstance(port, Port)` in light and crash constructors, then the existing analog check for the light sensor. Same check on button `port=` and on the LED strip if Alex confirms.
 
-**Occupancy.** On `Port`, a set of claimed pins. GPIO drivers claim `port.pins` after the type check, and release on `deinit()`. Crash uses `Button.deinit`; release must run there or in a crash override without breaking `Button(pin)` that has no port. Failed construct must not leave the jack claimed. Host `conftest.py` already frees motor `in_use`; extend it to clear GPIO claims.
+**Occupancy.** Applied as packed bits on `Port._claimed`, not a set. GPIO drivers call `claim_jack()` after the type check and `release_jack()` on `deinit()`. Failed construct releases the jack. `conftest.py` clears J1–J4 between tests.
 
 **Tests.** Replace light `SimpleNamespace` fakes and the crash fake `_Port` with real `Port` objects. Add wrong-port, occupancy, and deinit-then-reuse tests.
 

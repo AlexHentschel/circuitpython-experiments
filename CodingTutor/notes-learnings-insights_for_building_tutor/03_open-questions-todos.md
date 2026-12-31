@@ -137,6 +137,32 @@ the item points there instead of repeating it.
   and remembers what is available, above all the Python environment, across chat sessions for the same student (in the learner
   model's profile or the working notes; to decide which).
 
+- **T11 — A "purge student records" command (Alex, 2026-12-30; analysis only, not to be built without his explicit go-ahead).**
+  Two confirmations with fixed words, one archive of all the student's records in a place the student chooses, then the student
+  deletes their folders themselves; afterwards the Tutor is as if it had never known the student. Analysis, risks and design
+  sketch: `../tutor-build/purge-student-analysis.md`. Findings: a student's data is not in one folder (two per-student folders,
+  lines in three shared files, and Claude Code's own chat transcripts, audit-run transcripts and file snapshots outside the
+  workspace); the start-up audit would read a purged student's chats into the next student's audit (fix needed before a second
+  student uses a workspace).
+
+- **T12 — Completion and documentation pop-ups for the Exp16 library in the student's VS Code, while the board runs compiled
+  `.mpy` files (Alex, 2026-12-30; important, must work before beta testers start).** Wanted: typing `motor.` lists the methods,
+  hovering `turn` shows its docstring, for `planetx`, `display`, `buttons`, `leds` and the CircuitPython modules (`board`, ...).
+  Notes for the design (to check, not yet tested):
+  - `.mpy` files carry no docstrings and the editor cannot read them, so the student's workspace needs the `.py` sources as a
+    reference copy that the editor indexes (not edited by the student), and the copy step compiles them with the `mpy-cross` that
+    matches the board's CircuitPython (10.x) and sends only the `.mpy` files to the board. Check what the board does when a
+    `.py` and an `.mpy` of the same name are both present, so a stale `.py` cannot shadow the compiled file.
+  - Pylance finds the sources through `python.analysis.extraPaths` (a workspace-relative path such as `lib`), together with the
+    CircuitPython stubs (`../tutor-build/setup-package-notes.md` § 2.3 and open point 2). VS Code replaces an array set at a
+    deeper level instead of merging it: one settings file must list every path. The auditor's own workspace file uses absolute,
+    machine-specific paths into the CircuitPython extension's folders; the student's set-up needs relative paths or the stubs in
+    the Tutor's Python environment.
+  - Exp16's own folder has no `.vscode/settings.json` with `extraPaths` for `lib/`: check whether completion for `planetx` works
+    there today, and copy what works.
+  - Test: a probe in the sandbox's workspace template (completion list and hover text for one call per library), then on the
+    real student set-up.
+
 ## Tutor screening items (watch-list for Alice's code)
 Items the tutor persona should screen for when reviewing Alice's programs or error reports. Added by the assisting persona. Each is a Python/CircuitPython *language* fact, so the tutor may explain it directly under the tutoring contract. The algorithmic fix stays Alice's.
 

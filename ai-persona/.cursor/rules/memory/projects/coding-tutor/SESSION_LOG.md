@@ -597,3 +597,20 @@ Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rul
   (new section "the student's set-up and working habits"): VS Code help (extensions list stays in setup-package-notes § 1; side-by-side chats;
   Focus View and thinking toggles, Gemini-sourced, check vs docs), Git + Sourcetree with privacy care, one folder per small project, the
   `ai-notes/` pattern, ship an updated venv how-to (rules already in DI-17), no long set-up at the start and remember tools per student.
+- 12-30 first real-world session started (Alex as student, Sonnet 5.5 high, plugin 0.1.1). Greeting check 2 passed. Alex's early impression
+  (first minutes, unscored): interaction style, conciseness, not overly technical, the balance of help vs the student's autonomy, and
+  returning to the learning goals without refusing help all as intended. Evidence for the transcript analysis, not yet a finding.
+- 12-30 Alex asked for a "purge student records" command (analysis only; no build without explicit go-ahead). Wrote
+  `CodingTutor/tutor-build/purge-student-analysis.md` and to-do T11 in `03_open-questions-todos.md`.
+- [project:coding-tutor] Finding (evidence-supported, plugin files + the test set-up, 2026-12-30): a student's data is not self-contained.
+  In the workspace: `records/students/<n>/`, `tutor-notes/<n>/`, lines in `records/auditor/observations.md`, `records/other/INDEX.md`,
+  `tutor-notes/auditor-handoff-*.md`. In the Claude config folder: chat transcripts `projects/<ws>/*.jsonl`, the audit's own headless runs as
+  `projects/<temp-dir>/*.jsonl` (they contain the student's conversation), `file-history/`, `sessions/` (test nickname found in 9, 3, 1 files).
+  Defect: `scripts/audit.sh` keeps the audited-to mark in the student's own `audit-log.md`, so after a purge (or any second student on a used
+  workspace) the start-up audit re-reads all earlier transcripts into the new student's audit. Recommended to Alex: restart the beta test
+  from a fresh config folder + fresh workspace (rename the old ones); fix the audit scoping before a workspace serves a second student;
+  build the purge before testers can leave.
+- 12-30 Alex: completion and docstring pop-ups for the Exp16 library in the student's VS Code, with `.mpy` on the board, must work (important,
+  before beta testers). Recorded as T12 in `03_open-questions-todos.md` + `setup-package-notes.md` § 4 item 7. Observed: Exp16 has no
+  experiment-level `.vscode/settings.json`; the workspace file's `python.analysis.extraPaths` holds only absolute paths into the CircuitPython
+  extension (stubs, board, bundle), not `lib/` -- so whether `planetx` completion works today is unchecked.
