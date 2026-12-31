@@ -24,10 +24,10 @@ Verify before reporting: `git log -5`, `git status`, host suite count. Host test
 | Item | Value at writing |
 |---|---|
 | Branch | `alex/coding-tutor-planning` |
-| HEAD | `f5ecc26` |
-| Host suite | **1653 passed** |
-| Board | UID `0740D10F1BE9`, CircuitPython 10.3.0. Last motor set: runs 34 to 42. Rig now on Nezha V 1.0.3. Library on the board is the pre-`f5ecc26` `.mpy` tree. |
-| Deployments | 49 of 58 granted used (Alex granted 10 more on 2026-12-30) |
+| HEAD | `5aa4cb3` (2026-12-31: motor review closed, turn-hang fix committed) |
+| Host suite | **1682 passed** (2026-12-31; the 13 newest tests, for `code_stage4i.py` and `code_gpio_adapter.py`, are uncommitted) |
+| Board | UID `0740D10F1BE9`, CircuitPython 10.3.0. Last motor set: runs 43 to 50 (the turn-hang fix). Rig now on Nezha V 1.0.2 (V 1.0.3 in runs 43 to 46). Library on the board: the `.mpy` tree of `5aa4cb3` (run 50); later changes to `motor.py` are comments only. |
+| Deployments | 50 of 58 granted used (Alex granted 10 more on 2026-12-30) |
 | Uncommitted | persist-pass notes and persona memory after `f5ecc26`. CodingTutor dirty files are a different project. `.vscode/cpfiles.txt` is Alex's; leave it. |
 
 ## What has been done (broad strokes)
@@ -46,8 +46,8 @@ Release gate (Alex, 2026-12-30): (1) library review essentially completed; (2) s
 
 | ID | Item | State | Priority | Who |
 |---|---|---|---|---|
-| P1 | Turn-after-arrival hang | Confirmed on V 1.0.3. B plus C applied in the working tree (uncommitted, suite 1669); board runs 43 to 48 pending. Detail: `Notes/motor-turn-after-arrival-hang.md`. | **Highest library risk** | Board re-run (P2), then Alex commits |
-| P2 | Pre-release board set | Runs 34 to 44 done (43, 44: the fix passes E15 40 of 40 twice on V 1.0.3). Still needed after the hang fix: stress and small moves on V 1.0.3, then the library checks, stress and small moves on V 1.0.2; re-run the library checks on both Nezhas, `code_stage4j.py`, a clean stress run. 6 deployments left. | **Highest remaining gate** | One board chat only |
+| P1 | Turn-after-arrival hang | Closed: B plus C passed board runs 43 to 50 on both Nezhas (run 50: the committed tree `5aa4cb3`, E15 and E9 PASS on V 1.0.2); committed 2026-12-31. Detail: `Notes/motor-turn-after-arrival-hang.md`. | Closed | None |
+| P2 | Pre-release board set | Done (runs 34 to 50). After the hang fix: V 1.0.3 runs 43 to 46 (E15 40 of 40, library checks, stress with 1 stray zero, small moves PASS); V 1.0.2 runs 47 to 49 (E15 40 of 40, library checks, stress with 0 stray zeros, small moves PASS); run 50 the committed tree. 8 deployments left. | Closed | None |
 | P3 | Zero-angle retry | Stays for the release (Alex, 2026-12-30). Drop only after a clean stress gate and his OK. | Closed for this release | Do not drop |
 | P4 | L2/L3 board check | Done 2026-12-30 (board run 43 sitting): all 7 checks pass. `Notes/l2-l3-board-check.md`. | Closed | None |
 | P5 | L5 `average_lux(70)` timing | Done 2026-12-30: 67 to 73 ms (`Notes/hardware/EF05001_light-sensor.md`). | Closed | None |

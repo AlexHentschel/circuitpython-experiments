@@ -241,9 +241,10 @@ or at most half of the move's amount if that is less, ends the wait: the move co
 from a count read while the shaft still moved was 5 degrees, on the short side (``Notes/motor-turn-after-arrival-hang.md``)."""
 _NEAR_STOP_MS = const(40)
 """How long, in milliseconds, the reads must stay within ``_STILL_TENTHS`` for a shaft within ``_NEAR_STOP_TENTHS`` of its target to count as
-standing still there. A shaft driven at 7 percent or more stood within ``_STILL_TENTHS`` for at most 9ms (C25 of the hardware note), so 40ms is
-about 4 times the longest pause of a driven shaft. While the window runs the reads follow each other at once (about every 8ms), so the exit
-comes 40 to 50ms after the shaft stopped. The window starts at the first read of the quiet stretch, so a late read can only delay the exit."""
+standing still there. A shaft driven at 7 percent (just below the library's lowest permissible of 8% top speed) stood within ``_STILL_TENTHS``
+for at most 9ms, one driven at 4 percent for at most 17ms (C25 of the hardware note), so 40ms is more than twice the longest pause of a driven
+shaft. While the window runs the reads follow each other at once (about every 8ms), so the exit comes 40 to 50ms after the shaft stopped. The
+window starts at the first read of the quiet stretch, so a late read can only delay the exit."""
 _STALL_MS = const(500)
 """How long, in milliseconds, a shaft that has started may stand still (within ``_STILL_TENTHS``) farther than ``_NEAR_STOP_TENTHS`` from its
 target before the library stops the motor and raises ``MotorError``: the shaft is held or blocked. The same span as ``_START_LIMIT_MS``,

@@ -90,6 +90,8 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 
 ## Resumption point
 
+**2026-12-31 — motor review closed (Alex happy with `motor.py`); committed `5aa4cb3`.** Turn-hang fix B plus C committed in full (the earlier `f88aea4` held a partial `motor.py`). Suite **1669**. Committed `motor.py` `-O3` fingerprint `5e7d9e8`; board runs 43 to 49 tested `81db38e` (only the stall message differs). Next: compile check and board confirmation of the committed tree (exp16 `Notes/motor-review-todo.md` § Status); C32 in the hardware note; P6 `Token.is_expired` wording.
+
 **2026-12-30 — L2/L3 and deinit cleanup committed (`f5ecc26`).** Wrong-port `ValueError`; whole-jack occupancy (S1/S2 bits). `deinit` logs a hardware error, finishes cleanup, and returns. Suite **1653 passed**. **Open:** board check `Notes/l2-l3-board-check.md`; L5 `average_lux(70)`; per-wire API `Notes/gpio-wire-occupancy.md`; L4 token docstring. Persist notes after the commit are uncommitted.
 
 **2026-12-30 (night) — board run 43 on V 1.0.3 passed E15 (40 of 40, no hang); E14 result lost; `_ARRIVAL_SETTLE_MS` 300 and `_NEAR_STOP_MS` 40 (Alex).** Next: run 44 (final library; E15 and E14 again), then stress, small moves, then V 1.0.2. Deployments 43 of 58 used. Alex has the B-cost question (59 to 175 ms). Details: exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md` row 43.

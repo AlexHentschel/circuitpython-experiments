@@ -32,9 +32,9 @@ the API may change. Prefer a short experiment on the board over any statement he
 | An error appears only on the serial console | button and sensor handler errors are printed there while the program keeps running (other background tasks: unverified); open the console |
 | An earlier display animation stopped | another display call took over the display, including an immediate one such as `render_icon` in a button handler; it ends without error |
 | LED ring: an animation stops | any pixel-changing call cancels a running awaited LED call |
+| `MotorError` "stopped … degrees from its target" | the shaft stood still for half a second mid-move, more than 10 degrees from its target: held, blocked by the build, or a load too heavy; the library stopped the motor |
 | `MotorError` "does not turn" | a motor in the port the code names; the shaft free (not held, not blocked; a student who held it: the held-shaft bullet below); at a low speed (near 8 percent) a start can fail: try a higher one |
-| Sensor reads nothing useful | unplugged sensor (silent); the crash sensor belongs on J1–J4 (it uses the port's second wire; on J3 that pin is shared with the buttons); on the I2C port the library accepts it and binds the data pin, and what the board does then is unverified (it may raise "pin in use"); on a motor port it raises an error (code reading); the light sensor needs J1 or J2 |
-| "Dark" detection never fires in an example | the `DarknessWatcher` example reads its flag before the task has run (no `await` in between) |
+| Sensor reads nothing useful | unplugged sensor (silent); the crash sensor belongs on J1–J4 (it uses the port's second wire; on J3 that pin is shared with the buttons); the light sensor needs J1 or J2; on another port each module raises `ValueError` naming the ports it needs ("The crash sensor needs a GPIO port: J1 to J4."); a second module on a jack already in use raises `ValueError` ("J4 is already in use; call deinit() on that object first"; both board-checked) |
 
 Check which import form the student uses: with `import display` the calls are `display.display.show_string(…)` (the library's
 own examples), with `from display import display` they are `display.show_string(…)`; the wrong form gives `AttributeError`.
@@ -54,8 +54,7 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
   1 degree returns at once and about 1 time in 10 does not turn, a move of 2 to 5 degrees returns once half of it is covered, a
   longer one within 3 degrees of its end, so an `angle()` read right after can still differ by a few degrees (the motor is
   accurate to about 3 degrees); a shaft held at the start: after half a second the library stops the motor and raises
-  `MotorError`; a shaft blocked mid-move makes `turn` / `go_to` wait until it is let go, then the move finishes
-  (no time limit; the motor keeps pushing meanwhile: end it quickly, the held-shaft bullet below);
+  `MotorError`; a shaft blocked mid-move: if it stands still within 10 degrees of the target (or half the move, if that is less), the move counts as done and the call returns; farther away, after half a second the library stops the motor and raises `MotorError` ("stopped … degrees from its target: is the shaft held or blocked?"); a touch shorter than half a second does not end the move (the held-shaft bullet below);
   any motor command (`turn`, `go_to`, `start`, `stop`, also from a handler) takes over the running one: the
   awaited call ends early, its Token's `is_expired` is true and `was_completed` stays false, and the code after that `await` runs on (a sweep loop goes on
   with its next move); `go_home` raises `MotorError` when the shaft is not home within 2 seconds. Listed facts count as checked (core policy 8);
@@ -98,9 +97,9 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
   motor is strong (it has bent Lego parts) and repeated forced stalls may damage it. A student who wants to try it a few times
   may: say once, in one line, how to do it with care: the rig motor with the short arm, not the build; a second or two; let go
   when it pushes; fingers clear; stop if it gets warm; not many times in a row. A student who already did it gets no lecture: ask
-  whether it got warm or made a sound, and give the care line only if they want to do it again. A move blocked mid-way is the
-  case to end quickly: the library keeps pushing until the shaft is free (no time limit), so let go, or stop the motor
-  (`motor.stop()`, or the Nezha's power switch for a jammed build). The vendor page lists temperature, blocking and voltage
+  whether it got warm or made a sound, and give the care line only if they want to do it again. `start()` and a timed
+  turn (`unit=SECONDS`) are the case to end quickly: once the shaft turns they keep pushing a blocked shaft (no time limit), so let go,
+  or stop the motor (`motor.stop()`, or the Nezha's power switch for a jammed build); `turn` and `go_to` stop it after half a second. The vendor page lists temperature, blocking and voltage
   protection (no limits stated). Record every held or blocked shaft the student reports: at the wrap-up, a `hardware` line in
   `records/auditor/observations.md` (what was held or blocked, for how long, which command, what they noticed: warmth, a sound,
   a bent part; the nickname at most).
@@ -145,6 +144,7 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
 - See `blocks-to-text-bridge.md`. The student-API notes give a few MakeCode-to-Exp16 translation rules and say "MakeCode compatibility is no longer a goal".
 
 **Maintenance (for the auditor, not the student):** motor facts here follow the refactored driver, Exp16 `lib/planetx/motor.py`
-at commit `a70e0ee` (2026-12-30, the maintainer's review complete), read, not run: against `74691b4` a speed below 8, also 0, raises
-`ValueError` in `start`, a timed `turn` has the start check, `encoder_tenths` is now `motor_count_tenths`; re-check after the final board set
+at commit `5aa4cb3` (2026-12-31, the maintainer's review closed, board-checked on both Nezha versions), read, not run: against
+`a70e0ee` a shaft blocked mid-move ends `turn` / `go_to` (near the target: done; farther: `MotorError` after half a second), and the
+J1–J4 modules raise `ValueError` on a wrong port or a jack already in use; re-check after a library change
 (`../tutor-build/learning-path-draft.md`, relative to the plugin folder, § 11, "Motor driver baseline").

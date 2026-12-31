@@ -3,10 +3,25 @@
 Holds: what each session did and found; every experiment with the fields required by `README.md` § Note-keeping duties, "Reproducibility". Read when:
 resuming (last one or two entries) or reproducing an experiment. Real-student transcripts are not stored here: `private/`, by path.
 
+## 2026-12-31: Tutor texts follow the closed motor review (Exp16 `5aa4cb3`); plugin 0.1.2
+
+- Read, not run: the Exp16 `lib/` diff `a70e0ee..5aa4cb3` (12 files). Student-facing changes: a shaft blocked mid-move that stands
+  still near its target (10 degrees, or half the move if less) ends `turn` / `go_to` as done; farther away, after half a second, the
+  library stops the motor and raises `MotorError` ("stopped … degrees from its target: is the shaft held or blocked?"); `start()`
+  and timed turns still push a blocked shaft without limit. The J1–J4 modules raise `ValueError` on a wrong port and on a jack
+  already in use (board-checked, Exp16 `Notes/l2-l3-board-check.md`). The `DarknessWatcher` docstring example now awaits before it
+  reads the flag. The rest is comments, docstring fences and error printing in `deinit()`.
+- Changed, as pairs: `persona-draft/on-demand/exp16-domain-sheet.md` and the plugin's `exp16-domain-sheet` skill (a new `MotorError`
+  row, the port row, the stale `DarknessWatcher` row removed, the blocked-shaft fact, the end-quickly case now `start()` and timed
+  turns, the maintenance note); `learning-path-draft.md` M2, M3 and § 11 and the plugin's `learning-path` skill. Plugin 0.1.2
+  (`MIGRATIONS.md`: no record-format change), snapshot `snapshots/tutor-2026-12-31` in the sandbox. No simulation run.
+
 ## 2026-12-30: completion probe for the Exp16 library in VS Code (T12)
 
 - Experiment record: `experiments/2026-12-30_completion-probe.md` (set-up, versions, the library pin, ten checks with pass criteria
-  written before the run, the predicted risk in `display/__init__.py`). Run 1 handed to the auditor; results pending.
+  written before the run, the predicted risk in `display/__init__.py`). Run 1c (2026-12-31): all checks pass except `Emojis.` completion (the
+  names are built at import time; fix pending), after two
+  changes: no diagnostics for `lib/` (`python.analysis.ignore`), and the board's pin stub in `typings/board/`.
 
 ## 2026-12-30: a held or stalled shaft, and the vendor pages (DI-31)
 

@@ -648,3 +648,26 @@ Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rul
   probe-local: `typings/board/__init__.pyi` copied from `bpi_bit_s2` (Pylance's default stub folder); the shared venv's
   `circuitpython_setboard` was not used (it would change the environment for all projects). Ruff flagged `time.sleep` in async code
   (correct; kept as a check). Logged in `CodingTutor/tutor-build/experiments/2026-12-30_completion-probe.md` § 4/5. `evidence-supported`.
+
+## 2026-12-31: Exp16 motor review closed at `5aa4cb3`; Tutor texts now stale on the blocked shaft [project:coding-tutor]
+
+- Finding (checked in `lib/planetx/motor.py` at `5aa4cb3`): a shaft blocked mid-move that stays still for 500 ms away from its
+  target now stops the motor and raises `MotorError` ("stopped N degrees from its target: is the shaft held or blocked?"). The
+  Tutor texts still say the move waits until the shaft is let go, with no time limit: domain sheet (draft l. 57, 102; sandbox skill
+  l. 63, 108), learning-path draft l. 354, 381, 751, sandbox learning-path skill l. 193. Also unchecked: the rest of the
+  `a70e0ee..5aa4cb3` lib diff (12 files, incl. `ports.py`, `neopixel.py`). Pending Alex's OK: re-check against `5aa4cb3`, fix
+  the pairs, bump the plugin to 0.1.2. `evidence-supported`.
+- Done (Alex's yes, 2026-12-31): domain sheet and learning path (draft + plugin skill pairs) follow `5aa4cb3`; port errors (L2/L3,
+  board-checked) added, stale DarknessWatcher row removed; plugin 0.1.2, snapshot `TutorSandbox/snapshots/tutor-2026-12-31`;
+  `tutor-build/STATE.md`, `LOG.md` updated. Alex to reinstall.
+- Alex (2026-12-31): keeps running the installed 0.1.1 Tutor for basic introductory sessions; the 0.1.2 reinstall is deferred
+  until he chooses. Completion probe: waiting for his run 1c results (reload; checks 1-10; the interpreter shown).
+- Completion probe run 1c (2026-12-31): all 10 checks pass (hovers, completion, Cmd-click, board pins; interpreter
+  `CircuitPython_3.13_VsCode (3.13.11)`). Recipe: `.py` lib + `extraPaths: ["lib"]` + `analysis.ignore: ["lib"]` + `typings/board/`
+  from `board_definitions/<board>/`. `evidence-supported`. Next: a student set-up with no machine-specific paths.
+- Correction (2026-12-31): `Emojis.` completion fails (only object members): `display/core.py` builds `Emojis` / `Arrows` with
+  `type()` + `setattr`, invisible to Pylance; the only such spot in Exp16 `lib/`. Proposed fix (Alex's go-ahead pending): explicit
+  classes plus a host test against `EMOJI_NAMES` / `ARROW_NAMES`. Recorded in the probe record.
+- Alex (2026-12-31): the BPI-Bit-S2 CIRCUITPY drive has slightly over 900 KB free (not "megabytes", my error), shared by student
+  code and more libraries, so flash size matters when shipping; the ~300 B of explicit `Emojis`/`Arrows` classes is fine.
+  Explicit classes vs editor-only `.pyi` stub: his choice pending.

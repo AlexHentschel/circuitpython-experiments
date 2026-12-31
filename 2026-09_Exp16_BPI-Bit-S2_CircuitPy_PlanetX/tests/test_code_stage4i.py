@@ -1,5 +1,6 @@
-"""Host check of ``code_stage4i.py`` (the hands-on tests) on the controller model of ``test_planetx_zero_read_gate.py``: the six steps, a
-V2 step that completes on target, a V3 step whose held shaft ends in a ``MotorError``, and the retry of the motor construction after a failed first write."""
+"""Host check of ``code_stage4i.py`` (the hands-on tests) on the controller model of ``test_planetx_zero_read_gate.py``: the 16 steps, a
+V2 step that completes on target, the three V3 steps (a shaft held before the start, a brief brake that lets the turn complete, a shaft held in the
+middle of the turn) with the result each is judged by, and the retry of the motor construction after a failed first write."""
 
 import asyncio
 import importlib.util
@@ -52,7 +53,7 @@ async def _settle(bench, limit_ms=60_000):
 
 async def test_a_v2_step_completes_on_target_and_reports_its_trace(nezha, monkeypatch, capsys):  # noqa: F811
     bench_module = _load(monkeypatch, nezha)
-    assert len(bench_module.STEPS) == 15
+    assert len(bench_module.STEPS) == 16
     nezha.timed = True
     bench = bench_module.Bench([PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)], _Dummy())
     assert bench.index == 6  # the first V1 step is selected at the start
@@ -67,23 +68,129 @@ async def test_a_v2_step_completes_on_target_and_reports_its_trace(nezha, monkey
     healthy(nezha)
 
 
-async def test_a_step_whose_shaft_is_held_ends_with_a_motor_error(nezha, monkeypatch, capsys):  # noqa: F811
-    bench_module = _load(monkeypatch, nezha)
-    bench = bench_module.Bench([PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)], _Dummy())
-    bench.index = 5  # step 6, on M3
-    nezha.timed = True
+async def _into_the_turn(nezha, bench):
+    """Press C on the selected step and let the turn run for 200 ms of model time, in small steps so that the polls of the turn run too."""
     bench.go()
     while 0x70 not in [opcode for opcode, _, _ in nezha.frames]:
         await asyncio.sleep_ms(5)
-    for _ in range(20):  # into the turn, so the start check has passed; small steps, so that the polls of the turn run too
+    for _ in range(20):
         await asyncio.sleep_ms(10)
+
+
+def _record_results(bench):
+    """Replace the green check and the red cross by a list of the verdicts (``True`` = good)."""
+    shown = []
+
+    async def show_result(good):
+        shown.append(good)
+
+    bench._show_result = show_result
+    return shown
+
+
+async def test_step_16_a_shaft_held_in_the_middle_of_the_turn_ends_with_the_stall_error_and_is_good(nezha, monkeypatch, capsys):  # noqa: F811
+    bench_module = _load(monkeypatch, nezha)
+    bench = bench_module.Bench([PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)], _Dummy())
+    shown = _record_results(bench)
+    bench.index = 15  # step 16, on M3
+    nezha.timed = True
+    await _into_the_turn(nezha, bench)
     nezha.moving.pop(3)  # the shaft halts where the last look left it: held, as in V3
+    frames_before = len(nezha.frames)
     for _ in range(100):
         await asyncio.sleep_ms(10)
     assert bench.task is None  # the library ended the turn: a shaft that stands still far from its target for half a second raises MotorError
     await _settle(bench)
     out = capsys.readouterr().out
-    assert "RESULT step 6 M3 turn(1080, CLOCKWISE, speed=20): MotorError (motor M3 stopped" in out, out
+    assert "RESULT step 16 M3 turn(1080, CLOCKWISE, speed=20): MotorError (motor M3 stopped" in out and "degrees from its target" in out, out
+    assert shown == [True]
+    assert (0x5F, 3) in [frame[:2] for frame in nezha.frames[frames_before:]]  # the library stopped the motor: the shaft stays free when it is let go
+
+
+async def test_step_16_with_the_shaft_held_before_the_start_is_not_good_the_start_check_raises(nezha, monkeypatch, capsys):  # noqa: F811
+    bench_module = _load(monkeypatch, nezha)
+    bench = bench_module.Bench([PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)], _Dummy())
+    shown = _record_results(bench)
+    bench.index = 15
+    nezha.timed = True
+    bench.go()
+    while 0x70 not in [opcode for opcode, _, _ in nezha.frames]:
+        await asyncio.sleep_ms(5)
+    nezha.moving.pop(3)  # held before the shaft started
+    await _settle(bench)
+    out = capsys.readouterr().out
+    assert "RESULT step 16 M3 turn(1080, CLOCKWISE, speed=20): MotorError (motor M3 does not turn" in out, out
+    assert shown == [False]
+
+
+async def test_step_5_a_shaft_held_before_the_start_ends_with_the_start_check_error_and_is_good(nezha, monkeypatch, capsys):  # noqa: F811
+    bench_module = _load(monkeypatch, nezha)
+    bench = bench_module.Bench([PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)], _Dummy())
+    shown = _record_results(bench)
+    bench.index = 4
+    nezha.timed = True
+    bench.go()
+    while 0x70 not in [opcode for opcode, _, _ in nezha.frames]:
+        await asyncio.sleep_ms(5)
+    nezha.moving.pop(3)
+    await _settle(bench)
+    out = capsys.readouterr().out
+    assert "RESULT step 5 M3 turn(720, CLOCKWISE, speed=20): MotorError (motor M3 does not turn" in out, out
+    assert shown == [True]
+
+
+async def test_step_6_a_brief_brake_lets_the_turn_complete_and_is_good(nezha, monkeypatch, capsys):  # noqa: F811
+    """A finger on the shaft for 300 ms (the model halts the shaft, then lets it go on): shorter than half a second, so the turn completes."""
+    bench_module = _load(monkeypatch, nezha)
+    bench = bench_module.Bench([PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)], _Dummy())
+    shown = _record_results(bench)
+    bench.index = 5  # step 6, on M3
+    nezha.timed = True
+    await _into_the_turn(nezha, bench)
+    _, _, to_count, rate = nezha.moving[3]
+    nezha.count(3)
+    nezha.moving.pop(3)  # held
+    held_until = nezha.now + 300
+    while nezha.now < held_until:  # the clock is shared with the turn's own sleeps, so count in model time
+        await asyncio.sleep_ms(10)
+    assert bench.task is not None
+    nezha.moving[3] = (nezha.now, nezha.angles[3], to_count, rate)  # let go: the shaft goes on to its target
+    await _settle(bench)
+    out = capsys.readouterr().out
+    assert "RESULT step 6 M3 turn(1080, CLOCKWISE, speed=20): completed" in out, out
+    assert shown == [True]
+
+
+async def test_step_6_with_the_shaft_held_for_good_ends_with_the_stall_error_and_is_not_good(nezha, monkeypatch, capsys):  # noqa: F811
+    """A brake that is not light (the shaft stands still for more than half a second) is a failed step 6: the red cross."""
+    bench_module = _load(monkeypatch, nezha)
+    bench = bench_module.Bench([PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)], _Dummy())
+    shown = _record_results(bench)
+    bench.index = 5
+    nezha.timed = True
+    await _into_the_turn(nezha, bench)
+    nezha.moving.pop(3)
+    await _settle(bench)
+    assert "RESULT step 6 M3 turn(1080, CLOCKWISE, speed=20): MotorError (motor M3 stopped" in capsys.readouterr().out
+    assert shown == [False]
+
+
+def test_the_v3_steps_are_shown_yellow_and_the_others_by_their_family(nezha, monkeypatch):  # noqa: F811
+    bench_module = _load(monkeypatch, nezha)
+    colors = {"WHITE": "white", "YELLOW": "yellow", "CYAN": "cyan"}
+    monkeypatch.setattr(bench_module.leds, "WHITE", colors["WHITE"], raising=False)
+    monkeypatch.setattr(bench_module.leds, "YELLOW", colors["YELLOW"], raising=False)
+    monkeypatch.setattr(bench_module.leds, "CYAN", colors["CYAN"], raising=False)
+    shown = []
+    screen = types.SimpleNamespace(render_number=lambda number, color: shown.append((number, color)))
+    bench = bench_module.Bench([], screen)
+    for index in range(len(bench_module.STEPS)):
+        bench.index = index
+        bench.show()
+    families = {number: color for number, color in shown}
+    assert [families[n] for n in (1, 4)] == ["cyan", "cyan"]
+    assert [families[n] for n in (5, 6, 16)] == ["yellow", "yellow", "yellow"]
+    assert [families[n] for n in range(7, 16)] == ["white"] * 9
 
 
 async def test_a_v1_turn_and_go_home_report_the_count_and_the_jump(nezha, monkeypatch, capsys):  # noqa: F811

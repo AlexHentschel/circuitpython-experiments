@@ -6,6 +6,18 @@ Host-test coverage of `go_zero` / bad `turn` unit (tests added 2026-12-30): `Not
 The former `motor-zero-read-open-items.md` is archived at `Notes/archive/motor-zero-read-open-items.md`. TODO comments already in the code:
 `grep -n TODO lib/planetx/motor.py`.
 
+## Status
+
+Review closed 2026-12-31 (Alex: happy with the current `motor.py`); committed `5aa4cb3` with the turn-hang fix B plus C, host suite 1669.
+The `mpy-cross -O3` fingerprint of the committed `motor.py` is `5e7d9e8`; board runs 43 to 49 tested `81db38e`, which differs only in the text
+of the stall `MotorError` ("from its target" instead of "before its target"). Before the release:
+
+1. Done (2026-12-31): `mpy-cross` 10.3.0 compiles the whole committed `lib/` and all `code_stage*.py` without error. Against the board runs 43 to 49, only the `-O3` fingerprint of `planetx/motor.py` differs (`5e7d9e8` against `81db38e`), and only through the stall-error text; the benches `code_stage4c.py`, `code_stage4e.py` and `code_stage4j.py` are identical.
+2. Done (2026-12-31, run 50, deployment 50 of 58, V 1.0.2): E15 and E9 PASS on the committed tree as `.mpy`. Planned as: one short board confirmation on the committed tree: `code_stage4c.py` E15 and E9 on the rig's Nezha, as `.mpy` (deployment ledger in
+   `Notes/hardware/EF05071_speed-and-arrival-log.md`). A full re-run of stress and small moves is not needed for a message-text change.
+3. Done (2026-12-31): C32 (the turn-after-arrival run-out and its fix) is in `Notes/hardware/EF05071_smart-brick-motor.md`, with digest bullet and index row.
+4. Done (2026-12-31, uncommitted): the `_NEAR_STOP_MS` docstring now describes 7 percent as just below the library's lowest speed (8 percent) and cites 9 ms at 7 and 17 ms at 4 percent; C25 of the hardware note carries the per-speed values; the hardware digest and the hang record no longer put the 9 ms at 8 percent. A comment-only change: the `-O3` fingerprint of `motor.py` is still `5e7d9e8`.
+
 **How an item points at code.** A refactoring can shift lines and rename functions, so line numbers are left out. Each item gives several
 markers; if one has gone, the others still locate it:
 
@@ -99,8 +111,7 @@ future stress runs, keep the retry and look for the cause.
 **Status (2026-12-29).** Step 1 is in the code: `_MotorController.motion_async(token, frame, speed_limit_frame=None)` takes `_io_lock`, re-checks the
 token, sends the optional `0x77` frame (the target-speed frame) when `target_speed` differs, then the frame, and sets the hold in the same step for a
 `0x1D` frame. `PlanetXSmartMotor` no longer touches `_io_lock`; `_send_move`, `_halt_and_read_tenths` and `go_home` call `motion_async`. Host tests:
-`tests/test_planetx_motor_commands.py` (section "the gate"). Open: the board set on the new code (`code_stage4c.py`, `code_stage4e.py`,
-`code_stage4j.py`). Step 2 (the service methods, table below) is optional and undecided (Alex, 2026-12-28).
+`tests/test_planetx_motor_commands.py` (section "the gate"). The board set on the new code passed (runs 29 to 33, 2026-12-28; again on the final library, runs 43 to 50). Step 2 (the service methods, table below) is optional and undecided (Alex, 2026-12-28).
 
 What step 1 leaves on the caller: only frames of `0x5F`, `0x70` and `0x1D` go to `motion_async` (documented, not checked), and each motor owns
 a second 8-byte buffer (`_speed_limit_frame`) for the `0x77` frame. The motor fills its frames before the `await`, so they must stay intact while it
@@ -266,8 +277,8 @@ silently, and document the rule at `go_home`, `stop` and `start`.
 
 ## Order and dependencies
 
-- **Before the first version ships:** drop the zero-angle retry (section above). The library must be otherwise final first (the controller gate of
-  the section above is in the code; its board set is open), then one more `code_stage4e.py` stress run per Nezha (V 1.0.2 and V 1.0.3) with 0 stray zeros.
+- **The zero-angle retry stays for the first version** (Alex, 2026-12-30: stray zeros still occur, 1 each in ledger rows 36 and 45). Drop it only after a clean
+  `code_stage4e.py` stress gate per Nezha (V 1.0.2 and V 1.0.3, 0 stray zeros) and his OK (section above).
 - **Deferred with no date (Alex, 2026-12-28 and 2026-12-29):** the pause per motor, step 2 of the controller as the one gate, the homing
   hold in the motor, the two invariants that hold by convention, the signed speed method and the question of refusing instead of waiting during the homing hold (sections above). A pause per motor needs a multi-motor program that
   hits noticeable read latency behind another motor's commands.

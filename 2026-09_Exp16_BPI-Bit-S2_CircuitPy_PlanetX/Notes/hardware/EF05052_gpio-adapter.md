@@ -34,7 +34,7 @@ On a Nezha2 GPIO jack J1–J4 the library stores two signal pins as `Port.pins =
 | **S1** | `port.pins[0]`; `port.analog_pin` on J1 and J2 | first signal wire; analog-capable on J1/J2 | light sensor (analog); button C |
 | **S2** | `port.pins[1]` | second signal wire; digital | crash sensor; button D; LED ring / strip data |
 
-This S1 = first wire / S2 = second wire mapping is **evidence-supported** by concordance: the adapter marks S1 as the analog-capable signal, and the light sensor’s analog output is the first wire of the jack [library notes EF05001, EF05017, EF05015]. It is not yet confirmed by a continuity check on a physical adapter **[unverified on board]**.
+This S1 = first wire / S2 = second wire mapping is **evidence-supported** by concordance: the adapter marks S1 as the analog-capable signal, and the light sensor’s analog output is the first wire of the jack [library notes EF05001, EF05017, EF05015]. It is not yet confirmed by a measurement on a physical adapter **[unverified on board]**. The bench for it is `code_gpio_adapter.py` (A and B select S1 or S2 of J4, C puts the wire high, D low; a multimeter on the adapter's pads); it has not run yet.
 
 J1: S1 = P1/`IO1`, S2 = P8/`IO8`. J2: S1 = P2/`IO2`, S2 = P12/`IO12`. J3: S1 = P13/`IO13`, S2 = P14/`IO14`. J4: S1 = P15/`IO15`, S2 = P16/`IO16`. Full table: [README.md](README.md).
 

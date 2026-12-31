@@ -351,7 +351,7 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
   traps (domain sheet): a `turn` returns when the shaft is within 3 degrees of its end (the motor is accurate to about 3 degrees);
   a move of 2 to 5 degrees returns once half of it is covered, and a move of 1 degree returns at once and about 1 time in 10 does
   not turn; `turn(0, …)` completes at once; a shaft held from the start raises `MotorError` after half a second, one blocked
-  mid-move makes `turn` wait until it is let go (no time limit; the motor keeps pushing meanwhile). Holding or blocking the shaft:
+  mid-move: if it stands still within 10 degrees of the target (or half the move, if that is less), the move counts as done and the call returns; farther away, after half a second the library stops the motor and raises `MotorError` ("stopped … degrees from its target: is the shaft held or blocked?"); a touch shorter than half a second does not end the move. Holding or blocking the shaft:
   as in M3.
 - **Play-around (rising):** (1) A and B turn 10 degrees each way (the Lighthouse nudge, outside the project); (2) a sweep of
   240 degrees out and back, repeated three times; (3) a sweep that a button stops at the end of the current sweep (state between
@@ -378,11 +378,11 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
   build, pass the direction. `angle()` just below the mark reads 359, not -1 (`lib/planetx/motor.py`). Any motor command, also
   from a handler, takes over the running one: the awaited `turn` or `go_to` ends early with `is_expired` true, and the code
   after it runs on (M2 shows it with `stop()`). A shaft held at the start: after half a second the library stops it and raises
-  `MotorError`; one blocked mid-move makes the wait pause until it is let go (no time limit). The Tutor never proposes holding
+  `MotorError`; one blocked mid-move: if it stands still within 10 degrees of the target (or half the move, if that is less), the move counts as done and the call returns; farther away, after half a second the library stops the motor and raises `MotorError` ("stopped … degrees from its target: is the shaft held or blocked?"); a touch shorter than half a second does not end the move. The Tutor never proposes holding
   or blocking the shaft, also not as a test (the facts settle it). A student who wants to try it a few times may, with one line
   of care: the rig motor with the short arm, not the build; a second or two; let go when it pushes; fingers clear; stop if it
   gets warm; not many times in a row. A student who already did it gets no lecture, only the question whether it got warm or
-  made a sound. A move blocked mid-way is the one to end quickly: the library keeps pushing. Each held or blocked shaft the
+  made a sound. `start()` and a timed turn (`unit=SECONDS`) have no such check once the shaft turns: a shaft blocked then is the one to end quickly (`motor.stop()`); `turn` and `go_to` stop it themselves after half a second. Each held or blocked shaft the
   student reports is recorded for the auditor (domain sheet, the held-shaft bullet).
 - **Send the motor where it should end, up front (DI-31):** a move to a place is a `go_to` or a `turn`. Starting the motor and
   stopping it when `angle()` reaches a value is a pattern the Tutor does not teach: the loop's timing and the coast after the stop
@@ -734,8 +734,7 @@ No choice is open.
   - Re-check the 5-second wait and the board's restart buttons on the board [A-9].
 - **Motor driver baseline (DI-26, DI-31).** Every motor call and behaviour in §§ 2, 3 (M1 to M3), 6.2, 6.3 and 8, and in the
   plugin's `learning-path` and `exp16-domain-sheet` skills, follows the refactored driver: Exp16 `lib/planetx/motor.py` at commit
-  `a70e0ee` (2026-12-30, the maintainer's review complete; board runs 29 to 33 on the V 1.0.2 Nezha passed, the final board set on
-  both Nezha versions is still to come), with the decisions in Exp16 `Notes/motor-review-todo.md` (T11,
+  `5aa4cb3` (2026-12-31, the maintainer's review closed; the final board set passed on both Nezha versions, V 1.0.2 and V 1.0.3), with the decisions in Exp16 `Notes/motor-review-todo.md` (T11,
   T12) and DI-30 with its addenda; read, not run. Against the earlier baseline `2f68190` (motor file of 2026-12-22, `a00cd0d`):
   - `start()` stays plain and takes speed 8–100: `start(0, …)` raises `ValueError` (stop with `stop()`); `start()` raises `MotorError` while another task's `go_home()`
     drives that motor home, and during the drive home `stop()` does not stop the shaft (it goes on home);
@@ -747,18 +746,18 @@ No choice is open.
     within half a second;
   - `go_to` with the shaft within half a degree of the target completes at once, whatever the direction;
   - `speed()` and `angular_velocity()` are never negative: the motor reports no direction (C30);
-  - `go_home()` raises `MotorError` when the shaft is not home 2 s after the zero command; a shaft blocked mid-move still makes
-    `turn` and `go_to` wait until it is let go (the stall check is pulled back);
+  - `go_home()` raises `MotorError` when the shaft is not home 2 s after the zero command; a shaft blocked mid-move ends
+    `turn` and `go_to`: near the target the move counts as done, farther away `MotorError` after half a second (`5aa4cb3`);
   - `wait_for_halt(timeout_ms=1000)` replaces `wait_for_halt(timeout=1.0)`.
-  Checked on 2026-12-30 against `a70e0ee`: these points hold; the advanced `encoder_tenths()` is now `motor_count_tenths()`. After
+  Checked on 2026-12-30 against `a70e0ee` and on 2026-12-31 against `5aa4cb3` (the maintainer's review closed, board-checked on both
+  Nezha versions; the blocked-shaft point above changed, the rest holds); the advanced `encoder_tenths()` is now `motor_count_tenths()`. After
   the final board set, re-check (a short pass; a difference goes into the cards and the plugin skills with a version bump). Not taught by default (DI-31: advanced; on demand or in later lessons): `go_home` /
   `home_position`, `wait_for_halt`, catching `MotorError`, `set_zero(degrees)`, `set_zero(stop_settle=False)`. Not used by the
   path yet, facts when met: `unit=TURNS` / `SECONDS`, the `int`-only arguments (`turn(22.5, …)` raises `TypeError`), one object
   per motor port. No library-side wait for an angle and no Token for `wait_for_halt` (DI-31): the
   path teaches sending the motor to the right place up front; park, sweep and nudge in mast degrees stay at the application level
   (relevant to M1's wrapper).
-  Not in the driver yet, from the Exp16 host-test gap analysis (`Notes/test-coverage-gap-analysis.md`): the light sensor on the
-  I2C port or a motor port raises `AttributeError`, not the `ValueError` it gives on J3 or J4 (the domain sheet says only that it
-  needs J1 or J2, which stays true; the fix is decided, Exp16 `Notes/library-review-todo.md` L2).
+  Wrong-port and jack-occupancy errors (Exp16 `f5ecc26`, board-checked, Exp16 `Notes/l2-l3-board-check.md`): every J1–J4 module raises
+  `ValueError` on another port, and a second module on a jack already in use raises `ValueError` until the first one's `deinit()`.
 - Scenario tests of this draft: `experiments/2026-12-23_a3-learning-path-tests.md` (before DI-21) and
   `experiments/2026-12-24_a3b-learning-path-tests.md` (with DI-21, DI-22, DI-24).

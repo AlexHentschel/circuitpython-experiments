@@ -1,7 +1,7 @@
 # STATE: current state of the Tutor build
 
 Holds: phase, go-aheads, decisions, open questions, next step. Current state only; history in `LOG.md`.
-Last updated: 2026-12-30 (motor texts follow the end of the motor review, `a70e0ee`; a listed fact counts as checked).
+Last updated: 2026-12-31 (motor and port texts follow the closed motor review, Exp16 `5aa4cb3`; plugin 0.1.2).
 
 ## Phase
 
@@ -87,16 +87,18 @@ Canonical design questions: `../notes-learnings-insights_for_building_tutor/03_o
    `start()` / `stop()`, an awaited `set_zero()`, the small-move and `turn(0)` behaviour, unsigned speeds, the 2 s limit of
    `go_home`; a new experiment M3 teaches `go_to` and `set_zero()` (`learning-path-draft.md` § 3). Re-checked
    against `a70e0ee` (2026-12-30, the review complete): `start(0)` raises `ValueError`, a timed `turn` has the start check,
-   `encoder_tenths` renamed; the texts follow. A listed fact counts as checked (core policy 8). Simulation
+   `encoder_tenths` renamed; the texts follow. Re-checked against `5aa4cb3` (2026-12-31, the review closed, board-checked on both
+   Nezha versions): a shaft blocked mid-move now ends `turn` / `go_to` (near the target: done; farther: `MotorError` after half a
+   second), and the J1–J4 modules raise `ValueError` on a wrong port or a jack in use; the texts follow. A listed fact counts as checked (core policy 8). Simulation
    round done (`experiments/2026-12-29_motor-m3-tests.md`, three rounds): the motor facts hold after its fixes (takeover, held
    shaft, the absolute-angle block, advanced calls in the domain sheet); left: general residuals (records credit, uneven teaching
-   moves, the cable point), a re-check after the final board set (§ 11); the plugin is at 0.1.1 for the auditor's reinstall. A held or stalled shaft: the Tutor never proposes it, lets a student try a few times with one line
+   moves, the cable point), a re-check after a library change (§ 11); the plugin is at 0.1.2 for the auditor's reinstall. A held or stalled shaft: the Tutor never proposes it, lets a student try a few times with one line
    of care, and records each report for the auditor (DI-31, 2026-12-29); the domain sheet lists the vendor pages. No library-side wait for an angle, no Token for `wait_for_halt` (DI-31).
 
 ## Next step
 
 1. **Before the real-world session (DI-31):** the motor update, the stall-safety lines and the vendor pages are in the sandbox
-   plugin, version 0.1.1 (2026-12-30; re-checked against Exp16 `a70e0ee`); its simulation round
+   plugin, version 0.1.2 (2026-12-31; re-checked against Exp16 `5aa4cb3`); its simulation round
    (`experiments/2026-12-29_motor-m3-tests.md`) found the motor facts holding after its fixes; next: the auditor reinstalls the plugin in
    the test set-up (`claude plugin marketplace update tutor-sandbox`, `claude plugin update tutor@tutor-sandbox --scope project`,
    with the test config folder set).

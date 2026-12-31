@@ -9,17 +9,21 @@ module (C and D) on J3; A and B are the board's own buttons.
    resistors of the bus), before any frame is sent. The console prints
    ``RESULT construct: ...`` and the display shows a red cross; switch the Nezha on and press A to try again. The button module on J3 takes its
    power from the Nezha, so only A works at this point.
-2. **Steps.** Then the display shows the number of the selected step (step 7 at first): cyan for V2 (the pointer), yellow for V3 (a braked
-   shaft), white for V1 (the dial); every step drives M3.
+2. **Steps.** Then the display shows the number of the selected step (step 7 at first): cyan for V2 (the pointer), yellow for V3 (a held or
+   braked shaft: steps 5, 6 and 16), white for V1 (the dial); every step drives M3.
 
   A  the previous step           B  the next step (both wrap around)
-  C  run the selected step        D  stop both motors (ends a ``turn`` that hangs)
+  C  run the selected step        D  stop both motors
 
 V2 steps: 1 = one turn clockwise at 30 percent, 2 = one turn back, 3 = two turns clockwise at 100 percent, 4 = two turns back. Each step should
-end with the pointer on the mark. V3 steps: 5 = two turns at 20 percent with the shaft held before C (expected: ``MotorError`` within half a
-second); 6 = three turns at 20 percent, brake the shaft lightly with a fingertip after about a second for about two seconds, then let go (the
-library has no time limit for the middle of a turn: D ends it if it hangs). V3 runs on M3, the motor that was weaker at low-speed starts
-(Alex, 2026-12-21): a stall can strain the gears, so the step that adds least risk to the stronger motor.
+end with the pointer on the mark. V3 steps (a held or braked shaft): 5 = two turns at 20 percent with the shaft held still before C (expected:
+``MotorError`` "does not turn" within half a second); 6 = three turns at 20 percent, brake the shaft lightly with a fingertip after about a
+second for about two seconds, then let go (the shaft slows but keeps turning; expected: the turn completes); 16 = three turns at 20 percent,
+hold the shaft still after about a second (expected: ``MotorError`` "stopped ... degrees from its target" about half a second after the shaft
+stood still; the library has stopped the motor, so the shaft stays free when you let go). In steps 5 and 16 the held shaft is driven for about
+half a second at 20 percent, then the library stops the motor; the console shows the count every 100 ms (``TRACE``), which shows whether a held
+shaft's count stays steady. V3 runs on M3, the motor that was weaker at low-speed starts (Alex, 2026-12-21): a stall can strain the gears, so the
+step that adds least risk to the stronger motor.
 
 V1 steps (is the count the true shaft angle, and does the zero command bring the shaft home although the count jumps short?): 7 = ``go_home``,
 then turn the dial so that its 0 is at the pointer; 8 = 170 degrees clockwise, read the dial (the count says 170); 9 = ``go_home``: does the
@@ -63,8 +67,8 @@ STEPS = (
     (0, 360, COUNTERCLOCKWISE, 30, _V2),
     (0, 720, CLOCKWISE, 100, _V2),
     (0, 720, COUNTERCLOCKWISE, 100, _V2),
-    (0, 720, CLOCKWISE, 20, "V3: hold M3's shaft lightly BEFORE pressing C; expect MotorError within half a second"),
-    (0, 1080, CLOCKWISE, 20, "V3: after about 1 s brake M3's shaft lightly with a fingertip for about 2 s, let go; D ends the turn if it hangs"),
+    (0, 720, CLOCKWISE, 20, "V3: hold M3's shaft still BEFORE pressing C; expect MotorError (does not turn) within half a second"),
+    (0, 1080, CLOCKWISE, 20, "V3: after about 1 s brake M3's shaft lightly with a fingertip for about 2 s, let go; it slows, the turn completes"),
     (0, _HOME, None, None, "V1: when the shaft stands still, turn the dial so that its 0 is at the pointer"),
     (0, 170, CLOCKWISE, 30, _READ + " (the count says 170)"),
     (0, _HOME, None, None, _BACK),
@@ -74,9 +78,13 @@ STEPS = (
     (0, _HOME, None, None, _BACK),
     (0, 170, CLOCKWISE, 30, "a check for the library, nothing to watch: the next step's go_home starts 170 degrees from home"),
     (0, _HOME_POLLED, None, None, "a check for the library: go_home while another task reads the count; is the jump the same as in step 9?"),
+    (0, 1080, CLOCKWISE, 20, "V3: after about 1 s hold M3's shaft still until MotorError is printed (about 0.5 s), then let go; it must stay free"),
 )
-_V3_FROM = 4  # index into STEPS of the first V3 step (shown yellow; V2 steps cyan)
+_V3_STEPS = (4, 5, 15)  # indexes into STEPS of the V3 steps (shown yellow; V2 steps cyan)
 _V1_FROM = 6  # index into STEPS of the first V1 step (shown white), the step selected at the start
+# The steps that end well with a ``MotorError``, and the part of the message that tells which check raised it: the held shaft of step 5 does not
+# start (``_START_LIMIT_MS``), the held shaft of step 16 stops in the middle of the turn (``_STALL_MS``).
+_EXPECTED_ERROR = {4: "does not turn", 15: "degrees from its target"}
 
 
 def _now_ms():
@@ -134,7 +142,7 @@ class Bench:
             record_jumps(motor, self.jumps)
 
     def show(self):
-        color = leds.WHITE if self.index >= _V1_FROM else leds.YELLOW if self.index >= _V3_FROM else leds.CYAN
+        color = leds.YELLOW if self.index in _V3_STEPS else leds.WHITE if self.index >= _V1_FROM else leds.CYAN
         self.screen.render_number(self.index + 1, color)
 
     def step(self, by):
@@ -191,8 +199,8 @@ class Bench:
               f"(error {error / 10:+.1f}), in {took} ms")
         print_trace(index, samples, before)
         good = outcome == "completed" and abs(error) <= _TOLERANCE_TENTHS
-        if index == _V3_FROM:  # V3 with the shaft held: the MotorError is the expected outcome
-            good = outcome.startswith("MotorError")
+        if index in _EXPECTED_ERROR:  # V3 with the shaft held: the MotorError of the check under test is the expected outcome
+            good = outcome.startswith("MotorError") and _EXPECTED_ERROR[index] in outcome
         await self._show_result(good)
 
     async def _run_home(self, index, motor, polled):

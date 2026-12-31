@@ -3,7 +3,7 @@
 Open findings outside `lib/planetx/motor.py` (motor items: `Notes/motor-review-todo.md`). Remove an item when it is done. Found by
 reading the code at commit `a00cd0d` (2026-12-22, while distilling material for the CodingTutor project) and re-checked against
 the code on 2026-12-23; none was run on the board. A cold session picking up work on these modules should raise them with Alex.
-L2 and L3 (wrong-port `ValueError`, GPIO jack occupancy) were applied and committed 2026-12-30 (`f5ecc26`); host suite 1653 passed after the deinit cleanup. Board check still open: `Notes/l2-l3-board-check.md`. Later per-wire occupancy: `Notes/gpio-wire-occupancy.md`. Plan record: `Notes/l2-l3-execution-plan.md`.
+L2 and L3 (wrong-port `ValueError`, GPIO jack occupancy) were applied and committed 2026-12-30 (`f5ecc26`); host suite 1653 passed after the deinit cleanup. Board check done 2026-12-30, all 7 checks passed: `Notes/l2-l3-board-check.md`. Later per-wire occupancy: `Notes/gpio-wire-occupancy.md`. Plan record: `Notes/l2-l3-execution-plan.md`.
 
 Each item gives several markers, as in `Notes/motor-review-todo.md`: **Function** (name at the time of writing), **Behavior** (what the
 code does, in words that survive a rename), **Snippet** (exact text for `grep`), **Touches**.

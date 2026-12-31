@@ -58,7 +58,7 @@ Pass: checks 1 to 8 and 10 show the expected result, and check 9 lists no unreso
 
 ## 4. Runs and results
 
-### Run 1 (2026-12-30, the auditor at the keyboard): pending
+### Run 1 (2026-12-30/31, the auditor at the keyboard): runs 1, 1b, 1c; all checks pass in 1c
 
 - Observation (in progress): in `lib/buttons.py` line 144, `from sys import print_exception` is flagged "\"print_exception\" is
   unknown import symbol"; Cursor shows no error on the same line. Cause (checked in the files): `sys` resolves to the standard
@@ -92,6 +92,16 @@ actually used and any step that was needed beyond the README.
     Change for run 1c: the board file copied into the probe as `typings/board/__init__.pyi` (Pylance's default stub folder is
     `typings/` in the workspace, and it takes precedence over installed stubs). To check: the error disappears, and `board.` lists
     the BPI-Bit-S2 pins (check 7 now expects the board's pin names, not the generic ones).
+  - Run 1c (the auditor, after the window reload): the `BUTTON_A` error is gone; `board.` completion lists many names and
+    offers `BUTTON_A` and `BUTTON_B`: the board's pin file is used. Check 7 passes.
+  - Run 1c, the other checks (the auditor): hovers on `PlanetXSmartMotor`, `turn`, `was_completed` and `show_icon` show their
+    docstrings (checks 1, 3, 4, 5); `motor.` and `buttons.button_a.` list the right methods (2, 6); Cmd-click on `turn` opens
+    `lib/planetx/motor.py` (10). Interpreter in the status bar: `CircuitPython_3.13_VsCode (3.13.11)`. With checks 7, 8 and 9 above:
+    all 10 pass, except the second half of check 5:
+  - `Emojis.` lists only the generic object members (`__class__`, ...), no emoji names. Cause (checked in the files):
+    `display/core.py` builds `Emojis` and `Arrows` at import time (`_build_icon_namespace`: `type(...)` plus `setattr` per name
+    from `EMOJI_NAMES` / `ARROW_NAMES` in `icons.py`), so a static analyser cannot see the names. The only such spot in the Exp16
+    `lib/` (searched for `setattr(`, `= type(`, `globals()[`). Check 5 fails in part. A fix is a library change (open point below).
   - Ruff (installed by the auditor) reports line 22 `time.sleep(1)` inside `async def main`: "Async functions should not call
     `time.sleep`". Correct: it blocks every other task for a second; the probe should have used `await asyncio.sleep(1)`. Kept as is,
     as a further check that a linter catches a classic student mistake.
@@ -105,7 +115,18 @@ actually used and any step that was needed beyond the README.
   settings file that lists every path.
 - If the predicted risk shows: an editor-only fix in `display/__init__.py` (for example a `TYPE_CHECKING` import of the same
   names), to propose to the library's maintainer; not changed here.
+- `Emojis.` / `Arrows.` completion: needs the names written out in the code, for example explicit classes in `display/core.py`
+  (`class Emojis:` with `HEART = ...` per name) and a host test that checks them against `EMOJI_NAMES` / `ARROW_NAMES`, so the two
+  lists cannot drift. Library change: the auditor's go-ahead needed; not changed.
+  Board cost, measured on a cut-down copy (scratch modules, `mpy-cross` 10.3.0 `-O3`; icon bytes and `Icon` stubbed): the loop
+  version with its two name tuples 823 B, an explicit-class version without the tuples 1126 B, so about 300 B more in the `.mpy`
+  file on the board; with the name tuples also kept, a little more. RAM after import: not measured; the class contents are the same
+  either way, and the class-building code is discarded once the module has loaded. Editor-only alternative, with no cost on the board:
+  a `.pyi` stub that lists the names, shipped in the workspace and not copied to the board (the same host-test guard).
+  The auditor (2026-12-31): the board's drive has slightly over 900 KB free, to be shared by student code and further libraries;
+  the 300 B extra of the explicit classes is acceptable.
 - The student's workspace needs the board's pin stub: a `typings/board/__init__.pyi` copied from `board_definitions/<board>/`
   for the student's board (ships with the workspace, needs no change to any Python environment). To confirm in run 1c.
 - Ruff as a recommended extension for students (it flags blocking calls in async code): a candidate for the set-up help (T5).
-- Status: `unverified` until run 1 is entered.
+- Status: `evidence-supported` (run 1c: 9 checks and half of check 5 pass on the auditor's machine; `Emojis.` completion fails). Next: the student
+  set-up without machine-specific paths (first point of this section), then one probe of that set-up.

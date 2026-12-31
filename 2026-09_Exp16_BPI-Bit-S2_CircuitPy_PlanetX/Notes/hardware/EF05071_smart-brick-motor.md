@@ -2,7 +2,7 @@
 
 Encoder motor with a built-in controller, driven over I2C through the Nezha2 board. Library: `PlanetXSmartMotor` (`lib/planetx/motor.py`).
 Source tags: see [README.md](README.md). The wire protocol (frame layout and opcodes) is documented in the docstrings of `lib/planetx/motor.py`;
-this note holds the hardware facts and board evidence around it (conclusions **C1–C31** across Nezha firmware **V 1.0.2** and **V 1.0.3**).
+this note holds the hardware facts and board evidence around it (conclusions **C1–C32** across Nezha firmware **V 1.0.2** and **V 1.0.3**).
 
 ## Index — read selectively
 
@@ -11,13 +11,14 @@ Read this table and `### Digest: read this first` to decide whether you need dee
 | Section / anchor | Covers (decide whether to read) | Role & size |
 |---|---|---|
 | `## Specification [wiki]` & `## Wiring` | Electrical/mechanical ratings, RJ11 M1–M4 → shared I2C `0x10` bus | Reference, ~25 lines |
-| `### Digest: read this first` | Current-state takeaways across C1–C31 (bug, pacing, motion, speed, home, V 1.0.2 vs V 1.0.3); sufficient for most tasks | Summary, ~12 lines |
+| `### Digest: read this first` | Current-state takeaways across C1–C32 (bug, pacing, motion, speed, home, V 1.0.2 vs V 1.0.3); sufficient for most tasks | Summary, ~12 lines |
 | `### Glossary` | Definitions of *frame, pause (`gr`/`gw`), pair, round, sticky vs transient zero, wiped reply, early fetch, canary, life* | Reference, ~17 lines |
 | `#### C1–C10` (`**C1.`–`**C10.`) | Zero-read bug trigger (same-motor cmd→read), harmless pairs, pause curve, MakeCode 4 ms pre-wait, unexplained `GS` bus loss | Conclusions, ~35 lines |
 | `#### C11–C14` (`**C11.`–`**C14.`) | Read settle (2–3 ms), 100 ms validity, 7.2 ms blocking cost, single reply buffer, late-cmd wipe, interrupted-read pause (> 2.6 ms), `0x5D` back-to-back kill | Conclusions, ~35 lines |
 | `#### C15–C20` (`**C15.`–`**C20.`) | Zero/home command `0x1D` (marked home, drops turns, stop ignores it, lost moves), `0x5D` path bytes, unwrapped angle count & jump cap, `stop` coasting, MakeCode & MicroPython driver gaps | Conclusions, ~85 lines |
 | `#### C21–C24` (`**C21.`–`**C24.`) | Controller-wide speed limit `0x77` (`0x5D` ignores it), turn arrival & polling, 3-tick (1.5 ms) cool-down failure vs 6-tick (> 3.9 ms) hold | Conclusions, ~45 lines |
 | `#### C25–C31` (`**C25.`–`**C31.`) | Low-speed `start` weakness & 8 % floor, 20 ms stillness window, printed-dial check (count = true angle), switched-off Nezha `RuntimeError`, braked turn, V 1.0.3 full pass & ~3 % low-speed shift, moves of 1 to 3 degrees, the speed reply carries no sign, printing speed values in hundredths | Conclusions, ~65 lines |
+| `#### C32` (`**C32.`) | Run-out after a fast short move: the move counts as arrived while the shaft still runs on 59 to 175 ms, a move started then misses its true start and could hang (7 of 40, V 1.0.3); the library fix and its board results | Conclusion, ~30 lines |
 | `### Consequences for the library` | How `_MotorController` / `lib/planetx/motor.py` implements these rules + board pass summary (decisions live in `Notes/motor-zero-read-fix-plan.md`) | Design link, ~35 lines |
 | `### Uncertainty` & `### Next steps` | Untested edges (e.g. `0x47` right after cmd, 400 kHz, heavy load, MakeCode raw reproduction) and remaining open checks | Open edges, ~30 lines |
 | `## Open hardware questions` | Earlier hardware questions, now marked answered with source pointers | Archive/summary, ~20 lines |
@@ -58,8 +59,9 @@ Observed 2026-12-11 through 2026-12-22 (series S1–S6 and deployments 1–25) o
 - **Single reply buffer & wiped replies (C8, C11, C12).** Replies are ready ~2 ms after the request (3 ms turning), stay valid ≥ 100 ms, and hold the angle at request time (blocking 4 ms read costs 7.2 ms). All 4 motors share one reply buffer (a second read overwrites the first, `60/60`), and a command arriving > 0.5–1.5 ms after a request still acts but wipes that single reply to `0` without sticky harm.
 - **Speed limit `0x77` & `0x5D` (C14, C16, C21, C23).** `0x77` is one controller-wide setting (power-on default 100 %); relative moves (`0x70`) latch it at their frame (~9.2–10.6 deg/s per %); `start` (`0x60`) carries its own speed (~11.3 deg/s per %); absolute moves (`0x5D`) **ignore `0x77`** (~1030 deg/s), never unwind turns, follow MakeCode path bytes (`1` short, `2` CW, `3` CCW), and need ≥ 2 ms (vendor 4 ms) before a next frame (1 ms killed, C14). The library therefore implements `go_to` as a relative `0x70` move.
 - **Angle count & zero/home command `0x1D` (C15, C17, C18, C28).** The count is an unwrapped signed 32-bit tenth-degree value that grows CLOCKWISE, starts at `0` at Nezha power-on, and **is the true shaft angle** (printed-dial check V1: within 1–3° in `7/7` moves, C28). `0x1D` drives the shaft the short way (~640 deg/s, ~0.5 s) to the **same fixed marked home pose on every motor** (thin lines on body and red disk), drops counted turns, and sets count to `0` within ~4° of the mark; its initial jump is short (~9° already at 120°) and capped near +157/-162° (split a few degrees below +180°). `0x1D` needs no pre-read pause, ignores `stop`, and drops moves sent during the drive or ≤ 200 ms after arrival (`go_home()` holds commands for 1 s).
-- **Stopping, stillness & low-speed floor (C18, C22, C25–C27, C29).** `stop` halts `start`, `0x5D`, and `0x70` (coasting 7–41°). On V 1.0.2, low-speed `start` failed `36/100` at 5 % and `3/100` at 6 % (`0/200` at 7–8 %; weakness followed one motor across a port swap); V 1.0.3 shifted failures down ~3 % (`0/400` at 5–8 %, failing at 1–3 %). The library enforces a uniform **8 %** minimum speed and a **20 ms** stillness window (valid at ≥ 8 %, where driven quiet stretches are ≤ 9 ms).
+- **Stopping, stillness & low-speed floor (C18, C22, C25–C27, C29).** `stop` halts `start`, `0x5D`, and `0x70` (coasting 7–41°). On V 1.0.2, low-speed `start` failed `36/100` at 5 % and `3/100` at 6 % (`0/200` at 7–8 %; weakness followed one motor across a port swap); V 1.0.3 shifted failures down ~3 % (`0/400` at 5–8 %, failing at 1–3 %). The library enforces a uniform **8 %** minimum speed and a **20 ms** stillness window (a shaft driven at 7 %, the measured speed nearest to that floor, was quiet for at most 9 ms, C25).
 - **Small moves & the speed reply (C30).** A relative move of 2 and 3 degrees turned the shaft in `192/192` trials on V 1.0.2 and V 1.0.3 (half of the amount covered 25–54 ms after the frame); a move of 1 degree did not in `9/96` (V 1.0.3 `8/48`, V 1.0.2 `1/48`). The speed reply `0x47` is the magnitude only (467–471 in both directions at 50 %); the sign is in the count.
+- **Run-out after a fast short move (C32).** `turn(45)` at full speed counts as arrived within 3 degrees while the shaft runs on for another 59 to 175 ms (median 119 to 139; V 1.0.2 and V 1.0.3). A relative move (`0x70`) ends at the shaft's true position at its frame plus the amount, so a move started inside that window and based on a count read then ended 3 to 5 degrees short and its wait never ended (V 1.0.3 without the fix: 7 of 40). The library now waits for stillness before such a start read (within 300 ms of an arrival) and ends a wait for a shaft that stands still (C32).
 - **Printing speed values (C31).** On the BPI-Bit-S2 (CircuitPython 10.3.0, 32-bit floats) `n * 0.01` prints with extra digits for 1553 of the 18205 possible hundredths `n` (0.99 as `0.9899998`); `n / 100` prints the plain hundredths for all of them. `laps_per_sec` divides.
 - **Switched-off Nezha & braked shaft (C28).** Because the Nezha powers the I2C pull-ups, opening `busio.I2C` while the Nezha is switched off raises `RuntimeError: No pull up found on SDA or SCL` (`2/2`). Light fingertip braking on a `turn` slows the shaft without tripping an error once it starts moving.
 - **Vendor drivers (C10, C19, C20).** MakeCode `pxt-nezha2` avoids the bug with a built-in 4 ms busy-wait before `readAngle`/`readSpeed` and 4 ms after `0x5D`; MicroPython `Nezha_V2.py` omits both and reads negative angles 169.6° off. Raw MakeCode trigger recipe (not run): `scripts/nezha_zero_read_probe/MAKECODE.md`.
@@ -84,7 +86,7 @@ Observed 2026-12-11 through 2026-12-22 (series S1–S6 and deployments 1–25) o
 
 ### Conclusions
 
-Each line states what the evidence supports, with the run IDs of the catalogue. Grouped into five topic blocks; C1–C31 numbering is unchanged.
+Each line states what the evidence supports, with the run IDs of the catalogue. Grouped into six topic blocks; C1–C32 numbering is unchanged.
 
 #### C1–C10: Zero-read bug trigger, pause curve & MakeCode pre-wait
 
@@ -300,7 +302,9 @@ Each line states what the evidence supports, with the run IDs of the catalogue. 
     percent M3 did not turn at all with `start` (2 of 2) while M4 did; a relative move at target speed 1 percent turned both at about 10.5
     degrees per second (`turn(30, speed=1)` in 2.86 s, run 14). (2) The count moves in steps of about 2 to 3 and 5 to 6 tenths, with noise of 2 to 3
     tenths: at 1 and 2 percent it stayed within 2 tenths of one read for up to 24 ms while the shaft was driven (within 3 tenths, 32 ms); at 4
-    percent and more for at most 17 ms. (3) After a stop at 11 percent or less the shaft coasts 1.1 degrees or less; the last step of the count
+    percent and more for at most 17 ms. Per speed, the longest stretch within 2 tenths was 16 to 24 ms at 1 and 2 percent, 9 to 16 ms at 4
+    percent, 8 to 9 ms at 7 percent and 0 ms at 11 percent (2 motors, 2 passes; the 17 ms is the 4 percent value within 3 or 4 tenths; 8 percent
+    was not traced; `scripts/analysis/e11_traces.py`). (3) After a stop at 11 percent or less the shaft coasts 1.1 degrees or less; the last step of the count
     came at most 61 ms into the trace (which begins about 13 ms after the stop frame), once 31 ms after the previous change. (4) No change 1 s
     after the trace in 40 of 40. Consequence for the library: with the lowest speed of 8 percent (C27, D-ZR34 of
     `Notes/motor-zero-read-fix-plan.md`) the stillness rule keeps 20 ms (D-ZR35).
@@ -383,6 +387,24 @@ Each line states what the evidence supports, with the run IDs of the catalogue. 
     97, 98, 99`; `n = 99` (`raw` 357) printed `0.9899998`; `n = 10` (`raw` 36) and `n = 27` (`raw` 100) printed `0.1` and `0.27`). (2) **`n / 100`: 0 of 18205** (`0.1`, `0.27`,
     `0.99`). A host emulation of IEEE 32-bit multiplication with 7-digit output had predicted only 2 affected values (`n = 10` and `99`), so the board's `str()` of a float shows
     more digits than that emulation assumed. Consequence for the library (Alex, 2026-12-29): `laps_per_sec` returns `(raw * 10 // 36) / 100`. MakeCode prints such values as plain hundredths (`Notes/MakeCode/number-to-text.md`).
+
+#### C32: Run-out after a fast short move
+
+32. **C32. A fast short move counts as arrived while the shaft still runs on; a move started then can miss its true start and end short** (`code_stage4c.py` E15, Nezha V 1.0.3 runs 42 to 44 and V 1.0.2 run 47, 2026-12-30, motors C on M3 and D on M4;
+    `evidence-supported`, one rig; raw logs `Notes/hardware/logs/2026-12-30_03-02_code_stage4c_run42_E15_V103_mpy.txt` and `2026-12-30_*_code_stage4c_run4[347]_*.txt`; record `Notes/motor-turn-after-arrival-hang.md`).
+    E15 runs `turn(45, speed=100)` and at once `turn(720, speed=30)` in the same direction, 10 transitions per motor and direction, 40 per run. (1) **Without the fix
+    (run 42, V 1.0.3): 7 of 40 long turns never ended.** Each stood still 3.1 to 5.0 degrees short of its target, none overshot; the count read as the long turn's start
+    lay -4.5 to +9.1 degrees from the count at the short turn's arrival. (2) **Cause:** the library counts a move as arrived within 3 degrees of its target, which a fast short move
+    reaches while the shaft still runs on. The controller ends a relative move (`0x70`) at the shaft's true position when the frame arrives plus the amount, so a start read taken
+    while the shaft moves differs from that position; when the difference is more than 3 degrees against the direction of the move, the shaft stops outside the arrival window and
+    the wait, which had no time limit, polled for ever. (3) **The run-out lasts 59 to 175 ms** (the wait for stillness before the long turn's start read, 20 ms with at most 0.2 degree:
+    V 1.0.3 runs 43 and 44 median 139, V 1.0.2 run 47 63 to 174 ms, median 119); the 20 to 50 ms of C23 do not hold for this move, and the run-out is not specific to V 1.0.3. The
+    longest pause of the shaft inside any move was 0 ms, so a stillness window cannot fire early. (4) **After the library fix** (below): 40 of 40 long turns ended by arrival on V 1.0.3
+    (runs 43, 44) and on V 1.0.2 (run 47), end count -0.8 to +1.1 degrees from the target, no hang; stress (runs 45, 48) and small moves (runs 46, 49) pass on both versions. The hang
+    itself was not measured on V 1.0.2 without the fix.
+    Consequence for the library (Alex, 2026-12-30): a move that starts within 300 ms of an arrival first waits until the shaft stands still, without a stop frame (if it does not rest
+    within 1 s it is stopped and settled as before); and `_wait_turned` ends a wait for a shaft that has started and then stands still: within 10 degrees of the target after 40 ms the
+    turn completes, farther away after 500 ms the motor is stopped and `MotorError` is raised (so a shaft held or blocked far from its target no longer waits for ever).
 
 ### Rig and procedure (reproduction)
 
