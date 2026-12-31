@@ -292,14 +292,17 @@ class _Switch:
         individual buttons of multi-button sensors cannot be deinitialized individually,
         which would leave the multi-button sensor in an inconsistent state.
         Idempotent: calling ``_deinit()`` on an already deinitialized button is a no-op.
+        Does not raise. A scanner error is printed, and the switch is still marked deinitialized.
         """
         if self._state == _STATE_DEINIT:
             return
         self._state = _STATE_DEINIT
-        keys = self._keys
-        if keys is None:  # A button built with ``_from_queue`` has no scanner and no pin to release.
+        if self._keys is None:  # A button built with ``_from_queue`` has no scanner and no pin to release.
             return
-        keys.deinit()
+        try:
+            self._keys.deinit()
+        except Exception as error:
+            _print_exception(error)
         self._keys = None
 
     async def _run(self) -> None:
@@ -434,9 +437,11 @@ class OnboardButtons:
         Both pins are released right away, so you can reuse them for something right after
         ``buttons.deinit()`` returns. A ``run()`` task that is going stops by itself: the handler
         already running finishes, then ``run()`` raises ``RuntimeError``.
+
+        Never raises.
         """
-        self._a._deinit()
-        self._b._deinit()
+        self._a._deinit()  # never raises (see ``_Switch._deinit`` documentation)
+        self._b._deinit()  # never raises (see ``_Switch._deinit`` documentation)
 
     @property
     def button_a(self) -> _Switch:

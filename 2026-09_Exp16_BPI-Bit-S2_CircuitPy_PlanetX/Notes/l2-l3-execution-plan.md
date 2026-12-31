@@ -1,7 +1,7 @@
 # L2 / L3 execution plan (2026-12-30)
 
-**Status:** decisions updated 2026-12-30 afternoon. **Library apply still not approved.** Silence is not approval. Do not edit constructors, occupancy, or host tests until Alex gives an explicit go-ahead such as "apply L2 and L3".
-**Already done this day, without that apply:** crash-sensor docstring example moved from J3 to J4 (`lib/planetx/crash.py`); this plan; `Notes/l2-l3-board-check.md`; `Notes/gpio-wire-occupancy.md`.
+**Status:** applied 2026-12-30 after Alex's go-ahead. Host suite **1648 passed**. Not committed. Board check not run: `Notes/l2-l3-board-check.md`.
+**Apply included:** light/crash/button/LED `isinstance(..., Port)` checks; GPIO jack occupancy as packed bits on `Port._claimed`; crash example J4. Per-wire split still later.
 **Audience:** a cold AI with this persona and file access. Human-facing summary was given in chat; this file is the durable plan.
 **Pin at writing:** branch `alex/coding-tutor-planning`, HEAD `960b6d4`. Re-read the driver files, `Notes/library-review-todo.md`, and the test files below before executing. Another chat may have moved HEAD.
 

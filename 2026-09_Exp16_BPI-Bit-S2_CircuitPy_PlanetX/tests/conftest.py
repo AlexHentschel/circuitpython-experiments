@@ -89,10 +89,15 @@ def _free_the_nezha2_motor_ports():
     from planetx import Nezha2
 
     ports = (Nezha2.M1, Nezha2.M2, Nezha2.M3, Nezha2.M4)
+    gpio = (Nezha2.J1, Nezha2.J2, Nezha2.J3, Nezha2.J4)
     for port in ports:
         port.in_use = False
+    for jack in gpio:
+        jack.release_jack()
     planetx.motor._controllers.clear()  # a motor controller object keeps its pause stamps; each test starts without one
     yield
     for port in ports:
         port.in_use = False
+    for jack in gpio:
+        jack.release_jack()
     planetx.motor._controllers.clear()

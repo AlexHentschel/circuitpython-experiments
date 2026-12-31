@@ -4,6 +4,90 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: entries older than `2026-12-20` (314 entries `2026-09-20` to `2026-12-10` moved 2026-12-16; 25 entries `2026-12-11` to `2026-12-19 (night)` plus the interleaved `2026-12-20` USB-C entry moved 2026-12-26) live verbatim, in original order, in `SESSION_LOG.archive.md`. Search there for older dates.
 
+## 2026-12-30 (crash `_deinit` docstring kept)
+
+- [project:circuitpython-exp16-planetx] Alex kept the crash `_deinit` docstring “Releases the port currently occupied by this crash sensor (if any). Never raises.” He treats “port” there as covering the switch pin and the jack.
+
+## 2026-12-30 (release_jack / button deinit never-raises docs)
+
+- [project:circuitpython-exp16-planetx] Alex documented `Port.release_jack` and button `_release_port` / `deinit` as never raising. Fixed a double space in one comment. Claims hold: `release_wire` only masks `_claimed`.
+
+## 2026-12-30 (`_Switch._deinit` documented as not raising)
+
+- [project:circuitpython-exp16-planetx] Alex: document that `_Switch._deinit` does not raise. Crash `_deinit` calls `super()._deinit()` with no second catch. Host suite **1653 passed**.
+
+## 2026-12-30 (light `deinit` drops `adc` local)
+
+- [project:circuitpython-exp16-planetx] Alex: skip the `adc` local in light `deinit`. Firmware `deinit` runs first, then `_adc` is set to `None`. Host suite **1653 passed**.
+
+## 2026-12-30 (light deinit frees jack; button `_deinit` drops `keys` local)
+
+- [project:circuitpython-exp16-planetx] Alex: skip the `keys` local in `_Switch._deinit`. Light `deinit` logs `AnalogIn.deinit` errors and still releases the jack. Host suite **1653 passed**.
+
+## 2026-12-30 (button scanner deinit logs and swallows)
+
+- [project:circuitpython-exp16-planetx] Alex: fix button-module `deinit` so a scanner error on C does not skip D or leave the jack claimed. `_Switch._deinit` logs `Keys.deinit` errors and continues. Host suite **1652 passed**.
+
+## 2026-12-30 (flatten deinit cleanup; motor deinit swallows)
+
+- [project:circuitpython-exp16-planetx] Alex: drop `finally` on crash and strip `deinit` now that those methods swallow; put cleanup after `try`/`except`. Motor `deinit` now logs a failed stop and still frees the port. Host suite **1651 passed**.
+
+## 2026-12-30 (strip and crash deinit log and swallow)
+
+- [project:circuitpython-exp16-planetx] Alex: drop the re-raise in strip and crash `deinit`. Firmware or scanner errors are logged with `print_exception`; cleanup still runs; `deinit` returns. Motor `deinit` still re-raises after freeing the port. Host suite **1651 passed**.
+
+## 2026-12-30 (crash deinit frees the jack if scanner deinit raises)
+
+- [project:circuitpython-exp16-planetx] Alex: fix crash `_deinit` like the strip. Logs with `print_exception`, releases the jack in `finally`, then re-raises. Host suite **1651 passed**. Not committed.
+
+## 2026-12-30 (crash `_port` docstring drops `_from_queue`)
+
+- [project:circuitpython-exp16-planetx] Alex asked what `_from_queue` was, then to drop it from the `_port` docstring. The field doc now says `_port` is `None` after `deinit()` or when construction never claimed a jack.
+
+## 2026-12-30 (crash sensor `_port` docstring)
+
+- [project:circuitpython-exp16-planetx] Alex added `_port` on `PlanetXCrashSensor` and asked to fix the docstring. `_port` tracks the claimed jack, not deinit: Button `_state` does that, and a `_from_queue` sensor is live with `_port is None`. `deinit` must still leave `_port` as `None` so a second call does not release a jack a new sensor claimed. `_deinit` now reads `self._port` (class default makes `getattr` unnecessary). Host suite **1650 passed**.
+
+## 2026-12-30 (strip deinit frees the jack if NeoPixel.deinit raises)
+
+- [project:circuitpython-exp16-planetx] Alex asked whether catching `_pixels.deinit()` would free the jack, and to log the exception. `deinit` now logs with `print_exception`, clears `_pixels`, releases the jack in `finally`, then re-raises. Host suite **1650 passed**. Not committed.
+
+## 2026-12-30 (GPIO constructors assign fields only on success)
+
+- [project:circuitpython-exp16-planetx] Alex: drop the `None` pre-init and failure reset of `_pixels` / `_port` / `_token`. LED strip, crash sensor and button module now assign those fields inside the constructor `try`, matching the light sensor. The strip keeps a local `pixels` so a later failure can still `deinit` a created `NeoPixel`. Host suite **1649 passed**. Not committed.
+
+## 2026-12-30 (NeoPixel init failure deinits pixels)
+
+- [project:circuitpython-exp16-planetx] Alex asked to tidy `_init_strip` failure: if `NeoPixel(...)` succeeded and a later line raised, `except` now deinits `_pixels` before `release_jack`. Fields start as `None` so the except path is safe.
+
+## 2026-12-30 (L5: time average_lux(70) on the board)
+
+- [project:circuitpython-exp16-planetx] Alex: add a lower-priority TODO for the next board-run series. Measure how long `average_lux(measurements=70)` takes on the light sensor; the DarknessWatcher example now waits 300 ms before `is_dark()`. Unmeasured. Records: exp16 `Notes/library-review-todo.md` L5, `Notes/l2-l3-board-check.md`.
+
+## 2026-12-30 (claim_wire / release_wire rename)
+
+- [project:circuitpython-exp16-planetx] Alex: rename `claim_wires` / `release_wires` to `claim_wire` / `release_wire`. `claim_jack` / `release_jack` still claim and release both bits. Tests and hardware notes updated.
+
+## 2026-12-30 (GPIO Adapter kept as splitter base)
+
+- [project:circuitpython-exp16-planetx] Alex kept the `ports.py` wording that two one-wire devices can share a Nezha GPIO port via the ELECFREAKS GPIO Adapter EF05052. He treats that adapter as the technically critical part, essentially the base of a cable splitter. Hardware note updated: `Notes/hardware/EF05052_gpio-adapter.md`.
+
+## 2026-12-30 (Alex occupancy comment: typos fixed)
+
+- [project:circuitpython-exp16-planetx] Alex rewrote the `ports.py` occupancy comment. Fixed typos: "supports already" → "already supports"; "with of" → "of"; "techncially" → "technically"; "its" → "it's". Flagged: the GPIO Adapter is a breakout, not the splitter that puts two devices on one jack; current drivers still claim both wires.
+
+## 2026-12-30 (ports.py occupancy comments made self-contained)
+
+- [project:circuitpython-exp16-planetx] Alex: no lookup to Token or Notes from `ports.py` occupancy comments. Rewrote the bit-mask block and the `Port.__init__` maintainer comments so the two bits, S1/S2, and claim/release operations are stated in place.
+
+## 2026-12-30 (S1/S2 occupancy masks and GPIO adapter note)
+
+- [project:circuitpython-exp16-planetx] Alex: keep `claim_jack` / `release_jack`. Added Token-style `_S1_MASK` / `_S2_MASK` and `claim_wires` / `release_wires`; convenience methods claim/release both. Hardware note: exp16 `Notes/hardware/EF05052_gpio-adapter.md`. Host suite **1649 passed**. Not committed.
+
+## 2026-12-30 (L2/L3 applied on host)
+
+- [project:circuitpython-exp16-planetx] Alex go-ahead. Applied wrong-port `ValueError` on light, crash, button, LED; GPIO jack occupancy as packed bits on `Port._claimed` (not a `set`); crash example already J4. Host suite **1648 passed**. Not committed. Board check still open: exp16 `Notes/l2-l3-board-check.md`. Per-wire split pending: `Notes/gpio-wire-occupancy.md`.
+
 ## 2026-12-30 (L2/L3 decisions; occupancy in apply; docstring J4)
 
 - [project:circuitpython-exp16-planetx] Alex: 2026-12-28 L2/L3 decisions stand; GPIO occupancy raises in the same apply; keep `ValueError`; real `Port` test fakes. Crash docstring example moved J3→J4. Per-wire split is pending (`Notes/gpio-wire-occupancy.md`); `Port` claims pins, not a boolean. Board check written, not run: `Notes/l2-l3-board-check.md`. Button/LED type checks recommended, not confirmed. Constructor apply still gated.

@@ -50,6 +50,27 @@ from __future__ import annotations
 
 import sys
 
+try:  # CircuitPython provides ``micropython.const``; mpy-cross replaces the ``_NAME = const(...)`` names below by their values.
+    from micropython import const
+except ImportError:  # host tests
+
+    def const(value):
+        return value
+
+
+# Each GPIO port on the Nezha has two signal wires (and the power and ground wires).
+# ``Port`` already supports claiming an individual wire of a port, so two devices each needing only a single signal
+# wire could be attached to a single Nezha port, e.g. via the ELECFREAKS PlanetX GPIO Adapter EF05052. This GPIO Adapter
+# (technically, it's a breakout board) labels the two signal wires as S1 and S2. We are using the same notation here.
+# Whether a device is using a specific signal wire can be stored in ``Port._claimed``, encoded into an int:
+#   bit 0 (``_S1_MASK`` = 1): S1, first signal wire, ``pins[0]``; digital and analog-capable on J1 and J2
+#   bit 1 (``_S2_MASK`` = 2): S2, second signal wire, ``pins[1]``; always digital
+# Binary: ``_claimed`` ≡ … 0 0 [S2] [S1]. 0 means both wires free.
+_S1_MASK = const(1)
+"""Bit 0 of ``Port._claimed``: S1, the first signal wire (``Port.pins[0]``); digital and analog-capable on J1 and J2."""
+_S2_MASK = const(2)
+"""Bit 1 of ``Port._claimed``: S2, the second signal wire (``Port.pins[1]``); digital."""
+
 if sys.implementation.name == "circuitpython":
     import board
     import busio
@@ -80,14 +101,34 @@ class Port:
     ``Nezha2.J1`` to ``Nezha2.J4`` are ready-made instances; their wiring comes from ElecFreaks' Nezha v2 documentation (see ``Nezha2``).
     You can also create your own port by naming its two signal pins: ``pins`` is ``(pin_a, pin_b)``, board pin objects such as
     ``(board.IO1, board.IO8)``. ``analog_pin`` is the analog-capable one of the two on J1 and J2, and ``None`` on J3 and J4.
+    A second module on the same jack raises ``ValueError`` until the first object's ``deinit()``.
     """
 
     def __init__(self, name: str, pins: tuple[Pin, Pin], analog_pin: Pin | None = None) -> None:
         self.name = name
         self.pins = pins
         self.analog_pin = analog_pin
-        # Maintainer: a jack has two signal wires. Occupancy for now is the whole jack (one driver object).
-        # A later splitter may claim one wire: see `Notes/gpio-wire-occupancy.md`
+        self._claimed = 0  # occupancy bits: bit 0 = S1 (``pins[0]``), bit 1 = S2 (``pins[1]``); 0 when free
+        # Maintainer: whole-jack drivers call ``claim_jack`` / ``release_jack`` (both bits).
+        # A splitter can claim one wire with ``claim_wire(_S1_MASK)`` or ``claim_wire(_S2_MASK)``.
+
+    def claim_wire(self, wire: int) -> None:
+        """Claim the S1/S2 bits in ``wire`` (``_S1_MASK``, ``_S2_MASK``, or both). Raises ``ValueError`` if any of those bits is already claimed."""
+        if self._claimed & wire:
+            raise ValueError(f"{self.name} is already in use; call deinit() on that object first")
+        self._claimed |= wire
+
+    def release_wire(self, wire: int) -> None:
+        """Free the S1/S2 bits in ``wire``. Bits that are already free stay free."""
+        self._claimed &= ~wire
+
+    def claim_jack(self) -> None:
+        """Claim both signal wires of this jack. Raises ``ValueError`` if either wire is already claimed."""
+        self.claim_wire(_S1_MASK | _S2_MASK)
+
+    def release_jack(self) -> None:
+        """Free both signal wires. Idempotent: a jack that is already free stays free. Never raises."""
+        self.release_wire(_S1_MASK | _S2_MASK)
 
 
 class MotorPort:

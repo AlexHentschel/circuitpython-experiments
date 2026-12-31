@@ -41,8 +41,9 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 | Host-test redundancy analysis (2026-12-30) | `…/2026-09_Exp16_…/Notes/test-redundancy-analysis.md` |
 | Host-test coverage-gap analysis (2026-12-30; tests added the same day) | `…/2026-09_Exp16_…/Notes/test-coverage-gap-analysis.md` |
 | Orchestrator overview (2026-12-30): done, open, priorities, human time | `…/2026-09_Exp16_…/Notes/orchestrator-overview.md` |
-| L2/L3 execution plan (2026-12-30; library apply not approved) | `…/2026-09_Exp16_…/Notes/l2-l3-execution-plan.md` |
+| L2/L3 execution plan (2026-12-30; applied on host, not committed) | `…/2026-09_Exp16_…/Notes/l2-l3-execution-plan.md` |
 | L2/L3 board check (after the apply) | `…/2026-09_Exp16_…/Notes/l2-l3-board-check.md` |
+| Non-motor library TODOs, including L5 `average_lux(70)` board timing | `…/2026-09_Exp16_…/Notes/library-review-todo.md` |
 | GPIO per-wire occupancy (pending) | `…/2026-09_Exp16_…/Notes/gpio-wire-occupancy.md` |
 | Goal / working prefs | `…/2026-09_Exp16_…/Notes/overall_goal.md` |
 | Goldfinger pinout (CC BY-SA, unmodified) | `…/Notes/bpi_bit_v2_goldfinger.jpg` + `bpi_bit_v2_goldfinger.jpg.license` — silk / marketing; electrical schematic is the next row |
@@ -89,7 +90,7 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 
 ## Resumption point
 
-**2026-12-30 — L2/L3 decisions stand; library apply still gated.** Occupancy of J1–J4 is in the same apply. Crash example now uses J4. Plan: exp16 `Notes/l2-l3-execution-plan.md`. Board check: `Notes/l2-l3-board-check.md`. Later per-wire split: `Notes/gpio-wire-occupancy.md`. Do not change constructors until Alex says apply.
+**2026-12-30 — L2/L3 applied on the host, not committed.** Wrong-port `ValueError`, GPIO jack occupancy (S1/S2 masks; `claim_jack`/`release_jack` claim both). GPIO constructors assign `_port` (and the strip's `_pixels` / `_token`) only inside the success `try`. Strip, crash, motor, button, and light `deinit` log hardware errors, finish cleanup, and return. Suite **1653 passed**. Board check: exp16 `Notes/l2-l3-board-check.md`. S1/S2 names: `Notes/hardware/EF05052_gpio-adapter.md`. Lower-priority board TODO: time `average_lux(70)` (L5 in `Notes/library-review-todo.md`).
 
 **2026-12-30 (night) — pre-release board set: a library bug found, fix decision open.** A `turn` right after an arrived fast short move can
 hang (V 1.0.3, run 42: 7 of 40). Resume at exp16 `Notes/motor-turn-after-arrival-hang.md` (status, mechanism, options, proposal B plus C',

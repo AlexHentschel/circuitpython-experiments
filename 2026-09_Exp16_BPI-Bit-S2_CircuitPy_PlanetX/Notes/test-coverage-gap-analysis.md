@@ -1,7 +1,7 @@
 # Host-test functional coverage and edge-case analysis (Exp16)
 
 **Audience:** a later AI session. Not a student document.
-**Date:** 2026-12-30. The analysis itself changed no test and no library file. Later the same day Alex asked to add the safe missing tests; those additions are in § Tests added after the analysis. Library files stayed unchanged.
+**Date:** 2026-12-30. The analysis itself changed no test and no library file. Later the same day Alex asked to add the safe missing tests; those additions are in § Tests added after the analysis. Later still the same day L2/L3 were applied: suite **1648 passed**. The L2/L3 rows below describe the tree **before** that apply.
 **Question asked:** gaps in **functional** coverage or edge cases on the current tree. Standing decisions about what not to test stay in force. A missing test is not the same thing as a library bug.
 **Companion:** `Notes/test-redundancy-analysis.md` (same day): no large redundancy-driven bloat. This file is the gap side.
 **Status of claims:** host probes, greps, branch coverage and scratch-copy mutants this day are `evidence-supported`. Whether a missing test is worth adding is engineering judgement. Board-only behaviour stays `unverified` unless a CONCLUSIONS row already says otherwise.

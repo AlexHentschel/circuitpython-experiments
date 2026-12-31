@@ -20,6 +20,11 @@ from __future__ import annotations
 import asyncio
 import sys
 
+try:  # CircuitPython / MicroPython have ``sys.print_exception``; CPython does not.
+    from sys import print_exception as _print_exception
+except ImportError:
+    from traceback import print_exception as _print_exception
+
 from .ports import Port
 
 # ``analogio`` exists only on CircuitPython. In the test environment it is ``None``.
@@ -77,10 +82,16 @@ class PlanetXLightSensor:
     """
 
     def __init__(self, *, port: Port) -> None:
-        if port.analog_pin is None:
+        if not isinstance(port, Port) or port.analog_pin is None:
             raise ValueError("The light sensor needs an analog port: J1 or J2.")
         assert analogio is not None, "analogio is CircuitPython-only; tests must replace light.analogio"
-        self._adc = analogio.AnalogIn(port.analog_pin)
+        port.claim_jack()
+        try:
+            self._adc = analogio.AnalogIn(port.analog_pin)
+            self._port = port
+        except Exception:
+            port.release_jack()
+            raise
 
     def lux(self) -> int:
         """Measurement of how bright it is, as a whole number in units of lux [unit symbol ``lx``].
@@ -139,7 +150,7 @@ class PlanetXLightSensor:
         flip-flop on and off. It is better to say that we consider it dark for sure below 100-10 lx and bright for sure above 100+10 lx.
         In between, it stays what it was, so it does not flip-flop quickly between dark and bright.
         The more measurements you average, the steadier the result, so you can choose tighter limits. The example below averages 70 readings.
-
+        ```
             class DarknessWatcher:
                 # Tracks whether it is dark. run() needs to be executed in the background, then query the state with is_dark().
                 def __init__(self, light_sensor):
@@ -159,9 +170,10 @@ class PlanetXLightSensor:
                         await asyncio.sleep_ms(100)
 
             watcher = DarknessWatcher(light_sensor)
-            asyncio.create_task(watcher.run())
+            asyncio.create_task(watcher.run()) # schedules the task to run in the background but does not execute it
+            await asyncio.sleep_ms(300) # give the task we just started some time to run and do its first light measurement
             dark = watcher.is_dark()
-
+        ```
         ``run`` keeps ``_is_dark`` up to date. ``is_dark()`` is how other code reads it while ``run`` is waiting. ``sleep_ms(100)`` waits
         100 milliseconds between averages. 90 and 110 are 100 minus 10 and 100 plus 10, a tighter gap than one reading uses. Between those
         two limits, ``_is_dark`` stays what it was.
@@ -186,7 +198,12 @@ class PlanetXLightSensor:
         """Release the analog pin. This lets you plug a different sensor into the same port. The program cannot
         see that the plug happened, so program a button press to signal the new sensor is plugged in and ready to
         use, and only then initialize the new sensor."""
-        adc = self._adc
-        self._adc = None
-        if adc is not None:
-            adc.deinit()
+        if self._adc is not None:
+            try:
+                self._adc.deinit()
+            except Exception as error:
+                _print_exception(error)
+            self._adc = None
+        if self._port is not None:
+            self._port.release_jack()
+            self._port = None

@@ -1,6 +1,6 @@
 # Board check: light/crash port errors and GPIO occupancy
 
-**Status:** waiting. Run only **after** the library apply in `Notes/l2-l3-execution-plan.md`. Host tests cover the same constructor errors; this check confirms CircuitPython raises the same way.
+**Status:** library apply is done (host suite 1648 passed, 2026-12-30). This board check is still **not run**. Pull it into the next board sitting. Host tests cover the same constructor errors; this check confirms CircuitPython raises the same way.
 **Audience:** Alex, or a board-test chat pulling this into the next deploy. Not a student script.
 **Find this record from:** `Notes/l2-l3-execution-plan.md`; `Notes/library-review-todo.md`; experiment `README.md` § Further reading; persona `CONTEXT.md` § Resumption point.
 
@@ -65,6 +65,10 @@ b.deinit()
 ## What to record
 
 For each check: exception type, message, pass/fail. If a construct on I2C does not raise, stop and do not keep using that object: it may have bound SDA.
+
+## Lower priority, same series: light `average_lux(70)` duration
+
+Not part of the pass rule above. After the constructor checks, if time remains: time `await light.average_lux(measurements=70)` on J1 or J2, several repeats, record min/median/max. The `DarknessWatcher` docstring waits 300 ms after `create_task` before `is_dark()`. If the first average takes longer than 300 ms, that example can still read the initial `False`. Detail: `Notes/library-review-todo.md` L5.
 
 ## After the run
 

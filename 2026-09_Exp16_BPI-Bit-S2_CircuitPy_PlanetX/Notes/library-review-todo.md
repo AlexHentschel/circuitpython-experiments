@@ -3,7 +3,7 @@
 Open findings outside `lib/planetx/motor.py` (motor items: `Notes/motor-review-todo.md`). Remove an item when it is done. Found by
 reading the code at commit `a00cd0d` (2026-12-22, while distilling material for the CodingTutor project) and re-checked against
 the code on 2026-12-23; none was run on the board. A cold session picking up work on these modules should raise them with Alex.
-Host-test coverage of L2/L3 (still unpinned library defects) and of related sensor edges (J4, `pause_ms`, `lux()` after `deinit`, button `port=`): `Notes/test-coverage-gap-analysis.md` (2026-12-30). Execution plan for L2/L3 (library apply not approved): `Notes/l2-l3-execution-plan.md`. Board check after that apply: `Notes/l2-l3-board-check.md`. Later per-wire occupancy: `Notes/gpio-wire-occupancy.md`.
+L2 and L3 (wrong-port `ValueError`, GPIO jack occupancy) were applied 2026-12-30; host suite 1648 passed. Board check still open: `Notes/l2-l3-board-check.md`. Later per-wire occupancy: `Notes/gpio-wire-occupancy.md`. Plan record: `Notes/l2-l3-execution-plan.md`.
 
 Each item gives several markers, as in `Notes/motor-review-todo.md`: **Function** (name at the time of writing), **Behavior** (what the
 code does, in words that survive a rename), **Snippet** (exact text for `grep`), **Touches**.
@@ -14,42 +14,17 @@ code does, in words that survive a rename), **Snippet** (exact text for `grep`),
 - **Behavior**: the example starts `watcher.run()` with `asyncio.create_task` and reads `watcher.is_dark()` on the next line, with no
   `await` in between, so the task has not run yet and the flag still holds its initial value. A student who copies the pattern gets
   a stale reading.
-- **Snippet**: `asyncio.create_task(watcher.run())` / `dark = watcher.is_dark()`.
-- **Touches**: the docstring only (e.g. an `await asyncio.sleep_ms(…)` before the read, or reading inside an awaited loop).
+- **Snippet**: `asyncio.create_task(watcher.run())` / `await asyncio.sleep_ms(300)` / `dark = watcher.is_dark()`.
+- **Touches**: the docstring only. Alex added the 300 ms wait (2026-12-30). Whether 300 ms covers the first `average_lux(measurements=70)` is unmeasured: see L5.
 
-## L2. The light sensor on a non-GPIO port raises `AttributeError`, not the documented `ValueError`
+## L5. Time one `average_lux(measurements=70)` on the board (lower priority)
 
-- **Function**: `PlanetXLightSensor.__init__` (`lib/planetx/light.py`).
-- **Behavior**: the check reads `port.analog_pin`, which only GPIO ports have; `Nezha2.I2C` and the motor ports have no such
-  attribute, so the call fails with a bare `AttributeError` before the clear `ValueError` (which covers J3 and J4). `I2CDevice`
-  checks its port type and raises a clear `TypeError`; the light and crash sensors do not.
-- **Snippet**: `if port.analog_pin is None:`.
-- **Touches**: `PlanetXCrashSensor.__init__` (same missing type check), tests of the port errors.
-- **Decided (Alex, 2026-12-28), not yet done**: fix in the driver. On `Nezha2.I2C` and the motor ports the light sensor raises the
-  same clear `ValueError` as on J3 and J4 (it needs J1 or J2), not a bare `AttributeError`. The host tests then cover J3, J4, the
-  I2C port and one motor port.
-
-## L3. The crash sensor accepts the I2C port, and no module checks whether a port is already in use
-
-- **Function**: `PlanetXCrashSensor.__init__` (`lib/planetx/crash.py`); the port classes in `lib/planetx/ports.py`.
-- **Behavior**: on `Nezha2.I2C` the crash sensor binds `pins[1]`, the SDA pin, without an error; what the board then does is not
-  known (it may refuse the pin while the bus is open). Only motor ports record `in_use`; two modules can be configured on the same
-  pins. The `crash.py` docstring example uses `Nezha2.J3`, whose second pin (`board.IO14`) is also button D of the push-button module
-  (README hardware table).
-- **Snippet**: `super().__init__(port.pins[1])`.
-- **Touches**: the `crash.py` and `planetx/__init__.py` docstring examples (J3 vs J4), `ports.py`, `lib/planetx/button.py`.
-- **Decided (Alex, 2026-12-28), not yet done**: a port check in `PlanetXCrashSensor.__init__`, before the pin is bound: anything that
-  is not a `Port` (J1 to J4), i.e. `Nezha2.I2C` or a motor port, raises a clear `ValueError` that names J1 to J4. One `isinstance`
-  test against `Port` from `ports.py` (`I2CBus` and `MotorPort` are separate classes); L2's light-sensor fix can use the same test
-  before its `analog_pin` check. Host tests: I2C port and one motor port raise; J1 to J4 construct. The port-in-use part of L3 stays
-  open.
-- **Occupancy scope (Alex, 2026-12-30):** one device per GPIO jack J1–J4 and per motor connector M1–M4, so those eight ports are the
-  ones that need an "already taken" check. The four IIC jacks are one shared bus, and the motor controller sits on that same bus, so
-  I2C has no per-jack occupancy. Two I2C devices with the same address still collide; that is a different check. Motor ports already
-  record `in_use`. GPIO ports do not.
-- **Decided (Alex, 2026-12-30):** GPIO occupancy is checked and raises, in the same apply as the L2/L3 type checks. Whole jack for now.
-  Store claimed pins, not a boolean, so a later splitter can claim one wire: `Notes/gpio-wire-occupancy.md`. Library apply still
-  needs an explicit go-ahead. The `crash.py` docstring example now uses `Nezha2.J4` (was J3, which shares button D).
+- **Priority**: lower. Next board-run series, after the motor set and the L2/L3 constructor checks.
+- **Function**: `PlanetXLightSensor.average_lux` (`lib/planetx/light.py`); the `DarknessWatcher` example waits `sleep_ms(300)` after `create_task(watcher.run())` before `is_dark()`.
+- **Behavior**: the first watcher update needs 70 `AnalogIn.value` reads. On ESP32 each read opens and closes an ADC unit. `pause_ms` defaults to 0, so there are also 69 yields. That duration is **unmeasured** on UID `0740D10F1BE9`. If it exceeds 300 ms, `is_dark()` can still be the initial `False`.
+- **Board check**: light sensor on J1 or J2. Time `await light.average_lux(measurements=70)` with `supervisor.ticks_ms()` (or equivalent). Repeat several times. Record min/median/max. Then run the docstring sequence and note whether `is_dark()` has left the initial value after 300 ms. Also time `average_lux()` with the default 10 samples, for comparison.
+- **Snippet**: `await light.average_lux(measurements=70)`.
+- **Touches**: `light.py` docstring wait; `Notes/hardware/EF05001_light-sensor.md` after the run.
 
 ## L4. The LED `Token.is_expired` docstring says "before the call completed"; the code also expires completed tokens
 

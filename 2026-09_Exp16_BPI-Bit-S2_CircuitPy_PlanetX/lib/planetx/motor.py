@@ -44,6 +44,11 @@ from __future__ import annotations
 import asyncio
 import time
 
+try:  # CircuitPython / MicroPython have ``sys.print_exception``; CPython does not.
+    from sys import print_exception as _print_exception
+except ImportError:
+    from traceback import print_exception as _print_exception
+
 try:  # CircuitPython provides ``micropython.const``; mpy-cross replaces the ``_NAME = const(...)`` names below by their values.
     from micropython import const
 except ImportError:  # host tests
@@ -1188,15 +1193,16 @@ class PlanetXSmartMotor:
         An ongoing ``start``, ``turn`` or ``go_to`` terminates its motion, its token expires, and an awaited ``turn`` or ``go_to`` returns.
         During the drive of ``go_home`` the motor does not obey the stop and the shaft goes on home, but ``go_home``'s token expires.
         Afterwards this object raises ``RuntimeError`` when you use it. Calling ``deinit`` again on the same object does no harm: an object
-        that is already deinitialized stays deinitialized.
+        that is already deinitialized stays deinitialized. If the stop cannot be sent, the error is printed and ``deinit`` still returns.
         """
         if self._deinitialized:
             return
         try:
             self.stop()
-        finally:
-            self._deinitialized = True
-            self._port.in_use = False
+        except Exception as error:
+            _print_exception(error)
+        self._deinitialized = True
+        self._port.in_use = False
 
     async def set_zero(self, degrees: int | None = None, *, stop_settle: bool = True) -> Token:
         """Move the zero mark. The shaft is not driven to a new pose.

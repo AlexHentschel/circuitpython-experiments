@@ -137,7 +137,7 @@ Lines 1–10: header (file scope, card schema).
 - Test docstrings state what the test covers and how it proceeds — If I only had this docstring, would… — [user] · 2 · est · L37
 - Library and test code do not embed absolute host filesystem paths — Would this path break if the folder… — [user] · 1 · est · L38
 - Immutable defaults go directly in the signature — Is the default value mutable? — [universal] · 1 · est · L39
-- Function and method docstrings should be self-contained — Can a reader with only this… — [user] · 6 · est · L40
+- Function and method docstrings should be self-contained — Can a reader with only this… — [user] · 7 · est · L40
 - Cross-runtime citations require a grounding note — Which of the three runtimes am I… — [user] · 3 · est · L41
 - When localizing a bug in a pipeline, instrument stages before… — would a 20-line probe settle what I… — [universal] · 1 · exp · L42
 - Public object descriptions should describe public contract, not… — is this detail needed for correct… — [user] · 5 · est · L43

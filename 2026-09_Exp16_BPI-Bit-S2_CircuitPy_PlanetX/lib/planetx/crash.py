@@ -31,7 +31,27 @@ class PlanetXCrashSensor(Button):
     second wire.
     """
 
+    _port: Port | None = None
+    """GPIO jack this sensor claimed. ``None`` when it holds none: after ``deinit()``, or when construction never claimed a jack (fringe usage
+    for testing). Button ``_state`` marks the switch deinitialized; ``_port`` only tracks the jack. REQUIREMENT: ``deinit()`` must leave ``_port``
+    as ``None``, so a second ``deinit()`` does not call ``release_jack()`` on a jack a new sensor may already have claimed."""
+
     def __init__(self, *, port: Port) -> None:
         # Tests build a sensor with ``PlanetXCrashSensor._from_queue(queue)``, inherited from ``buttons``.
         # Second RJ11 wire. Same pin a button uses for one switch.
-        super().__init__(port.pins[1])
+        if not isinstance(port, Port):
+            raise ValueError("The crash sensor needs a GPIO port: J1 to J4.")
+        port.claim_jack()
+        try:
+            super().__init__(port.pins[1])
+            self._port = port
+        except Exception:
+            port.release_jack()
+            raise
+
+    def _deinit(self) -> None:
+        """Releases the port currently occupied by this crash sensor (if any). Never raises."""
+        super()._deinit()  # never raises (see ``_Switch._deinit`` documentation)
+        if self._port is not None:
+            self._port.release_jack()
+            self._port = None

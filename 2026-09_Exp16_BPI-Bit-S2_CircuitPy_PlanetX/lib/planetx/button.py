@@ -91,10 +91,19 @@ class PlanetXButtonSensor:
         if port is not None:
             if c_pin is not None or d_pin is not None:
                 raise ValueError("provide either parameter `port` or the pair `c_pin` and `d_pin`, not both")
+            if not isinstance(port, Port):
+                raise ValueError("The button module needs a GPIO port: J1 to J4.")
+            port.claim_jack()
             c_pin, d_pin = port.pins
         elif c_pin is None or d_pin is None:
             raise ValueError("port= or c_pin and d_pin are required")
-        self._c, self._d = _make_buttons(c_pin, d_pin)
+        try:
+            self._c, self._d = _make_buttons(c_pin, d_pin)
+            self._port = port
+        except Exception:
+            if port is not None:
+                port.release_jack()
+            raise
 
     @classmethod
     def _from_buttons(cls, button_c: _Switch, button_d: _Switch) -> PlanetXButtonSensor:
@@ -102,7 +111,14 @@ class PlanetXButtonSensor:
         obj = cls.__new__(cls)
         obj._c = button_c
         obj._d = button_d
+        obj._port = None
         return obj
+
+    def _release_port(self) -> None:
+        """Releases the port currently occupied by this button sensor (if any). Never raises. Private service method."""
+        if self._port is not None:
+            self._port.release_jack()  # never raises (see ``Port.release_jack`` documentation)
+            self._port = None
 
     def deinit(self) -> None:
         """Turn the scanners off and release the GPIO pins for buttons C and D.
@@ -111,8 +127,9 @@ class PlanetXButtonSensor:
         ``buttons.deinit()`` returns. A ``run()`` task that is running stops by itself: the handler
         already running finishes, then ``run()`` raises ``RuntimeError``.
         """
-        self._c._deinit()
-        self._d._deinit()
+        self._c._deinit()  # never raises (see ``_Switch._deinit`` documentation)
+        self._d._deinit()  # never raises (see ``_Switch._deinit`` documentation)
+        self._release_port()  # never raises
 
     @property
     def button_c(self) -> _Switch:
@@ -134,4 +151,8 @@ class PlanetXButtonSensor:
         is printed and the buttons keep running. When this task ends, for example because it was
         cancelled, both GPIO pins are released, and this object cannot run again.
         """
-        await asyncio.gather(self._c._run(), self._d._run())
+        try:
+            await asyncio.gather(self._c._run(), self._d._run())
+        finally:
+            # ``_run`` deinits each switch when the task ends; free the jack then too, not only in ``deinit()``.
+            self._release_port()

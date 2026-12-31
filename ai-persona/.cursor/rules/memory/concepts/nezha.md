@@ -16,6 +16,7 @@ Nezha V2 intelligent motors (EF05071 encoder servo-motor hybrids on ports M1–M
 
 - **Shared bus:** all four IIC ports and the motor controller sit on one 100 kHz I2C bus (`P19` SCL / `P20` SDA = `board.IO19`/`board.IO20` on BPI-Bit-S2; `Nezha2.I2C`). The Nezha powers the bus pull-ups: opening `busio.I2C` while the Nezha is switched off raises `RuntimeError: No pull up found on SDA or SCL` before any frame (`2/2`, C28).
 - **Exclusive sockets vs shared I2C (Alex, 2026-12-30):** one device per GPIO jack J1–J4 and per motor connector M1–M4. Those eight ports are the occupancy grain. The four IIC jacks are not exclusive; I2C occupancy is the device address on the shared bus, including the motor controller at `0x10`.
+- **GPIO signal wires S1 and S2:** ELECFREAKS GPIO Adapter EF05052 labels the two RJ11 signal wires S1 (analog/digital, library `Port.pins[0]`) and S2 (digital, `Port.pins[1]`). Occupancy bits `_S1_MASK` / `_S2_MASK` in exp16 `lib/planetx/ports.py`. Detail: exp16 `Notes/hardware/EF05052_gpio-adapter.md`. S1=first wire is concordant with the light sensor on the analog wire; not yet a continuity check.
 - **Frame layout:** `[0]=0xFF  [1]=0xF9  [2]=motor(1–4 or 0=global)  [3]=arg_a  [4]=opcode  [5]=value_H  [6]=mode or 0xF5  [7]=value_L`. 16-bit values split across `[5]` (high) and `[7]` (low); reads are little-endian.
 
 | Opcode | Job | Board-confirmed behavior (V 1.0.2 & V 1.0.3) |

@@ -243,6 +243,8 @@ Card: `CODING_PRINCIPLES.md` § Core Principles · `[user]` · status `establish
 
 **Reinforced 2026-12-30** (count 5 → 6, exp16 `PlanetXSmartMotor.go_to` docstring): I wrote "As on ``turn``, a shaft that may still be turning is stopped first, ... and ``was_completed`` and ``is_expired`` mean the same". Alex: "I dislike references with a user has to go and then read another documentation. That is overhead. Can we just reuse something like this" (the `turn` paragraph). Resolved by repeating the stop-first and start-check paragraph in `go_to`; the pointer also named a sentence that `turn` did not contain.
 
+**Reinforced 2026-12-30** (count 6 → 7, exp16 `lib/planetx/ports.py` occupancy comments): I wrote "same packing as ``motor.Token._state``" and "Hardware note: Notes/hardware/EF05052_gpio-adapter.md". Alex: "I dislike documentation referencing other documentation which I have to manually look up as an extra step. Please produce compact self-contained documentation." Resolved by stating the two bits, the masks, and the claim/release operations in the comment itself. Applies to maintainer comments, not only docstrings.
+
 ### Cross-runtime citations require a grounding note
 
 Card: `CODING_PRINCIPLES.md` § Core Principles · `[user]` · status `established`.

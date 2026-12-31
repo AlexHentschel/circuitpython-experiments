@@ -1,6 +1,6 @@
 """Nezha2 jack map (``Nezha2.J1``–``Nezha2.J4`` + shared ``Nezha2.I2C``): host-checkable without ``board`` / ``keypad``."""
 
-from planetx.ports import I2CBus, Nezha2, Port
+from planetx.ports import I2CBus, Nezha2, Port, _S1_MASK, _S2_MASK
 from planetx.button import PlanetXButtonSensor
 
 import pytest
@@ -62,6 +62,24 @@ def test_button_rejects_port_and_pins_together():
     """
     with pytest.raises(ValueError, match="not both"):
         PlanetXButtonSensor(c_pin=object(), d_pin=object(), port=Nezha2.J3)
+
+
+def test_claim_wire_uses_s1_s2_masks_and_claim_jack_takes_both():
+    """Occupancy bits follow Token-style masks: S1 bit 0, S2 bit 1; ``claim_jack`` claims both.
+
+    - Covers: claiming one wire blocking the other, or ``claim_jack`` leaving a wire free.
+    - How: claim S1; S2 still claims; ``claim_jack`` then raises; ``release_jack`` frees both.
+    """
+    jack = Port("T4", ("pin15", "pin16"))
+    jack.claim_wire(_S1_MASK)
+    jack.claim_wire(_S2_MASK)
+    with pytest.raises(ValueError, match="already in use"):
+        jack.claim_jack()
+    jack.release_wire(_S1_MASK)
+    jack.claim_wire(_S1_MASK)
+    jack.release_jack()
+    jack.claim_jack()
+    jack.release_jack()
 
 
 def test_the_flat_port_names_are_gone_from_the_package():

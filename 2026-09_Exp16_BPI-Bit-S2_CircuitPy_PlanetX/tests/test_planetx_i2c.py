@@ -317,7 +317,7 @@ async def test_deinit_frees_the_port_even_if_the_stop_frame_fails(fake_busio):
     """A bus error while stopping does not keep the port claimed.
 
     - Covers: ``deinit`` leaving the port blocked when the motor is unplugged.
-    - How: the fake bus raises ``OSError`` on write; ``deinit`` raises it, and the port is free.
+    - How: the fake bus raises ``OSError`` on write; ``deinit`` returns, and the port is free.
     """
     motor = PlanetXSmartMotor(port=Nezha2.M4)
     motor.start(10, CLOCKWISE)
@@ -326,6 +326,5 @@ async def test_deinit_frees_the_port_even_if_the_stop_frame_fails(fake_busio):
         raise OSError("no device")
 
     fake_busio[0].writeto = broken
-    with pytest.raises(OSError):
-        motor.deinit()
+    motor.deinit()
     assert not Nezha2.M4.in_use

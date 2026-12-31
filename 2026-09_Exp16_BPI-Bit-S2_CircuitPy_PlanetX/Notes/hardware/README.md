@@ -10,6 +10,7 @@ docstrings; these notes are the place to look up a hardware fact.
 | Light sensor | EF05001 | `PlanetXLightSensor` in `lib/planetx/light.py` | [EF05001_light-sensor.md](EF05001_light-sensor.md) |
 | Rainbow LED ring (8 pixels) | EF05015 | `RainbowRing` in `lib/planetx/neopixel.py` | [EF05015_rainbow-ring.md](EF05015_rainbow-ring.md) |
 | Smart Brick Motor | EF05071 | `PlanetXSmartMotor` in `lib/planetx/motor.py` | [EF05071_smart-brick-motor.md](EF05071_smart-brick-motor.md) |
+| GPIO Adapter (RJ11 breakout; names S1 and S2) | EF05052 | none (wiring names only) | [EF05052_gpio-adapter.md](EF05052_gpio-adapter.md) |
 
 Board experiments on the motor controller: [EF05071_bench-log.md](EF05071_bench-log.md) (the run-by-run log of `code_stage4d.py`) and
 [EF05071_speed-and-arrival-log.md](EF05071_speed-and-arrival-log.md) (the probe `code_stage4f.py` on the speed limit and the end of a turn, and the
@@ -35,13 +36,15 @@ and four motor connectors (M1 to M4). The IIC ports and the motor controller are
 
 One PlanetX cable occupies one GPIO jack or one motor connector, so J1–J4 and M1–M4 are exclusive sockets [owner, 2026-12-30]. The four IIC jacks are not exclusive: they are the same two wires, shared with the motor controller. Occupancy of an I2C device is its address, not which IIC jack it uses [library: `lib/planetx/i2c.py`].
 
-| Port | First signal wire (P-number, `board` name) | Second signal wire | Analog-capable first wire |
+| Port | S1, first signal wire (P-number, `board` name) | S2, second signal wire | Analog-capable S1 |
 |---|---|---|---|
 | J1 | P1, `board.IO1` | P8, `board.IO8` | yes |
 | J2 | P2, `board.IO2` | P12, `board.IO12` | yes |
 | J3 | P13, `board.IO13` | P14, `board.IO14` | no |
 | J4 | P15, `board.IO15` | P16, `board.IO16` | no |
 | IIC (any of 4) | P19 SCL, `board.SCL` | P20 SDA, `board.SDA` | n/a |
+
+S1 and S2 are the ELECFREAKS GPIO Adapter labels for those two signal wires: [EF05052_gpio-adapter.md](EF05052_gpio-adapter.md).
 
 Sources for the J1 to J4 pairs: [vendor driver] (`button.py` maps J1 to pin1/pin8, J2 to pin2/pin12, J3 to pin13/pin14, J4 to pin15/pin16) and the
 `Nezha2` definitions in `lib/planetx/ports.py`. All GPIO levels are 3.3 V [wiki, every element page].

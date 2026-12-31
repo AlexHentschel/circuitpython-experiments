@@ -17,6 +17,7 @@ import pytest
 import buttons
 from buttons import Button, OnboardButtons, _OVERFLOW_WARNING
 from planetx import Nezha2, PlanetXButtonSensor, PlanetXCrashSensor
+from planetx.ports import Port
 
 pytestmark = pytest.mark.usefixtures("sleep_ms_shim")
 
@@ -803,14 +804,67 @@ def test_crash_sensor_port_maps_to_the_second_wire(monkeypatch):
     """
     created = _install_fake_keypad(monkeypatch)
 
-    class _Port:
-        pins = ("wire0", "wire1")
-
-    crash = PlanetXCrashSensor(port=_Port())
+    crash = PlanetXCrashSensor(port=Port("T", ("wire0", "wire1")))
     assert isinstance(crash, Button)
     assert [keys.pins for keys in created] == [("wire1",)]
     with pytest.raises(TypeError):
         PlanetXCrashSensor()
+    crash.deinit()
+
+
+@pytest.mark.parametrize("bad", [Nezha2.I2C, Nezha2.M1])
+def test_crash_sensor_rejects_non_gpio_port(bad):
+    """The crash sensor needs a GPIO jack.
+
+    - Covers: I2C binding SDA, or ``AttributeError`` on a motor port.
+    - How: ``PlanetXCrashSensor(port=bad)`` raises ``ValueError`` naming J1 to J4.
+    """
+    with pytest.raises(ValueError, match="J1 to J4"):
+        PlanetXCrashSensor(port=bad)
+
+
+def test_crash_sensor_second_object_on_same_jack_raises(monkeypatch):
+    """A second crash sensor on the same jack raises until the first is deinited.
+
+    - Covers: two crash sensors claiming J4.
+    - How: fake ``keypad``; second construct raises; after ``deinit`` a new one constructs.
+    """
+    _install_fake_keypad(monkeypatch)
+    first = PlanetXCrashSensor(port=Nezha2.J4)
+    with pytest.raises(ValueError, match="already in use"):
+        PlanetXCrashSensor(port=Nezha2.J4)
+    first.deinit()
+    second = PlanetXCrashSensor(port=Nezha2.J4)
+    second.deinit()
+
+
+def test_crash_deinit_frees_the_jack_even_if_scanner_deinit_fails(monkeypatch):
+    """A scanner error while shutting the crash sensor down does not keep the jack claimed.
+
+    - Covers: ``deinit`` leaving the GPIO jack blocked after ``Keys.deinit`` raises.
+    - How: the fake ``deinit`` raises ``OSError``; ``crash.deinit()`` returns; a new sensor on the same port constructs.
+    """
+    created = _install_fake_keypad(monkeypatch)
+    crash = PlanetXCrashSensor(port=Nezha2.J4)
+
+    def broken():
+        raise OSError("pin busy")
+
+    created[0].deinit = broken
+    crash.deinit()
+    second = PlanetXCrashSensor(port=Nezha2.J4)
+    second.deinit()
+
+
+@pytest.mark.parametrize("bad", [Nezha2.I2C, Nezha2.M1])
+def test_button_sensor_rejects_non_gpio_port(bad):
+    """The button module needs a GPIO jack.
+
+    - Covers: ``AttributeError`` on ``pins`` for I2C or a motor port.
+    - How: ``PlanetXButtonSensor(port=bad)`` raises ``ValueError`` naming J1 to J4.
+    """
+    with pytest.raises(ValueError, match="J1 to J4"):
+        PlanetXButtonSensor(port=bad)
 
 
 def test_button_sensor_constructs_from_port_and_deinits(monkeypatch):
@@ -824,6 +878,25 @@ def test_button_sensor_constructs_from_port_and_deinits(monkeypatch):
     assert [keys.pins for keys in created] == [("IO13",), ("IO14",)]
     pair.deinit()
     assert [keys.deinit_calls for keys in created] == [1, 1]
+
+
+def test_button_sensor_deinit_frees_the_jack_even_if_the_first_scanner_fails(monkeypatch):
+    """A scanner error on C does not skip D or keep the jack claimed.
+
+    - Covers: ``deinit`` stopping after the first ``Keys.deinit`` raises, so D stays bound and the jack stays claimed.
+    - How: C's fake ``deinit`` raises ``OSError``; ``deinit`` returns; D still records one ``deinit``; a new module on the same port constructs.
+    """
+    created = _install_fake_keypad(monkeypatch)
+    pair = PlanetXButtonSensor(port=Nezha2.J3)
+
+    def broken():
+        raise OSError("pin busy")
+
+    created[0].deinit = broken
+    pair.deinit()
+    assert created[1].deinit_calls == 1
+    second = PlanetXButtonSensor(port=Nezha2.J3)
+    second.deinit()
 
 
 def test_no_update_on_public_classes():
