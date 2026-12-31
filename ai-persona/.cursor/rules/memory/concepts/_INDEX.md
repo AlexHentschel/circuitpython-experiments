@@ -109,7 +109,7 @@ One line per concept across all evidenced domains. This is the retrieval skeleto
 - **Nezha Pro connector names** — J1–J4 "GPIO Interface", blue I2C "IIC Interface", M1–M4 "Motor Interface".
 - **Smart-motor I2C (`0x10`, `FF F9`)** — confirmed opcodes, shared bus, `0x47`=deg/s, turning sense, IC/UART/USB-C. Exclusive sockets: one device per J1–J4 and M1–M4; IIC jacks share the bus.
 - **Zero-read bug & pacing** — same-motor cmd→read kills reads until power cycle; 6-tick (> 3.9 ms) cool-down + lock + counter.
-- **Speed limit `0x77`, home & 8 % floor** — one limit (`0x5D` ignores it); count=true angle; V 1.0.2 vs V 1.0.3 shift; a move right after an arrived fast short move: start read in the run-out, 59–175 ms to rest, hang fix.
+- **Speed limit `0x77`, home & 8 % floor** — one limit (`0x5D` ignores it); count=true angle; V 1.0.2 vs V 1.0.3 shift; run-out after a fast short move (48–182 ms) and its fix.
 
 ### `sensors.md` — `[domain:sensors]` `[cross-experiment]`, formula `evidence-supported` / on-device `unverified` (seeded 2026-09-28)
 - **PlanetX light sensor lux curve (default 10 AnalogIn samples)** — MakeCode map 0..200 → 0..1600 and 200..1023 → 1600..14000, integer.

@@ -6,6 +6,12 @@ Provenance log for **structural changes** to the memory system — new files, sc
 
 Evolution-vocabulary reminder (from `00-memory-system.mdc § Evolution vocabulary`): `extend` · `refine` · `abstract` · `simplify` · `generalize` · `split` · `compact`.
 
+## 2026-12-31 — exp16 turn-hang wrap-up (`compact`)
+
+- **`projects/circuitpython-exp16-planetx/SESSION_LOG.md`** `108,302 → 94,086 B`: 17 entries of 2026-12-30/31 (board runs 43 to 52, analyses, the two prepared checks) replaced by one consolidated entry; the originals moved verbatim to `SESSION_LOG.archive.md` (§ Moved from SESSION_LOG.md (2026-12-31)). Still over the on-demand log's about 60 KB: older entries of other chats remain for a user-gated pass.
+- **`projects/circuitpython-exp16-planetx/CONTEXT.md`** `22,088 → 19,917 B` (under the 20,000 B budget, without the 15% headroom): 4 superseded 2026-12-30 resumption entries moved verbatim to `CONTEXT.history.md`; first entry rewritten as the current state. The older sections above the resumption point were not touched.
+- **`concepts/nezha.md`, `concepts/_INDEX.md`, `universal/MONITORING.md`**: my 2026-12-30/31 additions shortened; `MONITORING.md` and `_INDEX.md` stay over their budgets from before (backlog).
+
 ## 2026-12-26 — exp16 motor-consolidation pass (`compact`, `refine`, `split`)
 
 Alex-approved consolidation pass across exp16 motor records and persona memory (items 1–7; item 3 kept `EF05071_smart-brick-motor.md` as one file with a top-of-file selective-reading index + topic-grouped conclusions instead of splitting):

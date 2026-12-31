@@ -6,6 +6,7 @@ Created 2026-06-15 (first entry).
 
 ## Open items
 
+- [ ] **Four files over or at their size budgets (2026-12-31, `check_budgets.py`)**: `universal/MONITORING.md` 34,784 B (budget 30,000), `concepts/_INDEX.md` 20,411 B (20,000), exp16 `CONTEXT.md` 19,917 B (20,000, 0.4% headroom; the sections above the resumption point are old and untouched), exp16 `SESSION_LOG.md` 94 KB (on-demand log, about 60 KB; older entries of other chats remain). Trigger: the next user-gated maintenance iteration. Per `00-memory-system.mdc § Maintenance` item 7: split or move retired MONITORING entries, compact the concept index, move older CONTEXT sections and log entries verbatim to their history and archive files.
 - [ ] **PlanetX / Nezha V2 knowledge: consolidate the exp16 sources into concept files** (opened 2026-12-18, Alex's decision). The
   hub `concepts/planetx-nezha.md` maps every subject (ports, smart motor, zero-read bug, turning sense, LED ring, light sensor, buttons,
   vendor code, driver API, BPI-Bit-S2 host-board findings) to a concept section or, where none exists yet, to the exp16 repo notes and

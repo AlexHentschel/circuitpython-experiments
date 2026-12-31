@@ -2,6 +2,21 @@
 
 Resumption-point entries moved out of `CONTEXT.md` on 2026-12-09 (cycle 2026-12) to keep the session-start digest within budget; verbatim, newest first. Older status-digest and entry-point text: § Moved from CONTEXT.md (2026-12-09). Current state: `CONTEXT.md` § Resumption point.
 
+## Moved from CONTEXT.md (2026-12-31)
+
+Moved verbatim during the 2026-12-31 wrap-up of the turn-hang fix to keep `CONTEXT.md` within its 20 KB budget; superseded by the first entry of `CONTEXT.md` § Resumption point; newest first.
+
+**2026-12-30 (night) — board run 43 on V 1.0.3 passed E15 (40 of 40, no hang); E14 result lost; `_ARRIVAL_SETTLE_MS` 300 and `_NEAR_STOP_MS` 40 (Alex).** Next: run 44 (final library; E15 and E14 again), then stress, small moves, then V 1.0.2. Deployments 43 of 58 used. Alex has the B-cost question (59 to 175 ms). Details: exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md` row 43.
+
+**2026-12-30 (earlier) — turn-hang fix B plus C applied on the host, uncommitted; board runs 43 to 48 pending.** Values as proposed (300 ms, 10 degrees, 60 ms, 500 ms); suite **1669 passed**. Resume at exp16 `Notes/motor-turn-hang-fix-plan.md` (board plan; the code and host-test steps are done) and the decision row D-ZR42 of `Notes/motor-zero-read-fix-plan.md`. Waiting for Alex: stray zero as a blocking flag, deployments beyond 48, the board attached. Run 43 sets `_ARRIVAL_SETTLE_MS` (twice the longest printed settle wait).
+
+**2026-12-30 (night) — pre-release board set: a library bug found, fix decision open.** A `turn` right after an arrived fast short move can
+hang (V 1.0.3, run 42: 7 of 40). Resume at exp16 `Notes/motor-turn-hang-fix-plan.md` (implementation plan; Alex chose B plus C, "apply" open) and
+`Notes/motor-turn-after-arrival-hang.md` (finding, options, decisions). Board set state and ledger: exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md` (rows 34 to 42; 42 of 48
+deployments used). The zero-angle retry stays for the release (Alex). Library on the board compiled to `.mpy`; rig on the V 1.0.3 Nezha.
+
+**2026-12-30: host-test analyses, then safe missing tests added.** Superseded as current tree state by the L2/L3 commit `f5ecc26` above. Analysis suite 1622; after the added tests, 1635. **Release gate (Alex):** library review essentially completed, including `neopixel.py`; stress tests must pass without flags and without additionally discovered risks. Board set ongoing: run 34 stress PASS with 3 stray zeros; run 35 `code_stage4c.py` all PASS on `.mpy`. Orchestrator map: exp16 `Notes/orchestrator-overview.md`.
+
 ## Moved from CONTEXT.md (2026-12-26)
 
 Moved verbatim during the 2026-12-26 motor-notes and persona-memory consolidation pass to bring `CONTEXT.md` back under its 20 KB budget with headroom; newest first.
