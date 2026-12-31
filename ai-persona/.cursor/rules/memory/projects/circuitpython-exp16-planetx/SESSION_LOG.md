@@ -4,6 +4,59 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 
 **Archive**: entries older than `2026-12-20` (314 entries `2026-09-20` to `2026-12-10` moved 2026-12-16; 25 entries `2026-12-11` to `2026-12-19 (night)` plus the interleaved `2026-12-20` USB-C entry moved 2026-12-26) live verbatim, in original order, in `SESSION_LOG.archive.md`. Search there for older dates.
 
+## 2026-12-30 (late) — review of Alex's `_at_rest_from` docstring and comment edits in `motor.py`
+
+- [project:circuitpython-exp16-planetx] Alex polished the `_at_rest_from` attribute docstring, the `__init__` stop comment, `_finish_move` and `_halt_and_read_tenths` docstrings (uncommitted); I fixed typos only (`_at_rest_from` docstring, `__init__` comment, `_finish_move` first line). The class-level default `= None` was removed (annotation only, assigned in `__init__`): reads found only in methods of built objects; `mpy-cross` and the suite were not run after it (interrupted). Open wording gap: the `_halt_and_read_tenths` docstring omitted the third path (last move finished longer than `_ARRIVAL_SETTLE_MS` ago: one read); a Before/After was proposed, not applied. Board runs 45 and 46 still pending Alex's go.
+
+## 2026-12-30 (evening) — docstring code examples fenced for VS Code pop-ups (from the CodingTutor chat, Alex's go-ahead)
+
+- Alex: indented (RST-style) code examples in docstrings render as plain text in VS Code hovers; format them like `motor.py` (``` fences).
+  Seven Haiku scans + a script cross-check (agreed). Fenced 29 blocks in `lib/buttons.py`, `leds.py`, `display/core.py`, `display/geometry.py`,
+  `display/bitmap_codec.py`, `planetx/light.py`, `planetx/button.py`, `planetx/crash.py`, `planetx/direction.py` (fence at the intro text's
+  indent, replacing the blank lines around the block; code unchanged). Not touched: `motor.py` (other chat's uncommitted work; already fenced),
+  ASCII diagrams and the font record layout. Host suite 1668 passed; mpy-cross 10.3.0 ok for each edited file. Uncommitted.
+
+## 2026-12-30 (board run 49, V 1.0.2: small moves PASS; board set complete)
+
+- [project:circuitpython-exp16-planetx] Alex kept B plus C after the B-cost question (59 to 175 ms before a back-to-back move, against C alone leaving about 17% of such moves 3 to 5 degrees short) and confirmed motors C on M3 and D on M4 after the Nezha swap. Deployment 49 of 58: `motor.mpy` (comment-only change since run 48, all 22 `-O3` fingerprints equal) and `code_stage4j.py`. `RESULT SMALLTURN PASS`: 144 moves, 2 and 3 degrees 0 of 96 failed, 1 degree 0 of 48 flagged; Alex saw motor C, then D, then the green check. Board set on V 1.0.3 (runs 43 to 46) and V 1.0.2 (runs 47 to 49) is complete. Open: Alex commits, then fingerprints of the committed files are compared with the log headers; finding C32 and the persona CONCLUSIONS entry are still to write.
+
+## 2026-12-30 (board run 48, V 1.0.2: stress PASS, 0 stray zeros)
+
+- [project:circuitpython-exp16-planetx] Deployment 48 of 58: `motor.mpy` (comment-only change since run 47, all 22 `-O3` fingerprints equal) and `code_stage4e.py` (`TRACE = False`). `RESULT STRESS PASS` in 35 s on V 1.0.2: reads [1001, 567], turns finished [11, 9], cut short [49, 51], stops 313, retries 223, **stray zeros 0**, read errors 0. Alex applied the corrected V 1.0.2 comment in `_halt_and_read_tenths`. Next: run 49 small moves on V 1.0.2 (Alex presses A).
+
+## 2026-12-30 (board run 47, V 1.0.2: E15 and the library checks PASS)
+
+- [project:circuitpython-exp16-planetx] Deployment 47 of 58 (Nezha swapped to V 1.0.2 by Alex). New `motor.mpy` because Alex had removed the class-level default of `_at_rest_from` (fingerprint changed `e373e5a...` -> `81db38e...`, `__init__` still sets it). **E15 PASS 40 of 40 by arrival on V 1.0.2**, waits 63 to 174 ms (median 119): the run-out after a fast short move exists on V 1.0.2 as well; E0 to E14 all PASS (E6 INFO), E10 twice with Alex watching. The comment in `_halt_and_read_tenths` that says the count was final 20 to 50 ms after an arrival on V 1.0.2 should be corrected (proposed to Alex, not edited). Next: run 48 stress (V 1.0.2, trace off), run 49 small moves (Alex presses A). Deployments 47 of 58.
+
+## 2026-12-30 (board run 46, V 1.0.3: small moves PASS; V 1.0.3 set complete)
+
+- [project:circuitpython-exp16-planetx] Deployment 46 of 58: `code_stage4j.py` only (the library was byte-equal to the rebuild from the then-current `motor.py`; Alex edits it for comments and docstrings only and agreed that I test the current version). `RESULT SMALLTURN PASS` (2 and 3 degrees 0 of 96 failed, 1 degree 0 of 48 flagged); Alex watched both motors and the green check. New in the raw log headers: the `mpy-cross -O3` fingerprint (git blob of the output; no line numbers, so comment, docstring and blank-line edits do not change it) of every library source, to show later that the committed `motor.py` is functionally the tested one (`ai-notes/2026-12-30_board-set/fingerprints_run46.txt`, sources in `src46/`; runs 43 to 45 have no fingerprint). V 1.0.3 is now done: E15 (runs 43, 44), E0 to E14 (43, 44), stress (45), small moves (46). Next: V 1.0.2 (Alex swaps the Nezha): E15 and library checks, stress, small moves.
+
+## 2026-12-30 (board run 45, V 1.0.3: stress PASS, 1 stray zero)
+
+- [project:circuitpython-exp16-planetx] Deployment 45 of 58: `motor.mpy` (rebuilt: Alex had edited `motor.py` at 22:07, after run 44's build) and `code_stage4e.py` (`TRACE = False`). `RESULT STRESS PASS` in 36 s: reads [1001, 562], turns finished [12, 11], cut short [48, 49], stops 310, retries 236, **stray zeros 1**, read errors 0. Rule agreed with Alex (0 to 3 with PASS and 0 read errors: report, do not block): reported, not blocking. Alex asked for logs for reproducibility: the ledger's section 1 has a new rule (header names every blob, base commit, `mpy-cross` version, Nezha state; `cmp` after the write), applied to runs 43 to 45. Next: run 46 `code_stage4j.py` (Alex presses A), then V 1.0.2 (Alex swaps the Nezha).
+
+## 2026-12-30 (board run 44, V 1.0.3: final values and the folded state variable pass)
+
+- [project:circuitpython-exp16-planetx] Deployment 44 of 58 (6 files: `motor.mpy` with 300 ms, 40 ms, `_ARRIVED_TOLERANCE`, `_at_rest_from`; four files from Alex's edits; autorun E15 then E14). **E15 PASS 40 of 40 by arrival** (waits 57 to 172 ms, median 139; end minus target -0.5 to +0.5 degrees) and **E14 PASS** (all 5 steps; the result run 43 had lost). The write did not start the program: the board was in the REPL after my port checks, and an unbuffered capture showed nothing for 5 minutes; one Ctrl-D started it (not a deployment). Lesson: after any REPL session, expect to restart with Ctrl-D, or check the console before waiting. Next: run 45 stress with the trace off (Alex's go), run 46 `code_stage4j.py` (Alex presses A), then V 1.0.2.
+
+## 2026-12-30 (state folded into one variable; renames; Alex's constants)
+
+- [project:circuitpython-exp16-planetx] Alex set `_NEAR_STOP_MS` 40 and `_ARRIVAL_SETTLE_MS` 300; `_ARRIVED` renamed `_ARRIVED_TOLERANCE` (his choice). Alex found `_may_move` False after an arrival misleading (the shaft still runs on 59 to 175 ms): chose option 2, **`_may_move` and `_arrived_at` folded into `_at_rest_from`** in `motor.py` (`None`: the controller may still drive the shaft, stop first; a tick: the controller has finished, the shaft stands still from that tick on; `_finish_move` sets it `_ARRIVAL_SETTLE_MS` ahead, the stop-and-settle path and the end of `go_home` set it to now). Suite **1669 passed**, 8 of 8 scratch-copy mutants of the new logic killed, `mpy-cross` compiles. Notes: D-ZR42, `motor-review-todo.md`. Board: run 44 not yet done (waiting for Alex's go).
+
+## 2026-12-30 (board run 43, V 1.0.3: the fix works; E14 result lost)
+
+- [project:circuitpython-exp16-planetx] Deployment 43 of 58 (Alex granted 10 more, limit 58). **E15: 40 of 40 long turns after a short fast one ended by arrival** (run 42 without the fix: 7 of 40 hung); end minus target -0.3 to +1.1 degrees; no stillness exit; longest pause inside a move 0 ms. B cost: the start read waited **59 to 175 ms** (median 139) for the shaft to stand still, not the 20 to 60 ms estimated; `_ARRIVAL_SETTLE_MS` kept at 300 (I had set 350; Alex chose 300 and lowered `_NEAR_STOP_MS` 60 -> 40; docstrings trimmed to reference the notes). E0 to E9, E10 twice (Alex watched), E12 PASS. Port checks 1 to 7 of exp16 `Notes/l2-l3-board-check.md` pass; `average_lux(70)` 67 to 73 ms (L5 closed).
+- Mistake: I ended the serial capture (SIGINT) at 20:49:10 while E14 still ran, so E14's steps 2 to 5 are not logged; I took Alex's "green check" message as the end of the program. The capture script prints through a block-buffered pipe, so progress arrived in 8 KB blocks and the end line was not visible. Next time: capture with `python -u`, and stop it only after the `AUTORUN done` line is seen.
+- Decisions pending with Alex: B's real cost (up to 175 ms for a move that follows an arrival at once; Alex chose B on an estimate of 20 to 60 ms); run 44 plan (final library with T 350, E15 and E14 again on V 1.0.3).
+
+## 2026-12-30 (turn-hang fix B plus C applied on the host; board runs 43 to 48 pending)
+
+- [project:circuitpython-exp16-planetx] Alex said "apply". `lib/planetx/motor.py` (uncommitted, on Alex's interim commit `bfa43e4` after `f5ecc26`): **B** `_arrived_at` (set in `_finish_move`) and a wait for stillness without a stop in `_halt_and_read_tenths` when the start read comes less than `_ARRIVAL_SETTLE_MS` (300) after an arrival, falling back to stop-and-settle for a shaft turned by hand; **C** a quiet-stretch exit in `_wait_turned` (`_NEAR_STOP_TENTHS` 100, `_NEAR_STOP_MS` 60, `_STALL_MS` 500, stop then `MotorError` naming the distance). `turn` and `go_to` docstrings, D-ZR42, T11.5 closed.
+- Tests: new `tests/test_planetx_turn_after_arrival.py` (12) with model options `settle_after_move`, `start_shift`, `reply_at_request`; four old tests changed (held-shaft wait-for-ever test removed, stage4i V3 test now expects `MotorError`, pause added to the "next turn does not settle" test, B off in one scripted-read driver test). Suite **1668 passed**. Mutants on a scratch copy: 12 of 12 killed after two assertions were added (`_may_move` after the settle fallback; a creeping shaft is not stalled); the `quiet_since` reset at the flip to `started` is equivalent in practice. The model could not reproduce the board's hang from the run-on alone (its reads take 14 ms, the board's 7): the hang is reproduced by `start_shift` (the shaft stands 4.5 degrees behind its start read), B by `settle_after_move`.
+- Bench: E15 prints per long turn the start-read wait, arrival or stillness exit, and the longest pause inside the move; a stillness exit makes E15 FAIL. E14 pauses 400 ms after its arrived move so that its "from rest" timing is not B's wait. `code_stage4e.py` `TRACE = False`. `mpy-cross` 10.3.0 compiles the three files.
+- Pending: Alex's answers (stray zero as a blocking flag; 4 more deployments, 6 left cover runs 43 to 48 exactly), then runs 43 to 48. No board was attached to this Mac at the start (no CIRCUITPY volume, no usbmodem port).
+
 ## 2026-12-30 (orchestrator overview refreshed)
 
 - [project:circuitpython-exp16-planetx] Rewrote exp16 `Notes/orchestrator-overview.md` for a cold orchestrator: done work in broad strokes; pre-release pending P1 hang fix, P2 board set, P4 L2/L3 board check. Pin: HEAD `f5ecc26`, suite 1653, deployments 42 of 48.
@@ -618,4 +671,3 @@ Per-project session memory for **exp16** (BPI-Bit-S2 CircuitPython + PlanetX, Li
 - **New (2026-09-26):** `Display` instance-ownership + `Image`/renderer decoupling from the module-level `display` singleton — implemented, host-verified only. Needs an on-device pass exercising a real second `Display()` after `deinit()`.
 - **Deferred (2026-09-27):** slice scroll-frame sleeps. One awaited scroll is one sleeper; polling it faster only returns that one sooner. Do it if un-awaited scrolls overlap, or if a column of ~500 ms or more must be cut short inside the column. Trigger and the inlined `sleep_ms` shape: `universal/MONITORING.md` § *Slice scroll-frame sleeps only if abandoned scrolls pile up*.
 - **Deferred (2026-09-28):** `PlanetXSmartMotor.stop` reporting whether it cut off a motion that was still running. Needs an in-progress versus finished fact (a busy flag is enough; a third token state is not). `start` must stay current after it returns. Notes: exp16 `ai-notes/planetx-drivers/NOTES.md`.
-

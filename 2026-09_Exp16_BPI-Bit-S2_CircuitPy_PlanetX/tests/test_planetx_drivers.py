@@ -27,6 +27,7 @@ from planetx import (
     RainbowRing,
     PlanetXSmartMotor,
 )
+import planetx.motor
 from planetx.ports import Port
 from planetx.motor import (
     _ensure_valid_amount,
@@ -121,7 +122,7 @@ def motor_on(monkeypatch, sleep_ms_shim):
         if at_rest:
             # The scripted reads of a test do not include the settle after construction: the shaft counts as standing still, and the stop that
             # the construction sent is taken off the record.
-            motor._may_move = False
+            motor._at_rest_from = planetx.motor._ticks_ms()  # at rest from now on
             del bus.writes[:]
         return motor
 
@@ -927,12 +928,14 @@ async def test_go_to_picks_the_way_and_its_direction(motor_on, sleep_ms_shim, st
 
 
 @pytest.mark.asyncio
-async def test_go_to_sends_its_speed_before_the_move_and_full_speed_by_default(motor_on, sleep_ms_shim):
+async def test_go_to_sends_its_speed_before_the_move_and_full_speed_by_default(motor_on, sleep_ms_shim, monkeypatch):
     """``go_to`` sends the target speed ``0x77`` right before its move: the given speed, or 100 percent when none is given.
 
     - Covers: a ``go_to`` without its own speed running at the speed of an earlier command.
-    - How: ``go_to(90, speed=30)`` and then ``go_to(0)``; the frame before each ``0x70`` is ``0x77`` with 270 and then 900.
+    - How: ``go_to(90, speed=30)`` and then ``go_to(0)``; the frame before each ``0x70`` is ``0x77`` with 270 and then 900. The scripted reads
+      have no stillness to wait for, so the wait after an arrival is off.
     """
+    monkeypatch.setattr("planetx.motor._ARRIVAL_SETTLE_MS", 0)
     bus = FakeBus(reads=[_raw_tenths(10), _raw_tenths(900), _raw_tenths(900), _raw_tenths(0), _raw_tenths(0)])
     motor = motor_on(bus, Nezha2.M4, settle_s=0, poll_s=0)
     await motor.go_to(90, speed=30)

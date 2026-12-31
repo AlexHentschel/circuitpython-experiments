@@ -9,9 +9,9 @@ Run-by-run evidence: `Notes/hardware/EF05071_speed-and-arrival-log.md`, section 
 | Item | State (2026-12-30) |
 |---|---|
 | Bug | confirmed on the board (Nezha firmware V 1.0.3), `evidence-supported` on one rig; not yet measured on V 1.0.2 |
-| Library | hang fix not applied. Tree HEAD is `f5ecc26` (L2/L3 and deinit cleanup); `motor.py` hang path is still the pre-fix code. |
-| Decision | Alex (2026-12-30): B plus C, C with `MotorError` beyond the tolerance (so T11.5's held-shaft decision of 2026-12-28 is reversed: a shaft held or blocked far from its target ends the turn with `MotorError`). Open: the two refinements under "Values proposed" (a longer window before the `MotorError`; the B window measured on the board first), and Alex's "apply" |
-| Board budget | 42 of 48 granted deployments used (ledger, section 2 of the speed-and-arrival log) |
+| Library | B plus C applied in the working tree on top of `f5ecc26` (uncommitted; host suite 1669 passed, `mpy-cross` compiles `motor.py`, `code_stage4c.py`, `code_stage4e.py`); board runs 43 and 44 (V 1.0.3, the second with the final values): E15 40 of 40 ended by arrival each time, no hang; E14 passes. Decision row D-ZR42 of `Notes/motor-zero-read-fix-plan.md`. |
+| Decision | Alex (2026-12-30): B plus C, C with `MotorError` beyond the tolerance (so T11.5's held-shaft decision of 2026-12-28 is reversed: a shaft held or blocked far from its target ends the turn with `MotorError`). Applied with the proposed values (Alex, "apply", 2026-12-30): `_ARRIVAL_SETTLE_MS` 300 ms (kept after board run 43: waits of 59 to 175 ms; Alex), `_NEAR_STOP_MS` lowered from 60 to 40 ms by Alex, `_NEAR_STOP_TENTHS` 100, `_NEAR_STOP_MS` 60 ms, `_STALL_MS` 500 ms. Open: whether a stray zero blocks the release, and the number of deployments |
+| Board budget | 49 of 58 granted deployments used (Alex granted 10 more on 2026-12-30; ledger, section 2 of the speed-and-arrival log) |
 | Rig | BPI-Bit-S2 (UID `0740D10F1BE9`) on the Nezha with firmware V 1.0.3; motors C on M3, D on M4; button module J3, rainbow ring J2; M1, M2, J1, J4 empty; our own libraries on the board compiled to `.mpy` (no `.py` copies) |
 
 ## Symptom
@@ -27,7 +27,7 @@ moves at the same time; M4's travel after the timeout matched the finished move 
 
 Line numbers are those of commit `a70e0ee`.
 
-1. `_wait_turned` (line 1031) polls the count until it is within `_ARRIVED` (30 tenths = 3 degrees, line 156) of the target, then the move
+1. `_wait_turned` (line 1031) polls the count until it is within `_ARRIVED_TOLERANCE` (30 tenths = 3 degrees, line 156) of the target, then the move
    counts as arrived. A fast short move reaches that window while the shaft still moves.
 2. `_finish_move` (line 945) then clears `_may_move`: the shaft counts as standing at its target.
 3. The next `turn` or `go_to` calls `_halt_and_read_tenths` (line 978). With `_may_move` False it reads the start count once, with no stop

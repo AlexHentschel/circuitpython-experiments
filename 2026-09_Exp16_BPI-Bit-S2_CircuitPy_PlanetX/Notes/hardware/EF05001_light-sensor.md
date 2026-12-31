@@ -26,3 +26,5 @@ Which one matches a calibrated lux meter has not been measured.
 ## Verification
 
 [board] 2026-11-27: `lux 88` in ambient room light and `lux 3001` with a flashlight held on the sensor (`code_stage4.py`, J1).
+
+[board] 2026-12-30: duration of `await light.average_lux(measurements=n)` on UID `0740D10F1BE9` (CircuitPython 10.3.0, library as `.mpy`, `pause_ms` 0; 7 repeats typed at the REPL; no light module plugged into J1, so the readings are of a floating pin and only the duration counts): 70 measurements 67, 70, 68, 68, 73, 69, 68 ms (about 1 ms per measurement, one yield each); 10 measurements 9 to 10 ms. The 300 ms wait of the `DarknessWatcher` example covers the first average with a wide margin. Raw: `Notes/hardware/logs/2026-12-30_20-40_code_stage4c_run43_V103_mpy.txt`, last section.

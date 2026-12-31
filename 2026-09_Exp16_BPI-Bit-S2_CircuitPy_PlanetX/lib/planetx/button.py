@@ -2,7 +2,7 @@
 
 Plug the module into one of the Nezha2's GPIO interface ports (J1 to J4) and pass that port to the constructor
 with ``port=``. Then set a handler for each button event you care about, and run the buttons:
-
+```
     import asyncio
     from planetx import Nezha2, PlanetXButtonSensor
 
@@ -19,7 +19,7 @@ with ``port=``. Then set a handler for each button event you care about, and run
         await buttons.run()
 
     asyncio.run(main())
-
+```
 As long as the buttons are supposed to be active, the ``run()`` method needs to keep running.
 Handlers are only called while ``buttons.run()`` is running, and it runs forever. Handlers
 work the same way as for the board's A and B buttons (the ``buttons`` module has more examples):
@@ -34,7 +34,7 @@ work the same way as for the board's A and B buttons (the ``buttons`` module has
   program keep running. The next event of the same button waits until the handler returns.
 
 To watch the board's A and B buttons as well, make one object for each and run both:
-
+```
     import asyncio
     from buttons import OnboardButtons
     from planetx import Nezha2, PlanetXButtonSensor
@@ -46,7 +46,7 @@ To watch the board's A and B buttons as well, make one object for each and run b
         await asyncio.gather(buttons_ab.run(), buttons_cd.run())
 
     asyncio.run(main())
-
+```
 Each module you plug in is its own ``PlanetXButtonSensor``. With two modules on J3 and J4, you
 construct two objects, and each one has its own ``button_c`` and ``button_d``.
 """
@@ -79,9 +79,9 @@ class PlanetXButtonSensor:
 
     def __init__(self, c_pin: Pin | None = None, d_pin: Pin | None = None, *, port: Port | None = None) -> None:
         """Create a PlanetXButtonSensor for a module plugged into the GPIO interface ``port`` (J1 to J4). Example:
-
+        ```
             buttons = PlanetXButtonSensor(port=Nezha2.J3)
-
+        ```
         If the module is wired to other pins, pass ``c_pin`` and ``d_pin`` instead of ``port``.
         Pass board pin objects such as ``board.IO13``, not the integer 13;
         see the project README's "Port mapping" section for the J1-J4/IIC table, or

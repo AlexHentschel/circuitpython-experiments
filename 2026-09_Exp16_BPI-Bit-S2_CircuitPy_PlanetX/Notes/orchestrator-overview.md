@@ -27,7 +27,7 @@ Verify before reporting: `git log -5`, `git status`, host suite count. Host test
 | HEAD | `f5ecc26` |
 | Host suite | **1653 passed** |
 | Board | UID `0740D10F1BE9`, CircuitPython 10.3.0. Last motor set: runs 34 to 42. Rig now on Nezha V 1.0.3. Library on the board is the pre-`f5ecc26` `.mpy` tree. |
-| Deployments | 42 of 48 granted used |
+| Deployments | 49 of 58 granted used (Alex granted 10 more on 2026-12-30) |
 | Uncommitted | persist-pass notes and persona memory after `f5ecc26`. CodingTutor dirty files are a different project. `.vscode/cpfiles.txt` is Alex's; leave it. |
 
 ## What has been done (broad strokes)
@@ -46,16 +46,16 @@ Release gate (Alex, 2026-12-30): (1) library review essentially completed; (2) s
 
 | ID | Item | State | Priority | Who |
 |---|---|---|---|---|
-| P1 | Turn-after-arrival hang | Confirmed on V 1.0.3. Decision: B plus C, with two refinements still open. No fix applied. Detail: `Notes/motor-turn-after-arrival-hang.md`. | **Highest library risk** | Alex decides apply; then library chat + board re-run |
-| P2 | Pre-release board set | Runs 34 to 42 done. Still needed after the hang fix: re-run the library checks on both Nezhas, `code_stage4j.py`, a clean stress run. 6 deployments left. | **Highest remaining gate** | One board chat only |
+| P1 | Turn-after-arrival hang | Confirmed on V 1.0.3. B plus C applied in the working tree (uncommitted, suite 1669); board runs 43 to 48 pending. Detail: `Notes/motor-turn-after-arrival-hang.md`. | **Highest library risk** | Board re-run (P2), then Alex commits |
+| P2 | Pre-release board set | Runs 34 to 44 done (43, 44: the fix passes E15 40 of 40 twice on V 1.0.3). Still needed after the hang fix: stress and small moves on V 1.0.3, then the library checks, stress and small moves on V 1.0.2; re-run the library checks on both Nezhas, `code_stage4j.py`, a clean stress run. 6 deployments left. | **Highest remaining gate** | One board chat only |
 | P3 | Zero-angle retry | Stays for the release (Alex, 2026-12-30). Drop only after a clean stress gate and his OK. | Closed for this release | Do not drop |
-| P4 | L2/L3 board check | Host done, committed. Board not run. `Notes/l2-l3-board-check.md`. Needs a deploy of `f5ecc26`. | High | Next board sitting |
-| P5 | L5 `average_lux(70)` timing | Unmeasured. Lower priority, same sitting as P4 if time remains. | Low | Board |
+| P4 | L2/L3 board check | Done 2026-12-30 (board run 43 sitting): all 7 checks pass. `Notes/l2-l3-board-check.md`. | Closed | None |
+| P5 | L5 `average_lux(70)` timing | Done 2026-12-30: 67 to 73 ms (`Notes/hardware/EF05001_light-sensor.md`). | Closed | None |
 | P6 | L4 `Token.is_expired` docstring | Open wording. Code expires completed tokens too. | Medium | Alex reviews wording |
 | P7 | Persist-pass notes | Status files updated after `f5ecc26`, not committed. | Medium | Alex commits |
 | P8 | Stage 5; switch lanes; `set_rotation` redraw | Later milestone unless Alex reorders. | After motor pre-release | Board watching |
 | P9 | Per-wire student API | Occupancy bits exist; drivers still claim the whole jack. | Later | Not this release unless asked |
-| P10 | Parked motor options | T11.5 wait-without-limit was reopened by the hang bug (P1). Other deferred options stay parked. | Only P1 | Do not start the rest |
+| P10 | Parked motor options | The wait-without-limit item (T11.5) is closed by the hang fix (P1, D-ZR42). Other deferred options stay parked. | Only P1 | Do not start the rest |
 
 ## Recommended order
 

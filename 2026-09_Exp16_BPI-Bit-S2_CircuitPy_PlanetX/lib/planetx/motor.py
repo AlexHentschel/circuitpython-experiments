@@ -158,7 +158,7 @@ turned at 1 percent too, but in small jumps (C26 there)."""
 _MAX_AMOUNT = const(65535)
 """the frame holds the amount of a relative move in two bytes (``[5]`` high, ``[7]`` low), so 0xFFFF is the largest"""
 
-_ARRIVED = const(30)
+_ARRIVED_TOLERANCE = const(30)
 """A move counts as arrived within this many tenths of a degree (3°) of its target: the motor's stated accuracy is about 3°, and a relative
 move ended within 0.6° of its target on the board (``Notes/hardware/EF05071_smart-brick-motor.md``, C23). A move of 2 to 5 degrees counts as
 arrived once the shaft has covered half of it. A move of 2 and 3 degrees turned the shaft in 192 of 192 trials and covered half of its amount
@@ -167,7 +167,7 @@ within 54ms (``Notes/hardware/EF05071_smart-brick-motor.md``, C30). A move of 1 
 _SENT_ONLY = const(10)
 """A move of this many tenths of a degree (1°) or less is sent and not awaited: on the board it did not turn the shaft in 9 of 96 trials (V 1.0.2 and
 V 1.0.3, runs 26 and 28 of ``Notes/hardware/EF05071_speed-and-arrival-log.md``), and a wait for half of it would then end in ``MotorError``. A longer
-move is awaited (see ``_ARRIVED``)."""
+move is awaited (see ``_ARRIVED_TOLERANCE``)."""
 
 _POLL_MS = const(29)
 """How long, in whole milliseconds, a waiting command sleeps between two checks:
@@ -213,9 +213,9 @@ enough: the count moves in steps of 2 to 3 and 5 to 6 tenths with noise of 2 to 
 C23 and C25). Why 20ms suffices: a shaft driven at 7 percent stayed within 2 tenths for at most 9 ms, at 11 percent never, and nothing drives
 a shaft below ``_MIN_SPEED`` (8 percent); at 1 and 2 percent, which the library refuses, it stayed so for up to 24ms (C25 there). What 20 ms
 can miss is the tail of a coast: in 1 of 20 stops the count stayed flat for more than 20ms before a last step of 0.6 degrees, harmless for
-``turn`` and ``go_to`` (``_ARRIVED`` is 3 degrees) and small for ``set_zero``; 50ms would catch it, at about 30ms more per wait after a stop
-(``Notes/hardware/EF05071_speed-and-arrival-log.md``, section 6, item 10). The speed reply ``0x47`` is no better signal: it fell to 0 only 190
-to 330ms after the count had stopped (C23 of the hardware note)."""
+``turn`` and ``go_to`` (``_ARRIVED_TOLERANCE`` is 3 degrees) and small for ``set_zero``; 50ms would catch it, at about 30ms more per wait after
+a stop (``Notes/hardware/EF05071_speed-and-arrival-log.md``, section 6, item 10). The speed reply ``0x47`` is no better signal: it fell to
+0 only 190 to 330ms after the count had stopped (C23 of the hardware note)."""
 _STILL_MS = const(20)
 """How long, in milliseconds, the reads must stay within ``_STILL_TENTHS`` for the shaft to count as still."""
 _SETTLE_LIMIT_MS = const(1000)
@@ -229,14 +229,36 @@ _STARTED_TENTHS = const(10)
 """If the shaft has not moved by more than ``_STARTED_TENTHS`` within ``_START_LIMIT_MS`` after the move frame of a ``turn`` (in any unit) or ``go_to``,
 the library stops the motor and raises ``MotorError``: no motor in the port, a held shaft, a speed too low to turn it, or dead reads, all of which would
 otherwise make the wait hang. The slowest turning shaft on the board moved 1 degree in about 45ms (1 percent; at 1 percent one motor did not turn at all;
-``Notes/hardware/EF05071_smart-brick-motor.md``, C25). A shaft that stops later, in the middle of a move, is waited for without limit."""
+``Notes/hardware/EF05071_smart-brick-motor.md``, C25). A shaft that has started and later stands still is handled by ``_NEAR_STOP_TENTHS``
+and ``_STALL_MS``."""
 _START_LIMIT_MS = const(500)
 """How long, in milliseconds, after a move frame the shaft may stay within ``_STARTED_TENTHS`` of its start before the library stops the
 motor and raises ``MotorError``."""
 
+_NEAR_STOP_TENTHS = const(100)
+"""Tenths of a degree (10°). A shaft that has started and then stands still (for ``_NEAR_STOP_MS``) at most ``_NEAR_STOP_TENTHS`` far from its target,
+or at most half of the move's amount if that is less, ends the wait: the move counts as arrived. The largest miss of a move that the library started
+from a count read while the shaft still moved was 5 degrees, on the short side (``Notes/motor-turn-after-arrival-hang.md``)."""
+_NEAR_STOP_MS = const(40)
+"""How long, in milliseconds, the reads must stay within ``_STILL_TENTHS`` for a shaft within ``_NEAR_STOP_TENTHS`` of its target to count as
+standing still there. A shaft driven at 7 percent or more stood within ``_STILL_TENTHS`` for at most 9ms (``_STILL_TENTHS``), so 40ms is
+about 4 times the longest pause of a driven shaft. While the window runs the reads follow each other at once (about every 8ms), so the exit
+comes 40 to 50ms after the shaft stopped. The window starts at the first read of the quiet stretch, so a late read can only delay the exit."""
+_STALL_MS = const(500)
+"""How long, in milliseconds, a shaft that has started may stand still (within ``_STILL_TENTHS``) farther than ``_NEAR_STOP_TENTHS`` from its
+target before the library stops the motor and raises ``MotorError``: the shaft is held or blocked. The same span as ``_START_LIMIT_MS``,
+so that a finger on the shaft for a moment does not end the turn."""
+_ARRIVAL_SETTLE_MS = const(300)
+"""A ``turn``, ``go_to`` or ``set_zero`` that starts less than this many milliseconds after a move arrived first waits until the shaft stands
+still (no stop frame), then reads its start count. A fast short move counts as arrived (``_ARRIVED_TOLERANCE``) while the shaft still moves,
+and a relative move ends at the true position when its frame arrives plus the amount, so a start read taken during that run-out can lie up to
+9 degrees from where the controller starts; the move then ends outside the arrival window. A move that starts later reads its start at once.
+300 is about twice the time the shaft needs to come to rest: after a fast short move the wait took 59 to 175 ms, the 20 ms of stillness
+included (``Notes/hardware/EF05071_speed-and-arrival-log.md``, deployment 43)."""
+
 _HOME_MIN_DURATION_MS = const(1000)
 """After ``go_home`` (``0x1D``), the motor drops moves during the drive home and shortly after arrival (estimated worst case ~0.9s after sending
-``0x1D``; see ``Notes/hardware/EF05071_smart-brick-motor.md``, C17–C19). Therefore ``go_home`` holds back further commands for that same motor
+``0x1D``; see ``Notes/hardware/EF05071_smart-brick-motor.md``, C17-C19). Therefore ``go_home`` holds back further commands for that same motor
 (other motors and reads are unaffected) until the shaft reaches home and at least ``_HOME_MIN_DURATION_MS`` (1000ms, matching the vendor's 1s wait)
 have elapsed since ``0x1D`` was sent."""
 _HOME_TIMEOUT_MS = const(2000)
@@ -845,6 +867,14 @@ class PlanetXSmartMotor:
     the motor since (see ``Token`` for details).
     """
 
+    _at_rest_from: int | None
+    """``_at_rest_from`` says whether the controller may still drive the shaft, and from when on the shaft can be expected to be standing still.
+    ``None``: the controller may still drive it, e.g. a command may still be running, or the shaft is settling after a stop (the motor still coasts a little until it settles).
+    A ``turn`` or ``go_to`` that finds ``None`` stops the shaft and waits for it to stand still before it reads its start (``Notes/hardware/EF05071_speed-and-arrival-log.md``,
+    section 6, item 6). A tick of ``supervisor.ticks_ms()``: the controller has finished its last move, so no stop is needed, and the shaft is expected to be at
+    rest from that tick on; before it, the shaft could potentially still be coasting (see ``_ARRIVAL_SETTLE_MS``). A tick in the past means: at rest.
+    Tick arithmetic is modulo ``_TICKS_MASK``: after the 6.2 days wrap an old tick can look recent, which costs one extra wait for stillness."""
+
     def __init__(self, *, port: MotorPort) -> None:
         if not isinstance(port, MotorPort):
             raise TypeError(f"PlanetXSmartMotor(): 'port' must be a motor port such as Nezha2.M4, got '{getattr(port, 'name', port)}'")
@@ -873,18 +903,15 @@ class PlanetXSmartMotor:
         self._read2 = bytearray(2)
         self._settle_ms = _SETTLE_MS  # between a read request and its reply, in milliseconds
         self._controller = _controller_for(port)  # opens the bus; a failure raises and leaves the port free
-        # The motor is stopped when the object is made, and the shaft counts as possibly moving (``_may_move``). A soft reboot of the
-        # board (after a file copy, for example) does not stop a motor that the old program left running, and the new program's first command
-        # may come much later (a button press). The stop is the first write to the controller. A switched-off Nezha fails earlier, in
-        # ``_controller_for`` above: the Nezha powers the pull-up resistors of the bus, so ``busio.I2C`` refuses to open it with ``RuntimeError``
-        # ("No pull up found on SDA or SCL"; board, 2026-12-21, ``Notes/hardware/EF05071_smart-brick-motor.md``, C28). A controller that does not
-        # answer on a working bus raises ``OSError`` at the stop. Either way the port is not taken. A motor that is not plugged into the port
-        # is not noticed: the controller answers for every port (reads of an empty port return 0; the same note, C12).
-        # ``_may_move`` is True while the shaft may still turn: after a command that moves it, and after a stop, because the motor still coasts a
-        # little until it settles. It is False once a wait saw the shaft arrive or stand still. A ``turn`` or ``go_to`` that finds it True stops the
-        # shaft and waits for it to stand still before it reads its start (``Notes/hardware/EF05071_speed-and-arrival-log.md``, section 6, item 6).
+        # A soft reboot of the board (e.g. after a file copy) does not stop motors that the old program left running, and the new program's first command may
+        # come much later (a button press). For safety we stop the motor first at the point of initialization. The stop is the first write to the controller.
+        # Furthermore, we assume that the motor is still in the process of coming to rest after receiving our stop, hence setting ``_at_rest_from`` to ``None``.
+        # A switched-off Nezha fails earlier, in ``_controller_for`` above: the Nezha powers the pull-up resistors of the bus, so ``busio.I2C`` refuses to
+        # open it with ``RuntimeError`` ("No pull up found on SDA or SCL"; board, 2026-12-21, ``Notes/hardware/EF05071_smart-brick-motor.md``, C28). A
+        # controller that does not answer on a working bus raises ``OSError`` at the stop. Either way the port is not taken in case the stop fails. A motor
+        # that is not plugged into the port is not noticed: the controller answers for every port (reads of an empty port return 0; the same note, C12).
         self._send_stop()
-        self._may_move = True
+        self._at_rest_from = None
         # The following marks the ``MotorPort`` object (singleton, e.g. ``Nezha2.M3``) as taken. A second motor on it raises ``ValueError``
         # in the check at the top of ``__init__``, until ``deinit()`` frees the port:
         port.in_use = True
@@ -944,19 +971,21 @@ class PlanetXSmartMotor:
         # ``_acquire`` has expired our ``token`` first and ``motion_async`` sends nothing.
         if not await self._controller.motion_async(token, self._async_command_buf, self._speed_limit_frame):
             return False
-        self._may_move = True
+        self._at_rest_from = None
         return True
 
     def _finish_move(self, token: Token, tenths: int) -> None:
-        """Finish a position-tracked move of ``tenths`` tenths of a degree: complete ``token`` unless it expired. If it completed and the move was
-        more than ``_ARRIVED``, the shaft counts as standing at its target. The wait of a smaller move ends early, so ``_may_move`` stays True."""
-        # Maintainer: if ``_may_move`` were cleared after a small move, the next ``turn`` or ``go_to`` would read its start while the shaft may still turn.
+        """Finish a position-tracked move of ``tenths`` tenths of a degree (unsigned): set ``token`` to completed unless expired. If it completed
+        and the movement amount ``tenths`` was more than ``_ARRIVED_TOLERANCE``, the controller has finished: no stop is needed, and the shaft stands
+        still ``_ARRIVAL_SETTLE_MS`` from now (a move that starts before that has to wait for stillness first, see ``_halt_and_read_tenths``). The wait
+        of a smaller move ends early, so ``_at_rest_from`` stays ``None``."""
+        # Maintainer: if ``_at_rest_from`` were set after a small move, the next ``turn`` or ``go_to`` would read its start while the shaft may still turn.
         # Its move then ends up to about 1 degree (estimate, not measured) away from the expected end position, because the shaft moved on after the read.
         # A small move accepts only half of its amount as tolerance for arrival, which this shift can exceed for a move in the opposite direction of the
         # previous one, so that move is never detected as arrived (a move has no time limit once it runs). The stop costs about 0.1 s after a small move only.
         token._complete_unless_expired()
-        if token.was_completed and tenths > _ARRIVED:
-            self._may_move = False
+        if token.was_completed and tenths > _ARRIVED_TOLERANCE:
+            self._at_rest_from = (_ticks_ms() + _ARRIVAL_SETTLE_MS) & _TICKS_MASK
 
     async def _read_until_still(self, token: Token | None, limit_ms: int) -> tuple[bool, int]:
         """Read the angle count back to back until the shaft stands still, ``token`` expires, or ``limit_ms`` have passed.
@@ -1008,7 +1037,7 @@ class PlanetXSmartMotor:
         # for an unexpired token and a motor that has arrived at ``at_rest``, ``_read_until_still`` should never produce None
         if count is None:  # this sanity check guarantees that (not expired token ⇒ no None return):
             raise RuntimeError(f"motor M{self._motor_number}: internal error: the shaft stands still but no count was read")
-        self._may_move = False
+        self._at_rest_from = _ticks_ms()
         return count
 
     async def wait_for_halt(self, timeout_ms: int = 1000) -> bool:
@@ -1023,8 +1052,8 @@ class PlanetXSmartMotor:
         ```
         Still means: the angle changed by at most 0.2 degrees in 20ms. Write ``await`` before the call. Raises ``RuntimeError`` after
         ``deinit()``, ``TypeError`` if ``timeout_ms`` is not an integer, and ``ValueError`` if ``timeout_ms < 0``."""
-        # It leaves ``_may_move`` as it is: a move sent just before may not have started yet (the shaft starts 6 to 47ms after the frame), so a
-        # still shaft here does not mean that no command drives it.
+        # It leaves ``_at_rest_from`` as it is: a move sent just before may not have started yet (the shaft starts 6 to 47ms after the frame),
+        # so a still shaft here does not mean that no command drives it.
         self._ensure_not_deinitialized()
         if type(timeout_ms) is not int:
             raise TypeError(f"wait_for_halt(): 'timeout_ms' must be an integer, got '{timeout_ms}'")
@@ -1253,7 +1282,7 @@ class PlanetXSmartMotor:
                 return token
             self._zero_offset = count % _FULL_TURN
         else:
-            if self._may_move:
+            if self._at_rest_from is None:
                 if await self._halt_and_read_tenths(token) is None:
                     return token
             # convert reference frame from student (angle σ) → motor reference (angle α): α = (_zero_offset + σ) % 3600
@@ -1286,7 +1315,7 @@ class PlanetXSmartMotor:
         if self._controller.is_homing(self._motor_number):
             raise MotorError(f"motor M{self._motor_number} is driving home: wait for go_home() to finish before start()")
         token = self._acquire()
-        self._may_move = True
+        self._at_rest_from = None
         self._controller.motion_now(_fill(self._sync_command_buf, self._motor_number, wire_direction, 0x60, speed, 0xF5, 0))
         return token
 
@@ -1480,22 +1509,22 @@ class PlanetXSmartMotor:
         # Now, bit ``self._motor_number`` of ``_homing`` is 1, so ``motion_async`` raises ``RuntimeError`` for any frame of this motor, a second
         # ``0x1D`` included, until ``end_homing`` clears it.
         started = _ticks_ms()
-        self._may_move = True
+        self._at_rest_from = None
         try:
             jump = await self._read_jump()
             if not self._deinitialized:
                 self._keep_student_zero(before, jump)
-            # Poll the raw unwrapped count until ``|count| <= _ARRIVED`` (3°): ``0x1D`` dropped whole turns, reset the count to the signed
+            # Poll the raw unwrapped count until ``|count| <= _ARRIVED_TOLERANCE`` (3°): ``0x1D`` dropped whole turns, reset the count to the signed
             # distance from home in roughly [-180°, +180°], and drives the count to 0 (``code_stage4d.py`` M9). Because ``0x1D`` cannot be
-            # stopped mid-drive, ``token.is_expired`` does not change this loop: arrival sets COMPLETED and clears ``_may_move`` either way,
+            # stopped mid-drive, ``token.is_expired`` does not change this loop: arrival sets COMPLETED and ``_at_rest_from`` either way,
             # and failing to arrive within ``_HOME_TIMEOUT_MS`` (2000ms) raises ``MotorError`` either way.
             while not self._deinitialized:
                 count = await self.motor_count_tenths()  # the raw unwrapped angle count (tenths of degrees)
                 if self._deinitialized:
                     break  # token is not completed, but expired (by deinit)
-                if abs(count) <= _ARRIVED:
+                if abs(count) <= _ARRIVED_TOLERANCE:
                     token._complete()
-                    self._may_move = False
+                    self._at_rest_from = _ticks_ms()
                     break
                 if ((_ticks_ms() - started) & _TICKS_MASK) >= _HOME_TIMEOUT_MS:
                     raise MotorError(f"motor M{self._motor_number} did not reach home within {_HOME_TIMEOUT_MS}ms (is the shaft blocked or held?)")

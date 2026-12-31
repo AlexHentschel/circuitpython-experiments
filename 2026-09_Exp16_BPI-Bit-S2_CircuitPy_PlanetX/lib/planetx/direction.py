@@ -1,7 +1,7 @@
 """``CLOCKWISE`` and ``COUNTERCLOCKWISE``: the two directions shared by the PlanetX motor and the PlanetX LED strip and ring.
-
+```
     from planetx import CLOCKWISE, COUNTERCLOCKWISE
-
+```
 ``CLOCKWISE`` is ``+1`` and ``COUNTERCLOCKWISE`` is ``-1``, so a direction can be multiplied by a number of steps:
 ``3 * CLOCKWISE`` is 3 steps one way, and ``3 * COUNTERCLOCKWISE`` is 3 steps the other way.
 

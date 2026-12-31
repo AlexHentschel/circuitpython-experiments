@@ -704,6 +704,8 @@ Card: `WORKING_STYLE.md` § Communication Style · `[user]` · status `experimen
   Do not format it as code block." When I first answered with bold inside running prose, he suggested: "You should show it as a quote? that would
   visually separate the paragraphs from your explanation." Applied in the next answer: two quote blocks, bold changes, explanation below. Alex:
   "That was exactly the presentation that is most helpful for me. Please remember."
+- 2026-12-30 (exp16 `_halt_and_read_tenths` docstring, Claude Code session): the card was in force but I showed Before and After in quote blocks with no
+  bold. Alex: "I like your before and after. These highlight changes in bold." (a correction: the bold was missing). Redone with bold changes.
 - 2026-12-28 (same session, `/handoff-exec-prompt`): I presented the kickoff prompt as a quote block. Alex: "the kickoff prompt are best presented as code blocks to me. For ease of copying (I generally read them in detail. So visual formatting not being rendered in the code block is not a problem.)" Recorded first as an exception on this card, then (below) as its own card.
 
 ### A kickoff or handoff prompt for a fresh chat is delivered as one code block with labelled plain-text sections

@@ -108,6 +108,12 @@ class NezhaModel:
         self._behind_pending = {}  # at that move frame (board: the first reads of a turn can lie a few tenths behind the start, C23)
         self.hand_turned = set()  # ports whose shaft someone keeps turning by hand (the count moves at every look, also after a stop)
         self.construct_at_rest = True  # see the ``nezha`` fixture: a new motor is ready at once, its construction stop leaves no trace
+        self.settle_after_move = {}  # port -> (overshoot tenths, duration ms): a timed relative move runs on past its end by the overshoot, then back in the duration
+        self.start_shift = {}  # port -> tenths in the direction of the next relative move: the shaft stands this far on (or, negative, behind) where the last read said
+        self._run_on = {}  # port -> (end count of the move, signed overshoot, duration) while the shaft is still on its way to the overshoot
+        self._settling = {}  # port -> (end count, time the shaft reached the overshoot, signed overshoot, duration) while the shaft comes back
+        self.reply_at_request = False  # True: an angle reply shows the count at the request, not at the fetch (the controller prepares its answer then)
+        self._pending_count = None  # the count taken at the request when ``reply_at_request``
 
     @property
     def now(self):
@@ -137,8 +143,19 @@ class NezhaModel:
             if travelled >= abs(to_count - from_count):
                 self.angles[port] = to_count
                 del self.moving[port]
+                if port in self._run_on:
+                    end_count, signed, duration = self._run_on.pop(port)
+                    self._settling[port] = (end_count, start + abs(to_count - from_count) / rate, signed, duration)
             else:
                 self.angles[port] = from_count + (travelled if to_count > from_count else -travelled)
+        if port in self._settling:  # the shaft ran on past the end of its move and comes back at a steady pace
+            end_count, reached, signed, duration = self._settling[port]
+            fraction = (self.now - reached) / duration
+            if fraction >= 1:
+                self.angles[port] = end_count
+                del self._settling[port]
+            else:
+                self.angles[port] = end_count + int(signed * (1 - fraction))
         if port in self.homing:
             start, jump, early = self.homing[port]
             elapsed = self.now - start
@@ -189,6 +206,7 @@ class NezhaModel:
                 self.unread_requests.append(self.pending)
             self.pending = (opcode, port, self.now)
             self.pending_wiped = False
+            self._pending_count = self.count(port) if self.reply_at_request and opcode == 0x46 and port else None
             return
         if self.pending is not None:  # a command inside the window of a read: it acts, and it can wipe the reply
             _, pending_port, requested = self.pending
@@ -202,6 +220,8 @@ class NezhaModel:
         if port:
             self.last_command[port] = self.now
             self.count(port)
+            self._settling.pop(port, None)  # a new command takes the shaft from where it is: the run-on of the earlier move is over
+            self._run_on.pop(port, None)
             if self.now < self.lost_until.get(port, 0.0):
                 # During the drive home the motor ignores a stop and loses a move or a second zero command, and it loses moves until 400 ms
                 # after the shaft arrived (board, ``code_stage4d.py`` M9, M13, M15, M20). A start there parks the shaft just past home on the
@@ -211,6 +231,8 @@ class NezhaModel:
         value = (high << 8) | low
         if opcode == 0x70:  # relative move: mode 2 degrees, 1 turns; direction byte 1 clockwise (count rises), 2 counterclockwise
             self.move_limits.append((port, self.limit_value))
+            shift = self.start_shift.pop(port, 0)  # the move ends at the shaft's true position at its frame plus the amount (board, run 42)
+            self.angles[port] += shift if arg == 1 else -shift
             if port in self.behind_after_move:
                 self._behind_pending[port] = self.angles[port] + self.behind_after_move.pop(port)
             if frame[6] == 3:  # a timed turn (unit SECONDS): ``value`` seconds at the speed limit, ``limit_value / 100`` tenths per ms
@@ -219,7 +241,13 @@ class NezhaModel:
                 tenths = value * (3600 if frame[6] == 1 else 10)
             delta = tenths if arg == 1 else -tenths
             if self.timed:
-                self.moving[port] = (self.now, self.angles[port], self.angles[port] + delta, self.limit_value / 100)
+                end_count = self.angles[port] + delta
+                if port in self.settle_after_move and frame[6] != 3:
+                    overshoot, duration = self.settle_after_move[port]
+                    signed = overshoot if delta > 0 else -overshoot
+                    self._run_on[port] = (end_count, signed, duration)
+                    end_count += signed
+                self.moving[port] = (self.now, self.angles[port], end_count, self.limit_value / 100)
             else:
                 self.angles[port] += delta
         elif opcode == 0x60 and self.start_moves:  # start: the shaft runs at ``high`` percent of 900 tenths per second until a stop
@@ -262,7 +290,10 @@ class NezhaModel:
         elif gap < _READY_MS:
             value = _WRONG_VALUE
         elif opcode == 0x46:
-            value = self._behind_pending.pop(port) if port in self._behind_pending else self.count(port)
+            if port in self._behind_pending:
+                value = self._behind_pending.pop(port)
+            else:
+                value = self.count(port) if self._pending_count is None else self._pending_count
         else:
             value = self.speeds.get(port, 0)
         buf[:] = (value & 0xFFFFFFFF).to_bytes(4, "little")[: len(buf)]
@@ -311,7 +342,7 @@ def nezha(monkeypatch):
         del model.frames[frames:]
         model.last_command, model.last_any_command, model.sensitive_until = saved
         self._controller._cooldown_expiry = read_after if read_after is not None else (model.ticks_ms() - 1) & 0x1FFFFFFF
-        self._may_move = False
+        self._at_rest_from = model.ticks_ms()  # at rest from now on
 
     monkeypatch.setattr(PlanetXSmartMotor, "__init__", init_at_rest)
     return model
@@ -1122,7 +1153,7 @@ async def test_go_home_raises_motor_error_and_releases_hold_when_shaft_is_stalle
     with pytest.raises(MotorError, match="did not reach home"):
         await motor.go_home()
     assert 2000 <= nezha.now < 2200
-    assert motor._may_move
+    assert motor._at_rest_from is None
     assert not (motor._controller._homing & (1 << 4))
     healthy(nezha)
 
@@ -1141,7 +1172,7 @@ async def test_stalled_go_home_still_raises_motor_error_when_expired(nezha):
         await motor.go_home()
     await stopper
     assert 2000 <= nezha.now < 2200
-    assert motor._may_move
+    assert motor._at_rest_from is None
     assert not (motor._controller._homing & (1 << 4))
     healthy(nezha)
 
@@ -1153,7 +1184,7 @@ async def test_slow_go_home_between_hold_and_timeout_completes_without_extra_sle
     token = await motor.go_home()
     assert token.was_completed and not token.is_expired
     assert 1300 <= nezha.now < 1500
-    assert not motor._may_move
+    assert motor._at_rest_from is not None
     healthy(nezha)
 
 
@@ -1195,6 +1226,30 @@ def test_the_stress_script_passes_on_the_model(nezha, capsys):
     assert min(rig.reads) > 100
     healthy(nezha)
     assert nezha.unread_requests != []  # discarded replies were left behind, never fetched as another read's reply
+
+
+@pytest.mark.parametrize("trace_on", [False, True])
+def test_the_stress_script_records_the_bus_only_when_its_trace_switch_is_on(nezha, capsys, monkeypatch, trace_on):
+    """``TRACE`` is off by default (the clean stress runs carry the real load): then the run prints no all-zero reply count and leaves the
+    controller's ``read`` and device as they are; with it on the count line is printed and the controller's ``read`` is wrapped."""
+    random.seed(20261230)
+    nezha.timed = True
+    script = _load_stress_script()
+    assert script.TRACE is False
+    monkeypatch.setattr(script, "TRACE", trace_on)
+    loop = VirtualTimeLoop()
+    nezha.follow(loop)
+    motors = [PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)]
+    original_read = motors[0]._controller.read
+    try:
+        rig = loop.run_until_complete(asyncio.wait_for(script.run(motors, rounds=5), 3600))
+    finally:
+        loop.close()
+    output = capsys.readouterr().out
+    assert rig.failures == [] and "RESULT STRESS PASS" in output, output[-1500:]
+    assert ("all-zero angle replies" in output) is trace_on
+    assert (motors[0]._controller.read != original_read) is trace_on
+    healthy(nezha)
 
 
 async def test_the_stress_script_traces_a_stray_zero_and_leaves_the_reads_unchanged(nezha, capsys):
@@ -1273,7 +1328,7 @@ async def test_construction_stops_the_motor_and_the_first_move_settles_first(nez
     assert token.was_completed
     opcodes = [opcode for opcode, port, _ in nezha.frames if port == 4]
     assert opcodes[:2] == [0x5F, 0x5F] and opcodes.index(0x70) > 4  # the settle reads come between the stop and the move
-    assert motor._may_move is False
+    assert motor._at_rest_from is not None
     healthy(nezha)
 
 
@@ -1304,14 +1359,16 @@ async def test_a_turn_that_replaces_a_running_turn_stops_and_settles_and_ends(ne
     stop = max(time for opcode, port, time in nezha.frames if opcode == 0x5F and port == 3)
     second = max(time for opcode, port, time in nezha.frames if opcode == 0x70 and port == 3)
     assert second - stop >= 20  # the move went out only after the settle reads had seen the shaft still for 20 ms
-    assert motor._may_move is False
+    assert motor._at_rest_from is not None
     healthy(nezha)
 
 
-async def test_after_a_completed_turn_the_next_turn_does_not_settle(nezha):
-    """A move that arrived leaves the shaft standing at its target: the next move reads once, with no stop and no settle reads."""
+async def test_after_a_completed_turn_and_a_pause_the_next_turn_does_not_settle(nezha):
+    """A move that arrived leaves the shaft standing at its target: a move that starts after the pause of ``_ARRIVAL_SETTLE_MS`` reads once,
+    with no stop and no settle reads. (Right after the arrival it waits for stillness first: ``test_planetx_turn_after_arrival.py``.)"""
     motor = PlanetXSmartMotor(port=Nezha2.M3)
     await motor.turn(90, CLOCKWISE)
+    await asyncio.sleep_ms(motor_module._ARRIVAL_SETTLE_MS)
     count = len(nezha.frames)
     await motor.turn(45, COUNTERCLOCKWISE)
     assert [opcode for opcode, _, _ in nezha.frames[count:]][:2] == [0x46, 0x70]  # one start read; the same speed, so no 0x77
@@ -1546,24 +1603,6 @@ async def test_a_slow_turn_that_starts_within_half_a_second_ends_normally(nezha)
     token = await bounded(motor.turn(60, CLOCKWISE, speed=8))
     assert token.was_completed
     assert nezha.now - started > 700
-    healthy(nezha)
-
-
-async def test_a_shaft_that_stops_in_the_middle_of_a_turn_is_waited_for_without_limit(nezha):
-    """The start check looks only at the start: once the count has moved, a shaft that halts (the model ends the move where the shaft is)
-    keeps the turn waiting, as decided (no timeout on a turn), also long after the half second of the check."""
-    motor = PlanetXSmartMotor(port=Nezha2.M3)
-    nezha.timed = True
-    task = asyncio.create_task(motor.turn(360, CLOCKWISE, speed=50))
-    while 0x70 not in [opcode for opcode, _, _ in nezha.frames]:
-        await asyncio.sleep_ms(5)
-    for _ in range(20):  # 200 ms into the turn (about 90 of 360 degrees), in small steps so that its polls run too
-        await asyncio.sleep_ms(10)
-    nezha.moving.pop(3)  # the shaft halts where the last look left it
-    for _ in range(200):  # 2 s more
-        await asyncio.sleep_ms(10)
-    assert not task.done()
-    await end(task)
     healthy(nezha)
 
 

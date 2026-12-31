@@ -15,16 +15,7 @@ code does, in words that survive a rename), **Snippet** (exact text for `grep`),
   `await` in between, so the task has not run yet and the flag still holds its initial value. A student who copies the pattern gets
   a stale reading.
 - **Snippet**: `asyncio.create_task(watcher.run())` / `await asyncio.sleep_ms(300)` / `dark = watcher.is_dark()`.
-- **Touches**: the docstring only. Alex added the 300 ms wait (2026-12-30). Whether 300 ms covers the first `average_lux(measurements=70)` is unmeasured: see L5.
-
-## L5. Time one `average_lux(measurements=70)` on the board (lower priority)
-
-- **Priority**: lower. Next board-run series, after the motor set and the L2/L3 constructor checks.
-- **Function**: `PlanetXLightSensor.average_lux` (`lib/planetx/light.py`); the `DarknessWatcher` example waits `sleep_ms(300)` after `create_task(watcher.run())` before `is_dark()`.
-- **Behavior**: the first watcher update needs 70 `AnalogIn.value` reads. On ESP32 each read opens and closes an ADC unit. `pause_ms` defaults to 0, so there are also 69 yields. That duration is **unmeasured** on UID `0740D10F1BE9`. If it exceeds 300 ms, `is_dark()` can still be the initial `False`.
-- **Board check**: light sensor on J1 or J2. Time `await light.average_lux(measurements=70)` with `supervisor.ticks_ms()` (or equivalent). Repeat several times. Record min/median/max. Then run the docstring sequence and note whether `is_dark()` has left the initial value after 300 ms. Also time `average_lux()` with the default 10 samples, for comparison.
-- **Snippet**: `await light.average_lux(measurements=70)`.
-- **Touches**: `light.py` docstring wait; `Notes/hardware/EF05001_light-sensor.md` after the run.
+- **Touches**: the docstring only. Alex added the 300 ms wait (2026-12-30). It covers the first `average_lux(measurements=70)`: on the board it took 67 to 73 ms (7 runs, `Notes/hardware/EF05001_light-sensor.md`, Verification).
 
 ## L4. The LED `Token.is_expired` docstring says "before the call completed"; the code also expires completed tokens
 

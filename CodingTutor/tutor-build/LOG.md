@@ -3,6 +3,11 @@
 Holds: what each session did and found; every experiment with the fields required by `README.md` § Note-keeping duties, "Reproducibility". Read when:
 resuming (last one or two entries) or reproducing an experiment. Real-student transcripts are not stored here: `private/`, by path.
 
+## 2026-12-30: completion probe for the Exp16 library in VS Code (T12)
+
+- Experiment record: `experiments/2026-12-30_completion-probe.md` (set-up, versions, the library pin, ten checks with pass criteria
+  written before the run, the predicted risk in `display/__init__.py`). Run 1 handed to the auditor; results pending.
+
 ## 2026-12-30: a held or stalled shaft, and the vendor pages (DI-31)
 
 - On the auditor's go-ahead (2026-12-30), the four approved text edits; no simulation run. Direction recorded in DI-31 (Alex,

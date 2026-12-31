@@ -1430,6 +1430,7 @@ async def exp14_command_paths(rig):
 
     rig.advance(f"{na}: a timed turn from rest and after a running start; the empty port M1")
     await a.turn(30, CLOCKWISE, speed=50)  # an arrived move: the shaft counts as at rest
+    await asyncio.sleep_ms(400)  # longer than the library's wait for stillness after an arrival (300 ms): a start from rest reads once
     _, from_rest = await _timed_ms(a.turn(1, CLOCKWISE, speed=30, unit=SECONDS))
     await a.turn(30, COUNTERCLOCKWISE, speed=50)
     a.start(50, CLOCKWISE)
@@ -1478,21 +1479,25 @@ _E15_TAIL = 8  # counts printed from the end of a hung turn's wait
 
 
 class _TurnRecorder:
-    """Wraps two methods of one motor object for the length of E15 (``lib/planetx/motor.py`` stays unchanged): ``motor_count_tenths``
-    (each count with its time in ms since ``t0``) and ``_wait_turned`` (each wait's start count and target). ``waits`` holds one entry per
-    wait, the last four, oldest first: ``[start, target, counts]`` with ``counts`` the ``(ms, count)`` read during that wait; ``started``
-    counts all waits. ``restore`` removes the wrappers."""
+    """Wraps three methods of one motor object for the length of E15 (``lib/planetx/motor.py`` stays unchanged): ``motor_count_tenths``
+    (each count with its time in ms since ``t0``), ``_wait_turned`` (each wait's start count and target) and ``_halt_and_read_tenths`` (how long
+    each call took, in ``last_halt_ms``: the time a turn spends before its move frame). ``waits`` holds one entry per wait, the last four,
+    oldest first: ``[start, target, counts]`` with ``counts`` the ``(ms, count)`` read during that wait; ``started`` counts all waits.
+    ``restore`` removes the wrappers."""
 
     def __init__(self, motor, t0):
         self.motor = motor
         self.t0 = t0
         self.waits = []
         self.started = 0
+        self.last_halt_ms = 0
         self._counts = None  # the counts list of the wait in progress, or None between waits
         self._read = motor.motor_count_tenths
         self._wait = motor._wait_turned
+        self._halt = motor._halt_and_read_tenths
         motor.motor_count_tenths = self._traced_read
         motor._wait_turned = self._traced_wait
+        motor._halt_and_read_tenths = self._traced_halt
 
     async def _traced_read(self):
         count = await self._read()
@@ -1511,9 +1516,36 @@ class _TurnRecorder:
         finally:
             self._counts = None
 
+    async def _traced_halt(self, token):
+        began = supervisor.ticks_ms()
+        try:
+            return await self._halt(token)
+        finally:
+            self.last_halt_ms = _since(began)
+
     def restore(self):
         del self.motor.motor_count_tenths
         del self.motor._wait_turned
+        del self.motor._halt_and_read_tenths
+
+
+def _longest_still_then_moving(counts):
+    """The longest time in ms that the counts ``(ms, count)`` of one wait stayed within 2 tenths of a stretch's first count and then moved on: the
+    longest pause of the shaft inside a move (a stretch at the end of the list is not followed by movement and does not count)."""
+    longest = 0
+    if not counts:
+        return longest
+    first_ms = last_ms = counts[0][0]
+    first_count = counts[0][1]
+    for ms, count in counts[1:]:
+        if abs(count - first_count) <= 2:
+            last_ms = ms
+        else:
+            if last_ms - first_ms > longest:
+                longest = last_ms - first_ms
+            first_ms = last_ms = ms
+            first_count = count
+    return longest
 
 
 async def _e15_long_after_short(rig, i, recorder, direction, number):
@@ -1545,14 +1577,19 @@ async def _e15_long_after_short(rig, i, recorder, direction, number):
     if recorder.started == count_before:
         return f"{name} #{number}: the long turn sent no wait ({error})"
     start, target, counts = recorder.waits[-1]
+    by_stillness = bool(counts) and abs(counts[-1][1] - target) > 30  # a wait that ends by arrival ends within 30 tenths of its target
     rig.say(
         f"{name} {_short(direction)} #{number}: short arrived at {arrival}, long: start {start} ({_sn(start - arrival) if arrival is not None else '?'} "
-        f"after the arrival), target {target}, end {end}, end - target {_sn(end - target)} tenths, {took} ms, {'ok' if error is None else error}"
+        f"after the arrival), target {target}, end {end}, end - target {_sn(end - target)} tenths, start read waited {recorder.last_halt_ms} ms, "
+        f"ended by {'the stillness exit' if by_stillness else 'arrival'}, longest pause inside the move {_longest_still_then_moving(counts)} ms, "
+        f"{took} ms, {'ok' if error is None else error}"
     )
     if error is not None:
         tail = " ".join(f"{ms}:{count}" for ms, count in counts[-_E15_TAIL:])
         rig.say(f"{name} #{number} last counts of the wait (ms since the experiment's start:count): {tail}")
         return f"{name} {_short(direction)} #{number}: {error}, end - target {_sn(end - target)} tenths"
+    if by_stillness:
+        return f"{name} {_short(direction)} #{number}: ended by the stillness exit, end - target {_sn(end - target)} tenths"
     return None
 
 
@@ -1560,10 +1597,12 @@ async def exp15_long_turn_after_a_short_fast_one(rig):
     """The transition that failed in E9 on V 1.0.3 (run 41): ``turn(720, speed=30)`` right after ``turn(45, speed=100)`` in the same direction.
 
     Part 1, per motor and direction, a block of ``_E15_REPEATS`` transitions, each printing the short turn's arrival count, the long turn's
-    start count, target and end count (300 ms after it). A spread turn of one turn plus 30 to 330 degrees comes before each block. Part 2:
-    E9's two move lists once more, both motors at the same time, with the same recording; a move that does not end prints the counts of its
-    wait. Two methods of each motor object are wrapped for the length of the experiment (``_TurnRecorder``); the library is unchanged. PASS
-    when every turn ends; the lines with ``end - target`` are the data either way."""
+    start count, target and end count (300 ms after it), how long its start read waited (the library waits for stillness after a recent
+    arrival), whether its wait ended by arrival or by the stillness exit, and the longest pause of the shaft inside the move. A spread turn of
+    one turn plus 30 to 330 degrees comes before each block. Part 2: E9's two move lists once more, both motors at the same time, with the same
+    recording; a move that does not end prints the counts of its wait. Three methods of each motor object are wrapped for the length of the
+    experiment (``_TurnRecorder``); the library is unchanged. PASS when every turn ends by arrival; the lines with ``end - target`` are the
+    data either way."""
     fails = []
     t0 = supervisor.ticks_ms()
     recorders = [_TurnRecorder(motor, t0) for motor in rig.motors]

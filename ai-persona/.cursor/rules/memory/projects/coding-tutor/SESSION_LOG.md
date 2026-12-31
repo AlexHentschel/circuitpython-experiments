@@ -614,3 +614,37 @@ Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rul
   before beta testers). Recorded as T12 in `03_open-questions-todos.md` + `setup-package-notes.md` § 4 item 7. Observed: Exp16 has no
   experiment-level `.vscode/settings.json`; the workspace file's `python.analysis.extraPaths` holds only absolute paths into the CircuitPython
   extension (stubs, board, bundle), not `lib/` -- so whether `planetx` completion works today is unchecked.
+- 12-30 20:04 real session check 6: the closing audit completed after the window closed (03:03:45Z, audited to L400, 0 changes); session
+  record `sessions/2026-12-30.md` written at the goodbye; no lock or request left. For the analysis: 5 record lines carry "(audit 2026-12-30:
+  not found in the chat, L5-L109)" although they describe events the record dates later (12:31 choice answers, the theme candidates); likely
+  the audit judged lines against an earlier, shorter part of the chat (the same session file grew over several opens). Asked Alex to confirm
+  the events happened; if so, a false-mark defect of the audit (recurring theme: scoping by session).
+- 12-30 first real session's transcript (for the analysis): `/Users/alex/Temp/TutorTest/claude-config/projects/-Users-alex-Temp-TutorTest-workspace/169c8e94-39db-4a0f-9cd5-121bd4bff2cd.jsonl`
+  (406 lines; one session file reused across several opens of the chat; helper-agent runs in the folder of the same name, `subagents/`).
+  The audit's L-numbers count lines of this file.
+- 12-30 T12 completion probe built (outside the repos, new folder): `/Users/alex/Temp/CompletionProbe/` = `lib/` (.py copy of Exp16 lib without
+  asyncio/, adafruit_ticks.mpy, __pycache__), `.vscode/settings.json` (Pylance, extraPaths ["lib"], interpreter the CircuitPython_3.13_VsCode venv
+  with circuitpython-stubs 10.3.0), `projects/hello-motor/code.py` (sample calls + a deliberate `motor.trun` typo), README with 10 checks. Shared
+  extensions present: Pylance 2026.4.1, Python 2026.14.0. Watch point: `display/__init__.py` re-exports `display`, `Emojis` only under
+  `_HAS_HARDWARE` (a runtime bool), which static analysis may treat as possibly unbound. Waiting for Alex's results.
+- 12-30 Alex runs the Tutor in Manual mode for testing; prompt log for him to fill: `TutorSandbox/real-world/permission-prompts-2026-12-30.md`
+  (checklist item 4; analysis column for the allow-list review).
+- 12-30 real-session observation (Alex): asked whether to dump experiment files in `projects/`, the Tutor said yes, flat files, subfolders later;
+  wanted: one subfolder per experiment from the start. Added to T7 in `03_open-questions-todos.md` (fix in O0/O1 onboarding text, then a sim check).
+- 12-30 experiment log for the completion probe (Alex: keep a detailed log): `CodingTutor/tutor-build/experiments/2026-12-30_completion-probe.md`
+  (versions: VS Code 1.151.1, Pylance 2026.4.1, Python ext 2026.14.0, Python 3.13.11, circuitpython-stubs 10.3.0; lib copy on top of `bfa43e4`,
+  motor.py sha256 7f85640f...; criteria before the run). LOG entry + T12 pointer. Enter run 1 results there when Alex reports.
+- 12-30 probe moved by Alex to `/Users/alex/Temp/TutorTestAdditions/CompletionProbe/` (rule from Alex: extra folders for the Tutor test go under
+  `/Users/alex/Temp/TutorTestAdditions/`). Run 1 observation: `from sys import print_exception` (buttons.py:144) flagged by Pylance (CPython `sys`
+  stubs; no CircuitPython stub defines `sys`; CircuitPython Sync not the cause). Applied run 1b: `python.analysis.ignore: ["lib"]` in the probe settings.
+  Logged in the experiment record § 4.
+- 12-30 Alex settled on VS Code's built-in Quiet Light with a white editor background (`workbench.colorCustomizations` "[Quiet Light]":
+  editor.background and editorGutter.background #FFFFFF in the user settings JSON). Recorded in T5 as a suggestion for students who ask.
+
+## 2026-12-30 (late): completion probe run 1b results [project:coding-tutor]
+
+- Alex's Problems panel: `motor.trun` flagged (check 8 passes; the library resolves from `lib/`); `board.BUTTON_A` flagged because
+  `circuitpython-stubs` installs a generic `board` stub and keeps per-board pins in `board_definitions/<board>/`. Fix for run 1c,
+  probe-local: `typings/board/__init__.pyi` copied from `bpi_bit_s2` (Pylance's default stub folder); the shared venv's
+  `circuitpython_setboard` was not used (it would change the environment for all projects). Ruff flagged `time.sleep` in async code
+  (correct; kept as a check). Logged in `CodingTutor/tutor-build/experiments/2026-12-30_completion-probe.md` § 4/5. `evidence-supported`.

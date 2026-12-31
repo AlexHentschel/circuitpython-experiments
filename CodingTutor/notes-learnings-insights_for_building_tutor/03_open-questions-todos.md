@@ -120,12 +120,21 @@ the item points there instead of repeating it.
     from opening by default. Focus View hides or shows all tool activity, including file-edit blocks: Ctrl+Option+F (macOS),
     Ctrl+Alt+F (Windows, Linux). Ctrl+O expands or collapses all thinking blocks. Check both shortcuts against the current docs
     before shipping them.
+  - A light theme with a white editor (the auditor's choice, 2026-12-30; a suggestion for a student who asks, the theme stays
+    the student's choice): VS Code's built-in Quiet Light (Command Palette > "Preferences: Color Theme" > Quiet Light), plus in
+    the user settings ("Preferences: Open User Settings (JSON)"):
+    `"workbench.colorCustomizations": { "[Quiet Light]": { "editor.background": "#FFFFFF", "editorGutter.background": "#FFFFFF" } }`.
+    Built in, so nothing to install (no safety check of a theme package needed).
 - **T6 — Git for versioning, with privacy care.** Git, with Sourcetree as a graphical client. The Tutor recommends not to publish
   the repository openly on the internet, and keeps the student careful about what goes into tracked files and what into an
   unversioned folder: no private information in a repository that is or may become public (records, names, school, location).
 - **T7 — Folder organisation for new (mini) projects.** Students have little practice with it; the Tutor helps avoid one large
   folder. Model: the auditor's own layout, one IDE workspace with shared Tutor and settings over many small, self-contained
   experiment folders. Encourage one self-contained folder per small project.
+  Observed in the first real-world session (2026-12-30, plugin 0.1.1): asked "do I just dump my experiment files in there
+  [projects folder]?", the Tutor said yes, one file per experiment side by side in `projects/`, subfolders "once you have many
+  files". Wanted instead: from the first experiment, one subfolder per experiment (its code and any notes in it). To fix in the
+  Tutor's set-up and onboarding text (O0/O1 in the learning path, where the first files are created), then a simulated check.
 - **T8 — An untracked working-notes folder.** The `ai-notes/` pattern (local, gitignored scratch for the AI's working context,
   never committed) has proven useful in this repository; the Tutor should keep it for its own interim notes where the records
   rules allow (see `../tutor-build/DESIGN-INPUTS.md` DI-17 on where didactic material lives).
@@ -162,6 +171,7 @@ the item points there instead of repeating it.
     there today, and copy what works.
   - Test: a probe in the sandbox's workspace template (completion list and hover text for one call per library), then on the
     real student set-up.
+  - Experiment log: `../tutor-build/experiments/2026-12-30_completion-probe.md` (run 1 set up 2026-12-30).
 
 ## Tutor screening items (watch-list for Alice's code)
 Items the tutor persona should screen for when reviewing Alice's programs or error reports. Added by the assisting persona. Each is a Python/CircuitPython *language* fact, so the tutor may explain it directly under the tutoring contract. The algorithmic fix stays Alice's.

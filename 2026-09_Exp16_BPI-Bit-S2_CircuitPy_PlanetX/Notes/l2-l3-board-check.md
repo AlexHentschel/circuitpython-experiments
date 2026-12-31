@@ -1,6 +1,6 @@
 # Board check: light/crash port errors and GPIO occupancy
 
-**Status:** library apply is done and committed (`f5ecc26`, host suite 1653 passed, 2026-12-30). This board check is still **not run**. Pull it into the next board sitting. Host tests cover the same constructor errors; this check confirms CircuitPython raises the same way.
+**Status:** library apply is done and committed (`f5ecc26`, host suite 1653 passed, 2026-12-30). The board check was run on 2026-12-30 (result at the end of this file). Host tests cover the same constructor errors; this check confirms CircuitPython raises the same way.
 **Audience:** Alex, or a board-test chat pulling this into the next deploy. Not a student script.
 **Find this record from:** `Notes/l2-l3-execution-plan.md`; `Notes/library-review-todo.md`; experiment `README.md` § Further reading; persona `CONTEXT.md` § Resumption point.
 
@@ -73,3 +73,19 @@ Not part of the pass rule above. After the constructor checks, if time remains: 
 ## After the run
 
 Append the result to this file under a dated heading. Do not treat a host-only pass as a board pass.
+
+## Result, 2026-12-30 (board UID `0740D10F1BE9`, CircuitPython 10.3.0, library as `.mpy` of the working tree after commit `bfa43e4`, right after board run 43)
+
+Typed at the REPL over the serial port, no file written. Transcript: `Notes/hardware/logs/2026-12-30_20-40_code_stage4c_run43_V103_mpy.txt`, last sections.
+
+| Check | Result |
+|---|---|
+| 1 light on J3 | `ValueError: The light sensor needs an analog port: J1 or J2.` pass |
+| 2 light on I2C | same `ValueError` pass |
+| 3 light on M1 | same `ValueError` pass |
+| 4 crash on I2C | `ValueError: The crash sensor needs a GPIO port: J1 to J4.` pass |
+| 5 crash on M1 | same `ValueError` pass |
+| 6 second crash sensor on J4 | `ValueError: J4 is already in use; call deinit() on that object first` pass; after `deinit()` a new one constructed and `deinit()` worked |
+| 7 button module on I2C, rainbow ring on I2C | `ValueError: The button module needs a GPIO port: J1 to J4.` and `ValueError: RainbowRing(): needs a GPIO port: J1 to J4.` pass |
+
+`average_lux(measurements=70)` took 67 to 73 ms (7 repeats): `Notes/hardware/EF05001_light-sensor.md`.

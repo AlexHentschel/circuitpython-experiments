@@ -2,8 +2,8 @@
 
 On the board (runs 26 to 28 of ``Notes/hardware/EF05071_speed-and-arrival-log.md``, hardware note C30) a move of 2 or 3 degrees always turned the shaft and covered half
 of its amount within 54 ms; a move of 1 degree failed to turn it in 9 of 96 trials. So ``_wait_turned`` does not wait for a move of 1 degree or less
-(``_SENT_ONLY``), counts a move of 2 to 5 degrees as arrived once half of it is covered, and keeps ``_ARRIVED`` (3 degrees) for longer moves; a small
-move leaves ``_may_move`` set, so that the next move stops the shaft and waits for stillness before it reads its start.
+(``_SENT_ONLY``), counts a move of 2 to 5 degrees as arrived once half of it is covered, and keeps ``_ARRIVED_TOLERANCE`` (3 degrees) for longer moves; a small
+move leaves ``_at_rest_from`` unset (``None``), so that the next move stops the shaft and waits for stillness before it reads its start.
 
 The model's count has no noise, its shaft starts at once and runs at the speed limit, and the motor of the tests starts at the count 1000.
 """
@@ -66,7 +66,7 @@ async def test_a_longer_move_returns_within_its_tolerance_of_its_end(nezha, degr
     healthy(nezha)
 
 
-# The tolerance itself: ``_wait_turned`` on scripted counts ends at the first read within ``min(half of the move, _ARRIVED)`` of the target.
+# The tolerance itself: ``_wait_turned`` on scripted counts ends at the first read within ``min(half of the move, _ARRIVED_TOLERANCE)`` of the target.
 # (amount in tenths, the reads after the start count 1000, the number of reads that ``_wait_turned`` makes)
 _SCRIPTS = [
     (10, [1000, 1009, 1010], 0),  # 1 degree: no wait, no read
@@ -74,8 +74,8 @@ _SCRIPTS = [
     (30, [1000, 1010, 1014, 1015, 1030], 4),  # 3 degrees: within 1.5 degrees at 1015
     (40, [1000, 1019, 1020, 1040], 3),  # 4 degrees: within 2.0 at 1020
     (50, [1000, 1024, 1025, 1050], 3),  # 5 degrees: within 2.5 at 1025
-    (60, [1000, 1029, 1030, 1060], 3),  # 6 degrees: 3.0, at 1030 (half and ``_ARRIVED`` coincide)
-    (100, [1000, 1069, 1070, 1100], 3),  # 10 degrees: ``_ARRIVED`` (3 degrees) at 1070
+    (60, [1000, 1029, 1030, 1060], 3),  # 6 degrees: 3.0, at 1030 (half and ``_ARRIVED_TOLERANCE`` coincide)
+    (100, [1000, 1069, 1070, 1100], 3),  # 10 degrees: ``_ARRIVED_TOLERANCE`` (3 degrees) at 1070
 ]
 
 
@@ -132,7 +132,7 @@ async def test_only_a_small_move_leaves_the_shaft_counted_as_possibly_moving(nez
     nezha.timed = True
     motor = PlanetXSmartMotor(port=Nezha2.M3)
     await bounded(motor.turn(degrees, CLOCKWISE, speed=_SLOW))
-    assert motor._may_move is stays_set
+    assert (motor._at_rest_from is None) is stays_set
 
 
 @pytest.mark.parametrize("speed", [_SLOW, 100])

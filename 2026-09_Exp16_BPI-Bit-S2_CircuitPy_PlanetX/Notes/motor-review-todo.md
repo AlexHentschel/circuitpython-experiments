@@ -1,8 +1,8 @@
 # Review TODO list for `lib/planetx/motor.py`
 
-The one home for open work on `lib/planetx/motor.py`: unresolved review items (T11) and deferred design options. Remove an item when it is
-done. Decisions already made live in `Notes/motor-zero-read-fix-plan.md` (D-ZR1 to D-ZR41; T1 to T8 were done in the first refactoring round, T9 and T10 are closed, see below).
-Host-test coverage of the remaining wait-without-limit item, and of `go_zero` / bad `turn` unit (tests added 2026-12-30): `Notes/test-coverage-gap-analysis.md` (tree pin in that file and in `Notes/test-redundancy-analysis.md`).
+The one home for open work on `lib/planetx/motor.py`: deferred design options. Remove an item when it is
+done. Decisions already made live in `Notes/motor-zero-read-fix-plan.md` (D-ZR1 to D-ZR42; T1 to T8 were done in the first refactoring round, T9 to T11 are closed, see below).
+Host-test coverage of `go_zero` / bad `turn` unit (tests added 2026-12-30): `Notes/test-coverage-gap-analysis.md` (tree pin in that file and in `Notes/test-redundancy-analysis.md`).
 The former `motor-zero-read-open-items.md` is archived at `Notes/archive/motor-zero-read-open-items.md`. TODO comments already in the code:
 `grep -n TODO lib/planetx/motor.py`.
 
@@ -14,27 +14,10 @@ markers; if one has gone, the others still locate it:
 - **Snippet**: the exact text at the time of writing, for `grep`. It may have changed; then use the behavior.
 - **Touches**: the other code that changes with it, so a fix does not stop half way.
 
-## T11. A wait has no limit (found by code reading, not run on the board)
+## Stop before a `MotorError`
 
-One open item, kept under its number 5 because other notes cite it as T11.5. A cold session picking up motor work should raise it with Alex.
-
-5. **No time limit once a move has started.**
-   - **Function**: `PlanetXSmartMotor._wait_turned` (fixed for `go_home` via `_HOME_TIMEOUT_MS = 2000` raising `MotorError`).
-   - **Behavior**: after the start check passes, the loop runs until the shaft arrives or the token expires. A shaft that stalls mid-move
-     (held, blocked) keeps the `await` hanging.
-   - **Snippet**: `while not token.is_expired:`.
-   - **Pulled back (Alex, 2026-12-28, caution principle: only confirmed wins with low added complexity)**: no change for now; the
-     "no timeout" decision of the fix plan holds. A held shaft makes the wait pause and the move finishes once the shaft is let go.
-     Reopen if a real program shows a stall that matters (the lighthouse mast against its cables). The option was: a stall check, not a timeout. Inside the wait loop,
-     when the count has not moved by more than `_STARTED_TENTHS` for `_START_LIMIT_MS` during a move, send a stop and raise
-     `MotorError` ("motor M<n> stalled: is the shaft blocked?"). Long moves stay unlimited (the "no timeout" decision of the fix plan
-     holds). Expected size: a progress stamp and one comparison in `_wait_turned`.
-   - **Board case (2026-12-30, run 42, V 1.0.3)**: the wait hangs without any held shaft: a `turn` right after an arrived fast short move
-     can end 3 to 5 degrees short of its target and stand still there. Finding, fix options (a stillness exit within a tolerance, a short
-     wait for stillness after an arrived move) and the open decision: `Notes/motor-turn-after-arrival-hang.md`.
-
-**Stop before a `MotorError` (best effort, not a guarantee):** a check that raises while a move may drive the shaft sends a stop first,
-as the start check in `_wait_turned` already does, so that a shaft a student held does not turn on when it is let go. It cannot be
+Best effort, not a guarantee: a check that raises while a move may drive the shaft sends a stop first, as the start check and the stall check
+in `_wait_turned` do, so that a shaft a student held does not turn on when it is let go. It cannot be
 guaranteed: during the drive home the motor ignores stops (C18; the motor then ends at home on its own, a bounded move), and after a
 failed bus write no stop goes out either. No separate mechanism; a new check copies the start check's two lines.
 
@@ -151,7 +134,7 @@ filled and sent in one step), and each checks `token.is_expired` right before it
   the controller section; the motor keeps the student-frame conversions (`_normalized_degrees_from_tenths`, `_zero_offset`).
 - **`_settle_ms` goes with it.** The settle becomes controller-internal (`_SETTLE_MS`), the scripts call `read_version()` and no longer need
   `motor._settle_ms`; tests that set `settle_s=0` patch the constant instead.
-- **`_may_move`** is set after a gate method returned `True`, with no `await` in between.
+- **`_at_rest_from`** is set to `None` after a gate method returned `True`, with no `await` in between.
 - **Two-frame cases.** `move` keeps the speed and the move frame in one lock hold (a relative move latches the speed current when its frame
   arrives, C23); two separate gate calls would let another task's `0x77` in between.
 - **Cost.** One more coroutine allocation per gated call than a plain `async with` (a few dozen bytes, short-lived). Touches `turn`, `go_to`,
@@ -212,10 +195,11 @@ Alex's rule (2026-12-29): a correctness-critical invariant should hold by the de
 be checked inside one function and its few call-sites may rest on review. The frame buffers are done (two buffers, a guard in each writer). Two
 others in `lib/planetx/motor.py` are still global. Neither is acute; recorded with the trigger to act.
 
-- **`_may_move` ("the shaft may still turn").** Written in seven places: the constructor, `_send_move`, `start` and `go_home` (set), `_halt_and_read_tenths`,
-  `_finish_move` and the arrival in `go_home` (cleared). A wrong value either skips a needed stop-and-settle (the next move reads a start while the
+- **`_at_rest_from` (`None`: the controller may still drive the shaft; a tick: it has finished and the shaft stands still from that tick on).** Written in
+  seven places: the constructor, `_send_move`, `start` and `go_home` (`None`), `_halt_and_read_tenths`, `_finish_move` and the arrival in `go_home` (a tick;
+  the stop-and-settle path of `_halt_and_read_tenths` also sets `None` when a shaft that should come to rest by itself does not). A wrong value either skips a needed stop-and-settle (the next move reads a start while the
   shaft turns, and its wait can hang, see the comment at `_finish_move`) or adds a needless wait. *Act when* a bug shows a wrong value: replace the writes
-  by two small methods (the shaft may turn, the shaft stands still) so that the rule has one home.
+  by two small methods (the shaft may be driven, the shaft stands still from a tick) so that the rule has one home.
 - **`motion_now` only for `stop` and `start`.** Documented, not checked: it would send a relative move without the lock and without the speed frame.
   Two callers today (plus the bench script `code_stage4c.py`, E5 and E6). *Act when* a third caller appears: raise for any other opcode.
 
@@ -284,6 +268,6 @@ silently, and document the rule at `go_home`, `stop` and `start`.
 
 - **Before the first version ships:** drop the zero-angle retry (section above). The library must be otherwise final first (the controller gate of
   the section above is in the code; its board set is open), then one more `code_stage4e.py` stress run per Nezha (V 1.0.2 and V 1.0.3) with 0 stray zeros.
-- **Deferred with no date (Alex, 2026-12-28 and 2026-12-29):** T11.5, the pause per motor, step 2 of the controller as the one gate, the homing
-  hold in the motor, the two invariants that hold by convention, the signed speed method and the question of refusing instead of waiting during the homing hold (sections above). T11.5 needs a real program that shows a stall that matters; a pause per motor needs a multi-motor program that
+- **Deferred with no date (Alex, 2026-12-28 and 2026-12-29):** the pause per motor, step 2 of the controller as the one gate, the homing
+  hold in the motor, the two invariants that hold by convention, the signed speed method and the question of refusing instead of waiting during the homing hold (sections above). A pause per motor needs a multi-motor program that
   hits noticeable read latency behind another motor's commands.

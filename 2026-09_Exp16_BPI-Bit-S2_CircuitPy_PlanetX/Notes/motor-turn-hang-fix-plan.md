@@ -16,7 +16,7 @@ test it, and when to stop. It describes the state at commit `f5ecc26` (2026-12-3
 - The zero-angle retry and the rest of the zero-read rules stay as they are.
 - `go_home` is out of scope (a rare calibration operation).
 
-## Values (proposed; Alex may change them in the "apply")
+## Values (proposed; applied with two changes by Alex: `_NEAR_STOP_MS` 40, `_ARRIVAL_SETTLE_MS` 300 after run 43; current values: D-ZR42)
 
 | Name (proposal) | Value | Meaning |
 |---|---|---|
@@ -32,10 +32,12 @@ names. Each new constant gets a docstring on the line below it (house rule of th
 
 ### 1. B: wait for stillness after a recent arrival
 
+(As planned, with the pair `_may_move` and `_arrived_at`. Implemented as one variable, `_at_rest_from`: `None` where `_may_move` was True, a tick where it was False; Alex's choice, 2026-12-30. Current rules: D-ZR42.)
+
 - `PlanetXSmartMotor.__init__` (around line 887, next to `self._may_move = True`): add `self._arrived_at`, the tick of the last arrival,
   initialised to a tick `_ARRIVAL_SETTLE_MS` in the past (so a first move does not wait). Tick arithmetic modulo `_TICKS_MASK`; a stale tick
   that looks recent after the 6.2-day wrap costs one extra wait, harmless (same note as `_MAX_COOLDOWN_TICKS`).
-- `_finish_move` (line 950): where it clears `_may_move` (a completed move of more than `_ARRIVED`), also set `self._arrived_at = _ticks_ms()`.
+- `_finish_move` (line 950): where it clears `_may_move` (a completed move of more than `_ARRIVED_TOLERANCE`), also set `self._arrived_at = _ticks_ms()`.
   Update its docstring.
 - `_halt_and_read_tenths` (line 983), branch `if not self._may_move:` (line 993): if fewer than `_ARRIVAL_SETTLE_MS` have passed since
   `_arrived_at`, call `_read_until_still(token, _SETTLE_LIMIT_MS)` without a stop frame; if `token` expired, return `None`; if still, return the
@@ -109,7 +111,7 @@ Then compile check: `mpy-cross` 10.3.0 of the venv on `lib/planetx/motor.py` and
 
 - `code_stage4c.py` E15 (`_TurnRecorder`): also print per long turn how long its start read waited (time spent in `_halt_and_read_tenths`,
   wrap it on the motor object like the other two methods), whether the wait ended by the stillness exit (the turn returned with the shaft
-  more than `_ARRIVED` from the target), and the longest stretch of unchanged counts that was followed by more movement. Host test: extend
+  more than `_ARRIVED_TOLERANCE` from the target), and the longest stretch of unchanged counts that was followed by more movement. Host test: extend
   `test_bench_experiment_15_records_every_transition_and_restores_the_motors`.
 - `code_stage4e.py`: a module switch for the bus trace (`TRACE = False` default; the trace stays in the file for later hunts), so the clean
   stress runs carry the real load. Host test: the stress script on the model with the trace off and on.

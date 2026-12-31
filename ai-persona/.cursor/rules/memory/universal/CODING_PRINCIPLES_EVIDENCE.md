@@ -562,6 +562,12 @@ Card: `CODING_PRINCIPLES.md` § Core Principles · `[user]` · status `experimen
   motor-specific concepts and edge cases into `I2CDevice`; "a pattern is worth generalizing at two, better three uses, or when it is clear, clean and
   self-consistent; this one is none of these." Decided: a private motor-controller class in `motor.py`, `I2CDevice` back to generic.
 
+### (experimental) A code example in a docstring sits between Markdown code fences (three backticks), never as an indented (reStructuredText-style) block.
+
+Card: `CODING_PRINCIPLES.md` § Core Principles · `[user]` · status `experimental`.
+
+**Origin (2026-12-30, Exp16 library, from the CodingTutor chat):** Alex, in the VS Code completion probe, on the `OnboardButtons.__init__` example in `lib/buttons.py`: "This renders incorrectly. Not as a code block and messes up the following formatting." He pointed to the fenced module example in `lib/planetx/motor.py` as the format to use. Applied the same day: 29 indented examples fenced in 9 library files (Haiku scans plus a script cross-check), host suite and mpy-cross green.
+
 ## Moved in from WORKING_STYLE.md
 
 ### Library primitives do not bake convenience operations into their default path; push opt-in costs to the caller site

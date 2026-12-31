@@ -297,7 +297,7 @@ async def test_send_move_with_an_expired_token_writes_no_buffer_and_sends_nothin
 async def test_halt_and_read_with_an_expired_token_writes_no_buffer_and_sends_nothing(nezha):
     """Covers: the writer's own guard for the stop frame. How: as for ``_send_move``, with a motor that may still turn (the stop branch)."""
     motor = PlanetXSmartMotor(port=Nezha2.M3)
-    motor._may_move = True  # the ``nezha`` fixture makes a new motor stand still: this one may still turn, so ``_halt_and_read_tenths`` stops it
+    motor._at_rest_from = None  # the ``nezha`` fixture makes a new motor stand still: this one may still turn, so ``_halt_and_read_tenths`` stops it
     token = motor._acquire()
     motor._acquire()  # another command took the motor
     motor._async_command_buf[:] = b"\xaa" * 8
@@ -469,8 +469,63 @@ async def test_bench_experiment_15_records_every_transition_and_restores_the_mot
     transitions = [line for line in lines if "end - target" in line]
     assert len(transitions) == 4 * bench._E15_REPEATS, lines
     assert all(line.endswith(" ok") for line in transitions), transitions
-    assert all("motor_count_tenths" not in vars(motor) and "_wait_turned" not in vars(motor) for motor in motors)
+    assert all("ended by arrival" in line and "start read waited " in line and "longest pause inside the move " in line for line in transitions), transitions
+    assert any("start read waited 0 ms" not in line for line in transitions), transitions  # right after a short arrival the library waits for stillness
+    assert all(
+        name not in vars(motor) for motor in motors for name in ("motor_count_tenths", "_wait_turned", "_halt_and_read_tenths")
+    )
     healthy(nezha)
+
+
+async def test_bench_experiment_15_reports_a_wait_that_ended_by_the_stillness_exit(nezha, monkeypatch):
+    """E15 on the model with a forced miss: the shaft of each long turn stands 4.5 degrees behind the start read when the move frame arrives
+    (the board's miss of run 42). The turn ends by the stillness exit, the line says so, and the verdict is FAIL (the stillness exit should
+    not be needed once the library waits for stillness after an arrival)."""
+    import types
+
+    from test_planetx_zero_read_gate import _bench_with_stub_display
+
+    bench = _bench_with_stub_display(nezha, monkeypatch)
+    nezha.timed = True
+    monkeypatch.setattr(bench, "_E15_REPEATS", 1)
+    monkeypatch.setattr(bench, "_E15_LONG", (90, 50))
+
+    async def unfinished(rig, i, moves, repeats):
+        return [object()] * (2 * len(moves))
+
+    monkeypatch.setattr(bench, "_run_moves", unfinished)
+    monkeypatch.setattr(bench, "_ok", lambda result: True)
+    timed_turn = bench._timed_turn
+
+    async def forced_miss(rig, i, amount, direction, speed):
+        result = await timed_turn(rig, i, amount, direction, speed)
+        if amount == bench._E15_SHORT[0]:
+            nezha.start_shift[3 + i] = -45
+        return result
+
+    monkeypatch.setattr(bench, "_timed_turn", forced_miss)
+    motors = [PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)]
+    lines = []
+    rig = types.SimpleNamespace(
+        motors=motors, names=["M3", "M4"], mon=types.SimpleNamespace(now=lambda: int(nezha.now)),
+        begin=lambda steps: None, advance=lines.append, say=lines.append, tick=lambda: None,
+    )
+    verdict, summary = await asyncio.wait_for(bench.exp15_long_turn_after_a_short_fast_one(rig), 300)
+    assert verdict == "FAIL" and "ended by the stillness exit" in summary, (summary, lines)
+    transitions = [line for line in lines if "end - target" in line and "ended by" in line]
+    assert len(transitions) == 4 and all("ended by the stillness exit" in line for line in transitions), transitions
+
+
+def test_longest_pause_inside_a_move_counts_only_stretches_that_are_followed_by_movement(nezha, monkeypatch):
+    """``_longest_still_then_moving`` on made-up counts: a pause of 40 ms (counts within 2 tenths) followed by movement counts, a stretch at the
+    end of the list does not, and an empty or one-element list gives 0."""
+    from test_planetx_zero_read_gate import _bench_with_stub_display
+
+    bench = _bench_with_stub_display(nezha, monkeypatch)
+    assert bench._longest_still_then_moving([]) == 0
+    assert bench._longest_still_then_moving([(0, 10)]) == 0
+    counts = [(0, 0), (10, 40), (20, 80), (30, 81), (60, 80), (70, 120), (80, 160), (90, 161), (200, 160)]
+    assert bench._longest_still_then_moving(counts) == 40
 
 
 async def test_bench_experiment_15_reports_a_hung_long_turn_and_an_unfinished_list(nezha, monkeypatch):

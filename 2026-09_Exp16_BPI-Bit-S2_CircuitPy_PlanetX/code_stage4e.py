@@ -32,9 +32,11 @@ retry may be dropped if several runs show 0, ``Notes/motor-review-todo.md``, "De
 mature"). The line ``starting counts`` also gives ``stray zeros in the preparation``, the same count during the turns before the test:
 there a count of 0 is real after a power cycle, so a 0 read at rest whose repeat comes after the shaft began to move counts too.
 A read error is a read that raised ``RuntimeError`` because other code kept sending commands: it should not happen at this rate of stops.
-Each stray zero also prints a ``STRAY ZERO`` line with the motor, the phase and the time, followed by the last 16 bus events (``_BusTrace``):
-the frames written (``W``, opcode and motor) and the replies fetched (``R``, the request's opcode and motor, the reply bytes), each with its
-time before the last fetch. After the summary, a line gives all all-zero angle replies of the run, the first replies of every retry included.
+With ``TRACE = True`` (default False) each stray zero also prints a ``STRAY ZERO`` line with the motor, the phase and the time, followed by
+the last 16 bus events (``_BusTrace``): the frames written (``W``, opcode and motor) and the replies fetched (``R``, the request's opcode and
+motor, the reply bytes), each with its time before the last fetch. After the summary, a line gives all all-zero angle replies of the run, the
+first replies of every retry included. The trace slows the reads by about 20 percent and so lowers the chance of a stray zero: a run that must
+show the real rate leaves it off.
 """
 
 import asyncio
@@ -56,6 +58,8 @@ _SPREAD = (6, 10)  # whole turns that motor 1 (counterclockwise) and motor 2 (cl
 _WINDOW = 6000  # tenths of a degree: how far a count may be from its motor's starting count
 _DRIFT = 3000  # tenths of a degree: the driver turns back toward the starting count when it is this far away
 _LIMIT_S = 25  # a turn that takes longer than this fails the test
+TRACE = False  # True: record the bus (``_BusTrace``), print every stray zero with the last bus events, and count all-zero angle replies. The trace
+# slows the reads by about 20 percent, so a clean stress run keeps it off: its load is the real one.
 _TRACE_LEN = 16  # bus events kept for the trace of a stray zero
 
 
@@ -218,10 +222,11 @@ async def _prepare(rig):
 async def run(motors, rounds=_ROUNDS):
     """The whole test on ``motors`` (two ``PlanetXSmartMotor`` objects). Returns the ``Stress`` object after printing the result line."""
     rig = Stress(motors)
-    trace = _BusTrace(motors[0]._controller)
+    trace = _BusTrace(motors[0]._controller) if TRACE else None
     started = time.monotonic()
     await _prepare(rig)
-    trace.phase = "test"
+    if trace is not None:
+        trace.phase = "test"
     print(
         f"starting counts: motor 1 {rig.centers[0]}, motor 2 {rig.centers[1]}; stray zeros in the preparation {rig.stray_zeros_before}; "
         f"{rounds} turns per motor"
@@ -240,7 +245,8 @@ async def run(motors, rounds=_ROUNDS):
         f"reads {rig.reads}, turns finished {rig.finished}, cut short {rig.cut}, stops {rig.stops}, retries {retries}, "
         f"stray zeros {stray_zeros}, read errors {rig.read_errors}, {seconds:.0f} s"
     )
-    print(f"all-zero angle replies (the first replies of a retry included, preparation and test): {trace.zero_fetches}")
+    if trace is not None:
+        print(f"all-zero angle replies (the first replies of a retry included, preparation and test): {trace.zero_fetches}")
     print(summary)
     if rig.failures or rig.read_errors:
         print(f"RESULT STRESS FAIL: {len(rig.failures)} wrong values or stalled turns, {rig.read_errors} read errors; {summary}")

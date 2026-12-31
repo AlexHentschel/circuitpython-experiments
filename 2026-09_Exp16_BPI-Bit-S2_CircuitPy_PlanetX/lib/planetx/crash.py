@@ -2,7 +2,7 @@
 
 The switch is on the signal wire the Nezha2 board routes out from the microcontroller: P8 → J1, P12 → J2, P14 → J3, and P16 → J4.
 Pressed means the contacts are closed.
-
+```
     import asyncio
     from planetx import Nezha2, PlanetXCrashSensor
 
@@ -15,6 +15,7 @@ Pressed means the contacts are closed.
         await crash.run()
 
     asyncio.run(main())
+```
 """
 
 from buttons import Button

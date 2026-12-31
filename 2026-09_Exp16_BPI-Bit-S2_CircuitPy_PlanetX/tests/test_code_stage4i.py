@@ -1,5 +1,5 @@
 """Host check of ``code_stage4i.py`` (the hands-on tests) on the controller model of ``test_planetx_zero_read_gate.py``: the six steps, a
-V2 step that completes on target, a V3 step that hangs until D, and the retry of the motor construction after a failed first write."""
+V2 step that completes on target, a V3 step whose held shaft ends in a ``MotorError``, and the retry of the motor construction after a failed first write."""
 
 import asyncio
 import importlib.util
@@ -67,7 +67,7 @@ async def test_a_v2_step_completes_on_target_and_reports_its_trace(nezha, monkey
     healthy(nezha)
 
 
-async def test_a_step_that_hangs_ends_with_d(nezha, monkeypatch, capsys):  # noqa: F811
+async def test_a_step_whose_shaft_is_held_ends_with_a_motor_error(nezha, monkeypatch, capsys):  # noqa: F811
     bench_module = _load(monkeypatch, nezha)
     bench = bench_module.Bench([PlanetXSmartMotor(port=Nezha2.M3), PlanetXSmartMotor(port=Nezha2.M4)], _Dummy())
     bench.index = 5  # step 6, on M3
@@ -80,11 +80,10 @@ async def test_a_step_that_hangs_ends_with_d(nezha, monkeypatch, capsys):  # noq
     nezha.moving.pop(3)  # the shaft halts where the last look left it: held, as in V3
     for _ in range(100):
         await asyncio.sleep_ms(10)
-    assert bench.task is not None  # the turn waits: no time limit in the middle of a turn
-    bench.stop()
+    assert bench.task is None  # the library ended the turn: a shaft that stands still far from its target for half a second raises MotorError
     await _settle(bench)
     out = capsys.readouterr().out
-    assert "RESULT step 6 M3 turn(1080, CLOCKWISE, speed=20): stopped by D" in out, out
+    assert "RESULT step 6 M3 turn(1080, CLOCKWISE, speed=20): MotorError (motor M3 stopped" in out, out
 
 
 async def test_a_v1_turn_and_go_home_report_the_count_and_the_jump(nezha, monkeypatch, capsys):  # noqa: F811

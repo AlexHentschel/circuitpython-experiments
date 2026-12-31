@@ -77,11 +77,11 @@ class Token:
     You can read ``Token.was_completed`` and ``Token.is_expired``, but not set them.
 
     The example below is for the display.
-
+    ```
         token = await display.scroll_string("Hello", blank_edges=False)  # the scroll's last frame stays lit, with the text ending at the right display edge
         if token.was_completed and not token.is_expired:
             display.clear()
-
+    ```
     ``clear()`` runs only when the scroll finished and that last frame is still up. Otherwise another display call has already
     overwritten the display, either during the scroll or after it finished.
     """

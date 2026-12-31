@@ -92,6 +92,10 @@ Prove a CircuitPython stack on the **BPI-Bit-S2** (ESP32-S2, micro:bit form fact
 
 **2026-12-30 — L2/L3 and deinit cleanup committed (`f5ecc26`).** Wrong-port `ValueError`; whole-jack occupancy (S1/S2 bits). `deinit` logs a hardware error, finishes cleanup, and returns. Suite **1653 passed**. **Open:** board check `Notes/l2-l3-board-check.md`; L5 `average_lux(70)`; per-wire API `Notes/gpio-wire-occupancy.md`; L4 token docstring. Persist notes after the commit are uncommitted.
 
+**2026-12-30 (night) — board run 43 on V 1.0.3 passed E15 (40 of 40, no hang); E14 result lost; `_ARRIVAL_SETTLE_MS` 300 and `_NEAR_STOP_MS` 40 (Alex).** Next: run 44 (final library; E15 and E14 again), then stress, small moves, then V 1.0.2. Deployments 43 of 58 used. Alex has the B-cost question (59 to 175 ms). Details: exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md` row 43.
+
+**2026-12-30 (earlier) — turn-hang fix B plus C applied on the host, uncommitted; board runs 43 to 48 pending.** Values as proposed (300 ms, 10 degrees, 60 ms, 500 ms); suite **1669 passed**. Resume at exp16 `Notes/motor-turn-hang-fix-plan.md` (board plan; the code and host-test steps are done) and the decision row D-ZR42 of `Notes/motor-zero-read-fix-plan.md`. Waiting for Alex: stray zero as a blocking flag, deployments beyond 48, the board attached. Run 43 sets `_ARRIVAL_SETTLE_MS` (twice the longest printed settle wait).
+
 **2026-12-30 (night) — pre-release board set: a library bug found, fix decision open.** A `turn` right after an arrived fast short move can
 hang (V 1.0.3, run 42: 7 of 40). Resume at exp16 `Notes/motor-turn-hang-fix-plan.md` (implementation plan; Alex chose B plus C, "apply" open) and
 `Notes/motor-turn-after-arrival-hang.md` (finding, options, decisions). Board set state and ledger: exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md` (rows 34 to 42; 42 of 48
