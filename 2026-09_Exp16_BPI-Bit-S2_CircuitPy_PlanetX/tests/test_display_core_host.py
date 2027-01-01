@@ -181,7 +181,7 @@ def _recorded_shows(host):
 class _Host:
     def __init__(self, core, sleeps, hook, clock):
         self.core = core
-        self.disp = core.display
+        self.disp = core.OnboardLedMatrix()
         self.sleeps = sleeps
         self.hook = hook
         self.clock = clock
@@ -265,6 +265,19 @@ def host():
                 sys.modules.pop(name, None)
             else:
                 sys.modules[name] = old
+
+
+def test_onboard_led_matrix_returns_the_same_controller_every_time(host):
+    """``OnboardLedMatrix()`` looks like a constructor but hands out the one ready-made ``Display``.
+
+    - Covers: a second call building a second ``Display`` (which would claim the data pin again), or the old module-level ``display`` name coming back.
+    - How: two calls return the identical object, an instance of ``Display``; ``core`` has no attribute ``display``.
+    """
+    core = host.core
+    first = core.OnboardLedMatrix()
+    assert isinstance(first, core.Display)
+    assert core.OnboardLedMatrix() is first
+    assert not hasattr(core, "display")
 
 
 def test_rotation_keeps_logical_colors_and_shows_once(host):

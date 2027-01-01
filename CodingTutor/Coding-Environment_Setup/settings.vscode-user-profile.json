@@ -1,0 +1,22 @@
+{
+    "workbench.startupEditor": "none",
+
+    "workbench.colorTheme": "Quiet Light",
+    "workbench.colorCustomizations": {
+        "[Quiet Light]": {
+            "editor.background": "#FFFFFF",
+            "editorGutter.background": "#FFFFFF"
+        }
+    }
+
+    "claudeCode.newLook": true,
+    "claudeCode.environmentVariables": [
+        { "name": "CLAUDE_CONFIG_DIR", "value": "/Users/alex/Temp/TutorTest/claude-config" }
+    ],
+    "claudeCode.initialPermissionMode": "manual",
+    "claudeCode.hideOnboarding": true,
+
+    "diffEditor.codeLens": true,
+    "editor.fontSize": 14,
+    "chat.editor.fontSize": 13,
+}

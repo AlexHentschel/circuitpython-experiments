@@ -19,7 +19,9 @@ The current review is pending for stage 5 (`code_stage5.py`). Alex, 2026-12-30: 
 I tried to address your suggestions. Fix typos right away and flag significant framing and presentation issues (please print improved versions here in the chat, printing the paragraph before and after with changes highlighted in bold)
 
 
-## diminishing returns
+## Prioretize where to spend human time on, also in terms of reporting in your messages and consider diminishing returns
+
+In conversations with me, please focus on what matters to spend human time on; you have been making autonomously good informed decissions based on analysis and also considering the risk and impact of deciding aspects incorrectly and weighing this with spending human time. Some aspects have no clear better route upfront or none that can be identified with reasonable cost upfront (consider that too); empirically this is often the case if the considered routes for moving forward are roughly comparably good (based on the incomplete upfont information known or knowable with reasonable effort)
 
 Track whether and when we enter the domain of diminishing returns and adjust what you bring up or how deeply you engage on what topic (also length of answers you provide on a particular aspect, which take human time to read) so we don't go down rabbit holes investing time into aspects that make no noteworthy difference. You may also remind me when we are in the domain of diminishing returns.
 

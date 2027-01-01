@@ -123,6 +123,34 @@ Moved to `circuitpython-runtime-memory.md` § Import-time vs. hot-path allocatio
 ### When to open the support matrix and the tricks catalog (2026-11-28)
 Moved to `circuitpython-runtime-performance.md` § When to open the support matrix and the tricks catalog (2026-11-28) (2026-12-09, cycle 2026-12 split; text unchanged).
 
+### CircuitPython 11.0.x against 10.3.x: digest (BPI-Bit-S2, 2026-12-31 to 2027-01-01)  `evidence-supported` (one board unless marked)
+
+The entry point for any CircuitPython 11 question. Each bullet names the file that holds the detail. Measured on board 2 (UID `0740D10F0B4B` in the 10.x form) with the
+Exp16 library; 10.3.0, 10.3.2 and 11.0.1 on the same board.
+- **Releases.** 11.0.0 (2026-12-08) replaced the planned 10.4.0; 11.0.1 (bugfix) 2026-12-21. Newest 10.x: 10.3.2. Prebuilt `bpi_bit_s2` builds exist for 10.3.0 to
+  10.3.2 and 11.0.0-alpha.1 to 11.0.1.
+- **Compatible.** `.mpy` format unchanged (6.3, header `43 06 00 1f`); `mpy-cross` 10.3.0, 10.3.2 and 11.0.1 write byte-identical bytecode files; the bundle's `10.x-mpy` and
+  `11.x-mpy` zips hold identical `asyncio` and `adafruit_ticks`; the BPI-Bit-S2 pin stub is the same in `circuitpython-stubs` 11.0.1; the functional sections (whitespace,
+  asyncio cancel and `wait_for`, `ticks` overflow, error wording) give the same verdicts on all three firmware versions. → `circuitpython-runtime-performance.md` § `mpy-cross`.
+- **Breaks.** The Espressif UID string is in canonical byte order on 11: `cpu.uid`, the `boot_out.txt` UID line, the USB serial and the `/dev/cu.usbmodem…1` name change
+  (→ `bpi-bit-s2.md` § Board identity). Release notes, not run here: `displayio.release_displays()` deprecated and display lifetime rules changed; `os.uname().sysname` is
+  "CircuitPython"; `OnDiskBitmap` takes a filename only; `settings.toml` integers reject leading zeros (stub); ports broadcom, litex, renode removed.
+- **New.** `.mpy` imports in place from `CIRCUITPY`; import order `x.py`, `x.<arch>.mpy`, `x.mpy`; `microcontroller.cpu.architecture` (`xtensawin`, also a `boot_out.txt`
+  line); `microcontroller.internal_memory`; `@micropython.native(optional=True)`.
+- **Upgrade path (4MB Espressif).** TinyUF2 ≥ 0.33 as for 10.x; a same-layout `.uf2` keeps the files; updating TinyUF2 erases the app, not the files → `tooling.md`.
+- **Speed.** 11.0.1 bytecode is slower: median bench row 1.12 times 10.3.2, sum of rows +10.6 %. `NeoPixel.show()` of 25 pixels is 1.95 ms on all three, so a real frame
+  (2.2 ms) costs the same. Running `.mpy` in place is not the cause; the cause is unknown. Judge a firmware by medians and sums: single rows move up to 45 % between 10.3.0
+  and 10.3.2 → `circuitpython-runtime-timings.md`.
+- **Memory.** Imports of the Exp16 library take about 8 KB more heap on 11.0.1 (88.3 against 80.3 KB), but more is free at start, so the free heap after imports is equal
+  (about 1,988,100 B on all three).
+- **Native code exists on 11 only.** 10.3.x has no code emitter on this board. On 11.0.1 a loop over locals runs 2.2 times faster; the display bench with 95 decorated
+  functions is 5.5 % faster in total than 10.3.2 bytecode and slower on attribute loads and index arithmetic. → `circuitpython-runtime-native.md`.
+- **Unchanged.** `__slots__` is still inert (→ `circuitpython-runtime-language.md`).
+- **Open.** The slowdown's cause (a bisect by flashing the prebuilt builds is possible); whether `board.I2C()` is released at VM end (beta.0 notes and the 11.0.1 stub
+  disagree, `unverified`; `busio.I2C` is not affected).
+- **Applied.** The coding-tutor beta pins 10.3.2 (`projects/coding-tutor/CONCLUSIONS.md`). Numbers, the native trade-off and when to look at 11 again:
+  `CodingTutor/tutor-build/experiments/2026-12-31_cp11-speed-and-native-tradeoff.md`; runs: `…/2026-12-31_cp11-evaluation.md` § 6; bench scripts: `…/2026-12-31_cp11-bench/`.
+
 ## Verification Queue (runtime / memory)
 
 <!-- Items recorded as `unverified` that matter enough to confirm on code before promotion. FIFO is fine; no strict priority. -->

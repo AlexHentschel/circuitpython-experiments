@@ -2134,7 +2134,7 @@ class Rig:
 
     def __init__(self, bench):
         self.b = bench
-        self.d = display.display
+        self.d = display.OnboardLedMatrix()
         self.index = 0
         self.running = False
         self.epoch = 0
@@ -2228,7 +2228,7 @@ async def main():
     finally:
         bus.unlock()
     ring = RainbowRing(port=_RING_PORT) if _USE_RING else None
-    d = display.display
+    d = display.OnboardLedMatrix()
     d.set_brightness(_BRIGHTNESS)
     d.clear()
     if ring is not None:

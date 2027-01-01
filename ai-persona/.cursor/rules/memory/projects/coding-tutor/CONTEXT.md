@@ -27,6 +27,8 @@ a rename of the real task).
 
 - **Start here**: `CodingTutor/notes-learnings-insights_for_building_tutor/01_project-picture.md` — complete orientation.
 - **Stack changelog (maintain from now, Alex 2026-12-31):** `CodingTutor/tutor-build/STACK-CHANGELOG.md`. Add an entry (S3, ...) whenever the OS, editor, Python, pinned package or CircuitPython version of a configuration we test or deploy changes; probes and deployments name their stack there.
+- **Beta stack: S3 = CircuitPython 10.3.2 + TinyUF2 0.36.0 on both BPI-Bit-S2 boards** (UIDs `0740D10F1BE9`, `0740D10F0B4B`; DI-36). CircuitPython 11 was evaluated
+  and not adopted: `CONCLUSIONS.md` (2026-12-31 entry); CircuitPython facts: `concepts/circuitpython-runtime.md` § CircuitPython 11.0.x.
 - Central README + attribution: `CodingTutor/README.md` → `CodingTutor/REFERENCES.md` (consolidated references + per-source license/redistribution status; cite every external source from there).
 - KB index: `CodingTutor/notes-learnings-insights_for_building_tutor/00_INDEX.md`.
 - Open questions + next steps (Q1–Q6, queued transcript ingestion/research): `.../03_open-questions-todos.md`.
@@ -79,6 +81,12 @@ copyrighted podcast transcript was untracked, git-ignored, and **scrubbed from a
 keep the PR; bare-SHA reachability also accepted. **Citation discipline (Alex, 2026-12-21)**: Author[s]-year keys resolved in `REFERENCES.md`, short marked quotes in context, every digest names its sources, credit origins in internal notes too; rules: `CodingTutor/tutor-build/README.md` § Hard rules, "Citation and third-party discipline". **`ai-persona/` intentionally kept public** in this repo (Alex,
 2026-07-15) — no credentials (`settings.toml` gitignored), Alice is a safe pseudonym. Remediation thread closed. Do not
 untrack/rewrite history unilaterally.
+
+## Working rules (Alex)
+
+- [project:coding-tutor] Changes Alex makes in a probe or test set-up during experiments (for example unhiding `.tutor-support/` or
+  `.vscode/` in VS Code) are temporary and are not design decisions: the student workspace template (`setup-package-draft/workspace-skeleton/`)
+  changes only on his explicit word (2027-01-01). When his probe differs from the template, ask only if the difference looks intended.
 
 ## Resumption point
 

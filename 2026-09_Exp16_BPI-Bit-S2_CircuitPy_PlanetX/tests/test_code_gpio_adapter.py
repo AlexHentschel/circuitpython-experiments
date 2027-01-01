@@ -48,7 +48,7 @@ class _Switch:
 def _load(monkeypatch):
     digitalio = types.SimpleNamespace(DigitalInOut=_FakeWire, Direction=types.SimpleNamespace(OUTPUT="output"))
     monkeypatch.setitem(sys.modules, "digitalio", digitalio)
-    monkeypatch.setitem(sys.modules, "display", types.SimpleNamespace(display=_Screen()))
+    monkeypatch.setitem(sys.modules, "display", types.SimpleNamespace(OnboardLedMatrix=_Screen))
     monkeypatch.setitem(sys.modules, "leds", types.SimpleNamespace(CYAN=_CYAN, RED=_RED))
     spec = importlib.util.spec_from_file_location("code_gpio_adapter", _ROOT / "code_gpio_adapter.py")
     module = importlib.util.module_from_spec(spec)

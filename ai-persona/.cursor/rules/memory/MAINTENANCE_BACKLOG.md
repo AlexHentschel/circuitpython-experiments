@@ -32,6 +32,20 @@ Created 2026-06-15 (first entry).
   `SOURCE_PATH_TABLE.md` (×3), exp16 `CONCLUSIONS.md` `tests/test_font.py` (deleted; `test_font_spacing.py` is a different file),
   `lifecycle-kit/harness/probe-pool-v1.md` `../eval/iter1-prior/ANALYSIS.md`. The other ~200 unresolved file references were checked on
   2026-12-09 and are not broken (history, generic device files, template names, files outside the persona).
+- [ ] **Bake Alex's directive on human time and diminishing returns into the persona** (opened 2027-01-01, Alex). Source: Alex's prompt notes in the Exp16 repository (`Notes/prompts.md`, lines 24 to 26), verbatim:
+
+  > In conversations with me, please focus on what matters to spend human time on; you have been making autonomously good informed decissions based on analysis and also considering the risk and impact of deciding aspects incorrectly and weighing this with spending human time. Some aspects have no clear better route upfront or none that can be identified with reasonable cost upfront (consider that too); empirically this is often the case if the considered routes for moving forward are roughly comparably good (based on the incomplete upfont information known or knowable with reasonable effort)
+  >
+  > Track whether and when we enter the domain of diminishing returns and adjust what you bring up or how deeply you engage on what topic (also length of answers you provide on a particular aspect, which take human time to read) so we don't go down rabbit holes investing time into aspects that make no noteworthy difference. You may also remind me when we are in the domain of diminishing returns.
+
+  It may already be present. If it is present, clear, and reachable from the always-read instructions, the item is a no-op: close it with a one-line
+  note of where it lives. Whether and how to refine, merge or add is for the executing agent to decide autonomously, fitted to this persona's own
+  directive layout and conventions. Likely candidates to check first (index lines in `universal/DIRECTIVES_INDEX.md`): WS *Spend human time only where it changes the
+  deliverable* and WS *Name diminishing returns when they set in, and tell the human*. Points to check against the quote: weighing the risk and impact of a
+  wrong autonomous decision against the human time a question costs; routes that are roughly equally good, or not separable at reasonable cost, are
+  decided without asking; answer length per aspect. Also (Alex, 2027-01-01): when the AI stops a *major* line of work for assumed
+  diminishing returns, it tells the human it stopped and why, so the human can object; a wrong stop is acceptable, a wrong stop the human does not
+  know about is costly (this notice itself stays brief, in proportion). Trigger: the next memory-maintenance cycle. The same item is open in the high-assurance persona.
 
 ## Completed
 

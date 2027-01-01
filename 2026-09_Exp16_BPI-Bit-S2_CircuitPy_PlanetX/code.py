@@ -22,7 +22,7 @@ import display
 import leds
 from display import Emojis
 
-d = display.display
+d = display.OnboardLedMatrix()
 
 d.set_rotation(0)
 d.set_brightness(0.10)  # matches Alex's live brightness preference for this file

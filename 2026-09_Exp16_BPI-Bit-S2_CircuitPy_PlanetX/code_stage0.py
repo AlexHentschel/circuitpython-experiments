@@ -36,7 +36,7 @@ import display
 import leds
 from display import Emojis
 
-d = display.display
+d = display.OnboardLedMatrix()
 
 print("Stage 0: import display OK")
 

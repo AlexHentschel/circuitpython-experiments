@@ -298,7 +298,7 @@ def _display_parts():
     import leds
     from display import Emojis
 
-    screen = display.display
+    screen = display.OnboardLedMatrix()
     screen.set_brightness(0.10)
 
     def announce(what):

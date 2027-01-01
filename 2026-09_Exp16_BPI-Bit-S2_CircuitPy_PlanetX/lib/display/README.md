@@ -50,8 +50,8 @@ picture does not reach are off. A float or a bool raises `TypeError` before the 
 - `deinit()` — release the data pin / RMT peripheral. Cancels any
   ongoing animation, then deinitializes the NeoPixel buffer; *this
   instance* is unusable afterwards (no re-init path on it), but the pin
-  is now free for a newly-constructed `Display()`. See [Singleton design &
-  `deinit`](#singleton-design--deinit) below.
+  is now free for a newly-constructed `Display()`. See [One controller &
+  `deinit`](#one-controller--deinit) below.
 
 **Tier 2 — async MakeCode-compatible methods** (require
 `await`, cancellable):
@@ -84,21 +84,25 @@ before the display changes. To convert a `float`, write `int(1000 / 3)` or use i
   no arguments, either a normal `def` or an `async def` (it is awaited).
   After each callback execution it rests `sleep_between_ms` milliseconds so your other
   tasks get a turn, such as button handlers. Start it with
-  `asyncio.run(display.repeat_until_cancelled(my_function))` at the top of your program, or
-  `await display.repeat_until_cancelled(my_function)` inside another `async def`.
+  `asyncio.run(matrix.repeat_until_cancelled(my_function))` at the top of your program, or
+  `await matrix.repeat_until_cancelled(my_function)` inside another `async def`.
   A `sleep_between_ms` that is not an integer raises `TypeError`, and a negative one raises `ValueError`.
 
 A fixed letter, a scrolling string, and a picture that stays up:
 
 ```python
-display.render_string("A")
-await display.scroll_string("Hello")
-token = await display.show_icon(Emojis.HEART, duration_ms=2000)
+import display
+from display import Emojis
+
+matrix = display.OnboardLedMatrix()
+matrix.render_string("A")
+await matrix.scroll_string("Hello")
+token = await matrix.show_icon(Emojis.HEART, duration_ms=2000)
 if token.is_expired:
-    display.render_string("!")
+    matrix.render_string("!")
 ```
 
-`render_string("A")` stays until the next display call. `scroll_string("Hello")` scrolls and, with the default `blank_edges=True`, ends on a blank screen. With `blank_edges=False` a scroll ends on its last frame, which stays lit; to clear it afterwards, check the returned token first: `if not token.is_expired: display.clear()`. The heart stays up for the 2000 ms hold and is then wiped. When `token.is_expired` is true, another display call took over during the hold (so nothing was wiped), and the example then draws the `!`.
+`render_string("A")` stays until the next display call. `scroll_string("Hello")` scrolls and, with the default `blank_edges=True`, ends on a blank screen. With `blank_edges=False` a scroll ends on its last frame, which stays lit; to clear it afterwards, check the returned token first: `if not token.is_expired: matrix.clear()`. The heart stays up for the 2000 ms hold and is then wiped. When `token.is_expired` is true, another display call took over during the hold (so nothing was wiped), and the example then draws the `!`.
 
 ## Cooperative multitasking & `Token`
 
@@ -247,11 +251,14 @@ moving `offset` by one column.
 `Icon` has no such helper. `Display.render_icon` and `Display.show_icon` draw `icon._columns` through `_render_colmajor` for every
 `start_col`, including `0`. They do not build a temporary `Image`. `render_arrow` / `show_arrow` do the same for arrow `Icon`s.
 
-## Singleton design & `deinit`
+## One controller & `deinit`
 
-The package ships one ready-made display: the module-level `display`
-instance (`from display import display`), for the common case of "one
-matrix, one program." That said, `Display` itself is not a true
+The package ships one ready-made controller, handed out by the function
+`display.OnboardLedMatrix()` (after `import display`), for the common case of "one
+matrix, one program." The function looks like the constructors of the other components (`OnboardButtons()`,
+`RainbowRing(...)`) but returns the same `Display` object on every call; the object is created when the
+package is first imported on the board. Students write `display.OnboardLedMatrix()` rather than importing the name, so typing `display.` in an editor lists
+everything the package offers. That said, `Display` itself is not a true
 singleton — each instance owns its own NeoPixel buffer (`self._pixels`),
 coordinate LUT (`self._lut`), and cancellation token (`self._token`),
 constructed fresh in `__init__`. Constructing `Display()` claims the

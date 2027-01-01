@@ -1,13 +1,23 @@
 {
-  // Terminal > Run Task. "Copy experiment to board" needs only a plain python3. "Serial console" runs pyserial's miniterm with the
+  // Terminal > Run Task. "Copy library to board" sends the experiment's lib/ (rarely needed: after a new experiment or a library
+  // change); "Copy code to board" sends code.py and the other files the experiment lists (the everyday copy). Both need only a plain python3. "Serial console" runs pyserial's miniterm with the
   // Python interpreter selected in VS Code (Python: Select Interpreter), so that interpreter must have pyserial installed.
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Copy experiment to board",
+      "label": "Copy library to board",
       "type": "shell",
       "command": "python3",
-      "args": [".tutor-support/scripts/copy_to_board.py", "${input:experiment}"],
+      "args": [".tutor-support/scripts/copy_to_board.py", "${input:experiment}", "--part", "lib"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "reveal": "always", "panel": "dedicated", "focus": true, "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Copy code to board",
+      "type": "shell",
+      "command": "python3",
+      "args": [".tutor-support/scripts/copy_to_board.py", "${input:experiment}", "--part", "code"],
       "options": { "cwd": "${workspaceFolder}" },
       "presentation": { "reveal": "always", "panel": "dedicated", "focus": true, "clear": true },
       "problemMatcher": []

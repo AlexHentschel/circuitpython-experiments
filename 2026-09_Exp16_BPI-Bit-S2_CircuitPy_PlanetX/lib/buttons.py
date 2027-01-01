@@ -34,8 +34,10 @@ The next press or release of this button has to wait until the prior call of
     import display
     from buttons import OnboardButtons
 
+    matrix = display.OnboardLedMatrix()
+
     async def announce_and_wait():
-        await display.display.show_string("A", start_col=0, duration_ms=1000)
+        await matrix.show_string("A", start_col=0, duration_ms=1000)
 
     async def main():
         buttons = OnboardButtons()
@@ -54,8 +56,10 @@ is not visible to the ``scroll_hello`` handler.
     import display
     from buttons import OnboardButtons
 
+    matrix = display.OnboardLedMatrix()
+
     def scroll_hello():
-        asyncio.create_task(display.display.scroll_string("HELLO", loop=True))
+        asyncio.create_task(matrix.scroll_string("HELLO", loop=True))
 
     async def main():
         buttons = OnboardButtons()

@@ -20,7 +20,13 @@ def _icon(data: bytes, slot: int) -> Icon:
 
 
 class Emojis:
-    """The built-in 5x5 emoji icons, e.g. ``Emojis.HEART``. Draw one with ``display.show_icon(Emojis.HEART, duration_ms=1000)``."""
+    """The built-in 5x5 emoji icons, for example ``HEART``. You can shorten your code by importing the class explicitly, then write the icon name after ``Emojis.``:
+    ```
+        from display import Emojis
+
+        matrix.show_icon(Emojis.HEART, duration_ms=1000)
+    ```
+    Without the explicit ``from ... import``, you must write the package name in front: ``display.Emojis.HEART``."""
 
     HEART = _icon(EMOJIS, 0)
     SMALL_HEART = _icon(EMOJIS, 1)
@@ -65,7 +71,13 @@ class Emojis:
 
 
 class Arrows:
-    """The eight compass arrows, e.g. ``Arrows.NORTH``. Draw one with ``display.show_arrow(Arrows.NORTH, duration_ms=1000)``."""
+    """The eight compass arrows, for example ``NORTH``. You can shorten your code by importing the class explicitly, then write the arrow name after ``Arrows.``:
+    ```
+        from display import Arrows
+
+        matrix.show_arrow(Arrows.NORTH, duration_ms=1000)
+    ```
+    Without the explicit ``from ... import``, you must write the package name in front: ``display.Arrows.NORTH``."""
 
     NORTH = _icon(ARROWS, 0)
     NORTH_EAST = _icon(ARROWS, 1)

@@ -258,7 +258,7 @@ def record_jumps(motor, jumps):
 
 
 async def main():
-    screen = display.display
+    screen = display.OnboardLedMatrix()
     screen.set_brightness(_BRIGHTNESS)
     retry = [False]
 

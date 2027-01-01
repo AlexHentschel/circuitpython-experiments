@@ -100,7 +100,7 @@ def connect_buttons(bench, buttons_ab, buttons_cd):
 
 
 async def main():
-    screen = display.display
+    screen = display.OnboardLedMatrix()
     screen.set_brightness(_BRIGHTNESS)
     print(f"Bench: the GPIO adapter on {_PORT.name}: {_NAMES[0]} = pins[0] = {_PORT.pins[0]}, {_NAMES[1]} = pins[1] = {_PORT.pins[1]}.")
     bench = PinBench(_PORT, screen)

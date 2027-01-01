@@ -32,7 +32,9 @@ the student's editor support and deployment: pop-ups for the library, only `.mpy
 Tutor for all of them · DI-33 the Python interpreter is a fixed, portable Miniconda outside the system tools, pinned on purpose · DI-34
 CircuitPython 11.0.1 as the target version of the whole stack (superseded by DI-36) · DI-35 only the
 CircuitPython stubs are pinned; quick tests and timings are a Tutor ability, a maintained test suite is out of scope · DI-36 the beta stays on
-CircuitPython 10.3.x and pins 10.3.2
+CircuitPython 10.3.x and pins 10.3.2 · DI-37 the real-world session tests the beta layout with phase B applied, one plugin
+reinstall, the Tutor runs on Sonnet at least · DI-38 the Tutor makes the experiment folders and teaches the student to find their way in
+them; `cpfiles.txt` comes later; the student's picture of the deployment pipeline
 
 ## DI-1 Public, runnable from a public checkout (Alex, 2026-12-21)
 
@@ -848,3 +850,31 @@ Status: **superseded by DI-36** (2027-01-01). The text below is the decision as 
   native compilation is simpler; the beta stays on 10.3.2.
 - The bootloader is TinyUF2 0.36.0 (`STACK-CHANGELOG.md` S3). Experiment 16's own files keep naming 10.3.0 (measurements and its `README.md`; DI-34 follow-up).
 
+## DI-37 The real-world session tests the beta layout; one reinstall; the Tutor runs on Sonnet at least (Alex, 2027-01-01)
+
+- The real-world session (Phase C) tests the beta layout with the phase B text changes applied (`beta-layout-tutor-text-proposal.md`), not the
+  current plugin 0.1.3. Alex: unless the work is already far along, human time is not spent setting up and testing a scenario that is already
+  partly outdated.
+- One plugin reinstall in the test set-up, after phase B; the installed 0.1.1 serves basic sessions until then.
+- The Tutor runs on Sonnet at least (high reasoning effort, as settled 2026-12-30), never on Haiku: the Tutor role needs constructive problem solving
+  with the subtleties of tutoring, and Haiku stays for reading and distilling text. The model is no longer an open set-up choice. A test of the
+  Tutor on Opus may come later; out of scope for now.
+
+## DI-38 Experiment folders, `cpfiles.txt` later, the student's picture of the deployment pipeline (Alex, 2027-01-01)
+
+Answers to the two open points of `beta-layout-tutor-text-proposal.md` (P3, P4) and one requirement on what the student understands.
+
+- **P3:** the Tutor makes each experiment folder itself, after the student's yes: the student does not know the folder structure the beta
+  expects, so the Tutor guides. The student must still be able to find their way in it, at least as far as the files they edit: at first
+  `code.py`, later `code.py` and files next to it. Libraries of their own are very advanced; background content for the Tutor on them is left
+  for later.
+- **P4:** O1 does not teach editing `cpfiles.txt`. That is a somewhat more advanced step, taught when the student starts using more than one file.
+- **The deployment pipeline, in broad strokes, as the student should understand it:**
+  - the `lib` folder and the `code.py` file are on the student's computer;
+  - there is one task for copying the `lib` folder to the board, and another for copying `code.py` and any other files the student wants there;
+  - CircuitPython looks on the board for `code.py` and runs whatever is in it.
+- Alex (2027-01-01): the mature workflow from the start. A library folder, deployed separately from the code, and why, is a good foundation:
+  the students know Python packages, which are similar to libraries, and it leads on to their own libraries and to installing libraries with
+  circup (they land in the experiment's `lib/` folder, and a separate library deployment, which takes longer, brings them to the board).
+- Built (2027-01-01): the tasks "Copy library to board" and "Copy code to board" (`copy_to_board.py --part lib|code`; `--part code` notes
+  library files missing on the board); `setup-package-draft/` and the probe `BetaLayoutProbe-CP10` (its run kit follows).

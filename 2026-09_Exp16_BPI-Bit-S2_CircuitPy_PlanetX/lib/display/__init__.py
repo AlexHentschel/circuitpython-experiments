@@ -31,7 +31,7 @@ if _HAS_HARDWARE:
         Image,
         Icon,
         Token,
-        display,
+        OnboardLedMatrix,
         color,
         colorwheel,
     )

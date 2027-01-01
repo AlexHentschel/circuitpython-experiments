@@ -143,7 +143,7 @@ def allow_low_speeds():
 async def main():
     allow_low_speeds()
     motors = [PlanetXSmartMotor(port=port) for port in _MOTOR_PORTS]
-    screen = display.display
+    screen = display.OnboardLedMatrix()
     screen.set_brightness(_BRIGHTNESS)
     bench = Bench(motors, screen)
     buttons_ab = OnboardButtons()

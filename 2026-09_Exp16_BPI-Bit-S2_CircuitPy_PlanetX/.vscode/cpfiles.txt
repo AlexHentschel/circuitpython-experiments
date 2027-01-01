@@ -26,7 +26,7 @@ readme.txt
 
 # Default idle demo: HEART icon cycling through named colors, 3s hold each
 # code.py
-
+ 
 # Tier 1 sync, minimal (basic primitives + brightness floor)
 code_stage0.py -> /code.py
 

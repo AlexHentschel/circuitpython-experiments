@@ -57,6 +57,10 @@ When the same fact must live in two places (rare; only when duplication serves d
 
 ## Cross-project & tooling sessions
 
+## 2027-01-01: Session — [tooling] (persona maintenance to-do: human time and diminishing returns)
+
+- 2027-01-01 [universal] Maintenance to-do (Alex): bake his human-time and diminishing-returns directive (Exp16 `Notes/prompts.md` lines 24 to 26, quoted verbatim) into this persona (`memory/MAINTENANCE_BACKLOG.md`, open item) and into the high-assurance persona (its backlog M37, detail in `maintenance/backlog-detail.md`; written there on Alex's explicit request). May be a no-op if already present. Both items also carry Alex's addition: a stop of a *major* line for assumed diminishing returns is told to the human so they can object (also added to the WS card *Name diminishing returns*, count 10).
+
 ## 2026-12-30: Session — [tooling] (`coverage` 7.18.1 in the exp16 host venv)
 
 - Alex installed `coverage` 7.18.1 into `/Users/alex/Development/PythonVEs/CircuitPython_3.13_VsCode`. The 2026-12-09 note that the venv had no `coverage` is historical. Recipe and stdlib fallback: `concepts/tooling-host-testing.md`. Exp16 analysis that used it: `projects/circuitpython-exp16-planetx/SESSION_LOG.md` (2026-12-30).

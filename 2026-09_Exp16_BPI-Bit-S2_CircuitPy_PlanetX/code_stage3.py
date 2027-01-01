@@ -47,7 +47,7 @@ from planetx import Nezha2, PlanetXButtonSensor
 
 time.sleep(5)
 
-d = display.display
+d = display.OnboardLedMatrix()
 
 # "loop": a press of A or B, or a release of C or D, ends the idle scroll, then step 4 runs.
 # "repeat": those events do not end the scroll. Step 4 does not run.

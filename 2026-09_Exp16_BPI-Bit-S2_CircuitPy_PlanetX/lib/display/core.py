@@ -596,11 +596,11 @@ def _write_column(pixels: neopixel.NeoPixel, lut: bytearray, x_base: int, col_by
 class Display:
     """Controls the 5×5 LED matrix.
 
-    Use the ready-made ``display`` object from this module; you normally do not create a ``Display`` yourself. For one physical LED matrix, only
+    Get the ready-made controller with ``display.OnboardLedMatrix()``; you normally do not create a ``Display`` yourself. For one physical LED matrix, only
     a single ``Display`` object can exist for operating it. This is because the ``Display`` object takes control of the data pin the LED matrix is
     connected to. Creating a second ``Display`` raises an error unless you call ``deinit()`` on the first. After ``deinit()``, that first object
-    is unusable. See ``lib/display/README.md`` § "Singleton design & ``deinit``" for the package's rationale for exposing one ready-made
-    ``display`` instance.
+    is unusable. See ``lib/display/README.md`` § "One controller & ``deinit``" for the package's rationale for exposing one ready-made
+    controller through ``display.OnboardLedMatrix()``.
 
     Starting any display operation cancels an animation that is still running (an awaited call, i.e. one started with an ``await`` method such as
     ``show_string`` or ``scroll_image``). The exceptions are ``get_pixel``, ``set_brightness`` and ``set_rotation``. See the module docstring for the
@@ -641,7 +641,7 @@ class Display:
     def __init__(self) -> None:
         """Create the matrix controller, claiming the NeoPixel data pin.
 
-        Use the module-level ``display`` instance for normal use. Raises
+        Use ``display.OnboardLedMatrix()`` for normal use. Raises
         whatever ``neopixel.NeoPixel(...)`` raises if the pin is already
         claimed by another live ``Display`` — call that instance's
         ``deinit()`` first to free it.
@@ -1149,7 +1149,7 @@ class Display:
         It stops any animation that is running. After that, this ``Display`` object can no longer be used: any drawing call on it
         raises an error. To the same physical LED display again, create a new ``Display()`` object for controlling it.
 
-        See ``lib/display/README.md`` § "Singleton design & ``deinit``" for why a ready-made ``display`` object exists.
+        See ``lib/display/README.md`` § "One controller & ``deinit``" for why ``display.OnboardLedMatrix()`` hands out one ready-made controller.
         """
         # Maintainer: releases the NeoPixel RMT peripheral and data pin. There is no re-init path on this instance. A fresh ``Display()`` claims the pin
         # again and starts with a clean buffer, LUT and token; it does not resurrect this one.
@@ -1393,18 +1393,18 @@ class Display:
         the other caller). So the first line below never finishes, and the code after it never runs. To keep your program going, run the scroll as a background
         task and stop it later with any other display call, such as ``clear()``:
         ```
-            await display.scroll_image(my_image, loop=True)  # never returns
+            await matrix.scroll_image(my_image, loop=True)  # never returns
 
-            task = asyncio.create_task(display.scroll_image(my_image, loop=True))  # runs alongside the rest of your program
+            task = asyncio.create_task(matrix.scroll_image(my_image, loop=True))  # runs alongside the rest of your program
             ...
-            display.clear()  # takes over the display: the scroll stops and its task ends
+            matrix.clear()  # takes over the display: the scroll stops and its task ends
         ```
         The display is not cleared after the scroll ends. To clear it after a scroll that ends on a lit frame (``blank_edges=False``), check the token this call
         returns first. If the token is expired, another display call has taken over the display, and ``clear()`` would erase its picture. Example:
         ```
-            token = await display.scroll_image(my_image, blank_edges=False)
+            token = await matrix.scroll_image(my_image, blank_edges=False)
             if not token.is_expired:
-                display.clear()
+                matrix.clear()
         ```
         To show an image without scrolling it (images wider than the display are cut off), use ``render_image`` (it stays until the next display call) or
         ``show_image`` (it stays for a set time).
@@ -1546,11 +1546,11 @@ class Display:
         the other caller). So the first line below never finishes, and the code after it never runs. To keep your program going, run the scroll as a background
         task and stop it later with any other display call, such as ``clear()``:
         ```
-            await display.scroll_string("Hello", loop=True)  # never returns
+            await matrix.scroll_string("Hello", loop=True)  # never returns
 
-            task = asyncio.create_task(display.scroll_string("Hello", loop=True))  # runs alongside the rest of your program
+            task = asyncio.create_task(matrix.scroll_string("Hello", loop=True))  # runs alongside the rest of your program
             ...
-            display.clear()  # takes over the display: the scroll stops and its task ends
+            matrix.clear()  # takes over the display: the scroll stops and its task ends
         ```
         ``text`` may be a Python ``str`` or a ``ScreenText``. A plain ``str`` is the easy choice for text you scroll once.
         A ``ScreenText`` remembers how many columns the text needs.
@@ -1558,9 +1558,9 @@ class Display:
         The display is not cleared after the scroll ends. To clear it after a scroll that ends on a lit frame (``blank_edges=False``), check the token this call
         returns first. If the token is expired, another display call has taken over the display, and ``clear()`` would erase its picture. Example:
         ```
-            token = await display.scroll_string("Hello", blank_edges=False)
+            token = await matrix.scroll_string("Hello", blank_edges=False)
             if not token.is_expired:
-                display.clear()
+                matrix.clear()
         ```
         To show text without scrolling it (text wider than the display is cut off), use ``render_string`` (it stays until the next display call) or
         ``show_string`` (it stays for a set time).
@@ -1600,18 +1600,18 @@ class Display:
         the other caller). So the first line below never finishes, and the code after it never runs. To keep your program going, run the scroll as a background
         task and stop it later with any other display call, such as ``clear()``:
         ```
-            await display.scroll_number(12345, loop=True)  # never returns
+            await matrix.scroll_number(12345, loop=True)  # never returns
 
-            task = asyncio.create_task(display.scroll_number(12345, loop=True))  # runs alongside the rest of your program
+            task = asyncio.create_task(matrix.scroll_number(12345, loop=True))  # runs alongside the rest of your program
             ...
-            display.clear()  # takes over the display: the scroll stops and its task ends
+            matrix.clear()  # takes over the display: the scroll stops and its task ends
         ```
         The display is not cleared after the scroll ends. To clear it after a scroll that ends on a lit frame (``blank_edges=False``), check the token this call
         returns first. If the token is expired, another display call has taken over the display, and ``clear()`` would erase its picture. Example:
         ```
-            token = await display.scroll_number(12345, blank_edges=False)
+            token = await matrix.scroll_number(12345, blank_edges=False)
             if not token.is_expired:
-                display.clear()
+                matrix.clear()
         ```
         To show a number without scrolling it (numbers wider than the display are cut off), use ``render_number`` (it stays until the next display call) or
         ``show_number`` (it stays for a set time).
@@ -1630,8 +1630,8 @@ class Display:
         ``hold`` does not draw anything, and it does not wipe the display afterwards. Use it after a ``render_*`` call to keep that
         picture up for a set time:
         ```
-            display.render_number(7)
-            await display.hold(2000)  # the 7 stays up for 2 seconds and is not wiped afterwards
+            matrix.render_number(7)
+            await matrix.hold(2000)  # the 7 stays up for 2 seconds and is not wiped afterwards
         ```
         Calling ``hold`` takes over the display. A scroll or ``show_*`` that is still running stops, and the picture it had drawn stays up.
         If another display call takes over during the wait, ``hold`` returns at that point (leaving the display to the other caller).
@@ -1639,8 +1639,7 @@ class Display:
         The returned token tells you which of the two happened: ``token.was_completed`` is True if the whole wait passed, and False if
         another display call cut it short. It stays True even if another display call takes over later (``token.is_expired`` is then True).
 
-        Raises ``TypeError`` if ``duration_ms`` is not an integer, and ``ValueError`` if ``duration_ms < 0``, before the display changes.
-        """
+        Raises ``TypeError`` if ``duration_ms`` is not an integer, and ``ValueError`` if ``duration_ms < 0``, before the display changes."""
         token = self._ensure_non_negative_duration_and_acquire("hold", "duration_ms", duration_ms)
         await _sleep_pollable(token, duration_ms)
         token._complete_unless_expired()
@@ -1664,7 +1663,7 @@ class Display:
         Say you want to repeat this function:
         ```
             async def say_hello():
-                await display.show_string("Hello", duration_ms=500)
+                await matrix.show_string("Hello", duration_ms=500)
         ```
         Pass the function itself, ``repeat_until_cancelled(say_hello)``, without parentheses: it is
         ``repeat_until_cancelled`` that calls ``say_hello``, once per round. Just for comparison, with
@@ -1677,20 +1676,20 @@ class Display:
         ```
             # 1. In the main part of your program, outside any async function, as its last line.
             #    No code after this line will ever run, so use it only when repeating is the whole program:
-            asyncio.run(display.repeat_until_cancelled(say_hello))
+            asyncio.run(matrix.repeat_until_cancelled(say_hello))
 
             # 2. Inside an async function. The rest of this function will never run, but your
             #    other tasks (for example button handlers) keep running:
-            await display.repeat_until_cancelled(say_hello)
+            await matrix.repeat_until_cancelled(say_hello)
 
             # 3. Inside an async function, as a task. The function carries on while
             #    ``repeat_until_cancelled`` repeats, and you can stop it later:
-            task = asyncio.create_task(display.repeat_until_cancelled(say_hello))
+            task = asyncio.create_task(matrix.repeat_until_cancelled(say_hello))
             await asyncio.sleep(10)  # ...do other things, for example wait for a button press
             task.cancel()            # stops ``repeat_until_cancelled`` at its next ``await``
         ```
         Cancelling stops ``repeat_until_cancelled`` and the ``callback`` that is running at that moment, and
-        leaves whatever is on the LEDs lit. Call ``display.clear()`` afterwards if you want the display cleared.
+        leaves whatever is on the LEDs lit. Call ``matrix.clear()`` afterwards if you want the display cleared.
 
         After each round, ``repeat_until_cancelled`` rests for ``sleep_between_ms`` milliseconds
         (a whole number of milliseconds). The time from one start to the
@@ -1708,8 +1707,7 @@ class Display:
 
         Raises ``TypeError`` if ``sleep_between_ms`` is not an integer, and ``ValueError`` if it is negative. Because ``repeat_until_cancelled``
         never returns, the only ways out are an exception in ``callback`` or cancelling
-        the task executing ``repeat_until_cancelled``.
-        """
+        the task executing ``repeat_until_cancelled``."""
         # Maintainer note, why times must be integers: `asyncio.sleep_ms` adds its argument to a tick count and hands the sum to the scheduler
         # as the wake-up time. The C task queue (`_asyncio`) reads that time as a small int and only asserts it, so float wake-up times could
         # silently mis-order tasks (inferred from the 10.3.0 source, not tried on the board). Check once, before the loop.
@@ -1721,5 +1719,20 @@ class Display:
             await asyncio.sleep_ms(sleep_between_ms)
 
 
-# Singleton — ``from display import display``
-display = Display()
+# The one ready-made matrix controller. It is created when this module is first imported, and ``OnboardLedMatrix()`` hands it out (students call it as ``display.OnboardLedMatrix()``).
+_onboard_led_matrix = Display()
+
+
+def OnboardLedMatrix() -> Display:
+    """Return the controller for the LED matrix (also often called "display") on the board. Use the object you receive to draw on the LED matrix:
+    ```
+        import display
+        from display import Emojis  # Emojis is used frequently, so we import it explicitly to shorten our code
+
+        matrix = display.OnboardLedMatrix()
+        matrix.render_string("Hi")        # text stays lit until the next display call
+        matrix.render_icon(Emojis.HEART)  # an icon replaces it
+    ```
+    The board has one LED matrix, so there is one controller: calling ``display.OnboardLedMatrix()`` again gives you the same object
+    (a so-called "singleton"), which lets several functions in your program use the same LED matrix without passing the controller around."""
+    return _onboard_led_matrix

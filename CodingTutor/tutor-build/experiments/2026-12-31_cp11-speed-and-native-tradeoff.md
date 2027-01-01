@@ -1,7 +1,8 @@
-# CircuitPython 11.0.1 against 10.3.2: speed, native code and the trade-off
+# CircuitPython 11 against 10.3.2: digest (compatibility, upgrade path, speed, native code, when to look again)
 
-Holds: the speed comparison of 10.3.0, 10.3.2 and 11.0.1 on one BPI-Bit-S2 (board 2) in one table per group of bench rows, what native code
-gains and costs, what a native build of the library would have to change, and the conditions for looking at CircuitPython 11 again. Read
+Holds: the digest of the CircuitPython 11 evaluation: what stays compatible and what breaks (§ 5), the speed comparison of 10.3.0, 10.3.2 and 11.0.1 on one BPI-Bit-S2
+(board 2) in one table per group of bench rows, what native code gains and costs, what a native build of the library would have to change, and the conditions for
+looking at CircuitPython 11 again. Read
 when: deciding whether to move the beta to CircuitPython 11, or planning any speed work on the library. The run-by-run evidence is
 `2026-12-31_cp11-evaluation.md` (§ 0 the decision, § 6 runs 5, 12, 15, 17, 18, 22, 23, 26). Status: `evidence-supported` for one board, one bench
 (74 rows, 72 with a non-zero time; the sums here come from the first capture of each run and differ from the record's by at most 0.2 %), CircuitPython 10.3.0, 10.3.2 and 11.0.1 on 2026-12-31 and 2027-01-01. The raw captures are not in the repository.
@@ -67,3 +68,19 @@ How to read it:
 - A measured need: a library path that computes between frames (text rendering, pattern generation) and is too slow on 10.3.2, so that a native conversion of
   that path is worth the cost above. Until then the frame rate is limited by `show()`, which no firmware version changes.
 - A feature of 11 that the beta needs (none found; `evaluation.md` § 0 reason 5).
+- **How to repeat:** the host checks are the record's § 4 (H1 to H6), the board plan its § 5 (B0 to B7); the scripts are in `2026-12-31_cp11-bench/` (its `README.md`).
+
+## 5. Compatibility and upgrade path (record §§ 2, 4 and runs 2, 10, 19)
+
+- **Compatible on 11.0.1:** `.mpy` format 6.3 unchanged; `mpy-cross` 10.3.0, 10.3.2 and 11.0.1 write byte-identical library files (`-O3 -s lib/<path>`, 23 files); the bundle
+  `20261230` has identical `asyncio` and `adafruit_ticks` in its `10.x-mpy` and `11.x-mpy` zips; `circuitpython-stubs` 11.0.1 keeps the BPI-Bit-S2 pin stub; all Exp16
+  modules import; the functional sections give the same verdicts on 10.3.0, 10.3.2 and 11.0.1; display, ring, buttons, light sensor and the beta copy script work.
+- **Memory:** the imports take about 8 KB more heap on 11.0.1, but more is free at start; the free heap after imports is the same (about 1,988,100 B).
+- **What changes on 11:** the UID string (the MAC bytes instead of the 10.x nibble-swapped form), the USB serial and therefore the serial port name; a new
+  `architecture:xtensawin` line in `boot_out.txt`. Release notes, not run here: `displayio.release_displays()` deprecated, `os.uname().sysname` is "CircuitPython",
+  `OnDiskBitmap` takes a filename only, `settings.toml` integers reject leading zeros.
+- **Upgrade path on this board:** TinyUF2 0.33 or newer (the 11.0.1 app, 1,631,936 B, fits the 2816K slot); a CircuitPython `.uf2` keeps the `CIRCUITPY` files;
+  updating TinyUF2 (drag `update-tinyuf2.uf2` onto `BITS2BOOT`) erases the app once, so the CircuitPython `.uf2` is dragged again. Into the UF2 bootloader without
+  buttons: `microcontroller.on_next_reset(microcontroller.RunMode.UF2)`, then `microcontroller.reset()`.
+- **What upgrading touches in this repository:** the stubs pin, the circup `--cpy-version`, the recommended-version values and the host-test fixtures (record § 3.1
+  tracker). The library needs no rebuild.

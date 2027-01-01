@@ -6,7 +6,7 @@
 
 - **Headline**: first milestone (async 5×5 display + async buttons) confirmed on-device for the 2026-09-13 code (K1/K2/K3). Display verb grid M1–M3 committed (`1416661`, M3 `4c3d644`); human review of `lib/display/` finished 2026-11-20; display audit closed 2026-11-22 (`99f0697`): F1–F4 closed, F5 outside the specification (not a bug), F6 (~75 h duration) is a maintainer comment, not a scheduled fix (the one host xfail expects it). Current API on UID `0740D10F1BE9`: Stages 0–2 confirmed 2026-11-22, Stage 3 (`"loop"` and `"repeat"`) 2026-11-27. Open device work: Stage 4 (light and ring confirmed; motor sign-extend in source, not re-run after Sync Lib), then Stage 5 (polished glyphs). Board `deinit` check: still the 2026-11-18 item. Full earlier text: `CONTEXT.history.md § Moved from CONTEXT.md (2026-12-09)`.
 - **Open threads** (as listed before the 2026-12-11 motor work; verbatim in `CONTEXT.history.md § Moved from CONTEXT.md (2026-12-16)`): Stage 4 and Stage 5 scripts; the 2026-09-29 switch lanes and `set_rotation` redraw, built but not run on the board.
-- **Board**: UID `0740D10F1BE9`, CircuitPython **10.3.0**. **Brightness floor (authoritative, Alex)**: 0.01 off, 0.02 lowest lit; library default `core.py BRIGHTNESS = 0.20`.
+- **Board**: UID `0740D10F1BE9`; measured on CircuitPython **10.3.0**, both boards on 10.3.2 since 2027-01-01 (coding-tutor S3). **Brightness floor (authoritative, Alex)**: 0.01 off, 0.02 lowest lit; library default `core.py BRIGHTNESS = 0.20`.
 
 ## Scope & goal
 

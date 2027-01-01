@@ -279,3 +279,31 @@ def test_example_programs_get_colors_from_leds_only():
                 if node.value.id == "display":
                     assert node.attr not in colors, f"{path.name}:{node.lineno}: display.{node.attr} is a color; use leds.{node.attr}"
         assert imports_leds or not uses_leds, f"{path.name} uses leds without importing it"
+
+
+def test_display_package_exports_onboard_led_matrix_and_not_the_old_instance():
+    """The board-only import group of ``display/__init__.py`` exports ``OnboardLedMatrix`` and no module-level ``display`` instance.
+
+    - Covers: the constructor-shaped accessor missing from the package, or ``display.display`` still exported next to it.
+    - How: the names imported from ``.core`` in ``lib/display/__init__.py`` are read from its AST (the import itself needs a board).
+    """
+    tree = ast.parse((ROOT / "lib" / "display" / "__init__.py").read_text())
+    names = {a.name for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module == "core" for a in n.names}
+    assert "OnboardLedMatrix" in names
+    assert "display" not in names
+
+
+def _old_spelling_lines(path):
+    """Lines of ``path`` that write the old ``display.display`` instance access."""
+    return [i for i, line in enumerate(path.read_text().splitlines(), 1) if "display.display" in line]
+
+
+def test_no_program_library_or_readme_uses_the_old_display_display_spelling():
+    """Programs, library modules and the display README reach the matrix through ``display.OnboardLedMatrix()``, never ``display.display``.
+
+    - Covers: a stale example or program that fails on the board with ``AttributeError`` after the instance was replaced by the accessor.
+    - How: every ``code*.py``, ``lib/**/*.py`` and ``lib/display/README.md`` is scanned for the text ``display.display``.
+    """
+    paths = sorted(ROOT.glob("code*.py")) + sorted((ROOT / "lib").rglob("*.py")) + [ROOT / "lib" / "display" / "README.md"]
+    found = {p.relative_to(ROOT).as_posix(): _old_spelling_lines(p) for p in paths}
+    assert {k: v for k, v in found.items() if v} == {}

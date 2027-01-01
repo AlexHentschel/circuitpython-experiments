@@ -1,11 +1,16 @@
-"""Copy one experiment's ``code.py`` and ``lib/`` to a CircuitPython board's drive.
+"""Copy one experiment's library (``lib/``) or its code (``code.py`` and the other listed files) to a CircuitPython board's drive.
 
 Usage, from the Tutor workspace (the script finds the workspace from its own location: ``.tutor-support/scripts/`` is two levels
 below it):
 
 ```
-python3 .tutor-support/scripts/copy_to_board.py <experiment> [--drive PATH] [--dry-run]
+python3 .tutor-support/scripts/copy_to_board.py <experiment> --part lib|code|all [--drive PATH] [--dry-run]
 ```
+
+``--part lib`` sends the experiment's library entries (task "Copy library to board"); ``--part code`` sends ``code.py`` and the other
+non-library entries (task "Copy code to board"); ``--part all``, the default, sends both. The student deploys the library rarely and
+the code often, so the two are separate tasks. ``--part code`` notes when library files of the experiment are missing on the board or
+differ from it.
 
 The experiment is the folder ``projects/<experiment>/``. What is sent comes from its ``.vscode/cpfiles.txt``, in CircuitPython
 Sync's format: one entry per line, ``source`` or ``source -> /destination``, ``#`` starts a comment line, and a line that starts
@@ -158,6 +163,11 @@ def plan_entries(experiment: Path) -> List[Entry]:
     return entries
 
 
+def is_library(destination: str) -> bool:
+    """True for a board destination inside ``lib/`` (compared without letter case, as the board's FAT is)."""
+    return destination.lower().startswith("lib/")
+
+
 def read_identity(drive: Path) -> List[str]:
     """Return the first lines of the drive's ``boot_out.txt``; raise CopyError unless the drive is a CircuitPython board."""
     boot_out = drive / "boot_out.txt"
@@ -218,8 +228,10 @@ def copy_file(source: Path, destination: Path) -> None:
 
 def main(argv: Optional[Sequence[str]] = None, ask: Callable[[str], str] = input) -> int:
     """Run the copy; ``ask`` answers the one removal question (a test passes its own). Returns the exit code."""
-    parser = argparse.ArgumentParser(description="Copy one experiment's code.py and lib/ to a CircuitPython board.")
+    parser = argparse.ArgumentParser(description="Copy one experiment's lib/ or its code to a CircuitPython board.")
     parser.add_argument("experiment", help="name of the folder under projects/")
+    parser.add_argument("--part", choices=("lib", "code", "all"), default="all",
+                        help="lib: the library entries; code: code.py and the other files; all: both (default)")
     parser.add_argument("--drive", type=Path, default=DEFAULT_DRIVE, help=f"the board's drive (default {DEFAULT_DRIVE})")
     parser.add_argument("--dry-run", action="store_true", help="report what would happen; write and remove nothing")
     parser.add_argument("--workspace", type=Path, default=None, help="the Tutor workspace (default: found from this script's location)")
@@ -245,6 +257,20 @@ def main(argv: Optional[Sequence[str]] = None, ask: Callable[[str], str] = input
     except CopyError as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
+
+    library = [e for e in entries if is_library(e[1])]
+    notes: List[str] = []
+    if args.part == "lib":
+        entries = library
+        print(f"# part: library ({len(entries)} file(s))")
+        if not entries:
+            notes.append("this experiment has no library files to send")
+    elif args.part == "code":
+        entries = [e for e in entries if not is_library(e[1])]
+        print(f"# part: code ({len(entries)} file(s))")
+        pending = sum(1 for source, dest in library if needs_copy(source, drive / dest))
+        if pending:
+            notes.append(f'{pending} library file(s) of this experiment are missing on the board or differ from it: run "Copy library to board"')
 
     stale_files, stale_dirs, internal = find_shadows(entries, drive)
     warnings: List[str] = list(internal)
@@ -291,6 +317,8 @@ def main(argv: Optional[Sequence[str]] = None, ask: Callable[[str], str] = input
     print(f"# summary: {copied} {verb}, {unchanged} unchanged, {removed} removed, {len(warnings)} warning(s)")
     for message in warnings:
         print(f"WARNING: {message}")
+    for message in notes:
+        print(f"NOTE: {message}")
     if args.dry_run:
         print("# dry run: nothing was written")
     return 0

@@ -3,6 +3,57 @@
 Holds: what each session did and found; every experiment with the fields required by `README.md` § Note-keeping duties, "Reproducibility". Read when:
 resuming (last one or two entries) or reproducing an experiment. Real-student transcripts are not stored here: `private/`, by path.
 
+## 2027-01-01: the matrix is reached through `OnboardLedMatrix()`; Tutor texts updated (plugin not yet bumped)
+
+- Alex decided in Exp16: `import display`, then `matrix = display.OnboardLedMatrix()` (same `Display` object on every call; the package-name form keeps the editor's `display.` suggestions visible to students); the
+  module-level `display` name is gone, with no alias. Exp16 library, programs, docstrings, README and tests changed (host suite 1687 passed);
+  not yet deployed to a board and not yet committed.
+- Texts changed to the new form (the matrix is package-qualified: `import display`, `display.OnboardLedMatrix()`; icon sets and hardware modules are imported by name: `from display import Emojis, Arrows`; hardware modules keep explicit imports such as `from planetx import Nezha2, RainbowRing`): `learning-path-draft.md` (hardware table row, the O0 and B1 programs, inline examples),
+  `persona-draft/on-demand/exp16-domain-sheet.md` (the import-form paragraph is now one form; a call on the package name such as
+  `display.show_string(...)` gives `AttributeError`), `blocks-to-text-bridge.md`, and the lint idea in `03_open-questions-todos.md`.
+  The same edits are in the sandbox plugin's three skills (`learning-path`, `exp16-domain-sheet`, `blocks-to-text-bridge`) and in the scenario
+  generators `make_scenarios_p1.py` and `make_scenarios_p1b.py`. The generated scenario JSON, the run folders and the plugin version are untouched.
+- Open: plugin bump (0.1.3 to the next version) and reinstall together with phase B (DI-37); rebuild the student package at the new Exp16 commit
+  (`build_package.py --exp16`); scenario JSON regenerates from the generators only if a round is re-run.
+
+## 2027-01-01: two copy tasks, "Copy library to board" and "Copy code to board" (DI-38)
+
+- Alex answered P3 and P4 of `beta-layout-tutor-text-proposal.md` and asked for the mature deployment workflow from the start (DI-38).
+  `setup-package-draft/scripts/copy_to_board.py` takes `--part lib|code|all` (default `all`): `lib` sends the library entries and alone
+  asks the stale-file question; `code` sends `code.py` and the other entries and notes library files missing on the board or differing.
+  `workspace-skeleton/.vscode/tasks.json`: the two tasks replace "Copy experiment to board"; the template's `cpfiles.txt` comment follows.
+- Host tests: 69 pass (8 new for the parts; `mpy-cross` 10.3.0 for the build tests, whose `.mpy` output is byte-identical to 10.3.2);
+  the script compiles with the macOS `python3` 3.9.6.
+- Probe `BetaLayoutProbe-CP10`: the new script, tasks and template comment copied in; its run kit (`agent-kit/EXPERIMENTS.md` E05 to E08,
+  `REFERENCE.md` § 4, `MASTER-PLAN.md`, the `cpfiles_E0*.txt` fixtures, `README.md`) uses the two tasks; its 22 tool tests pass. The
+  earlier versions of the changed probe files are kept in the CodingTutor repo's local notes. Proposal P3, P4, P5 follow DI-38.
+
+## 2027-01-01: beta-layout editor check passed; Ruff's import-order warning off
+
+- Alex ran check 1 of `BetaLayoutProbe-CP10` in VS Code on his development machine, interpreter the plain macOS `python3` 3.9.6 (no
+  CircuitPython packages, so stubs and library came only from `.tutor-support/`): rows 1.1 to 1.11 pass. `files.exclude` hides the folder
+  and Pylance still reads it. `microcontroller.cpu.` lists `frequency`, `reset_reason`, `temperature`, `uid`, `voltage` (no `architecture`).
+- The Problems panel showed one Ruff entry, I001 (unsorted imports) in `projects/own-lib/code.py`; no Ruff configuration file was found
+  that selects it. Alex: sorted imports bring nothing at a student's scale. `setup-package-draft/workspace-skeleton/.vscode/settings.json`
+  (and the probe's copy) now sets `"ruff.lint.ignore": ["I001"]`.
+- Also on Alex's request: cSpell checks only comments and strings in Python files (`cSpell.languageSettings` with an `includeRegExpList`
+  in the same two settings files), so library and variable names such as `microcontroller` are not flagged.
+- Alex confirmed in VS Code (probe): the I001 warning and the cSpell flag on `microcontroller` are gone.
+- Alex hid the workspace's top-level `.vscode/` in the probe (`files.exclude`), which worked; the skeleton's settings now do the same
+  (the experiment folders' own `.vscode/cpfiles.txt` stay visible). Proposal P11's install check follows.
+
+## 2027-01-01: Phase C tests the beta layout; one reinstall; the Tutor on Sonnet (DI-37)
+
+- Alex decided: the real-world session tests the beta layout with phase B applied, not plugin 0.1.3 as is; one plugin reinstall, after
+  phase B; the Tutor runs on Sonnet at least, never Haiku (Opus later, out of scope). Recorded as DI-37; `STATE.md` Phase and Next step 1 follow.
+
+## 2027-01-01: plugin 0.1.3, its skills name CircuitPython 10.3.2 (Alex's go)
+
+- The sandbox plugin's `learning-path` skill (the recommended version; the R0 flash step "older than 10.3.2, flash 10.3.2") and
+  `tools-and-environment` skill (the CIRCUITPY card: 10.3.2 recommended, DI-36, CircuitPython 11 evaluated and not adopted; its
+  Evidence line keeps Exp16's README as "measured on 10.3.0") now match the drafts. Plugin 0.1.2 to 0.1.3, `MIGRATIONS.md` entry (no
+  record-format change), the real-world session checklist names 0.1.3; snapshot of 0.1.2 taken first. The auditor's reinstall is still open.
+
 ## 2027-01-01: pin change to CircuitPython 10.3.2 made (Alex's go)
 
 - Alex gave the go for the pin change after the 10.3.2 smoke test and motor bench passed on board 2 (record runs 24 and 25). Moved: the

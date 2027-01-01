@@ -39,7 +39,7 @@ import display
 import leds
 from display import Emojis, Arrows
 
-d = display.display
+d = display.OnboardLedMatrix()
 
 print("Stage 1: import display OK")
 

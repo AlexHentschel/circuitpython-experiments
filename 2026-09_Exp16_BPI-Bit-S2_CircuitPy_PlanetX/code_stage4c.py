@@ -355,7 +355,7 @@ class Rig:
         self.motors = motors
         self.names = [port.name for port in _MOTOR_PORTS]
         self.ring = ring
-        self.d = display.display
+        self.d = display.OnboardLedMatrix()
         self.index = 0  # the selected experiment
         self.running = False
         self.epoch = 0  # counts runs and selections, so a late redraw of the idle picture can tell it is out of date
@@ -1701,7 +1701,7 @@ async def main():
     print("I2C devices that answer on the Nezha2 bus:", [hex(address) for address in Nezha2.I2C.scan()], "(0x10 is the motor controller)")
     await _print_driver_version(motors[0])
     ring = RainbowRing(port=_RING_PORT) if _USE_RING else None
-    d = display.display
+    d = display.OnboardLedMatrix()
     d.set_brightness(_BRIGHTNESS)
     d.clear()
     if ring is not None:

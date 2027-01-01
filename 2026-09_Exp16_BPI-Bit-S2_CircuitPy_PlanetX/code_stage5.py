@@ -21,7 +21,7 @@ from display.font_makecode_5.polished_spaced_glyphs import (
     _SPACED_GLYPHS,
 )
 
-d = display.display
+d = display.OnboardLedMatrix()
 _COUNT = _ASCII_END - _ASCII_START + 1
 
 

@@ -104,7 +104,7 @@ import display
 import leds
 from display import Arrows, Emojis, ScreenText, centered
 
-d = display.display
+d = display.OnboardLedMatrix()
 
 # Edit to "A", "B", or "C" to re-run one part.
 _PARTS = "ABC"

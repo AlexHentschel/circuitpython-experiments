@@ -56,6 +56,12 @@ On 2026-09-11 the Tier 2 sections of the two `core.py` files were byte-identical
 - `hold(duration_ms)` keeps the current frame. It does not wipe.
 - `Token.was_completed` stays true once the call reaches its own end. `Token.is_expired` becomes true when a later call takes the display, including after completion.
 
+### 2.5 Access to the matrix: `OnboardLedMatrix()` in Exp16, module-level `display` in Exp14
+
+- **Exp14**: `from display import display` gives the ready-made instance (`display = Display()` at the end of `core.py`); programs write `display.display`.
+- **Exp16**: `import display`, then `matrix = display.OnboardLedMatrix()` (typing `display.` lists the package's names for a student). The function returns the one `Display` created when `core.py` is imported, so a second call returns the same object. The name matches `OnboardButtons()`, has no size in it, and so survives the 5×5 to 8×8 switch. The module-level `display` name no longer exists; there is no alias.
+- **Forward implication:** an 8×8 board keeps the function name; only the body changes if the board needs arguments.
+
 ## 3. Divergences introduced this session (2026-09-11)
 
 - **`step` / `offset` on image scroll (2026-09-11) — superseded.** That session renamed Exp16's per-frame increment from `offset` to `step`, and left `show_image`'s `offset` as the window position. The verb grid (§ 2.4) removed `step`. Placement is keyword-only `start_col`. The private window helper still takes `offset = -start_col`. Exp14's `working-docs/refactor-round-todos.md` #12(a) (2026-06-14, rename the scroll increment) was not re-checked here.

@@ -2,8 +2,9 @@
 
 Holds: for each place in the Tutor's texts that the beta layout changes, the current text (quoted), the proposed text and the reason.
 Read when: reviewing the layout's effect on the Tutor, before the texts are edited. Layout and build: `beta-layout-build-plan.md`
-(to-do T12, `DESIGN-INPUTS.md` DI-32). Status: written 2026-12-31 during the unattended build; **nothing in the drafts, the
-plugin or the templates has been changed**. Applying it, the plugin bump (0.1.3) and any simulation round wait for Alex's review.
+(to-do T12, `DESIGN-INPUTS.md` DI-32). Status: written 2026-12-31 during the unattended build; P3, P4, P5 follow Alex's answers of 2027-01-01 (DI-38: the Tutor makes the
+folders, O1 does not teach `cpfiles.txt`, two copy tasks); **nothing in the drafts, the plugin or the templates has been changed**.
+Applying it, the plugin bump and any simulation round wait for Alex's review.
 
 "Draft" below is `tutor-build/learning-path-draft.md` or `tutor-build/persona-draft/`; "plugin" is the sandbox plugin's copy
 (`tutor/skills/...`, `tutor/startup/...`, `tutor/templates/...`). The two copies are edited as pairs.
@@ -14,8 +15,9 @@ plugin or the templates has been changed**. Applying it, the plugin bump (0.1.3)
    `.mpy` files plus the experiment's own libraries), `.vscode/cpfiles.txt`. Copying `lib/` and `code.py` to the board by hand runs it.
 2. The shipped library arrives per experiment (a copy of `.tutor-support/board-lib/` into `projects/<name>/lib/`), not once onto the
    board. The student does not copy the library at R0 any more.
-3. Files reach the board with the copy script (`python3 .tutor-support/scripts/copy_to_board.py <name>`) or the task "Copy experiment
-   to board". The script asks one question (remove stale `.py` files?), so **the student runs it**, in the task's terminal.
+3. Files reach the board with two tasks that run the copy script: "Copy library to board" (the experiment's `lib/`; rarely: a new
+   experiment or a library change) and "Copy code to board" (`code.py` and the other listed files; the everyday copy). The library task
+   may ask one question (remove stale `.py` files?), so **the student runs both**, in the task's terminal.
 4. The library's `.py` sources, for the Tutor to read and for the editor, are in `.tutor-support/library-sources/`; the Tutor does not
    need the Exp16 repository.
 5. CircuitPython Sync keeps working on a single experiment folder opened as its own window; it is not the beta's copy tool.
@@ -78,7 +80,7 @@ Why: the beta fixes where the file is: `projects/<name>/.vscode/cpfiles.txt`, on
 
 **After:**
 
-> [A-3] the student copies an experiment to the board with the Tutor's copy script (or the task "Copy experiment to board" that runs it). The script reads the experiment's `.vscode/cpfiles.txt` (CircuitPython Sync's manifest format, so the extension can read the same file in a single-folder window).
+> [A-3] the student copies an experiment to the board with the two tasks "Copy library to board" and "Copy code to board" (they run the Tutor's copy script). The script reads the experiment's `.vscode/cpfiles.txt` (CircuitPython Sync's manifest format, so the extension can read the same file in a single-folder window).
 >
 > | A-3 | An experiment reaches the board through the copy script, which reads `projects/<name>/.vscode/cpfiles.txt` | the workspace set-up (M5), board check 2 |
 
@@ -96,11 +98,11 @@ Why: today the student writes `hello.py -> /code.py` into one shared `cpfiles.tx
 
 **After:**
 
-> The Tutor makes the experiment folder `projects/hello/` with `python3 .tutor-support/scripts/new_experiment.py hello` (after the student's yes; it holds `code.py`, `lib/` with the shipped library and `.vscode/cpfiles.txt`) and writes the demo into `projects/hello/code.py`. The student opens `projects/hello/.vscode/cpfiles.txt` (one step: it lists `code.py`, so the copy sends `code.py` and the whole `lib/`), then runs the task "Copy experiment to board" with the name `hello` (or the command line the Tutor shows), types `y` if the script asks about stale `.py` files, and reports what the display shows.
+> The Tutor makes the experiment folder `projects/hello/` with `python3 .tutor-support/scripts/new_experiment.py hello` (after the student's yes; it holds `code.py`, `lib/` with the shipped library and `.vscode/cpfiles.txt`) and writes the demo into `projects/hello/code.py`. The Tutor shows the student the folder in the Explorer: `projects/hello/code.py` is their program, `lib/` next to it is the library (like the packages of a Python project). The student opens `code.py`. Then the pipeline, in broad strokes, one step per message: the library and the program are on the computer; the task "Copy library to board" (name `hello`) puts the library on the board, the task "Copy code to board" puts `code.py` there; CircuitPython looks for `code.py` on the board and runs it. The student runs both tasks in that order, types `y` if the library task asks about stale `.py` files, and reports what the display shows.
 >
-> Check, one question per message: which file the board runs (`code.py` on the drive, the copy of `projects/hello/code.py`); where their own copy lives (`projects/hello/`).
+> Check, one question per message: which file the board runs (`code.py` on the drive, the copy of `projects/hello/code.py`); where their own copy lives (`projects/hello/`); which task they run after changing `code.py` (only "Copy code to board").
 
-Open point for the text: whether the Tutor runs `new_experiment.py` itself (needs the allow-list entry in the workspace's `.claude/settings.json`) or shows the command to the student; the proposal assumes the Tutor runs it after a yes.
+Decided (DI-38): the Tutor runs `new_experiment.py` itself after the student's yes (allow-list entry in the workspace's `.claude/settings.json`, P9), and makes sure the student can find the files they edit: at first `code.py`, later the files next to it.
 
 ## P4 O1 "My first own file": a second experiment folder
 
@@ -114,11 +116,11 @@ Why: "first.py next to hello.py, switch the active `-> /code.py` line" was a wor
 
 **After:**
 
-> asks the Tutor to make a new experiment folder `projects/first/` (the Tutor runs `new_experiment.py first`), copies the code of `projects/hello/code.py` into `projects/first/code.py` (copying it is fine: that is the "modify" step), changes the icon, the colour and the printed text; copies `first` to the board with the task; reports. `projects/hello/` stays as it was.
+> asks the Tutor to make a new experiment folder `projects/first/` (the Tutor runs `new_experiment.py first`), copies the code of `projects/hello/code.py` into `projects/first/code.py` (copying it is fine: that is the "modify" step), changes the icon, the colour and the printed text; copies `first` to the board: "Copy library to board" once for the new folder, then "Copy code to board" (again after each change); reports. `projects/hello/` stays as it was.
 >
-> **Facts to give when needed (directly):** each experiment folder has its own `code.py`, and the board runs the one copied last; never a comment after an entry in `cpfiles.txt` (the copy script refuses it with a message; CircuitPython Sync would take it as part of the file name); icons are `Emojis.<NAME>` ...
+> **Facts to give when needed (directly):** each experiment folder has its own `code.py` and `lib/`, and the board runs the `code.py` copied last; after a change to `code.py` only "Copy code to board" is needed; "Copy code to board" says so when the experiment's library is not on the board yet; never a comment after an entry in `cpfiles.txt` (the copy script refuses it with a message; CircuitPython Sync would take it as part of the file name); icons are `Emojis.<NAME>` ...
 
-Note: the O1 plugin text asks to give the `cpfiles.txt` step "as an explicit step before the copy, not only after a problem"; that step disappears with the manifest edit. Whether O1 should instead teach the manifest (a student-edited `cpfiles.txt`) is a design choice for Alex: the beta needs no manifest edit by the student.
+Note: the O1 plugin text asks to give the `cpfiles.txt` step "as an explicit step before the copy, not only after a problem"; that step disappears. Decided (DI-38): O1 does not teach `cpfiles.txt`; editing it is taught later, when the student first uses more than one file (a later step of the learning path, to be placed when phase B is applied).
 
 ## P5 The copy workflow facts
 
@@ -130,7 +132,7 @@ Why: the facts name the Exp16 scripts and the CircuitPython Sync extension as th
 
 **After:**
 
-> **The copy workflow, facts:** the experiment's `cpfiles.txt` lists what is sent (`code.py`, and the library entries; with no `lib/` line the whole `lib/`). The copy script `.tutor-support/scripts/copy_to_board.py` (run by the task "Copy experiment to board") needs only a plain `python3`; it refuses a drive without `boot_out.txt`, prints the board's identity first, sends only new or changed files, and never deletes anything except the stale files the student agrees to remove. If the board still holds a `.py` file of a module the experiment ships as `.mpy` (the old Exp16 library), the script lists them and asks once whether to remove them; with "no" the old `.py` files can load instead of the new code. The copy is the student's action: the script's question needs their answer. [`unverified` until board check 3 shows which file CircuitPython loads.]
+> **The copy workflow, facts:** the experiment's `cpfiles.txt` lists what is sent (`code.py`, and the library entries; with no `lib/` line the whole `lib/`). The copy script `.tutor-support/scripts/copy_to_board.py` (run by the tasks "Copy library to board", `--part lib`, and "Copy code to board", `--part code`) needs only a plain `python3`; it refuses a drive without `boot_out.txt`, prints the board's identity first, sends only new or changed files, and never deletes anything except the stale files the student agrees to remove. If the board still holds a `.py` file of a module the experiment ships as `.mpy` (the old Exp16 library), the script lists them and asks once whether to remove them; with "no" the old `.py` files can load instead of the new code. The stale-file question comes only from the library task. The copy is the student's action: the script's question needs their answer. [`unverified` until board check 3 shows which file CircuitPython loads.]
 > CircuitPython Sync serves one experiment when that folder is opened as its own window; it is not part of the beta's workflow.
 
 ## P6 The wrapper line
@@ -195,7 +197,7 @@ The domain sheet (draft `on-demand/exp16-domain-sheet.md` and the plugin's `exp1
 | File and place | Current | Proposed |
 |---|---|---|
 | `setup-proposal.md`, Install step 2 | workspace "from the workspace template (`CodingTutor/tutor/templates/workspace/`: `.claude/settings.json` with auto memory off, empty `records/other/` index and README, empty `records/auditor/` ...)" | add: "plus the beta layout: `.vscode/settings.json` and `tasks.json`, `projects/_new-experiment/`, and `.tutor-support/` built by `tutor-build/setup-package-draft/scripts/build_package.py`" |
-| `setup-proposal.md`, Install step 4 (Check) | the Tutor greets | add a second check: the Explorer shows `.vscode/` and `projects/`, the task "Copy experiment to board" is listed under Terminal > Run Task |
+| `setup-proposal.md`, Install step 4 (Check) | the Tutor greets | add a second check: the Explorer shows `projects/` (the top-level `.vscode/` and `.tutor-support/` are hidden), the tasks "Copy library to board" and "Copy code to board" are listed under Terminal > Run Task |
 | `setup-package-notes.md` § 2.2, scripts and `tasks.json` | "`scripts/sync_files_to_board.py` ... `scripts/sync_lib_to_board.py` ... `.vscode/tasks.json`: the console, a disconnect task, and dry-run and real tasks for both sync scripts" and "Proposed split: the student copies with CircuitPython Sync's buttons or the tasks; the Tutor uses the scripts" | the student's copy tool is `copy_to_board.py` and its task; the Exp16 sync scripts remain Exp16's own tools; the Tutor does not run `copy_to_board.py` (it asks a question and writes to the board) |
 | `setup-package-notes.md` § 1, extension table, CircuitPython Sync row | "recommended, see § 2.2" | "optional; serves one experiment folder opened as its own window (the beta copies with its own script)"; also note its "Select Libraries" deletes deselected `lib/` entries |
 | `setup-package-notes.md` § 2.3, Python support | stubs "in the project's Python environment ... or the board stubs of a CircuitPython extension. To decide which" | decided: the stubs are inside the workspace (`.tutor-support/editor-stubs/`), no Python environment needed for the editor; `pyserial` is still needed for the console |

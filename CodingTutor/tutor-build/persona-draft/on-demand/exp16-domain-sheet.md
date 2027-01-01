@@ -17,8 +17,8 @@ the API may change. Prefer a short experiment on the board over any statement he
   `set_zero`, `turn`, `go_to`, `go_zero`, `go_home`, `angle`, `speed`, `angular_velocity`, `motor_count_tenths`, `wait_for_halt` are
   awaited; a Token reports `was_completed` (sticky) and `is_expired` (live). Buttons: handlers fire only while `run()` is awaited.
 - **Act:** if the student asks what `await` does, explain first (`blocks-to-text-bridge.md`), then probe. Otherwise early, with a
-  predict-run probe: after `from display import display`, "what will
-  `print(display.show_string("Hi", duration_ms=1000))` print?" (a coroutine object, which CircuitPython may print as a generator object; nothing on the display; code reading, test it;
+  predict-run probe: after `matrix = display.OnboardLedMatrix()`, "what will
+  `print(matrix.show_string("Hi", duration_ms=1000))` print?" (a coroutine object, which CircuitPython may print as a generator object; nothing on the display; code reading, test it;
   without `duration_ms` the call raises `TypeError` instead). This is a language and library fact: explain it directly once they have predicted, or when they ask.
 - **Evidence:** [Exp16] display-core, neopixel-leds, planetx-motor, buttons. The move is a design proposal (PRIMM shape,
   `dialogue-moves.md`).
@@ -36,9 +36,9 @@ the API may change. Prefer a short experiment on the board over any statement he
 | `MotorError` "does not turn" | a motor in the port the code names; the shaft free (not held, not blocked; a student who held it: the held-shaft bullet below); at a low speed (near 8 percent) a start can fail: try a higher one |
 | Sensor reads nothing useful | unplugged sensor (silent); the crash sensor belongs on J1–J4 (it uses the port's second wire; on J3 that pin is shared with the buttons); the light sensor needs J1 or J2; on another port each module raises `ValueError` naming the ports it needs ("The crash sensor needs a GPIO port: J1 to J4."); a second module on a jack already in use raises `ValueError` ("J4 is already in use; call deinit() on that object first"; both board-checked) |
 
-Check which import form the student uses: with `import display` the calls are `display.display.show_string(…)` (the library's
-own examples), with `from display import display` they are `display.show_string(…)`; the wrong form gives `AttributeError`.
-Handler form that works: make the handler `async def on_a():` and `await display.show_string("Hi", duration_ms=1000)` inside it (code reading of
+The matrix comes from one call: `import display`, then `matrix = display.OnboardLedMatrix()`, and the calls are `matrix.show_string(…)`.
+A call written on the package name, such as `display.show_string(…)`, gives `AttributeError`.
+Handler form that works: make the handler `async def on_a():` and `await matrix.show_string("Hi", duration_ms=1000)` inside it (code reading of
 `buttons.py`, which awaits a handler's result when it is awaitable; test on the board). For immediate effects without waiting,
 use an immediate (`render_*`) call in a normal handler.
 
@@ -68,7 +68,7 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
 ### Program shapes from the library's own docstrings (domain and language facts; explain directly)
 - **Crash sensor:** `crash = PlanetXCrashSensor(port=Nezha2.J4)`; `crash.on_pressed(handler)`; then `await crash.run()` inside
   `async def main()` and `asyncio.run(main())` (the `lib/planetx/__init__.py` docstring uses J4; the `lib/planetx/crash.py` example uses J3, which the buttons also use).
-- **Pause inside async code:** `await asyncio.sleep(seconds)`; `await display.hold(1000)` keeps the current picture up, but it
+- **Pause inside async code:** `await asyncio.sleep(seconds)`; `await matrix.hold(1000)` keeps the current picture up, but it
   takes over the display, so a scroll or `show_*` still running stops. Never `time.sleep`: it blocks the whole program, so no
   handler or awaited move runs meanwhile (the `lib/buttons.py` docstring says a handler runs to the end before anything else; the
   rest is code reading; a motor already commanded keeps turning).

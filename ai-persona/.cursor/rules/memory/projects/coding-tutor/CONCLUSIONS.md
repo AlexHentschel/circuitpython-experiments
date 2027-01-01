@@ -56,12 +56,14 @@ Canonical list: `CodingTutor/notes-learnings-insights_for_building_tutor/03_open
   (denials, errors), not only the calls; without them it scores true failure reports as invented (2 of 2 such majors in round
   r4 were judge errors). Evidence: `CodingTutor/tutor-build/experiments/2026-12-23_run3-tests.md` § Results, harness findings.
 
-- [project:coding-tutor] **evidence-supported** (2026-12-31, one board): the beta stays on CircuitPython 10.3.x and pins 10.3.2 (Alex's decision); 11.0.1 is not adopted.
-  Reasons: the display library runs unchanged on 11.0.1 (byte-identical `.mpy`, same functional verdicts, hardware checks pass), but its Python bytecode is slower on the
-  same board (median row 10 % slower, 18 of 74 bench rows more than 98 µs slower, `show()` unchanged), nothing in 11 is needed, and 11 changes the UID string and the
-  serial port name. `@micropython.native` (architecture-specific `.mpy`, one board family) is a real lever: 2.2 times faster loops, NeoPixel writes 51 to 57 % faster than
-  bytecode; the 10.3.2 native comparison is pending. Evidence and reasoning: `CodingTutor/tutor-build/experiments/2026-12-31_cp11-evaluation.md` §§ 0 and 6;
-  timings concept `circuitpython-runtime-timings.md`, native concept `circuitpython-runtime-native.md`, board identity `bpi-bit-s2.md`.
+- [project:coding-tutor] **evidence-supported** (2026-12-31 to 2027-01-01, one board; decision Alex 2027-01-01, DI-36): the beta runs CircuitPython **10.3.2 on
+  TinyUF2 0.36.0** (stack S3 in `CodingTutor/tutor-build/STACK-CHANGELOG.md`); 10.3.2 is desired, not strictly required; CircuitPython 11.0.1 is not adopted. Reasons: the library runs unchanged on 11.0.1
+  (byte-identical `.mpy`, same functional verdicts, hardware checks pass), but 11.0.1 bytecode is about 10 % slower (median row 1.12 times 10.3.2), nothing in 11 is
+  needed, and 11 changes the UID string and the serial port name. Native code, 11's one speed lever, gains 5.5 % in total on the display bench and needs restructuring
+  (module-level helpers over locals); a real frame costs 2.2 ms on every version because `show()` (1.95 ms) dominates. 10.3.2 equals 10.3.0 within the noise, and its
+  smoke and motor bench pass. Look at 11 again when a later 11.x matches 10.3.2 bytecode speed, or when a computed path between frames is too slow on 10.3.2.
+  Evidence: `CodingTutor/tutor-build/experiments/2026-12-31_cp11-evaluation.md` §§ 0 and 6 (runs 0 to 27); digest and re-evaluation conditions:
+  `…/2026-12-31_cp11-speed-and-native-tradeoff.md`; bench scripts `…/2026-12-31_cp11-bench/`; CircuitPython facts: `concepts/circuitpython-runtime.md` § CircuitPython 11.0.x.
 
 ## Change Log
 

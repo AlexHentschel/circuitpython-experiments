@@ -12,8 +12,15 @@
     "reportMissingModuleSource": "none",
     "reportShadowedImports": "none"
   },
-  // Hides the one support folder in the Explorer; Pylance still reads it (checked in the probe README).
+  // Ruff's import-order warning (I001) is not shown: sorted imports bring nothing at the size of a student's experiment.
+  "ruff.lint.ignore": ["I001"],
+  // cSpell checks only comments and strings in Python, not library or variable names.
+  "cSpell.languageSettings": [
+    { "languageId": "python", "includeRegExpList": ["/#.*/g", "/(\"\"\"|'''|\"|')[\\s\\S]*?\\1/g"] }
+  ],
+  // Hides the support folder and the workspace's own .vscode/ in the Explorer; Pylance and VS Code still read both (probe check 1).
   "files.exclude": {
-    ".tutor-support": true
+    ".tutor-support": true,
+    ".vscode": true
   }
 }

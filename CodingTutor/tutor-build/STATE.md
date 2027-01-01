@@ -1,7 +1,7 @@
 # STATE: current state of the Tutor build
 
 Holds: phase, go-aheads, decisions, open questions, next step. Current state only; history in `LOG.md`.
-Last updated: 2026-12-31 (motor and port texts follow the closed motor review, Exp16 `5aa4cb3`; plugin 0.1.2).
+Last updated: 2027-01-01 (DI-37: Phase C tests the beta layout with phase B applied; one reinstall after phase B; the Tutor on Sonnet).
 
 ## Phase
 
@@ -13,8 +13,8 @@ single-session runs and 34 multi-session series since 2026-12-23); nothing has r
 - Phase C (one real-world session, the auditor at the board): **set-up done, session not run** (2026-12-27): a VS Code profile
   whose Claude Code uses its own config folder (`claudeCode.environmentVariables` sets `CLAUDE_CONFIG_DIR`; isolation checked:
   fresh login, none of the auditor's skills); the workspace from the template; plugin 0.1.0 installed with project scope, its cached
-  copy identical to the sandbox at install time; manual permission mode (DI-29). Open before the run: which model the test config
-  uses (it is set to Haiku; the simulations ran the Tutor on Sonnet).
+  copy identical to the sandbox at install time; manual permission mode (DI-29). Before the run: the test config's model set to Sonnet with high effort (it is set to
+  Haiku; DI-37), and the plugin reinstalled once phase B is applied (DI-37).
 - Status for a cold AI per workstream: `handoff-learning-path.md`, `handoff-behaviour-and-records.md` (both 2026-12-26, before the
   batch); the batch's results are in the two experiment records above.
 
@@ -92,17 +92,23 @@ Canonical design questions: `../notes-learnings-insights_for_building_tutor/03_o
    second), and the J1–J4 modules raise `ValueError` on a wrong port or a jack in use; the texts follow. A listed fact counts as checked (core policy 8). Simulation
    round done (`experiments/2026-12-29_motor-m3-tests.md`, three rounds): the motor facts hold after its fixes (takeover, held
    shaft, the absolute-angle block, advanced calls in the domain sheet); left: general residuals (records credit, uneven teaching
-   moves, the cable point), a re-check after a library change (§ 11); the plugin is at 0.1.2 for the auditor's reinstall. A held or stalled shaft: the Tutor never proposes it, lets a student try a few times with one line
+   moves, the cable point), a re-check after a library change (§ 11); the plugin is at 0.1.3 for the auditor's reinstall. A held or stalled shaft: the Tutor never proposes it, lets a student try a few times with one line
    of care, and records each report for the auditor (DI-31, 2026-12-29); the domain sheet lists the vendor pages. No library-side wait for an angle, no Token for `wait_for_halt` (DI-31).
 
 ## Next step
 
 1. **Before the real-world session (DI-31):** the motor update, the stall-safety lines and the vendor pages are in the sandbox
-   plugin, version 0.1.2 (2026-12-31; re-checked against Exp16 `5aa4cb3`); its simulation round
+   plugin, version 0.1.3 (2027-01-01; recommended CircuitPython 10.3.2; motor texts re-checked against Exp16 `5aa4cb3`); its simulation round
    (`experiments/2026-12-29_motor-m3-tests.md`) found the motor facts holding after its fixes; next: the auditor reinstalls the plugin in
-   the test set-up (`claude plugin marketplace update tutor-sandbox`, `claude plugin update tutor@tutor-sandbox --scope project`,
+   the test set-up once, after phase B (DI-37; `claude plugin marketplace update tutor-sandbox`, `claude plugin update tutor@tutor-sandbox --scope project`,
    with the test config folder set).
-   **Alex: the real-world session (Phase C).** Set-up done (Phase above); left: the model choice, then the session by the sandbox
+   **Order (DI-37):** Alex's editor check of `BetaLayoutProbe-CP10` (passed) and his review of `beta-layout-tutor-text-proposal.md` (2b); the AI applies
+   phase B and bumps the plugin on his go; Alex reinstalls and sets the test config to Sonnet; then the session.
+   **Exp16 display change (2027-01-01):** the matrix is reached through `display.OnboardLedMatrix()` (`matrix = display.OnboardLedMatrix()`); `display.display` no longer exists.
+   The Tutor texts (drafts in this repo and the sandbox plugin's three skills) already use the new form. Left: Alex commits Exp16 and checks one program
+   on the board; then rebuild the package at the new Exp16 commit (`build_package.py`, pinned `cecfb45` today) and bump the plugin in the same pass as phase B,
+   so one reinstall covers both.
+   **Alex: the real-world session (Phase C)** on the beta layout. Set-up done (Phase above); left: the steps above, then the session by the sandbox
    prototype's `real-world/session-checklist.md` (checks 1a, 1b passed at set-up), 60 to 90 minutes (O0, O1 on the board). Fixes
    to the sandbox plugin after the install reach the test only with a version bump and a plugin update.
 2. **AI:** done. Permission prompts with the allow-list (trusted workspace, simulated): 2 of 58 Tutor turns (3 %), from 10 of 47
@@ -111,10 +117,12 @@ Canonical design questions: `../notes-learnings-insights_for_building_tutor/03_o
    `experiments/2026-12-26_batch7-tests.md` § 1).
 2b. **Editor pop-ups and deployment (T12, DI-32):** the beta layout is built and host-tested (2026-12-31 overnight run, Alex's
    go-ahead): one Tutor folder, self-contained experiment subfolders (`code.py`, `lib/` of `.mpy` files, `.vscode/cpfiles.txt`), one
-   hidden support folder `.tutor-support/`, our copy script per experiment, a "Serial console" task. Ready for Alex: the probe
-   `BetaLayoutProbe-CP10` in his `TutorTestAdditions` folder (the pinned CircuitPython 10.3.2 stack): its README holds the editor check
-   (about 5 minutes) and the start prompt for a Claude Code chat without the persona, which runs the user-flow experiments E00 to E10
-   from the probe's `agent-kit/` with Alex's hands (about 40 to 60 minutes; either board, once both are on 10.3.2 with TinyUF2 0.36.0) and
+   hidden support folder `.tutor-support/`, two copy tasks ("Copy library to board", "Copy code to board"; DI-38), a "Serial console" task. Ready for Alex: the probe
+   `BetaLayoutProbe-CP10` in his `TutorTestAdditions` folder (the pinned CircuitPython 10.3.2 stack): its README holds the editor check (**passed 2027-01-01**, all 11 rows,
+   Alex's development machine, plain `python3` 3.9.6 as interpreter: Pylance reads the hidden `.tutor-support/`) and the start prompt for a Claude Code chat without the persona, which runs the user-flow experiments E00 to E10
+   from the probe's `agent-kit/` with Alex's hands (about 40 to 60 minutes; either board, once both are on 10.3.2 with TinyUF2 0.36.0;
+   planned on the fresh student laptop set up by `Coding-Environment_Setup/vs-code_setup.md`, so the serial console's Ctrl-C, Ctrl-D and
+   Ctrl-] and the copy tasks are tested in the students' VS Code; Alex sees the console ignore such keys in Cursor) and
    writes a records bundle to `agent-records/`; the planning AI then checks that bundle and carries the results here. Kept as they
    are: the first probe `BetaLayoutProbe` (10.3.0 stack) and the 11.0.1 variant `BetaLayoutProbe-CP11`. Build plan `beta-layout-build-plan.md`; sources, scripts and
    host tests in `setup-package-draft/`; the proposed Tutor text changes (not applied, waiting for the checks and his review) in
@@ -122,7 +130,8 @@ Canonical design questions: `../notes-learnings-insights_for_building_tutor/03_o
 2c. **CircuitPython 11 evaluation (2026-12-31, before the beta-tester set-up):** host phase done (`mpy-cross` 11.0.1 gives
    byte-identical `.mpy` for Exp16 `lib/`, build tests pass, bundle and stubs available); board phase on a second board done:
    the beta stays on 10.3.x and pins 10.3.2 (DI-36); the pin change was made on 2027-01-01. Record, runs and tracker:
-   `experiments/2026-12-31_cp11-evaluation.md`.
+   `experiments/2026-12-31_cp11-evaluation.md`; digest `experiments/2026-12-31_cp11-speed-and-native-tradeoff.md`; bench scripts
+   `experiments/2026-12-31_cp11-bench/`.
 3. **After the session:** analysis of its transcript and checklist; fixes; the plugin move (go-ahead above), which also gives each
    rule one home: the plugin skill holds what the Tutor does, the draft keeps the reasons and evidence and points to it (until then,
    the curriculum draft and the plugin's condensed `learning-path` skill are edited as a pair, same meaning in both); then Phase D (freeze as

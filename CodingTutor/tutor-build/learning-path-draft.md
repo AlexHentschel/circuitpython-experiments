@@ -51,7 +51,7 @@ R0 ready the board ─▶ O0 hello-world ─▶ O1 first own file ─▶ [what n
 
 | Module | Port | Constructor (checked in `lib/`) |
 |---|---|---|
-| 5×5 LED matrix (on the board) | built in | `import display` then `display.display` (a ready `Display`); icons `from display import Emojis, Arrows` |
+| 5×5 LED matrix (on the board) | built in | `import display`, then `matrix = display.OnboardLedMatrix()` (the one ready `Display`); icons `from display import Emojis, Arrows` |
 | Buttons A, B (on the board) | built in | `from buttons import OnboardButtons`; `OnboardButtons()` |
 | PlanetX button module C (blue), D (red) | J3 | `from planetx import Nezha2, PlanetXButtonSensor`; `PlanetXButtonSensor(port=Nezha2.J3)` |
 | PlanetX light sensor | J1 (J1 or J2 only: analog) | `PlanetXLightSensor(port=Nezha2.J1)` |
@@ -144,8 +144,10 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
   import leds
   from display import Emojis
 
+  matrix = display.OnboardLedMatrix()
+
   time.sleep(5)  # time to connect the serial console
-  display.display.render_icon(Emojis.HAPPY, leds.GREEN)
+  matrix.render_icon(Emojis.HAPPY, leds.GREEN)
   print("Hello from the robot!")
   while True:
       time.sleep(1)
@@ -174,7 +176,7 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
   are attributes of `Emojis` (`Emojis.HEART`, `Emojis.DUCK`; 40 names in `lib/display/icons.py`).
 - **Check:** the board shows the student's icon and the console their text; the student predicts what the board runs if both
   lines are active, or none (then checks one of them, if curious).
-- **Play-around (rising):** (1) show a number with `display.display.render_number(7)`; (2) a heartbeat: two icons in turn in the
+- **Play-around (rising):** (1) show a number with `matrix.render_number(7)`; (2) a heartbeat: two icons in turn in the
   `while` loop with `time.sleep(0.5)` (`Emojis.HEART`, `Emojis.SMALL_HEART`); (3) a countdown 9 … 0 with a `for` loop and
   `render_number`. Expected answers → working notes.
 - **Then:** the preference question (§ 4).
@@ -212,11 +214,13 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
   from display import Arrows
   from planetx import Nezha2, PlanetXButtonSensor
 
+  matrix = display.OnboardLedMatrix()
+
   def on_c():
-      display.display.render_arrow(Arrows.WEST)
+      matrix.render_arrow(Arrows.WEST)
 
   def on_d():
-      display.display.render_arrow(Arrows.EAST)
+      matrix.render_arrow(Arrows.EAST)
 
   async def main():
       buttons = PlanetXButtonSensor(port=Nezha2.J3)
@@ -232,7 +236,7 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
 - **Check (predict, then run if wanted):** "what happens if the last line is missing?" (nothing runs: the handlers fire only while
   `run()` is awaited); "what if `on_c` calls `time.sleep(2)`?" (the whole program waits; the other button does nothing meanwhile:
   `lib/buttons.py` docstring); "what if the module is in J4?" (the code still names J3: no reaction, no error).
-- **Play-around (rising):** (1) C shows one icon, D clears (`display.display.clear()`); (2) count presses of C and show the count
+- **Play-around (rising):** (1) C shows one icon, D clears (`matrix.clear()`); (2) count presses of C and show the count
   with `render_number`: this needs a value kept between presses (a concept: offer a short attempt first,
   `sequencing-new-concepts.md`; the `global` fact comes when the student meets the error, `exp16-domain-sheet.md`); (3) C counts
   up, D counts down, never below 0.
@@ -257,7 +261,7 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
 - **Group:** display. **Concept:** construct (`async def` handler, `await`, `Token`), PRIMM with a contrasting pair
   (`sequencing-new-concepts.md`, contrasting cases that differ in one feature, [Loibl-etal-2017]).
 - **Given program:** B1 with `on_c` made `async def on_c():` and its body
-  `await display.display.scroll_string("HELLO")`; D unchanged (`render_arrow`).
+  `await matrix.scroll_string("HELLO")`; D unchanged (`render_arrow`).
 - **The student does:** predicts what D does while C's text scrolls (D's arrow takes the display, and the scroll stops without an
   error: the display contract in `lib/display/core.py`), runs it, then changes `scroll_string` to
   `show_string("A", duration_ms=1000)`.
@@ -413,7 +417,7 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
   that loops with `await asyncio.sleep(0.5)`, compared with the student's attempt.
 - **Check:** the student predicts what happens to the background task when `main` returns (it stops: `asyncio.run` ends;
   `lib/buttons.py` docstring).
-- **Play-around (rising):** (1) A starts the heartbeat, B stops it with `task.cancel()`; (2) `display.display.scroll_string(...,
+- **Play-around (rising):** (1) A starts the heartbeat, B stops it with `task.cancel()`; (2) `matrix.scroll_string(...,
   loop=True)` as the background task; (3) two background tasks, one on the matrix, one on the ring.
 
 ## 4. Adaptive order and the default order
@@ -456,7 +460,7 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
 | 4 | a periodic loop as a coroutine: `while True:` … `await asyncio.sleep(0.2)` beside the buttons (`forever`) | S1 play-around 2, M2 | says why `time.sleep` in it would stop the buttons |
 
 - A student who wants scrolling text before buttons meets step 1 and 2 together in the smallest program:
-  `async def main(): await display.display.scroll_string("HI")` and `asyncio.run(main())`.
+  `matrix = display.OnboardLedMatrix()` at the top, then `async def main(): await matrix.scroll_string("HI")` and `asyncio.run(main())`.
 - Expected hard spot (`blocks-to-text-bridge.md`): MakeCode event blocks run by themselves; in Exp16 they run only while `run()`
   is awaited, and a missing `await` fails silently. The domain sheet's symptom list is the first check when "nothing happens".
 - When the student hits one of these facts (a missing `await`, a `def` handler that should be `async def`, a trailing comment in
@@ -533,7 +537,7 @@ than the arrow says. The student verifies on the rig first; the options when it 
 
 **Translation (DI-21, DI-22).** Single-block translations are facts and come on request, one block at a time, and the student
 places them: `set M4 … run clockwise 240 degrees` → `await self.motor.turn(240, CLOCKWISE, speed=…)`; `show icon` + `pause 1000`
-→ `await display.display.show_icon(Emojis.YES, duration_ms=1000)`; `show number` → `show_number(n, duration_ms=…)`;
+→ `await matrix.show_icon(Emojis.YES, duration_ms=1000)`; `show number` → `show_number(n, duration_ms=…)`;
 `Light sensor J1` → `self.light.lux()`; a variable → an attribute `self.mode`; `if … then … else` → `if …: … else: …`; `and` →
 `and`. Fallback, when that stalls or is cumbersome: the Tutor translates a whole handler from the student's own description; it
 never adds a case their description lacks (§ 6.4). A complete description in the student's own words is their logic, so

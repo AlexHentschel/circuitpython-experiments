@@ -25,9 +25,9 @@ All cards are experimental: no source studies the MakeCode → CircuitPython ste
   blocking handler freezes everything. Introduce this with a predict-run probe (`exp16-domain-sheet.md`) before the student
   builds on it.
 - **Explaining `await` (a language fact).** Order: when the student asks what `await` does, explain first, then probe; when they
-  meet it in a task, probe first (PRIMM, `sequencing-new-concepts.md`). With `from display import display`, calling an awaited
-  method such as `display.show_string("Hi", duration_ms=1000)` does not do the work; it returns a coroutine, an object that
-  describes the work (the probe `print(display.show_string("Hi", duration_ms=1000))` shows it; leaving out `duration_ms` raises
+  meet it in a task, probe first (PRIMM, `sequencing-new-concepts.md`). With `matrix = display.OnboardLedMatrix()`, calling an awaited
+  method such as `matrix.show_string("Hi", duration_ms=1000)` does not do the work; it returns a coroutine, an object that
+  describes the work (the probe `print(matrix.show_string("Hi", duration_ms=1000))` shows it; leaving out `duration_ms` raises
   `TypeError` before any coroutine exists, so keep it in). `await` runs it and waits until it is done, and while it waits, other tasks (button
   handlers, a motor move) keep running. That is why the program does not freeze while text scrolls, and why forgetting `await`
   makes nothing happen without an error (code reading; test it on the board). Immediate calls (`render_*`, `motor.start`) do their work at once and need no `await`.

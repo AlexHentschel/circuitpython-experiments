@@ -319,3 +319,70 @@ def test_summary_counts(workspace, drive, capsys):
     seed_exp16_board(drive)
     run(workspace, drive, answer="y")
     assert "# summary: 4 copied, 0 unchanged, 3 removed, 0 warning(s)" in capsys.readouterr().out
+
+
+# --- the two parts: library and code (tasks "Copy library to board" and "Copy code to board") -----------------------------------
+
+
+def test_part_lib_sends_only_the_library(workspace, drive, capsys):
+    code, _ = run(workspace, drive, "--part", "lib")
+    assert code == 0
+    assert files_on(drive) == {"boot_out.txt", "lib/planetx/motor.mpy", "lib/planetx/__init__.mpy", "lib/display/__init__.mpy"}
+    assert "# summary: 3 copied, 0 unchanged, 0 removed, 0 warning(s)" in capsys.readouterr().out
+
+
+def test_part_code_sends_code_and_other_files_not_the_library(workspace, drive, capsys):
+    write(workspace / "projects" / "hello" / "message.txt", "hi")
+    write(workspace / "projects" / "hello" / ".vscode" / "cpfiles.txt", "code.py\nmessage.txt\n")
+    code, _ = run(workspace, drive, "--part", "code")
+    out = capsys.readouterr().out
+    assert code == 0
+    assert files_on(drive) == {"boot_out.txt", "code.py", "message.txt"}
+    assert "# summary: 2 copied, 0 unchanged" in out
+
+
+def test_part_code_notes_library_files_missing_on_the_board(workspace, drive, capsys):
+    run(workspace, drive, "--part", "code")
+    out = capsys.readouterr().out
+    assert 'NOTE: 3 library file(s) of this experiment are missing on the board or differ from it: run "Copy library to board"' in out
+
+
+def test_no_note_once_the_library_is_on_the_board(workspace, drive, capsys):
+    run(workspace, drive, "--part", "lib")
+    capsys.readouterr()
+    run(workspace, drive, "--part", "code")
+    assert "NOTE:" not in capsys.readouterr().out
+
+
+def test_part_lib_asks_the_shadow_question_and_part_code_does_not(workspace, drive):
+    seed_exp16_board(drive)
+    _, asked = run(workspace, drive, "--part", "code", answer="y")
+    assert asked == []
+    _, asked = run(workspace, drive, "--part", "lib", answer="y")
+    assert len(asked) == 1
+
+
+def test_part_lib_without_a_lib_folder_sends_nothing_and_says_so(workspace, drive, capsys):
+    import shutil
+    shutil.rmtree(workspace / "projects" / "hello" / "lib")
+    code, _ = run(workspace, drive, "--part", "lib")
+    out = capsys.readouterr().out
+    assert code == 0 and files_on(drive) == {"boot_out.txt"}
+    assert "NOTE: this experiment has no library files to send" in out
+
+
+def test_both_parts_together_equal_the_default(workspace, drive, tmp_path):
+    run(workspace, drive, "--part", "lib")
+    run(workspace, drive, "--part", "code")
+    other = tmp_path / "CIRCUITPY2"
+    write(other / "boot_out.txt", BOOT_OUT)
+    run(workspace, other)
+    assert files_on(drive) == files_on(other)
+
+
+def test_a_bad_manifest_stops_either_part(workspace, drive, capsys):
+    write(workspace / "projects" / "hello" / ".vscode" / "cpfiles.txt", "code.py # the program\n")
+    for part in ("lib", "code"):
+        code, _ = run(workspace, drive, "--part", part)
+        assert code == 1
+    assert files_on(drive) == {"boot_out.txt"}
