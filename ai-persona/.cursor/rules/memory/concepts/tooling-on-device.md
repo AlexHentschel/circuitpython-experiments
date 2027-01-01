@@ -63,3 +63,30 @@ Auto-reload runs a changed `code.py` only while a program runs or after "Code do
 `CIRCUITPY` starts nothing and a read-only capture sees no output at all. Seen when a host program typed a line into the console after a run ended
 (exp16 `Notes/hardware/EF05071_speed-and-arrival-log.md`, run 2). Remedy: one Ctrl-D (`0x04`) on the serial port soft-reboots and runs `code.py`;
 check the capture for `soft reboot` within a few seconds of a deployment before waiting out a long capture.
+
+### concept: Enter the TinyUF2 bootloader from the REPL (no buttons)  `evidence-supported` (BPI-Bit-S2, CircuitPython 10.0.3, TinyUF2 0.35.0, 2026-12-31, one board)
+
+At the REPL: `import microcontroller`, `microcontroller.on_next_reset(microcontroller.RunMode.UF2)`, `microcontroller.reset()`. The board restarts into TinyUF2 and the `BITS2BOOT` drive mounts in 1 to 3 s; `INFO_UF2.TXT` names the bootloader version. Needs only a serial console (miniterm from the host venv, or the VS Code serial monitor); writes nothing to `CIRCUITPY`; the flag lasts one reset.
+- **Why it matters:** the button route failed repeatedly for Alex. A Boot press held during Reset lands in the ESP32-S2 **ROM** bootloader instead (USB name `ESP32-S2`, serial "0", port `usbmodem01`, no drive, cannot take a `.uf2`). The board page (circuitpython.org/board/bpi_bit_s2) gives double-tap Reset; the handoff's "Reset, then Boot within 1 s" was not tried successfully.
+- **Port names seen:** CircuitPython `usbmodem<UID>1`; ROM bootloader `usbmodem01`; TinyUF2 mode a third name (`usbmodem70041DF0B0B41`). A watcher keyed on a fixed port name misses the change.
+- **Open:** one earlier attempt the same day returned to `CIRCUITPY` (cause not established; Cursor's terminal did not handle Backspace correctly in miniterm, so a damaged line is a candidate; cause of the backspace problem not investigated).
+- Alex's step list as a mini how-to: `CodingTutor/materials/mini-how-tos/CircuitPython board - enter the UF2 bootloader from software.txt`. Board bootloader read: BPI-Bit-S2 board 2 had TinyUF2 0.35.0 (flash size 0x2C0000 = 2816K slot).
+- **Updating TinyUF2 erases the CircuitPython app** (`evidence-supported`, BPI-Bit-S2, 0.35.0 to 0.36.0, 2026-12-31, one board): dragging `update-tinyuf2.uf2` (from the release asset `tinyuf2-<board>-<version>.zip`) onto `BITS2BOOT` rewrote the bootloader (`INFO_UF2.TXT` then read 0.36.0), and a Reset afterwards returned to `BITS2BOOT`, not to CircuitPython. Drag the CircuitPython `.uf2` again afterwards. The `CIRCUITPY` files (`lib/`, `code.py`) survived both steps (same partition layout). Update the bootloader first, then the firmware, when a comparison needs both.
+
+### concept: pyserial's miniterm locks the serial port; a second exclusive opener is refused  `evidence-supported` (host: pyserial 3.5 help text and source, 2026-12-31; not yet seen with a second console on a board)
+
+pyserial 3.5 `miniterm` opens the port with an exclusive lock by default (`--non-exclusive` turns it off). A second program that
+also asks for exclusive access (pyserial `exclusive=True`) fails with "Could not exclusively lock port …"; a program that opens
+without the lock still opens and then splits the output with the console. So a helper that must never steal output checks the
+holder first (`lsof -F pc -- <port>`) and opens with `exclusive=True`. Without a port argument miniterm lists the ports and asks
+for one (`--- Enter port index or full name:`); Ctrl-] leaves it. Used by the beta-layout probe's "Serial console" task and its
+agent tool (`BetaLayoutProbe-CP10/agent-kit/tools/serial_tool.py`, outside the repo; same file in the 11.0.1 variant `BetaLayoutProbe-CP11`); the board run's E04 step 4.9 is the planned
+on-board check.
+
+## Deploying a program to a board that sits after "Done" (observed 2027-01-01, BPI-Bit-S2 on 10.3.2; cause not established) `[domain:circuitpython]`
+
+- After a replug, macOS once mounted `CIRCUITPY` read-only (`mount` shows `read-only`; `touch` fails with "Read-only file system"). Nothing was wrong on the board;
+  unplugging and replugging it again gave a writable mount. While the drive is read-only, a program can still be run through the raw REPL (Ctrl-A, paste, Ctrl-D).
+- Writing `/code.py` while the board sat after "Code done running" did not start the program within 60 s (serial log empty, motors still). One Ctrl-D (soft
+  reboot) started it. So for an actuator run: stage the files under non-starting names, open the capture, write `code.py`, and if the log stays empty ask the
+  human whether anything moves before sending Ctrl-D (an interrupt can leave a motor running).

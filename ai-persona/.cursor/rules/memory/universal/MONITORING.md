@@ -26,6 +26,12 @@ Bullet-per-entry. Keep each entry to 2–4 lines (about 900 B); fuller text goes
 
 ## Entries
 
+- **Started an actuator run on an ambiguous "board is back" message; the human was still setting up**
+  - **Observation**: coding-tutor CP 11 board phase, 2026-12-31: I had asked for an explicit "ready" before a motor bench; Alex wrote "board is now back - you can touch it again" (about the earlier pause); I deployed the bench. Alex: "pause - still need to set up the experiment". The Nezha did not answer (I/O error), so nothing moved; later the bench as `code.py` started by itself on his replug.
+  - **Trigger**: a hardware run that moves something (motors, servos) is about to start and the last human message is not the explicit "ready" I asked for, or a board is about to be handed back with an actuator program as `code.py`.
+  - **Action on trigger**: wait for the literal "ready"; leave the idle stub as `code.py` whenever the human handles wiring; second incident: a card in `WORKING_STYLE.md § Workflow & Artifacts` (sibling of *Before a hardware run whose result may hinge on what the human can see*), regenerate `DIRECTIVES_INDEX.md`.
+  - **First observed**: 2026-12-31. **Scope**: `[user]`.
+
 - **Console input ignored while a looping `code.py` ran; a reset plus early Ctrl-C reached the REPL**
   - **Observation**: exp16 (UID `0740D10F1BE9`, CP 10.3.0), 2026-12-10: a `while True` ring test under `asyncio.run` ignored Ctrl-C and Ctrl-D (miniterm and pyserial). After a physical reset, Ctrl-C every 0.2 s reached `>>>` after 2 bytes. Cause not established.
   - **Trigger**: a looping `code.py` again ignores Ctrl-C, or an autonomous serial session needs the REPL while one runs.

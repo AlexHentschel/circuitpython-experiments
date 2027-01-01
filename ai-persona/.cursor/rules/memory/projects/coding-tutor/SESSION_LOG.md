@@ -681,3 +681,122 @@ Tooling (Alex, 2026-10-02): **T1** in the same file — investigate a linter rul
 - Alex's decision (2026-12-31, recorded in T13): libraries (circup or otherwise) go into the project's `lib/` on the developer
   machine, never straight onto the board; the copy step deploys from there (archiving, versioning, several boards, nothing only on
   a board).
+- Exp16 library completed and merged to master (`cecfb45`, merge `9b5f275`); work continues on branch `alex/coding-tutor`. Tutor texts
+  re-checked against `cecfb45`: LED Token `is_expired` mismatch removed from the domain sheet pair, maintenance notes -> `cecfb45`;
+  still 0.1.2, snapshot `TutorSandbox/snapshots/tutor-2026-12-31b`.
+- 2026-12-31: student deploy set-up proposed in T12 (`lib/` = shipped `.mpy` + student's own small `.py` libs; `lib-src/` = our
+  `.py` for the editor). Alex: students may keep own `.py` libs in `lib/`; shipped libs at most half the board's free space.
+  Measured: our lib 40 KB `.mpy` + 10.9 KB bundle = ~51 KB (<6 % of ~900 KB); as `.py` 444 KB.
+- 2026-12-31: CircuitPython Sync 2.2.4 read (code, not run; installed in Alex's Cursor only): stubs in the extension's global
+  storage + absolute `extraPaths` in workspace settings; board pins via a copied `board.pyi`; bundle libs as `.mpy` in `lib/` and
+  `.py` in `libArchive/libstubs/` (on `extraPaths`); Copy Libs = `lib/` lines of `cpfiles.txt` or whole `lib/`; no `mpy-cross`.
+  Risks: "Select Libraries" deletes deselected `lib/` entries; lib update may trip on our non-bundle folders. Probe record § 4.
+- 2026-12-31: what ties the Tutor to a workspace, read on the test set-up (VS Code profile env var, `installed_plugins.json`
+  projectPath, project `enabledPlugins`, transcript key by absolute path, absolute permission entries): `tutor-build/setup-package-notes.md`
+  § 4 item 8. Rename/move = reinstall with project scope + fix permissions; old chats stay under the old key.
+- Alex (2026-12-31): target student layout = his CircuitPython folder: self-contained experiment folders (code.py + lib/ +
+  .vscode/; hand copy to the board must work) + one multi-project Tutor shared across them. His set-up: multi-root
+  `CircuitPy_VSCode.code-workspace`. Open checks (T12): CP Sync uses `workspaceFolders[0]` only (read); Claude Code's project in a
+  multi-root window; Pylance relative paths per root.
+- 2026-12-31: documentation consolidated: Alex's requirements as DI-32 (`tutor-build/DESIGN-INPUTS.md`); T12 rewritten as current
+  state (findings, beta plan, robust plan, open checks); probe record § 5 rewritten; T13 points to DI-32; `LOG.md` entry and
+  `STATE.md` next step 2b. Beta plan awaits Alex's go-ahead.
+- 2026-12-31 (late): Alex approved an unattended overnight build of the beta layout. Plan `tutor-build/beta-layout-build-plan.md`
+  (one extra folder `.tutor-support/` with board-lib, editor-stubs, library-sources, scripts; per-experiment `lib/` + `cpfiles.txt`;
+  `build_package.py`, `copy_to_board.py` + host tests; probe `TutorTestAdditions/BetaLayoutProbe`; phase B = text proposal only).
+  Handoff `CodingTutor/ai-notes/beta-layout-2026-12-31/KICKOFF.md`.
+
+## 2026-12-31 (overnight, unattended): beta layout phase A built and host-tested; phase B proposed [project:coding-tutor]
+
+- Done on Alex's go-ahead (plan `CodingTutor/tutor-build/beta-layout-build-plan.md`, kickoff and report in `CodingTutor/ai-notes/beta-layout-2026-12-31/`):
+  `CodingTutor/tutor-build/setup-package-draft/` holds `scripts/build_package.py`, `copy_to_board.py`, `new_experiment.py`, the workspace
+  skeleton and 61 host tests (all pass; the build tests need `MPY_CROSS`). Probe `TutorTestAdditions/BetaLayoutProbe` built by the script
+  from Exp16 `cecfb45`: `board-lib/` 33 files, 52,039 B. Checks for Alex are in the probe's README; none run on a board or in an editor yet.
+  `evidence-supported` for the host behaviour only (fake drive); editor and board behaviour `unverified` until his checks.
+- Phase B: `CodingTutor/tutor-build/beta-layout-tutor-text-proposal.md` (eleven places, not applied).
+- Decisions inside the plan: the bundle `.mpy` files are untracked in Exp16, so they are read from its working tree (`--bundle-lib`); the
+  copy script refuses a comment after a manifest entry and requires exactly one `code.py`; a stale package folder is reported, never removed.
+
+## 2026-12-31 (late): Python VE package lists and digests for the Tutor [project:coding-tutor]
+
+- Alex asked for pip-installable package lists for the student VE (`CircuitPython_<python version>_VsCode`) and an on-demand `MicroControllers` VE,
+  from his two developer VEs, with purpose digests for the Tutor; not integrated into the Tutor. Built in `CodingTutor/Coding-Environment_Setup/`:
+  `PYTHON-ENVIRONMENTS_OVERVIEW.md` (index, rules from DI-17, open decisions), `python-packages/` (core list + no-deps list, six optional group lists,
+  digests `ve-core_default.md` / `ve-optional.md`, `aux_circup-into-project-lib.md`, `aux_not-expected-packages.md`, `developer-snapshots/`).
+  `vs-code_setup.md` now installs from the lists. Working notes (gitignored): `CodingTutor/ai-notes/python-ve-packages-2026-12-31/NOTES.md`.
+- `evidence-supported` (scratch VEs, Python 3.13.11 and 3.14.7, macOS arm64): all lists install and import; `adafruit-circuitpython-typing` pulls
+  Adafruit-Blinka unless installed `--no-deps` (my earlier `vs-code_setup.md` line was wrong); circup works into a project folder only with
+  `--path <folder> --board-id bpi_bit_s2 --cpy-version 10.3.0`; circup 3.2.1 needs Python 3.10+; `circuitpython_kernel` 0.3.2 is not on PyPI.
+- Open for Alex (overview § 6): circup in the core set, student Python version, numerics group only in `MicroControllers`. Nothing committed.
+
+## 2026-12-31 (evening): CircuitPython 11 evaluation started; host phase done [project:coding-tutor]
+
+- Alex asked what moving the beta stack from CircuitPython 10.3.0 to 11 takes, with a second BPI-Bit-S2 for board tests. Versioned
+  record (question, decision rule, change list, host results H1-H6, board plan B0-B7, open items):
+  `CodingTutor/tutor-build/experiments/2026-12-31_cp11-evaluation.md`; working notes, binaries, raw diffs:
+  `CodingTutor/ai-notes/cp11-upgrade-2026-12-31/INDEX.md`. `STATE.md` next step 2c points there.
+- `evidence-supported` (host): 11.0.1 (2026-12-21) has a `bpi_bit_s2` build; `mpy-cross` 11.0.1 still emits mpy v6.3 and compiles
+  Exp16 `lib/` (`cecfb45`) byte-identical to 10.3.0; 61 build tests pass; bundle `11.x-mpy` asyncio/ticks identical to `10.x-mpy`;
+  stubs 11.0.1 keep the BPI-Bit-S2 pins. CP 11 changes the Espressif UID string (canonical byte order), so the board UID used as
+  identity in memory changes with the firmware. Board phase: waiting for Alex.
+- Alex (2026-12-31): Miniconda is a deliberately fixed, portable, stand-alone base interpreter outside the system tools (pinned versions, no automatic
+  updates; VEs are plain `venv`). Recorded as DI-33 in `CodingTutor/tutor-build/DESIGN-INPUTS.md`, in the overview § 1, `vs-code_setup.md` and the
+  mini how-tos README. The overview is AI-targeted; a short auditor note is `CodingTutor/Coding-Environment_Setup/PYTHON-ENVIRONMENT_auditor-note.md`.
+
+## 2026-12-31 (16:00 MST): agent-run CP 11 board experiments in the beta-layout probe: task recorded [project:coding-tutor]
+
+- Alex asked for a second probe iteration on the CircuitPython 11.0.1 stack with a self-contained master plan, so that a vanilla
+  Claude Code in VS Code (no persona) runs the basic user flows (copy libs, copy files, serial connect/disconnect, REPL, factory reset
+  of CIRCUITPY) and the CP 11 board tests, guiding him step by step, logging into one bundle, reporting milestones and warnings only,
+  post-processing only after his explicit approval. Task record (R1-R10, constraints, open decisions D1-D7, provisional design):
+  `CodingTutor/ai-notes/vscode-agent-probe-2026-12-31/TASK.md`; entry point `INDEX.md` there. Nothing built yet.
+- 2026-12-31 ~15:50 MST: Alex chose the same-board baseline (board 2 on 10.3.0, then 11.0.1; record § 7). Bench copies with a
+  `BOARD_PORT` env var prepared in `CodingTutor/ai-notes/cp11-upgrade-2026-12-31/bench/` (Exp16 originals untouched); waiting for board 2.
+- 2026-12-31 16:04 MST: board 2 identified (`boot_out.txt`): BPI-Bit-S2, UID `0740D10F0B4B` (10.x string), MAC `28:C8:FD:3F:10:F1`,
+  CircuitPython 10.0.3; its Feb 2026 drive content backed up to `CodingTutor/ai-notes/cp11-upgrade-2026-12-31/runs/2026-12-31_B0_board2-backup-before-flash/`.
+  Alex flashes 10.3.0 next (record § 6 run log).
+- 2026-12-31 ~16:15 MST: board phase handed off to a fresh chat (Alex). Handoff state and runbook:
+  `CodingTutor/ai-notes/cp11-upgrade-2026-12-31/HANDOFF.md`; board 2 still on 10.0.3, nothing written to it; Alex flashes himself.
+
+- 2026-12-31 ~16:30 MST (board-phase chat): board 2 re-confirmed on 10.0.3, UID `0740D10F0B4B`. Alex's answers: (a) board 2's `CIRCUITPY` content is an ephemeral
+  mirror of his durable dev-machine code, wipe or rewrite freely; (b) run the full set but autonomously, at most 1 to 3 hands-on touchpoints per firmware; (c) ring on J2.
+  TinyUF2 latest is 0.36.0 (`concepts/tooling.md`); recommended no bootloader update during the evaluation (esptool writes are Alex's, and it adds a variable). Watcher armed; waiting for Alex to flash 10.3.0.
+- 2026-12-31 ~16:35 MST: board 2 entered the UF2 bootloader from the REPL after the button route kept landing in the ROM bootloader; TinyUF2 on board 2 is 0.35.0. Concept `concepts/tooling-on-device.md` (new), how-to in `CodingTutor/materials/mini-how-tos/`, run 1 in record § 6. Alex's plan: TinyUF2 0.36.0 with the 11.0.1 flash (record § 7). The 10.3.0 flash itself is still pending; watcher stopped at Alex's "pause".
+- 2026-12-31: `CodingTutor/Coding-Environment_Setup/vs-code_setup.md` gained an optional "Light color scheme" section (Default Light Modern, `window.autoDetectColorScheme` false), copied from Alex's Cursor user settings.
+- 2026-12-31: typo fixes in `CodingTutor/Coding-Environment_Setup/PYTHON-ENVIRONMENT_auditor-note.md` ("for for") and `vs-code_setup.md` (`**Ruff*`) after Alex asked to fix clear typos automatically; reinforced the WORKING_STYLE "Fix a slip" card (count 3).
+- 2026-12-31: Alex: write the Python VE lists for CircuitPython 11.0.1. `CodingTutor/Coding-Environment_Setup/` now pins `circuitpython-stubs==11.0.1` (`ve-core_default.txt`, digest, overview) and the circup recipe uses `--cpy-version 11.0.1`. `evidence-supported` (scratch venv, Python 3.13): stubs 11.0.1 and circup 3.2.1 install; `.mpy` install, `--py` with dependencies, `list`, `freeze` work with the 11.0.1 flags; `board_definitions/bpi_bit_s2` is present. Developer-VE snapshots keep 10.3.0 (they record the developer VE as it was). Board test of 11.0.1 still per `tutor-build/experiments/2026-12-31_cp11-evaluation.md`.
+- 2026-12-31: Alex: work towards CircuitPython 11.0.1 across the stack, tracking dependencies, legacy places and open to-dos. Recorded as DI-34 in `CodingTutor/tutor-build/DESIGN-INPUTS.md`; survey of every place that still names 10.x (state, open step) is `CodingTutor/tutor-build/experiments/2026-12-31_cp11-evaluation.md` § 3.1. Only the Python package lists were changed so far; the other places are listed as open.
+- 2026-12-31 ~17:05 MST: board 2 on 10.3.0 passed the hands-on smoke (display, ring, buttons A and B; light sensor read 880 to 1705 lx, cover not verified). Motor bench: first deploy hit an I2C I/O error (Nezha not wired yet); Alex's rig for the motor runs: Nezha V 1.0.2, motors on M3 and M4, ring J2, light sensor J1, button module J4 (the bench expects J3 for the D emergency stop). The bench as `code.py` starts by itself at every replug. Raw captures in the working notes `runs/2026-12-31_10.3.0_B5/` and `_B6/`. Alex's "excellent level of detail" feedback on the UF2-from-REPL steps reinforced the *Commands I hand the human* card (count 3).
+- 2026-12-31: Alex asked about `coverage` for the Tutor's background tests (DI-21). `evidence-supported` (scratch VE): with a root `code.py`, `pytest` fails whenever the experiment root is on `sys.path` (`-m`, `coverage run -m`, `pythonpath = .`); it works with logic in `src/`, `pythonpath = src`, the `pytest` command and `coverage run --source=src <VE>/bin/pytest`. Added to `CodingTutor/Coding-Environment_Setup/python-packages/ve-optional.md` (testing group). Alex agreed: `circup` stays in the core set.
+- 2026-12-31: Alex: the student beta uses the newest Miniconda of the day, Python 3.14.10. `evidence-supported` (scratch, official installer `Miniconda3-latest-MacOSX-arm64.sh` installed with `-b -p` into a scratch folder): it is Miniconda/conda 26.10.0 with Python 3.14.10, matching the example folder name `Miniconda_python3.14_26.10.0`; venv plus core, no-deps and testing lists install and import, `pip check` shows only the 3 expected typing complaints, circup installs `.mpy` with `--cpy-version 11.0.1`. Overview § 6 item 2 marked decided. The clean-laptop dry run of the written steps is Alex's, in progress (not mine).
+- 2026-12-31: Alex: testing tools (`pytest`, `pytest-asyncio`, `coverage`) stay an optional group; diminishing returns and extra complexity for the beta. Recorded in `CodingTutor/Coding-Environment_Setup/PYTHON-ENVIRONMENTS_OVERVIEW.md` § 6 item 1 (revisit when the Tutor's background test suite is built).
+- 2026-12-31: Alex reversed the testing split: `pytest` and `pytest-asyncio` go into the core set (the Tutor can answer a question with a quick test or timing; maintaining a test suite stays out of scope), `coverage` stays the optional testing group. Updated `ve-core_default.txt`, `ve-optional_testing.txt`, digests, overview § 2 and § 6, auditor note (core set about 28 MB, measured with Python 3.14.10). `evidence-supported` (scratch): core installs, a timing test and an async test ran under `pytest` with `asyncio_mode = auto`; pytest-asyncio 1.5 needs `asyncio_default_fixture_loop_scope` set to avoid a deprecation warning.
+- 2026-12-31: Alex: only `circuitpython-stubs==11.0.1` stays locked; every other package takes the newest release (the stack under CircuitPython is the student's to maintain, so one Python VE serves many CircuitPython versions). Removed all other version bounds in `CodingTutor/Coding-Environment_Setup/python-packages/ve-*.txt`; new `tested-versions.md` records what the unpinned lists resolved to (pytest 9.2.0, pytest-asyncio 1.5.0, circup 3.2.1, esptool 5.7.0, numpy 2.6.0, matplotlib 3.11.2, pandas 3.1.2, scipy 1.18.1, ruff 0.17.8, schemdraw 0.23, coverage 7.18.1); `evidence-supported` (Python 3.14.10, all groups installed together, imports ok). Version-policy text updated in the digest and overview § 5.
+- 2026-12-31: Alex asked for a shared scratch place where work threads record what a CircuitPython update requires, to be consolidated into an adaptive recipe later. Created (gitignored) `CodingTutor/ai-notes/circuitpython-update-recipe/` with `README.md` (contribution pattern: one file per topic in `contributions/`, five-line header, one row in `INDEX.md`), `INDEX.md` (central index) and a first contribution `contributions/python-env_stubs-and-circup.md`; pointer added in `CodingTutor/ai-notes/cp11-upgrade-2026-12-31/INDEX.md`.
+- 2026-12-31: Alex asked for a stack changelog (OS, VS Code, Python minor, packages, CircuitPython full version) that probes and Tutor deployments point to. Created `CodingTutor/tutor-build/STACK-CHANGELOG.md` with S1 (development, Cursor 3.36.4 on VS Code 1.151.0, Python 3.13.11, CircuitPython 10.3.0) and S2 (student beta target, Python 3.14.10, stubs 11.0.1, CircuitPython 11.0.1, planned); linked from `tutor-build/README.md` and `ENVIRONMENT.md`; standing duty added to this project's CONTEXT.md entry points. Open: name the stack in the plugin release note and the beta-layout probe README; student laptop OS and VS Code versions.
+- 2026-12-31 ~18:25 MST: board 2 is on CircuitPython 11.0.1 with TinyUF2 0.36.0 (bootloader update erases the app; reflash after). Board identity facts in `concepts/bpi-bit-s2.md` (UID on 10.x = nibble-swapped MAC, 11.x UID = MAC bytes), update path in `concepts/tooling-on-device.md`. Run rows 10 and 11 in the record § 6; B1 on 11 done; paused by Alex before B2 onward; Alex is about to wipe `CIRCUITPY` himself via `storage.erase_filesystem()` (instructions given), then I redeploy the identical build.
+- 2026-12-31 (consolidation): Alex asked that all learnings are persisted. Added DI-35 (package policy, Tutor runs quick tests but does not maintain a suite) to `CodingTutor/tutor-build/DESIGN-INPUTS.md`; refreshed `CodingTutor/ai-notes/python-ve-packages-2026-12-31/NOTES.md` (current decisions, related trackers); domain facts to persona concepts: new section "Python VE for a student's CircuitPython work" in `concepts/tooling.md` and an extension of the `code.py`/pytest trap in `concepts/tooling-host-testing.md`. Not added to `concepts/_INDEX.md` (over its size budget; backlog). Board flash of 11.0.1 and the clean-laptop dry run are Alex's and in progress.
+- 2026-12-31 ~19:10 MST: CircuitPython 11.0.1 board runs 12 to 16 in the evaluation record § 6: speed bench (53 of 74 rows slower than 10.3.0; fails the 98 µs rule), smoke in the rig (display, ring, buttons, light pass), functional sections (same verdicts), native probe (2.2 times faster loop), beta-layout copy script (pass). Concepts written: `circuitpython-runtime-timings.md`, `circuitpython-runtime-native.md`, `sensors.md`. Pending: a repeat of the speed bench (running), the motor bench on 11.0.1 (waits for Alex's "ready" and the button module on J3), then the § 1 verdict to Alex; no pin, text or plugin change before his go.
+- 2026-12-31: Alex: capture the student laptop versions through the probe workspace (vanilla Claude Code in VS Code) to-do list. Added requirement R11 (stack capture into the bundle as `stack-capture.md`) to `CodingTutor/ai-notes/vscode-agent-probe-2026-12-31/TASK.md` and a note in its NOTES.md; the probe v2 build owns the implementation. `STACK-CHANGELOG.md` S2 OS row now says the probe's capture step fills it.
+- 19:20: built the probe `/Users/alex/Temp/TutorTestAdditions/BetaLayoutProbe-CP11/` (S2 stack: `mpy-cross` 11.0.1, stubs 11.0.1,
+  typing 1.13.0, bundle `11.x-mpy`) with `agent-kit/` for a persona-less Claude Code (E00-E10 user flows, approval levels L0-L3,
+  approval-gated post-processing sealed by a sha256 manifest, four tools with 20 host tests). Skeleton `tasks.json` gained "Serial
+  console". `.claude/settings.json` allow list refused by the auto-mode classifier; left to Alex. Notes: `CodingTutor/ai-notes/vscode-agent-probe-2026-12-31/NOTES.md`.
+- 2026-12-31 ~19:30 MST: **Decision (Alex): the beta stays on CircuitPython 10.3.x and pins 10.3.2; 11.0.1 not adopted.** Record with reasons: evaluation record § 0 (`CodingTutor/tutor-build/experiments/2026-12-31_cp11-evaluation.md`); finding in `CONCLUSIONS.md`. Alex will flash 10.3.2 onto board 2 (TinyUF2 stays 0.36.0); next: the same memory, bytecode, native and functional runs there, then smoke and motor bench on the beta configuration; native deployment for speed is an open option (architecture-specific `.mpy`, one board family). Prepared on the host: 10.3.2 `.uf2` (sha256 `fd44537f…`) and `mpy-cross` 10.3.2 in the working notes; `mpy-cross` 10.3.2 gives byte-identical library `.mpy`. Text and pin changes (10.3.0 to 10.3.2) wait for Alex's go. Parked by Alex ("we will not get distracted"): the motor bench on 11.0.1, the prebuilt-build bisect of the slowdown, an upstream report.
+- 19:35: Alex: staying on CircuitPython 10.3.2 (performance; bench ongoing). Rebuilt the probe as
+  `/Users/alex/Temp/TutorTestAdditions/BetaLayoutProbe-CP10/` (10.3.2 tool chain; board-lib byte-identical to the 11.0.1 build; kit
+  switched to the 10.x board facts: UID string `0740D10F0B4B`, which shares the prefix `0740D10F` with the main board's
+  `0740D10F1BE9`, so identity checks compare the whole string). The CP11 probe is kept. `STACK-CHANGELOG.md` S2 untouched (pin change waits for Alex).
+- 2026-12-31 ~20:05 MST: board 2 on 10.3.2 measured (runs 19 to 23 of the evaluation record). 10.3.2 equals 10.3.0 on memory, functional and the median bench row; single bench rows swing up to 45 % between builds, so 11's slowdown is read on the median (+10 to +13 %) and not per row; end-to-end library frame cost is equal on all three. **10.3.2 rejects native code (precompiled and source): native emit needs CircuitPython 11**, where it makes the bench 5.5 % faster in total than 10.3.2 bytecode. Reopens the trade (stable 10.3.2 bytecode against 11.x with a native hot path); pin stays 10.3.2 until Alex decides. Open: smoke and motor bench on 10.3.2.
+
+- 2027-01-01 [project:coding-tutor] 10.3.2 smoke in the rig via raw REPL (macOS had mounted CIRCUITPY read-only after a replug, so no code.py write): A, matrix, ring, B pass; light check FAIL by rule only (sensor floor near 100 lx; 96 to 136 lx seen). Record run 24; raw log notes/runs/2026-12-31_10.3.2_B5/smoke.log.
+- 2027-01-01 ~00:45 MST [project:coding-tutor] Alex: both BPI-Bit-S2 boards go to CircuitPython 10.3.2 + TinyUF2 0.36.0 (identical stack, either board may be plugged in). `BetaLayoutProbe-CP10` kit now accepts both UIDs (`0740D10F0B4B`, `0740D10F1BE9`; whole-string match), fixes the first one seen as the run board and stops if the UID changes mid-run; 22 host tests.
+- 2027-01-01 [project:coding-tutor] 10.3.2 motor bench E0/E1/E2/E9/E10 in the rig: all PASS (k 11.03 at 50 percent, settle 119 to 170 ms; 10.3.0: 10.35 and 110 to 169 ms). Record run 25. A code.py write does not start the program when the board sits after "Done": one soft reboot (Ctrl-D) does; the drive had to be replugged once to mount writable.
+- 2027-01-01 [project:coding-tutor] Pin change to CircuitPython 10.3.2 made on Alex's go: stubs pin and circup recipe (`Coding-Environment_Setup/`), recommended-version values in ENVIRONMENT, DESIGN-INPUTS (new DI-36, DI-34 superseded), drafts, `STACK-CHANGELOG.md` S3, host-test fixtures (61 pass with mpy-cross 10.3.2). circup 3.1.0 `list` crashes (`UnboundLocalError cpv`) for any `--cpy-version`. Exp16 files and the plugin skills not touched.
+- 2027-01-01 [project:coding-tutor] Alex confirmed: beta stays on 10.3.2 (native gain about 5 percent, simpler stack without native compilation; recorded in DI-36 and the CP 11 record § 0). Smoke light rule changed to the sensor floor (lowest reading at most 120 lx, rise of at least 25 lx); checked offline against the recorded smoke logs (`ai-notes/.../bench/smoke/smoke.py`).
+- 2027-01-01 [project:coding-tutor] New tracked doc `CodingTutor/tutor-build/experiments/2026-12-31_cp11-speed-and-native-tradeoff.md`: per-group speed table (10.3.0, 10.3.2, 11.0.1 bytecode and native), native gains and costs, what a native build changes in the library, conditions to revisit 11. Record § 7 open items brought up to date.
+- 2027-01-01 [project:coding-tutor] Alex updated the other BPI-Bit-S2 (the one that was still on 10.3.0) to TinyUF2 0.36.0 (`INFO_UF2.TXT`: build Oct 29 2026, flash size 0x002C0000) and CircuitPython 10.3.2; both boards are now on the same stack (S3). He then wipes its CIRCUITPY drive himself with `storage.erase_filesystem()`; I gave the steps and did not touch that board.
+- 2027-01-01 [project:coding-tutor] Main board (UID 0740D10F1BE9) after Alex's wipe: CircuitPython 10.3.2, TinyUF2 0.36.0, drive writable; baseline copied by Alex: Exp16 `lib/` as plain `.py` (plus the bundle `asyncio` and `adafruit_ticks` as `.mpy`) and `code.py` = `code_stage0.py` (display only). Read-only check, nothing run on it.
+- 2027-01-01 [project:coding-tutor] CP 11 evaluation record `CodingTutor/tutor-build/experiments/2026-12-31_cp11-evaluation.md` closed (status line, run 27 = main board state, § 7 decided); parked: motor bench on 11.0.1, bisect of the 11 slowdown, upstream report, plugin skills bump.
+- 2027-01-01 [project:coding-tutor] Handoff for parallel agents written: `CodingTutor/ai-notes/cp11-upgrade-2026-12-31/UPDATE-FOR-PARALLEL-AGENTS.md` (beta stack 10.3.2, where to read, facts that bite, working rules, open items). Local note, not committed.
+- 2027-01-01 [project:coding-tutor] Reconciled the probe with stack S3 (`STACK-CHANGELOG.md`): `BetaLayoutProbe-CP10/README.md` says `Stack: S3`, no deviations; the changelog "Used by" row for the probe filled; task notes updated.

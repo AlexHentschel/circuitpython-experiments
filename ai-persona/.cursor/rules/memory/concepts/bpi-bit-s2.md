@@ -44,3 +44,11 @@ pin from "P13". P13–P16 double as the SPI pins (`SCK`, `MISO`, `MOSI`, `CS`), 
 cannot share them. Accessory tables (Nezha, PlanetX, MakeCode) give `Pn`; translate with this table, never by reading `Pn` as GPIO n.
 The exp16 driver keeps the same table as code comments (`2026-09_Exp16_BPI-Bit-S2_CircuitPy_PlanetX/lib/planetx/ports.py`, class
 `Nezha2`).
+
+### Board identity across firmware: UID string, MAC line, `boot_out.txt` — `evidence-supported` (one board, UID `0740D10F0B4B` on 10.x, read 2026-12-31)
+
+- **UID on 10.x is the MAC with the two nibbles of each byte swapped**; on CircuitPython 11.0.1 it is the MAC bytes as they are. The same board printed `0740D10F0B4B` (10.0.3 and 10.3.0) and `70041DF0B0B4` (11.0.1); the MAC line read `70:04:1D:F0:B0:B4` on 10.3.0 and 11.0.1. Key a board by the MAC or by both UID forms; the main board `0740D10F1BE9` (MAC `70:04:1D:F0:B1:9E`) becomes `70041DF0B1E9` on 11 (derived, `unverified`).
+- **The MAC line of 10.0.3 differed** for the same board: `28:C8:FD:3F:10:F1` on 10.0.3, `70:04:1D:F0:B0:B4` on 10.3.0. Cause not established; do not key a board by the 10.0.3 MAC.
+- **11.0.1 adds an `architecture:xtensawin` line** to `boot_out.txt` and `microcontroller.cpu.architecture` (absent on 10.3.0).
+- **USB names per mode** (Alex's Mac): CircuitPython 10.x `usbmodem<UID>1`; CircuitPython 11.0.1 `usbmodem<MAC bytes>1`; TinyUF2 mode shares the MAC-based name (`usbmodem70041DF0B0B41`, also seen on 10.3.0); the ROM bootloader `usbmodem01` with USB name `ESP32-S2`. Scripts and watchers keyed to one port name break across a firmware change.
+- Source: the coding-tutor CircuitPython 11 evaluation (`CodingTutor/tutor-build/experiments/2026-12-31_cp11-evaluation.md` § 6).

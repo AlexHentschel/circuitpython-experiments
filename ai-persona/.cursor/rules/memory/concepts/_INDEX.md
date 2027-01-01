@@ -40,6 +40,7 @@ One line per concept across all evidenced domains. This is the retrieval skeleto
 - **`__slots__` is not implemented on CircuitPython** — silently inert (no error, no `__dict__` savings, no attribute lockdown).
 - **`keypad.Keys` lifetime is separate from `EventQueue`** — queue has no back-pointer; hold `Keys` (deinit handle + documented owner).
 - **Strip, ring and wait costs (BPI-Bit-S2, CP 10.3.0, 2026-12-10)** — ring `show()` = matrix (1943 µs); a ring frame by window copy 244 µs, 0 B; a single `%` beats a running offset; open before editing the strip's wait or scroll code (`circuitpython-runtime-timings.md`). `evidence-supported`. Full line: `_INDEX_DETAIL.md`.
+- **CircuitPython 11.0.1 is slower than 10.3.0 on Python hot paths (2026-12-31)** — 53 of 74 bench rows more than 5 % slower, frame-level +150 to +380 µs; `show()` unchanged; `circuitpython-runtime-timings.md`. `evidence-supported`, one board.
 - **`strip()` / `split()` / `isspace()` keep non-ASCII whitespace on the board (2026-12-10)** — U+00A0, U+2003, U+001C stay in the string; CPython strips them. `evidence-supported`; host tests of string cleaning differ from the board.
 - **Cancellation and `wait_for` timeouts run `finally` on the board's asyncio (2026-12-10)** — 15/15 cases; `CancelledError`, `TimeoutError`; take-over latency 33 ms with 47 ms wait pieces. `evidence-supported`.
 - **`adafruit_ticks.ticks_add` raises `OverflowError` for a delta of 2**28 ms or more (2026-12-10)** — a wait that long raises on the board; a host clock fake that does not raise misreports it. `evidence-supported`.
@@ -78,7 +79,7 @@ One line per concept across all evidenced domains. This is the retrieval skeleto
 
 ### `tooling.md` — `[domain:tooling]` `[cross-experiment]`, `evidence-supported` (seeded 2026-09-11)
 - **Sidecar notes** — `tooling-circuitpythonsync.md`, `tooling-sync-files-to-board.md`, `tooling-sync-lib-to-board.md`, `tooling-4mb-partitions.md` (read from *Where the tools live*).
-- **Topic files** — `tooling-cursor.md` (rules discovery, workspace file, syntax completion), `tooling-host-testing.md` (pytest invocation, coverage and mutation check, board-only imports), `tooling-on-device.md` (restart mechanisms, CIRCUITPY deploy hygiene) (split 2026-12-16); the hub keeps a stub per moved heading.
+- **Topic files** — `tooling-cursor.md` (rules discovery, workspace file, syntax completion), `tooling-host-testing.md` (pytest invocation, coverage and mutation check, board-only imports), `tooling-on-device.md` (restart mechanisms, CIRCUITPY deploy hygiene, miniterm port lock) (split 2026-12-16); the hub keeps a stub per moved heading.
 - **Where the tools live** — start here for deploy/sync. Which experiment has the extension, which has the exp16 scripts, what the current one supersedes.
 - **Espressif 4MB CircuitPython upgrade (TinyUF2 + ROM/esptool)** — three layers (ROM / TinyUF2 ≥0.33 / CircuitPython).
 - **Two similarly-named CircuitPython extensions do different jobs** — `padgettholdings.circuitpythonsync` 2.2.2 syncs files.
@@ -90,6 +91,7 @@ One line per concept across all evidenced domains. This is the retrieval skeleto
 - **Host-test coverage and mutants** (`evidence-supported`; `coverage` 7.18.1 since 2026-12-30) — branch coverage, or stdlib `trace`; scratch-copy mutants.
 - **Host-testing board-only imports (`keypad`/`board`) — lazy import vs conftest stub vs scanner injection** (`unverified`, 2026-11-06, survey only; Blinka unusable in exp16 venv; prior art: MagicMock conftests, circuitpython-mocks, mockro) — see …
 - **TinyUF2 4MB partition CSVs** (`tooling-4mb-partitions.md`) — dual-OTA vs no-OTA; `ffat` 960K both; `ota_0` 1408K→2816K. Stream on demand.
+- **Enter the UF2 bootloader (`BITS2BOOT`) from the REPL, no buttons** (`evidence-supported`, 2026-12-31) — `microcontroller.on_next_reset(RunMode.UF2)` + `reset()`; a Boot press during Reset lands in the ROM bootloader (no drive); `tooling-on-device.md`.
 - **CIRCUITPY deploy hygiene & the 2026-09-13 lib-wipe edge case** — never cancel a board copy mid-flight.
 - **`circup` does not pin per-library versions — only whole-bundle snapshots** — `requirements.txt`/`freeze -r` specifiers are cosmetic (stripped.
 - **Host-testing many tasks that sleep for different times — a virtual-time event loop** (`evidence-supported`, 2026-12-20) — a shared additive clock makes every task cycle at loop speed; subclass the loop so it jumps to the next timer (`tooling-host-testing.md`).

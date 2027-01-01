@@ -26,10 +26,12 @@ Three stacked images, not one “firmware”:
 | Layer | What it is | How you talk to it |
 |---|---|---|
 | ESP32-S2 **ROM** bootloader | In silicon; cannot be erased | Hold **BOOT**, tap **RESET**, release BOOT. No USB drive. `esptool` on the CDC port. |
-| **TinyUF2** | UF2 USB bootloader in flash (Adafruit). Latest listed on board pages: **0.35.0** (2026-09-11) | After TinyUF2 is installed: a `*BOOT` drive (this board: `BITS2BOOT`). Drag a `.uf2`. |
+| **TinyUF2** | UF2 USB bootloader in flash (Adafruit). Latest GitHub release: **0.36.0** (2026-10-29, checked 2026-12-31; has a `tinyuf2-bpi_bit_s2` build; the first 1,500 characters of its notes list only new boards and docs, no S2 partition change); board pages listed **0.35.0** (2026-09-11) | After TinyUF2 is installed: a `*BOOT` drive (this board: `BITS2BOOT`). Drag a `.uf2`. |
 | **CircuitPython** | The Python firmware + `CIRCUITPY` filesystem | `.uf2` onto TinyUF2, **or** `.bin` via ROM/`esptool` (no UF2 needed for `.bin`) |
 
 **4MB Espressif + CircuitPython 10:** TinyUF2 **≥ 0.33.0** so `ota_0` is **2816K** (the old `ota_0`+`ota_1` 1408K+1408K merged). **`ffat` / CIRCUITPY is 960K in both tables** (same offset `0x310000`). Combining OTA slots grows the **firmware** image, not CIRCUITPY. CIRCUITPY is not an OTA partition. Sources: TinyUF2 `partitions-4MB.csv` vs `partitions-4MB-noota.csv` (0.32.0 and 0.35.0); [Adafruit Learn CP10 4MB TinyUF2](https://learn.adafruit.com/adafruit-metro-esp32-s2/update-tinyuf2-bootloader-for-circuitpython-10-4mb-boards-only). BPI-Bit-S2 is ESP32-S2 **4MB flash / 2MB PSRAM**. TinyUF2 **< 0.33** cannot load a CP10 UF2 (firmware won’t fit `ota_0`); CIRCUITPY size is unchanged.
+
+**Updating the bootloader itself:** the `update-tinyuf2.uf2` from the TinyUF2 release package, dragged onto the `*BOOT` drive, rewrites TinyUF2 and erases the CircuitPython app; reflash the CircuitPython `.uf2` afterwards (`tooling-on-device.md`, verified on one board 2026-12-31). Entering the bootloader from the REPL needs no buttons (same file).
 
 **Scope (do not over-generalize):** Adafruit TinyUF2 **4MB** tables only. Boards with **≥8MB** flash keep a large firmware slot and **skip** this TinyUF2 CP10 update path ([Adafruit Learn](https://learn.adafruit.com/adafruit-metro-esp32-s2/update-tinyuf2-bootloader-for-circuitpython-10-4mb-boards-only)). A vendor fork with a different partition CSV would differ; BPI-Bit-S2 ships Adafruit `tinyuf2-bpi_bit_s2-0.35.0`.
 
@@ -38,6 +40,8 @@ Three stacked images, not one “firmware”:
 **A CircuitPython `.uf2` does not update TinyUF2.** It only replaces the CP app partition. To bump TinyUF2 while already in `*BOOT` mode, drag `update-tinyuf2-<board>-0.35.0.uf2` (in the same GitHub zip) *then* the CP `.uf2`. `combined.bin` @ `0x0` via esptool is the ROM-mode reinstall and **wipes CIRCUITPY**. Same-layout CP `.uf2` with TinyUF2 already ≥0.33 **keeps the filesystem** — on-device 2026-09-11: UID `0740D10F1BE9` 10.0.3 → 10.3.0, TinyUF2 0.35.0, `code.py`/`lib` still ran. TinyUF2 **< 0.33** cannot load CP 10 on 4MB — update TinyUF2 first. Identify **each** board (`boot_out.txt` UID + `INFO_UF2.TXT`); SKU is not a version.
 
 **BPI-Bit-S2 TinyUF2 entry (board page + BPI-Steam):** tap **RESET**, then tap **BOOT** within ~1 s when the matrix goes purple → `BITS2BOOT`. Adafruit “slow double-RESET” is the generic ESP32-S2 recipe; prefer the BPI sequence on this board.
+
+**CircuitPython 10.3 → 11.0.x on 4MB Espressif (2026-12-31, host checks only; board run pending):** same TinyUF2 ≥ 0.33 rule (11.0.1 `bpi_bit_s2` `.bin` 1,631,936 B fits the 2816K slot). `.mpy` format unchanged (v6.3); 10.x bundles work on 11 per release notes; `mpy-cross` 11.0.1 output byte-identical to 10.3.0 for exp16 `lib/`. **The Espressif UID string changes on 11** (canonical byte order: `microcontroller.cpu.uid`, `boot_out.txt`, USB serial number and `/dev/cu.usbmodem<UID>…` name), so a board keyed by UID in notes needs its new string recorded at the upgrade. `evidence-supported` (release notes, binaries); record `CodingTutor/tutor-build/experiments/2026-12-31_cp11-evaluation.md`.
 
 Artifacts (verified HTTP 200 on 2026-09-11):
 
@@ -66,6 +70,14 @@ Moved to `tooling-cursor.md` § Cursor `.cursor/rules/` discovery in multi-root 
 
 ### concept: Determining which `.code-workspace` file actually backs a Cursor session (multi-root workspace file ambiguity)  `evidence-supported`
 Moved to `tooling-cursor.md` § Determining which `.code-workspace` file actually backs a Cursor session (multi-root workspace file ambiguity) (2026-12-16, memory-maintenance cycle 2026-12-16 split; text unchanged).
+
+### concept: Python VE for a student's CircuitPython work — stubs pin, Blinka trap, circup into a project folder  `evidence-supported` (2026-12-31, macOS arm64, Python 3.13 and 3.14.10)
+
+- **Interpreter and policy (Alex):** the VE is a plain `python -m venv --symlinks` from a fixed, portable Miniconda (no `conda` envs, no auto-updates; DI-33). Only `circuitpython-stubs==<CircuitPython version>` is pinned; every other package takes the newest release (DI-35). Student beta: Miniconda 26.10.0, Python 3.14.10.
+- **`adafruit-circuitpython-typing` requires Adafruit-Blinka** (which pulls `pyftdi`, `pyusb`, `binho-host-adapter`, PlatformDetect, PureIO and its own `board` module that competes with the stubs). Install it and `typing_extensions` with `pip install --no-deps` (`pip check` then shows 3 expected unmet requirements). Any `pip install adafruit-circuitpython-<lib>` also pulls Blinka and installs for the host, not the board.
+- **circup into a project folder (no board attached):** `circup --path <folder> --board-id bpi_bit_s2 --cpy-version <ver> <command>`; without the two override flags it stops with "Missing file boot_out.txt". `install` writes `.mpy` into `<folder>/lib/`; `--py` gives sources and resolves dependencies; `list`, `freeze`, `install -r` work. circup 3.2.1 needs Python 3.10 or newer; the macOS Command Line Tools Python 3.9.6 is too old. Bundle cache about 179 MB.
+- **Stubs:** `circuitpython-stubs` 11.0.1 ships `board_definitions/bpi_bit_s2`; the generic `board` stub has no per-board names, so the per-board file is copied as `board/__init__.pyi` into the `python.analysis.stubPath` folder. `import board` on the host fails (stubs are types only).
+- **Where the lists and checks live:** `CodingTutor/Coding-Environment_Setup/` (overview, digests, `tested-versions.md`); stack versions per configuration: `CodingTutor/tutor-build/STACK-CHANGELOG.md`.
 
 ### concept: `circup` does not pin per-library versions — only whole-bundle snapshots  `evidence-supported`
 

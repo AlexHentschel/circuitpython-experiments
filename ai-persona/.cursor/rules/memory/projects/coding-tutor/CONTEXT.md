@@ -26,6 +26,7 @@ a rename of the real task).
 ## Entry points (further reading — links into the CodingTutor repo, not copied here, C8)
 
 - **Start here**: `CodingTutor/notes-learnings-insights_for_building_tutor/01_project-picture.md` — complete orientation.
+- **Stack changelog (maintain from now, Alex 2026-12-31):** `CodingTutor/tutor-build/STACK-CHANGELOG.md`. Add an entry (S3, ...) whenever the OS, editor, Python, pinned package or CircuitPython version of a configuration we test or deploy changes; probes and deployments name their stack there.
 - Central README + attribution: `CodingTutor/README.md` → `CodingTutor/REFERENCES.md` (consolidated references + per-source license/redistribution status; cite every external source from there).
 - KB index: `CodingTutor/notes-learnings-insights_for_building_tutor/00_INDEX.md`.
 - Open questions + next steps (Q1–Q6, queued transcript ingestion/research): `.../03_open-questions-todos.md`.

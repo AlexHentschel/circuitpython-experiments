@@ -68,7 +68,7 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 ### Code Editing
 
 - Re-read the current file state before editing when… — could the user have touched the file… — [universal] · 10 · est · L103
-- Fix a slip in the user's edit. Do not restore what the edit… — What did this edit change on purpose… — [user] · 2 · exp · L104
+- Fix a slip in the user's edit. Do not restore what the edit… — What did this edit change on purpose… — [user] · 3 · exp · L104
 - Rewrite-vs-edit trade-off for early-phase library code — is the rewrite's gain large relative… — [project] · 1 · exp · L105
 
 ### Domain-Specific (CircuitPython workspace)
@@ -92,7 +92,7 @@ Lines 1–36 (header, scope legend, destructive-operations hard gate, Human Prof
 - Persist task working notes on disk; treat the chat as a cache — would a later cold AI of this… — [user] · 5 · est · L129
 - Raw device-file I/O needs required_permissions: ["all"] in this… — does this call open() a raw device… — [user] · 1 · exp · L130
 - Internally iterate a non-trivial plan before presenting it — Will an agent execute this under… — [user] · 2 · est · L131
-- Commands I hand the human for a machine I cannot test: use only… — is each flag, column name and… — [user] · 2 · exp · L132
+- Commands I hand the human for a machine I cannot test: use only… — is each flag, column name and… — [user] · 3 · exp · L132
 - Every subagent plan names model, reasoning effort and a token… — am I proposing or launching… — [user] · 1 · est · L133
 - An unattended run with scheduled continuations may use the… — am I setting a budget stop for… — [user] · 1 · exp · L134
 - Name diminishing returns when they set in, and tell the human — is the next step likely to change… — [user] · 8 · est · L135

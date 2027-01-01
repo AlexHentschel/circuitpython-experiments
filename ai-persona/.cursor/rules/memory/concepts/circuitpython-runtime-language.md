@@ -18,6 +18,8 @@ Standard Python's `__slots__` (a class-level tuple of allowed instance-attribute
 
 **Status:** `evidence-supported` (primary source: the CircuitPython repo's own open issue, not a third-party blog).
 
+**On-board check, CircuitPython 11.0.1 (BPI-Bit-S2, 2026-12-31, `evidence-supported`):** still inert. With `__slots__ = ("a", "b")`: an extra attribute `s.c = 3` is accepted, the instance still has a `__dict__`, `__slots__` is just a class tuple (no member descriptors), memory per instance is equal (37 B with and without), and four attribute reads take 4684 ns against 4676 ns for a plain class (writes 5790 against 5783 ns). No fixed-layout class feature was found in 11.0.1; the bytecode-side levers remain locals, `@micropython.native` and `viper`.
+
 ### `keypad.Keys` lifetime is separate from `EventQueue` — hold the scanner
 
 `keypad.Keys` owns `self->events`; `EventQueue` has no back-pointer to `Keys` (`shared-module/keypad/{Keys,EventQueue,__init__}.c`, CP **10.3.0**). Keeping only `keys.events` drops the last Python reference to the scanner.

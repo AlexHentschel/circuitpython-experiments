@@ -56,6 +56,13 @@ Canonical list: `CodingTutor/notes-learnings-insights_for_building_tutor/03_open
   (denials, errors), not only the calls; without them it scores true failure reports as invented (2 of 2 such majors in round
   r4 were judge errors). Evidence: `CodingTutor/tutor-build/experiments/2026-12-23_run3-tests.md` § Results, harness findings.
 
+- [project:coding-tutor] **evidence-supported** (2026-12-31, one board): the beta stays on CircuitPython 10.3.x and pins 10.3.2 (Alex's decision); 11.0.1 is not adopted.
+  Reasons: the display library runs unchanged on 11.0.1 (byte-identical `.mpy`, same functional verdicts, hardware checks pass), but its Python bytecode is slower on the
+  same board (median row 10 % slower, 18 of 74 bench rows more than 98 µs slower, `show()` unchanged), nothing in 11 is needed, and 11 changes the UID string and the
+  serial port name. `@micropython.native` (architecture-specific `.mpy`, one board family) is a real lever: 2.2 times faster loops, NeoPixel writes 51 to 57 % faster than
+  bytecode; the 10.3.2 native comparison is pending. Evidence and reasoning: `CodingTutor/tutor-build/experiments/2026-12-31_cp11-evaluation.md` §§ 0 and 6;
+  timings concept `circuitpython-runtime-timings.md`, native concept `circuitpython-runtime-native.md`, board identity `bpi-bit-s2.md`.
+
 ## Change Log
 
 | Date | Item | Change | Evidence |

@@ -535,6 +535,8 @@ Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `experime
 
 **Notes**: Linux-Dualboot, Windows and Linux terminals on a dual-boot PC. (1) `robocopy S:\EFI ... /E` hung on a file Windows holds open and retried about a million times at 30 s because I relied on defaults. (2) `lsblk -o ...,PARTTYPEFULL,MOUNTPOINTS` failed: `PARTTYPEFULL` does not exist and `MOUNTPOINTS` needs a newer util-linux. Both cost a round trip.
 
+(3) Reinforcement, 2026-12-31 (coding-tutor, CircuitPython 11 board phase): Alex asked how to enter the UF2 bootloader from software; I gave numbered steps with the exact serial port path, the venv that has pyserial, the exact console command, how to leave it, what the console does at the last line ("drops, which is expected"), what mounts and when, and a fallback per failure. It worked on the first full run. Alex: "This was an excellent level of detail and clarity and precision for the instructions".
+
 ### Every subagent plan names model, reasoning effort and a token budget
 
 Card: `WORKING_STYLE.md` § Workflow & Artifacts · `[user]` · status `established`.
@@ -731,6 +733,7 @@ Card: `WORKING_STYLE.md` (moved from `CODING_PRINCIPLES.md`, 2026-12-09) § Core
 
 **Notes**: Alex, Exp16 `lib/display/core.py` Tier 2 line. He moved the method names up to sit right after "write ``await``", and he removed ``async def`` from "inside an ``async def`` of your own", leaving "inside your own". "before the calling the" is a slip. I first put ``async def`` back. That was a revert. The repair is "inside your own code, write ``await`` before calling the following methods". ``async def`` stays out. The strip intro follows that same lead-in.
 - 2026-12-26, Exp16 `lib/planetx/motor.py` L79 (`it's` → `its`, doubled space): I flagged the typos in chat instead of fixing them while answering Alex's framing question; Alex clarified: "plain typos you are always allowed to correct right away". Added standing permission for plain typos in `Act`.
+- 2026-12-31, coding-tutor `Coding-Environment_Setup/*.md`: I answered "correct?" about Alex's edited line (doubled "for for") with a suggestion instead of fixing it; Alex: "fix clear typos automatically going forward". Broadened from "typos in the user's edit" to clear typos in any file I am working in; fixed "for for" and `**Ruff*` at once. Same day, limit: "missing 'the' and 'I' and sentence fragments that do not impact decent clarity can be left as they are".
 
 ### (experimental) In extraction and distillation, drop an input only on strong evidence: a false drop loses information, a false keep only costs a re-read.
 

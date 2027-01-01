@@ -88,3 +88,7 @@ Created 2026-06-15 (first entry).
 
 - [x] **Promote the concept-graph / retrieval-placement layout from PROVISIONAL → confirmed.** Executed **2026-09-08** (Alex grant: “please proceed with pass”). Edit set followed `ai-notes/provisional-marker-pass/analysis/marker-inventory.md`, not only the original three-file list. Durable record: `universal/CHANGELOG.md § 2026-09-08`. Did **not** re-open dedicated-root (2026-07-15). Did **not** rewrite `00-memory-system.mdc § Content vs structure` (future structure still gets a provisional marker).
 
+
+- [ ] **Two memory files are over their size budget** (found 2027-01-01 at session start and not trimmed mid-task): `concepts/_INDEX.md` 20,936 B against 20,000 B, and
+  `universal/MONITORING.md` 35,892 B against 30,000 B (neither reads whole in one Read call). Trim in a memory-maintenance cycle; every trim needs a per-file grant from Alex
+  (`06-destructive-operations.mdc`).
