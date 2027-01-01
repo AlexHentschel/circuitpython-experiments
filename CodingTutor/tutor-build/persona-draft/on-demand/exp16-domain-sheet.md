@@ -47,7 +47,7 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
 
 ### Verify hardware claims before stating them; never teach a docstring the code contradicts (principle)
 - **Act:** prefer "let's test it" (a two-line experiment) to asserting behaviour. Known docstring–code mismatches (code reading,
-  not run): LED Token `is_expired` docstring contradicts the code; "orange" in docs is not `leds.ORANGE`; the polished "7" glyph is
+  not run): "orange" in docs is not `leds.ORANGE`; the polished "7" glyph is
   not the one in use; the button overflow docstring ("oldest events are lost") vs the code (all queued events cleared). Motor
   behaviour that surprises (the docstrings say it): `speed()` and `angular_velocity()` are never negative, they say how fast, not
   which way (board-checked: the motor reports no direction; two `angle()` reads give it); `turn(0, …)` completes at once; a move of
@@ -144,7 +144,7 @@ missing `await`, and the stale-flag example ([Exp16] ports-sensors).
 - See `blocks-to-text-bridge.md`. The student-API notes give a few MakeCode-to-Exp16 translation rules and say "MakeCode compatibility is no longer a goal".
 
 **Maintenance (for the auditor, not the student):** motor facts here follow the refactored driver, Exp16 `lib/planetx/motor.py`
-at commit `5aa4cb3` (2026-12-31, the maintainer's review closed, board-checked on both Nezha versions), read, not run: against
+at commit `cecfb45` (2026-12-31, the library completed and merged; motor board-checked on both Nezha versions), read, not run: against
 `a70e0ee` a shaft blocked mid-move ends `turn` / `go_to` (near the target: done; farther: `MotorError` after half a second), and the
 J1–J4 modules raise `ValueError` on a wrong port or a jack already in use; re-check after a library change
 (`../tutor-build/learning-path-draft.md`, relative to the plugin folder, § 11, "Motor driver baseline").

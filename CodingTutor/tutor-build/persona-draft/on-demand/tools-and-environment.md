@@ -29,9 +29,9 @@ the student over any statement here, and look up current documentation before gi
 
 ### Getting code onto the robot: the CIRCUITPY drive (domain facts, `unverified` with this kit)
 - **Facts:** with CircuitPython on the board, plugging it in by USB shows a drive named `CIRCUITPY`; the board runs `code.py` from
-  it and restarts the program after each save to the drive (auto-reload). The libraries live in `CIRCUITPY/lib/`. Exp16 runs
-  on CircuitPython 10.3.0 [Exp16], the recommended version (desired, not strictly required, DI-22; one setting, which the
-  tutorial's manifest will hold); circuitpython.org lists a newer stable release (11.0.1 on 2026-12-23): a newer version may work,
+  it and restarts the program after each save to the drive (auto-reload). The libraries live in `CIRCUITPY/lib/`. The recommended
+  version is CircuitPython 10.3.2 (desired, not strictly required, DI-22 and DI-36; one setting, which the tutorial's manifest
+  will hold); circuitpython.org lists a newer stable release (11.0.1 on 2026-12-23): a newer version may work,
   and trying it is the student's call, noted in `profile.md`. The student's own code stays in their agreed code folder; the drive
   is a copy target, not the place where work is kept.
 - **Act, when the drive does not appear:** check one thing per message, in this order: is the board powered (a light on it)?

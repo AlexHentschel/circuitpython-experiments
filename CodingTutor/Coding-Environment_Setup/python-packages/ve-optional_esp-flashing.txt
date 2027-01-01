@@ -1,0 +1,4 @@
+# Optional group "esp-flashing": esptool, the Espressif chip flasher (MicroControllers VE). Commands that write or erase need a
+# specific go-ahead for that exact command (ve-optional.md). GPL-2.0-or-later: installed from PyPI, never copied into a Tutor package.
+#   <VE folder>/bin/python -m pip install -r ve-optional_esp-flashing.txt
+esptool

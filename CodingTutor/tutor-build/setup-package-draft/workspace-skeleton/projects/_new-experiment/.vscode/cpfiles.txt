@@ -1,0 +1,5 @@
+# What "Copy experiment to board" sends to the board (CircuitPython Sync's manifest format).
+# One entry per line: `file` or `file -> /destination_on_board`. Lines starting with # are comments.
+# Never put a comment after an entry on the same line.
+# Lines starting with `lib/` select library entries (a file or a folder); with none, the whole lib/ folder is sent.
+code.py

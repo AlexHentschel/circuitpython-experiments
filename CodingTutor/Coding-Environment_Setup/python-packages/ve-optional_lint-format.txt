@@ -1,0 +1,4 @@
+# Optional group "lint-format": the Ruff command line. The VS Code Ruff extension works without it (it has a bundled copy).
+#   <VE folder>/bin/python -m pip install -r ve-optional_lint-format.txt
+# Purpose and limits: ve-optional.md
+ruff

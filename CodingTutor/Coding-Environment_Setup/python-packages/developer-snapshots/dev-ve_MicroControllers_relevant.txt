@@ -1,0 +1,11 @@
+# Curated subset of the developer VE MicroControllers (Python 3.13.11): its tools for chips and circuits and the analysis stack it
+# carries, with the versions found on 2026-12-31. The complete record: dev-ve_MicroControllers_2026-12-31_freeze.txt.
+# What was left out and why: developer-snapshots.md
+#   <VE folder>/bin/python -m pip install -r dev-ve_MicroControllers_relevant.txt
+esptool==5.1.0
+schemdraw==0.22
+pyserial==3.5
+numpy==2.4.4
+matplotlib==3.10.9
+pandas==3.0.2
+scipy==1.17.1

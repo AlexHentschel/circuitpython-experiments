@@ -1,0 +1,12 @@
+# Default packages of the Tutor's Python virtual environments (VEs): the student VE (CircuitPython_<python version>_VsCode) and MicroControllers.
+# Install, with the VE's own Python (3.10 or newer, 3.12 or newer recommended):
+#   <VE folder>/bin/python -m pip install -r ve-core_default.txt
+#   <VE folder>/bin/python -m pip install --no-deps -r ve-core_default_no-deps.txt
+# Purpose of each package, pitfalls, references: ve-core_default.md
+# Only circuitpython-stubs is pinned (it follows the CircuitPython version). Everything else takes the newest release: the layer under CircuitPython
+# is the student's to keep current. Versions last tested: tested-versions.md (for information, not enforced).
+circuitpython-stubs==10.3.2
+pyserial
+circup
+pytest
+pytest-asyncio

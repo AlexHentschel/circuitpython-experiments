@@ -1,0 +1,33 @@
+{
+  // Terminal > Run Task. "Copy experiment to board" needs only a plain python3. "Serial console" runs pyserial's miniterm with the
+  // Python interpreter selected in VS Code (Python: Select Interpreter), so that interpreter must have pyserial installed.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Copy experiment to board",
+      "type": "shell",
+      "command": "python3",
+      "args": [".tutor-support/scripts/copy_to_board.py", "${input:experiment}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "reveal": "always", "panel": "dedicated", "focus": true, "clear": true },
+      "problemMatcher": []
+    },
+    {
+      // Without a port name, miniterm lists the serial ports and asks for one (type its number). Leave the console with Ctrl-].
+      "label": "Serial console",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": ["-m", "serial.tools.miniterm"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "reveal": "always", "panel": "dedicated", "focus": true, "clear": true },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "experiment",
+      "type": "promptString",
+      "description": "Name of the experiment folder under projects/ (for example hello-motor)"
+    }
+  ]
+}

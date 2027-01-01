@@ -1,0 +1,5 @@
+# Second part of the default packages. Install with --no-deps: adafruit-circuitpython-typing requires Adafruit-Blinka, which pulls in
+# host-side hardware packages (pyftdi, pyusb, binho-host-adapter, ...) that must not be in these VEs. See ve-core_default.md.
+#   <VE folder>/bin/python -m pip install --no-deps -r ve-core_default_no-deps.txt
+adafruit-circuitpython-typing
+typing_extensions

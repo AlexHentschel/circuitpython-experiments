@@ -1,0 +1,60 @@
+CircuitPython board: enter the UF2 bootloader from software (no buttons)
+=========================================================================
+
+Status: written 2026-12-31 for a BPI-Bit-S2 (ESP32-S2) running CircuitPython 10.x; confirmed on that board the same day (see "Result on the board").
+
+Why
+---
+Updating CircuitPython (or the TinyUF2 bootloader) means copying a .uf2 file onto a drive named BITS2BOOT. That drive exists only while the
+board sits in the UF2 bootloader. The button route is timing-sensitive (double-tap Reset, or Reset then Boot), and the wrong combination
+lands in the ESP32-S2 ROM bootloader, which shows no drive. Asking the running CircuitPython to restart into the bootloader needs no
+timing.
+
+Vocabulary
+----------
+- REPL: the interactive ">>>" prompt of CircuitPython on the board's serial port.
+- TinyUF2: the small bootloader in the board's flash. It shows the BITS2BOOT drive and accepts .uf2 files.
+- ROM bootloader: fixed code inside the chip; no drive, only a serial port (named "ESP32-S2" in USB listings). Not what we want here.
+
+Steps
+-----
+1. Plug the board in by USB. Wait for the CIRCUITPY drive. Close any other program that uses the board's serial port.
+2. Open the serial console (pick one):
+   - VS Code: the CircuitPython extension's serial monitor, or
+   - Terminal, with a Python environment that has pyserial:
+       python -m serial.tools.miniterm <port> 115200
+     where <port> is the board's /dev/cu.usbmodem... name (list it with: ls /dev/cu.usbmodem*). Leave miniterm with Ctrl-].
+3. Click in the console and press Ctrl-C to stop code.py. If it says "Code done running", press any key. The prompt ">>>" appears.
+4. Type these three lines, each followed by Enter:
+
+       import microcontroller
+       microcontroller.on_next_reset(microcontroller.RunMode.UF2)
+       microcontroller.reset()
+
+   The first line loads the module. The second sets a one-shot flag: "after the next reset, start the UF2 bootloader". The third resets
+   now. The console connection drops at this point, which is expected.
+5. After 1 to 3 seconds a drive named BITS2BOOT mounts (matrix purple on this board). Open it: INFO_UF2.TXT names the TinyUF2 version.
+6. Drag the .uf2 file onto BITS2BOOT. The drive disappears by itself, the board restarts, and CIRCUITPY comes back after a few seconds.
+   Do not unplug or eject during that time.
+7. Check boot_out.txt on CIRCUITPY: first line shows the new CircuitPython version.
+
+If something differs
+--------------------
+- CIRCUITPY comes back instead of BITS2BOOT: the flag was not honoured. Repeat step 4 once. If it fails again, use the buttons from the
+  board's documentation page (circuitpython.org/board/<board id>).
+- A serial port named "ESP32-S2" and no drive: the board is in the ROM bootloader (a button combination did that). Press Reset once, wait
+  for CIRCUITPY, and start again at step 2.
+- Use RunMode.UF2. Other run modes (SAFE_MODE, NORMAL) do something else.
+- The flag lasts for one reset. A power cycle clears it.
+
+Notes on the console
+--------------------
+- Backspace did not edit the line correctly in the Cursor IDE terminal running miniterm (2026-12-31; cause not investigated). If a typed line
+  goes wrong, press Ctrl-C and retype it, or use the VS Code serial monitor.
+
+Result on the board
+-------------------
+2026-12-31, BPI-Bit-S2 on CircuitPython 10.0.3, bootloader TinyUF2 0.35.0: the three lines above restarted the board into the UF2
+bootloader; the BITS2BOOT drive mounted and INFO_UF2.TXT read "TinyUF2 Bootloader 0.35.0 ... Model: Banana Pi BPI-BIT-S2 ... Flash Size
+0x002C0000". (An earlier attempt the same day returned straight to CIRCUITPY; the cause was not established. A line damaged by the backspace problem
+above is one candidate.)

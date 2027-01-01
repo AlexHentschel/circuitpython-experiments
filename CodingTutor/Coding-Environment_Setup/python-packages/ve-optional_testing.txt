@@ -1,0 +1,4 @@
+# Optional group "testing": coverage measurement on top of the core set's pytest (student VE or MicroControllers). Needs the student's yes first.
+#   <VE folder>/bin/python -m pip install -r ve-optional_testing.txt
+# Python 3.11 or newer (coverage). Purpose and limits: ve-optional.md
+coverage

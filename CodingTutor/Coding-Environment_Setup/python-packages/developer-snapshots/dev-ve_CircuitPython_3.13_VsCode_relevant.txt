@@ -1,0 +1,13 @@
+# Curated subset of the developer VE CircuitPython_3.13_VsCode (Python 3.13.11): what its CircuitPython work uses, with the versions
+# found on 2026-12-31. The complete record: dev-ve_CircuitPython_3.13_VsCode_2026-12-31_freeze.txt. What was left out and why: developer-snapshots.md
+#   <VE folder>/bin/python -m pip install -r dev-ve_CircuitPython_3.13_VsCode_relevant.txt
+#   <VE folder>/bin/python -m pip install --no-deps adafruit-circuitpython-typing==1.12.3 typing_extensions==4.15.0
+circuitpython-stubs==10.3.0
+circup==3.1.0
+pyserial==3.5
+pytest==9.1.1
+pytest-asyncio==1.4.0
+coverage==7.18.1
+# Not active: the Jupyter route to a board (pulls in the large Jupyter dependency tree). jupyterlab 4.5.4 is on PyPI; circuitpython_kernel
+# 0.3.2 is not (PyPI has 0.1.0 and 0.2.0): it was installed from https://github.com/adafruit/circuitpython_kernel (not re-tried).
+# jupyterlab==4.5.4

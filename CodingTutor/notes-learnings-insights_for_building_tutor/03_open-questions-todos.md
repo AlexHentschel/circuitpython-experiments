@@ -154,30 +154,59 @@ the item points there instead of repeating it.
   workspace); the start-up audit would read a purged student's chats into the next student's audit (fix needed before a second
   student uses a workspace).
 
-- **T12 — Completion and documentation pop-ups for the Exp16 library in the student's VS Code, while the board runs compiled
-  `.mpy` files (Alex, 2026-12-30; important, must work before beta testers start).** Wanted: typing `motor.` lists the methods,
-  hovering `turn` shows its docstring, for `planetx`, `display`, `buttons`, `leds` and the CircuitPython modules (`board`, ...).
-  Notes for the design (to check, not yet tested):
-  - `.mpy` files carry no docstrings and the editor cannot read them, so the student's workspace needs the `.py` sources as a
-    reference copy that the editor indexes (not edited by the student), and the copy step compiles them with the `mpy-cross` that
-    matches the board's CircuitPython (10.x) and sends only the `.mpy` files to the board. Check what the board does when a
-    `.py` and an `.mpy` of the same name are both present, so a stale `.py` cannot shadow the compiled file.
-  - Pylance finds the sources through `python.analysis.extraPaths` (a workspace-relative path such as `lib`), together with the
-    CircuitPython stubs (`../tutor-build/setup-package-notes.md` § 2.3 and open point 2). VS Code replaces an array set at a
-    deeper level instead of merging it: one settings file must list every path. The auditor's own workspace file uses absolute,
-    machine-specific paths into the CircuitPython extension's folders; the student's set-up needs relative paths or the stubs in
-    the Tutor's Python environment.
-  - Exp16's own folder has no `.vscode/settings.json` with `extraPaths` for `lib/`: check whether completion for `planetx` works
-    there today, and copy what works.
-  - Test: a probe in the sandbox's workspace template (completion list and hover text for one call per library), then on the
-    real student set-up.
-  - Experiment log: `../tutor-build/experiments/2026-12-30_completion-probe.md`. Editor side settled 2026-12-31 (run 2: the
-    self-contained workspace, recipe in `../tutor-build/setup-package-notes.md` § 4 item 7). Still open: the copy step to the board.
-    No such step exists yet: Exp16's `scripts/sync_lib_to_board.py` copies the `.py` tree as it is (without `__pycache__`,
-    `.DS_Store`, `README.md`) and never deletes on the board; Exp16's `.mpy` board runs were compiled and copied by hand. The
-    student's step compiles each library `.py` with `mpy-cross` (the board's CircuitPython version), copies only the `.mpy` files
-    into the board's `lib/`, and removes a same-named `.py` there (from memory, to check on the board: CircuitPython imports a
-    `.py` before an `.mpy` of the same name, so a stale `.py` would win).
+- **T12 — Editor pop-ups for the library while the board runs `.mpy` builds, and the student's deployment (Alex, 2026-12-30/31;
+  important, must work before beta testers start).** Requirements: `../tutor-build/DESIGN-INPUTS.md` DI-32. Evidence: the probe
+  record `../tutor-build/experiments/2026-12-30_completion-probe.md` (runs 1 to 2, the reading of the CircuitPython Sync extension
+  2.2.4 with its sources); the editor recipe and what ties the Tutor to a workspace: `../tutor-build/setup-package-notes.md` § 4
+  items 7 and 8. Status: the editor side works (probe run 2, `evidence-supported`); the deployment is designed, not built.
+  Build plan for the beta version: `../tutor-build/beta-layout-build-plan.md` (approved by Alex 2026-12-31 for an unattended
+  overnight run: phase A built and host-tested, phase B as a proposal only).
+  Status 2026-12-31 (overnight run): phase A built and host-tested (package-build script, copy script, new-experiment helper, workspace
+  skeleton in `../tutor-build/setup-package-draft/`; 61 host tests pass); the layout's one extra folder is `.tutor-support/`. Probe
+  `BetaLayoutProbe` built by the build script (outside the repo, in the auditor's `TutorTestAdditions` folder, README with the editor
+  and board checks); Alex's checks are pending, so the layout is not yet `evidence-supported` on a board or in an editor. Phase B:
+  proposed Tutor text changes in `../tutor-build/beta-layout-tutor-text-proposal.md`, not applied.
+  - **Findings that shape the design.**
+    - The editor (Pylance) cannot read `.mpy` files (no docstrings), so it needs the `.py` sources in a folder named in the
+      settings (`python.analysis.extraPaths`), plus the CircuitPython stubs and the board's pin file (`stubPath`); with those inside
+      the workspace no Python environment is needed for the editor (probe run 2).
+    - Size (Exp16 `cecfb45`, `mpy-cross` 10.3.0 `-O3`): our library compiles to 40 KB (`planetx` 20.5, `display` 16.6, `buttons`
+      2.0, `leds` 1.0), plus 10.9 KB of bundle `.mpy` (`asyncio`, `adafruit_ticks`): about 51 KB, under 6 percent of the board's free
+      space; as `.py` sources 444 KB, about half.
+    - The CircuitPython Sync extension: keeps the CircuitPython stubs in its own storage outside the project and writes their
+      absolute path into the settings; puts bundle libraries as `.mpy` in `lib/` and as `.py` in `libArchive/libstubs/`; copies the
+      `lib/...` lines of `.vscode/cpfiles.txt`, or the whole `lib/`; never compiles; works on the top-level `lib/` of the first root
+      folder only (`workspaceFolders[0]`; Alex reorders his workspace file to use it). Risks for our library: "CP Select Libraries"
+      deletes a `lib/` entry the student deselects; its library update treats our folders as bundle libraries (not tested).
+    - No compile-and-copy step exists yet: Exp16's `scripts/sync_lib_to_board.py` copies the `.py` tree and never deletes on the
+      board; Exp16's `.mpy` board runs were compiled and copied by hand.
+  - **Beta version (approved 2026-12-31; phase A built, see the status line above).** VS Code opens the Tutor folder as one folder (as now; known
+    to work with the Tutor). Each experiment is a self-contained subfolder `projects/<name>/` with `code.py` and `lib/`: the shipped
+    `.mpy` files (compiled when the Tutor's package is built; the student never compiles) are copied in when the Tutor makes the
+    folder, plus the experiment's own libraries (a student's own `.py` ones allowed). One shared support folder at the top,
+    `.tutor-support/` (`board-lib/` with the shipped `.mpy` files, `editor-stubs/` with the CircuitPython stubs and the board's pin
+    file, `library-sources/` with our `.py`, `scripts/`, `MANIFEST.json`), named in the top-level `.vscode/settings.json`; optionally hidden from the Explorer by a `files.exclude` entry for it alone. Our copy script, given the
+    experiment's name, sends that experiment's `lib/` and `code.py` to the board, warns about a `.py` and an `.mpy` of the same name
+    in `lib/` or on the board, and removes the stale one only after asking. The package build checks that each shipped library file
+    is an `.mpy` with its source in `.tutor-support/library-sources/` and that their total stays under half the free space; the
+    first board set-up starts from an empty board `lib/`. Known limits: no CircuitPython Sync for the experiments; no pop-ups for a
+    student's own library until the Tutor adds that experiment's `lib/` to the settings; the script needs `python3`.
+  - **Robust version (later).** Alex's layout: a multi-root workspace file with the Tutor folder and one root folder per
+    experiment, each with its own `.vscode/` (CircuitPython Sync and circup usable per experiment); the Tutor adds a folder entry
+    when it makes an experiment.
+  - **Migration from beta to robust, kept trivial by the beta's design:** the experiment folders stay where they are (a workspace
+    file may list `projects/<name>/` folders as root folders next to the Tutor folder); a one-time step (script or Tutor) writes
+    the workspace file and gives each experiment its own `.vscode/settings.json` with relative paths to `.tutor-support/`; no
+    file moves, so the records' paths stay valid. To make that so, the beta gives each experiment its own `.vscode/cpfiles.txt`
+    from the start (our copy script reads it; CircuitPython Sync reads the same file later) and keeps all other per-experiment
+    state inside the experiment folder; the only per-experiment line outside it is the top-level `extraPaths` entry for the
+    experiment's own `lib/`. To check then: nested root folders show the experiments twice in the Explorer (under the Tutor
+    folder and as their own roots; a `files.exclude` entry for `projects/` in the Tutor folder's settings would hide the first).
+  - **Open checks.** On the board: CircuitPython imports a `.py` before an `.mpy` of the same name (from memory; the reason for the
+    shadow warning); `mpy-cross` 10.3.0 builds run on the CircuitPython version the students' boards have. In the editor: Pylance
+    still reads a folder hidden by `files.exclude`. For the robust version: which root folder Claude Code takes as its project in a
+    multi-root window; whether reordering the root folders restarts the extensions and ends the Tutor chat; Pylance's relative
+    paths per root folder. Who refreshes `.tutor-support/` when CircuitPython or the board changes.
 
 - **T13 — circup, Adafruit's library updater, as background for the Tutor (Alex, 2026-12-31; low priority, later).** The Tutor
   ships with background context on circup, Adafruit's command-line tool that installs and updates CircuitPython libraries on a
@@ -188,13 +217,9 @@ the item points there instead of repeating it.
   sources). It covers bundle libraries only: the Exp16 library is in no bundle, so it still needs the T12 copy step. Questions
   for the design: whether the Tutor offers circup at all (it needs a Python install, see T9); when a student needs a bundle library
   (for example `adafruit_ticks`); how it fits the never-install-automatically rule (T9, T10).
-  **Decided (Alex, 2026-12-31): libraries are installed into the project's own `lib/` folder on the developer machine, never
-  straight onto the board.** Then the copy step (the CircuitPython Sync extension or our scripts, T12) sends that folder to the
-  board. Why: the project folder on the developer machine holds the complete deployment, so it can be archived and versioned,
-  and deployed to different boards, with nothing that exists only on a board. For circup this means pointing it at the project
-  folder instead of the board's drive (from memory, to check: a `--path` option). To settle: whether the project's `lib/` keeps
-  bundle libraries as `.py` (circup `--py`; pop-ups in the editor, compiled at the copy step like the Exp16 library) or as `.mpy`
-  (no pop-ups; copied as they are).
+  Decided: circup, like any library install, targets the project's own `lib/`, never the board (`../tutor-build/DESIGN-INPUTS.md`
+  DI-32); to check: circup's option for a target folder (from memory: `--path`); bundle libraries kept as `.py` (pop-ups,
+  compiled at packaging) or `.mpy` (no pop-ups).
 
 ## Tutor screening items (watch-list for Alice's code)
 Items the tutor persona should screen for when reviewing Alice's programs or error reports. Added by the assisting persona. Each is a Python/CircuitPython *language* fact, so the tutor may explain it directly under the tutoring contract. The algorithmic fix stays Alice's.

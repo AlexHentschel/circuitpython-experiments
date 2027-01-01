@@ -1,0 +1,6 @@
+# Optional group "numerics": data analysis of logged sensor data (MicroControllers VE). About 298 MB.
+#   <VE folder>/bin/python -m pip install -r ve-optional_numerics.txt
+# Python 3.12 or newer for the newest scipy. Purpose and limits: ve-optional.md
+-r ve-optional_plotting.txt
+pandas
+scipy

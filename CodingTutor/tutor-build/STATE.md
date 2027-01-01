@@ -109,6 +109,20 @@ Canonical design questions: `../notes-learnings-insights_for_building_tutor/03_o
    (21 %) before; the two left list `/Volumes` (outside the workspace). The audit's session-tag lever
    stopped at its cap (precision up to 0.80, recall down to 0.47; the plugin's audit unchanged; next fix named in
    `experiments/2026-12-26_batch7-tests.md` § 1).
+2b. **Editor pop-ups and deployment (T12, DI-32):** the beta layout is built and host-tested (2026-12-31 overnight run, Alex's
+   go-ahead): one Tutor folder, self-contained experiment subfolders (`code.py`, `lib/` of `.mpy` files, `.vscode/cpfiles.txt`), one
+   hidden support folder `.tutor-support/`, our copy script per experiment, a "Serial console" task. Ready for Alex: the probe
+   `BetaLayoutProbe-CP10` in his `TutorTestAdditions` folder (the pinned CircuitPython 10.3.2 stack): its README holds the editor check
+   (about 5 minutes) and the start prompt for a Claude Code chat without the persona, which runs the user-flow experiments E00 to E10
+   from the probe's `agent-kit/` with Alex's hands (about 40 to 60 minutes; either board, once both are on 10.3.2 with TinyUF2 0.36.0) and
+   writes a records bundle to `agent-records/`; the planning AI then checks that bundle and carries the results here. Kept as they
+   are: the first probe `BetaLayoutProbe` (10.3.0 stack) and the 11.0.1 variant `BetaLayoutProbe-CP11`. Build plan `beta-layout-build-plan.md`; sources, scripts and
+   host tests in `setup-package-draft/`; the proposed Tutor text changes (not applied, waiting for the checks and his review) in
+   `beta-layout-tutor-text-proposal.md`.
+2c. **CircuitPython 11 evaluation (2026-12-31, before the beta-tester set-up):** host phase done (`mpy-cross` 11.0.1 gives
+   byte-identical `.mpy` for Exp16 `lib/`, build tests pass, bundle and stubs available); board phase on a second board done:
+   the beta stays on 10.3.x and pins 10.3.2 (DI-36); the pin change was made on 2027-01-01. Record, runs and tracker:
+   `experiments/2026-12-31_cp11-evaluation.md`.
 3. **After the session:** analysis of its transcript and checklist; fixes; the plugin move (go-ahead above), which also gives each
    rule one home: the plugin skill holds what the Tutor does, the draft keeps the reasons and evidence and points to it (until then,
    the curriculum draft and the plugin's condensed `learning-path` skill are edited as a pair, same meaning in both); then Phase D (freeze as

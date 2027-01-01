@@ -6,7 +6,7 @@ tutorials. **This is the setup snapshot; the tutor is not yet designed.**
 
 ## 0. One line
 Develop an AI **tutor persona** that runs live in VS Code with the Claude Code extension and teaches an 11–14-year-old student persona,
-**Alice**, to program embedded projects in **CircuitPython** (10.3.0) on a BPI-Bit-S2 board (ESP32-S2, micro:bit form factor) with an
+**Alice**, to program embedded projects in **CircuitPython** (10.3.2) on a BPI-Bit-S2 board (ESP32-S2, micro:bit form factor) with an
 Elecfreaks Nezha2 breakout + PlanetX modules (the Exp16 stack) — optimizing for *how she thinks*, not for finished programs. The
 field test targets a small group of more advanced students; Alice remains the design persona.
 

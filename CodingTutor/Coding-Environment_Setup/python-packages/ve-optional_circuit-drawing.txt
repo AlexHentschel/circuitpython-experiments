@@ -1,0 +1,4 @@
+# Optional group "circuit-drawing": wiring and circuit diagrams written as Python code (MicroControllers VE). About 2 MB.
+#   <VE folder>/bin/python -m pip install -r ve-optional_circuit-drawing.txt
+# Purpose and limits: ve-optional.md
+schemdraw

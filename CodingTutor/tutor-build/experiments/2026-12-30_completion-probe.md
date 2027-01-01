@@ -124,41 +124,60 @@ actually used and any step that was needed beyond the README.
 - Fixed in passing: the design note dropped from the old `Emojis` / `Arrows` comment (the bulk arrays keep the slots in a fixed order,
   they do not share bytes) is back, in the `icon_sets.py` docstring.
 
-## 5. Open points and decisions
+### Background: how the CircuitPython Sync extension handles stubs and libraries (read 2026-12-31)
 
-- The student set-up cannot use an absolute interpreter path: options are the Tutor's dedicated Python environment selected once
-  ("Python: Select Interpreter", remembered per workspace), or stubs placed in the workspace and listed in `extraPaths` (no
-  environment needed). To decide after run 1.
-- VS Code replaces, not merges, a `python.analysis.extraPaths` list set at a deeper level: the student's workspace must have one
-  settings file that lists every path.
-- If the predicted risk shows: an editor-only fix in `display/__init__.py` (for example a `TYPE_CHECKING` import of the same
-  names), to propose to the library's maintainer; not changed here.
-- `Emojis.` / `Arrows.` completion: needs the names written out in the code, for example explicit classes in `display/core.py`
-  (`class Emojis:` with `HEART = ...` per name) and a host test that checks them against `EMOJI_NAMES` / `ARROW_NAMES`, so the two
-  lists cannot drift. Library change: the auditor's go-ahead needed; not changed.
-  Board cost, measured on a cut-down copy (scratch modules, `mpy-cross` 10.3.0 `-O3`; icon bytes and `Icon` stubbed): the loop
-  version with its two name tuples 823 B, an explicit-class version without the tuples 1126 B, so about 300 B more in the `.mpy`
-  file on the board; with the name tuples also kept, a little more. RAM after import: not measured; the class contents are the same
-  either way, and the class-building code is discarded once the module has loaded. Editor-only alternative, with no cost on the board:
-  a `.pyi` stub that lists the names, shipped in the workspace and not copied to the board (the same host-test guard).
-  The auditor (2026-12-31): the board's drive has slightly over 900 KB free, to be shared by student code and further libraries;
-  the 300 B extra of the explicit classes is acceptable.
-  Applied 2026-12-31 (the auditor's go-ahead): `Emojis` / `Arrows` written out in Exp16 `lib/display/core.py`, host test
-  `test_icon_namespace_matches_the_name_list` in `tests/test_display_core_host.py`; suite 1684 passed. Real compiled size: `core.mpy`
-  7625 -> 8414 B (+789 B, more than the cut-down estimate: the names are now stored in `core.mpy` as well as in `icons.mpy`'s name
-  tuples). Then moved, at the auditor's choice, into a new file `lib/display/icon_sets.py` (`core.mpy` 7320 B + `icon_sets.mpy`
-  1143 B, against 7625 B before: +838 B in all). The probe's `lib/display/` got `core.py`, `icon_sets.py`, `icons.py`,
-  `__init__.py`; check 5b (`Emojis.` completion) to re-run.
-- The student's workspace needs the board's pin stub: a `typings/board/__init__.pyi` copied from `board_definitions/<board>/`
-  for the student's board (ships with the workspace, needs no change to any Python environment). To confirm in run 1c.
+Source: the extension's own code, `padgettholdings.circuitpythonsync` 2.2.4 (installed in the auditor's Cursor only, not in his
+VS Code), `dist/extension.js` and `package.json`; read, not run.
+
+- **CircuitPython stubs:** "CP Install or Update Libraries and Stubs" downloads the `circuitpython-stubs` release for the set
+  CircuitPython version from PyPI and unpacks it into the extension's global storage, outside the project (on the auditor's
+  machine: Cursor's `User/globalStorage/padgettholdings.circuitpythonsync/stubs/circuitpython_stubs-10.1.3`). It then adds that
+  folder's absolute path to the workspace setting `python.analysis.extraPaths` (in Cursor `cursorpyright.analysis.extraPaths` and
+  `python.autoComplete.extraPaths`; in VSCodium `basedpyright.analysis.extraPaths`), merged with the entries already there.
+- **Board pins:** "CP Select Board" copies `board_definitions/<board>/__init__.pyi` to `board.pyi` in the same folder and adds
+  that folder to `extraPaths`, so `import board` finds the board's pins (the same effect as the probe's `typings/board/`).
+- **Bundle libraries:** it downloads both Adafruit bundles (`.py` and `<version>.x-mpy`) into a `libArchive/` folder in the
+  project; the `.mpy` builds of the chosen libraries (with their dependencies) go into the project's `lib/`; their `.py` sources
+  go into `libArchive/libstubs/`, which it adds to `extraPaths`. The same two-folder split as the proposal in to-do T12.
+- **The lib folder** is the project's top-level folder named `lib` (any letter case); there is no setting for another name.
+- **"CP Copy Libs to Board":** copies the `lib/...` entries listed in the manifest `.vscode/cpfiles.txt` (lines starting with
+  `lib/`); with none listed, the whole `lib/` folder after a warning. It does not compile: the code never calls `mpy-cross`.
+- **Risks for our library, to check before students use the extension:** "CP Select Libraries" lists every entry of `lib/`
+  (ours as version "unknown") and deletes from `lib/` an entry the student deselects; the library update treats every entry
+  of `lib/` as a bundle library, so our `planetx`, `display`, `buttons`, `leds` may give an error or be skipped (not tested).
+- **Where in the code** (minified, so by string and method name): settings keys `python.analysis.extraPaths`,
+  `cursorpyright.analysis.extraPaths`, `basedpyright.analysis.extraPaths`; stub download from `https://pypi.org/pypi/circuitpython-stubs/json`
+  into `globalStorageUri/stubs` (method `installStubs`, folder renamed `circuitpython-stubs*` to `circuitpython_stubs*`); board file
+  in method `createBoardStubExtraPath` (copies `<board>/__init__.pyi` to `<board>/board.pyi`, returns the folder); libraries in
+  method `updateLibraries` (bundle name `adafruit-circuitpython-bundle`, archive folder `libArchive`, editor folder `libstubs`,
+  release URL `https://github.com/adafruit/Adafruit_CircuitPython_Bundle/releases/download`); the lib folder in function `Cb`
+  (top-level folder named `lib`); manifest lines in the `cpfiles.txt` parser (`startsWith("lib/")` marks a lib entry); messages
+  "WARNING! Entire lib folder will be copied, continue?" and "No lib folders/files selected, entire lib folder will be copied,
+  continue?". The extension's README only says Pylance is "augmented by library and board stub definitions". Repository:
+  `https://github.com/padgettholdings/circuitpythonsync` (not read).
+- **Why `board.pyi`:** the extension puts its stub folder on `extraPaths`, where `board_definitions/<board>/__init__.pyi` would be
+  found as a module named after the board, not as `board`; a `board.pyi` file in that folder, with the folder on `extraPaths`, is
+  found as `board`. The probe's `typings/board/__init__.pyi` is the same thing in package form (`typings/` is Pylance's stub
+  folder): nothing is missing. Why the stubs live outside the project (inferred, not stated in the code): one download per
+  CircuitPython version for all projects, and a switch of version or board only rewrites the paths.
+
+## 5. Decisions and open points
+
+- **Editor set-up for students:** the self-contained workspace of run 2 (the library's `.py` sources, the CircuitPython stubs and
+  the board's pin file inside the workspace; no Python environment needed for the editor). The student layout, the deployment and
+  the open checks: to-do T12 in `../../notes-learnings-insights_for_building_tutor/03_open-questions-todos.md`; Alex's requirements:
+  `../DESIGN-INPUTS.md` DI-32.
+- VS Code replaces, not merges, a `python.analysis.extraPaths` list set at a deeper level: one settings file must list every path.
+- **`Emojis` / `Arrows` completion** needed the names written out in code. Done 2026-12-31 with the auditor's go-ahead: Exp16
+  `lib/display/icon_sets.py` (committed in `cecfb45`), checked against `EMOJI_NAMES` / `ARROW_NAMES` by the host test
+  `test_icon_namespace_matches_the_name_list` in `tests/test_display_core_host.py`. Board cost: `core.mpy` 7625 B before, `core.mpy`
+  7320 B plus `icon_sets.mpy` 1143 B after (+838 B; the names are stored there as well as in the name tuples of `icons.mpy`); a cut-down
+  estimate had given +300 B. The auditor: the drive has slightly over 900 KB free, shared with student code and further libraries;
+  the cost is acceptable. Considered and not taken: an editor-only `.pyi` stub listing the names (no board cost, one more file to ship).
+- **Docstring code examples** are Markdown-fenced (§ 4, run 1): VS Code renders indented reStructuredText blocks as plain text.
+- **Not pursued:** shipping the library as `.pyi` stubs instead of `.py` sources (signatures and docstrings only, for example from
+  mypy's `stubgen --include-docstrings`). Gains: a smaller folder, no implementation in the workspace. Costs: Cmd-click opens the stub,
+  so a curious student cannot see how a call works; a generator step on every library change; a stale stub shows wrong pop-ups.
 - Ruff as a recommended extension for students (it flags blocking calls in async code): a candidate for the set-up help (T5).
-- Library as `.pyi` stubs in `typings/` instead of `.py` sources in `lib/` (compared, not built): each module becomes signatures
-  plus docstrings, no bodies (generated, for example with mypy's `stubgen --include-docstrings`, then checked). Gains: no library code
-  in the workspace, a smaller folder, the student cannot open the implementation by accident. Costs: Cmd-click opens the stub, not
-  the code (a curious student cannot look at how a call works); a generator step on every library change; a stub that
-  drifts from the code shows wrong pop-ups; `Emojis` would still need its names written out in the stub. Not pursued unless run 2
-  shows a reason.
-- Status: `evidence-supported` (run 1c with the Python environment, run 2 self-contained: all checks pass on the auditor's machine;
-  one machine, one VS Code and Pylance version). Decision for the student set-up: the self-contained workspace of run 2 (no Python
-  environment needed for the editor). Next: the student
-  set-up without machine-specific paths (first point of this section), then one probe of that set-up.
+- Status: `evidence-supported` (run 1c with the Python environment, run 2 self-contained: all checks pass on the auditor's
+  machine; one machine, one VS Code and Pylance version).

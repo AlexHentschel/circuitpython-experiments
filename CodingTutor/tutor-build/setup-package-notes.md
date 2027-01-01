@@ -109,3 +109,16 @@ and do not go into the student guide.
    `circuitpython_typing` package and the student's board pin file as `typings/board/__init__.pyi`, about 1 MB; its
    `.vscode/settings.json` sets `extraPaths: ["lib"]`, `stubPath: "typings"` and `ignore: ["lib", "typings"]`; any Python
    interpreter works for the editor. Still to settle: who refreshes `typings/` when CircuitPython or the board changes.
+8. What ties the Tutor to a workspace (read on the auditor's test set-up, 2026-12-31): (a) a VS Code profile's
+   `claudeCode.environmentVariables` sets `CLAUDE_CONFIG_DIR` (absolute path) for every folder opened in that profile; (b) in that
+   config folder, `plugins/installed_plugins.json` records the project-scope install with the workspace's absolute path
+   (`projectPath`) and the cached plugin copy (`plugins/cache/<marketplace>/tutor/<version>/`); `plugins/known_marketplaces.json`
+   records the marketplace source folder by absolute path; (c) the workspace's `.claude/settings.json` switches the plugin on
+   (`enabledPlugins`, no path); (d) Claude Code keeps the chat transcripts under `projects/<workspace path with / as ->` in the
+   config folder, which the start-up audit reads; (e) permissions approved during a session can hold absolute paths in
+   `.claude/settings.json` (`additionalDirectories`, an approved `mkdir`). Consequences: open the workspace folder itself (the
+   folder VS Code opens is Claude Code's project); renaming or moving the workspace needs the plugin installed again with
+   project scope from the new place (whether a stale `projectPath` alone disables it: not tested), the absolute permission
+   entries fixed, and leaves the old chats under the old key (no `/resume`, the audit does not see them); moving the config
+   folder means changing the profile setting and installing again. The package's install step should avoid absolute paths in
+   the workspace's own files where it can.

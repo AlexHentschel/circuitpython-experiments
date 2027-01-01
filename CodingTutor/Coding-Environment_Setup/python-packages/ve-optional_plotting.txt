@@ -1,0 +1,5 @@
+# Optional group "plotting": graphs of sensor readings (student VE or MicroControllers). About 118 MB. Needs the student's yes first.
+#   <VE folder>/bin/python -m pip install -r ve-optional_plotting.txt
+# Python 3.12 or newer for the newest numpy; pip picks an older release on 3.11. Purpose and limits: ve-optional.md
+numpy
+matplotlib

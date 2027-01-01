@@ -27,7 +27,12 @@ sees well-being notes, the real-world session, the plugin move and its pre-move 
 extensions, editor settings, two layers of directions · DI-28 the records warning is desired, the Keeper challenge's public extent, a
 non-commercial licence · DI-29 the developer pre-test: allow-list approved, manual permission mode · DI-30 motor driver: a plain
 `start()`, an error for `start()` during the drive home · DI-31 the motor curriculum follows the refactored driver; `go_to` and
-`set_zero()` taught as fundamentals; the plugin updated before the pre-test; an overnight test only on the auditor's go-ahead
+`set_zero()` taught as fundamentals; the plugin updated before the pre-test; an overnight test only on the auditor's go-ahead · DI-32
+the student's editor support and deployment: pop-ups for the library, only `.mpy` on the board, self-contained experiments, one
+Tutor for all of them · DI-33 the Python interpreter is a fixed, portable Miniconda outside the system tools, pinned on purpose · DI-34
+CircuitPython 11.0.1 as the target version of the whole stack (superseded by DI-36) · DI-35 only the
+CircuitPython stubs are pinned; quick tests and timings are a Tutor ability, a maintained test suite is out of scope · DI-36 the beta stays on
+CircuitPython 10.3.x and pins 10.3.2
 
 ## DI-1 Public, runnable from a public checkout (Alex, 2026-12-21)
 
@@ -437,7 +442,7 @@ default underneath.)
   wiping, updating or overwriting the board does not count as a destructive operation. Board deployments are under the student's
   authority, so the student's explicit go-ahead is a prerequisite anyway; exceptions can be made where asking would otherwise
   majorly undermine the learning progress.
-- **Firmware version.** CircuitPython 10.3.0 is desired, not strictly required. This Tutor preference must be easy to change in
+- **Firmware version.** CircuitPython 10.3.2 is desired, not strictly required (DI-36). This Tutor preference must be easy to change in
   one central place, to keep up with new CircuitPython releases.
 - **Supervisor.** The supervisor is close by for the first flash. Once the workflow is established and the student has done it a
   few times, the student works autonomously without a supervisor standing by (self-directed learning and experimenting).
@@ -762,3 +767,84 @@ Decided for the motor driver review (Exp16 `lib/planetx/motor.py`); no code chan
   held-shaft bullet, M1 to M3, a `hardware` label in the auditor observations; the vendor wiki names temperature, blocking and
   voltage protection with no limits stated; the domain sheet also lists the vendor pages, for specs, wiring and pictures, never
   for code).
+
+## DI-32 The student's editor support and deployment (Alex, 2026-12-30/31)
+
+- **Completion and documentation pop-ups for the library are required before beta testers start**: typing `motor.` lists the
+  methods, hovering `turn` shows its docstring, for the Exp16 library (`planetx`, `display`, `buttons`, `leds`) and the
+  CircuitPython modules, while the board runs `mpy-cross` builds.
+- **Full Python sources ship with the Tutor; only the compiled `.mpy` files are deployed to the board.** The student deploys with
+  the CircuitPython Sync extension or with scripts the Tutor provides.
+- **Libraries are installed into the project's own `lib/` folder on the developer machine, never straight onto the board**
+  (circup too), and deployed from there: the project folder holds the complete deployment, so it can be archived, versioned and
+  deployed to different boards, with nothing that exists only on a board.
+- **A student may keep small libraries of their own in `lib/` as `.py`.** The shipped libraries take at most half of the board's
+  free space (slightly over 900 KB on the BPI-Bit-S2), leaving room for student code and further libraries.
+- **Few extra folders in the student's workspace:** one preferred, two acceptable, never more; "typings" is too ambiguous a name.
+  VS Code's Explorer shows dot folders, which is wanted: the student may edit `.vscode/cpfiles.txt`.
+- **Target layout, as in Alex's own CircuitPython folder:** several self-contained experiment folders (copying an experiment's `lib/`
+  and `code.py` to the board by hand runs it, on the right CircuitPython version), and one Tutor shared across them ("back then we
+  did ..."; the Tutor is multi-project). Alex's own set-up puts the experiment he works on at the top of his multi-root workspace
+  file, so that CircuitPython Sync serves it.
+- **A pragmatic version for the beta testers first**, built without significant involvement from Alex, even if a bit brittle; a
+  more robust version later if needed. The Tutor ships later with background on circup (to-do T13).
+- AI note: the analysis, the measurements, the beta plan and the open checks are in to-do T12
+  (`../notes-learnings-insights_for_building_tutor/03_open-questions-todos.md`); the probe runs and the reading of the
+  CircuitPython Sync extension are in `experiments/2026-12-30_completion-probe.md`; the editor recipe and what ties the Tutor to a
+  workspace are in `setup-package-notes.md` § 4 items 7 and 8.
+
+## DI-33 The Python interpreter is a fixed, portable Miniconda, pinned on purpose (Alex, 2026-12-31)
+
+- Miniconda is used as a small stand-alone base Python interpreter that stays fixed and lives outside the system-managed tools
+  (not the Python of Apple's Command Line Tools, not a package manager's Python). This is deliberate: Python versions stay clearly
+  pinned and are not updated automatically, because automatic updates are a frequent source of breakage and new incompatibilities.
+- The working environments are virtual environments made from it (`python -m venv`, one per purpose, in `~/Development/Python/PythonVEs/`),
+  named `CircuitPython_<python version>_VsCode` (for example `CircuitPython_3.14_VsCode`; the number is the Python version) and
+  `MicroControllers`; the Miniconda itself sits in `~/Development/Python/PythonDistros/<name>` (for example
+  `Miniconda_python3.14_26.10.0`). Package lists and rules: `../Coding-Environment_Setup/PYTHON-ENVIRONMENTS_OVERVIEW.md`.
+- AI note (`unverified` inference from the above): treat the interpreter as a decision, not as something to modernize; Miniconda's own
+  package manager (`conda` environments, `conda update`) is not used; a new Python version means a new Miniconda folder and a new VE named
+  with that version, the old one kept until the student agrees to remove it. Alternatives (the python.org installer, uv) were looked at in
+  the 2026-12-31 research and are not proposed.
+
+## DI-34 CircuitPython 11.0.1 is the target version of the whole stack (Alex, 2026-12-31)
+
+Status: **superseded by DI-36** (2027-01-01). The text below is the decision as it stood on 2026-12-31.
+
+- Alex: in general, work towards CircuitPython 11.0.1 (the current stable release for the BPI-Bit-S2, https://circuitpython.org/board/bpi_bit_s2/);
+  the Python package lists were already written for it, and the other parts of the stack move towards it too. Track the dependencies, the
+  legacy places and the open to-dos on the way.
+- This sets the **recommended** version that DI-21 and DI-22 keep in one place (desired, not strictly required). The tracker of every place
+  that still names 10.x, with its state and open step, is `experiments/2026-12-31_cp11-evaluation.md` § 3.1; the board test plan in § 5 of
+  that record is how the 11.0.1 behaviour on the board gets confirmed.
+- AI note (`unverified` inference): facts measured on 10.3.0 stay valid for 10.3.0 and keep that label; a place changes only where it names
+  the recommended version, and a re-measurement on 11 is added as its own line.
+- Alex (2026-12-31, follow-up): parts of the work outside the current focus will be updated eventually too; an AI working on one part does
+  not chase the other parts, it records what it finds in the tracker.
+- Alex (2026-12-31, follow-up): Experiment 16 stays as it is, on 10.3.0. The Tutor's own deployment stack is the one that works on 11.0.1 from
+  the start; the aim is that the first beta runs on 11.0.1.
+
+## DI-35 Package policy: pin only the CircuitPython stubs; the Tutor may run quick tests, not maintain a suite (Alex, 2026-12-31)
+
+- Only `circuitpython-stubs` is pinned (`==` the CircuitPython version). Every other Python package takes the newest release: the software
+  under CircuitPython, where an experiment begins, is the student's to keep current, so one Python environment serves several CircuitPython
+  versions and nobody fights over a version of `pytest` or `circup`. Tested versions are recorded for information, not enforced
+  (`../Coding-Environment_Setup/python-packages/tested-versions.md`).
+- `pytest` and `pytest-asyncio` are in the default install so the Tutor can answer a student's question by checking it: write a small test or
+  timing, run it, report the measured result. That is an ability, not a task: the Tutor maintaining a test suite for the student's code is out of
+  scope (this narrows the "background test suite" of DI-21). `coverage` stays an optional group. Host timing is reported as "on the computer".
+- The tested stack configurations are listed in `STACK-CHANGELOG.md`; probes and deployments name the one they use.
+
+## DI-36 The beta stays on CircuitPython 10.3.x and pins 10.3.2 (Alex, 2026-12-31; pin change on his go, 2027-01-01)
+
+- Alex, after the evaluation of CircuitPython 11.0.1 on a second board: the beta stays on CircuitPython 10.3.x and pins **10.3.2**; 11.0.1 is not
+  adopted. This replaces DI-34 as the recommended version that DI-21 and DI-22 keep in one place (desired, not strictly required). Reasons, runs and
+  numbers: `experiments/2026-12-31_cp11-evaluation.md` § 0 (on the same board and library, 11.0.1 bytecode runs a median bench row 10 to 13 % slower;
+  the library's frame cost is unchanged; 11 brings nothing the beta needs).
+- Native code is a CircuitPython 11 feature: 10.3.2 rejects native `.mpy` files and the `@micropython.native` decorator in source (record run 23).
+  Deploying board-native hot paths therefore means moving to 11.x later (record § 0, "Native emit"); a library written with
+  `@micropython.native(optional=True)` keeps both options. Re-evaluate on a later 11.x.
+- Alex (2027-01-01): confirmed after seeing the native trade. The native build gains about 5 % in total on the display bench, which is small, and a stack without
+  native compilation is simpler; the beta stays on 10.3.2.
+- The bootloader is TinyUF2 0.36.0 (`STACK-CHANGELOG.md` S3). Experiment 16's own files keep naming 10.3.0 (measurements and its `README.md`; DI-34 follow-up).
+

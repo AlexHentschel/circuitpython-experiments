@@ -3,6 +3,74 @@
 Holds: what each session did and found; every experiment with the fields required by `README.md` § Note-keeping duties, "Reproducibility". Read when:
 resuming (last one or two entries) or reproducing an experiment. Real-student transcripts are not stored here: `private/`, by path.
 
+## 2027-01-01: pin change to CircuitPython 10.3.2 made (Alex's go)
+
+- Alex gave the go for the pin change after the 10.3.2 smoke test and motor bench passed on board 2 (record runs 24 and 25). Moved: the
+  student VE stub pin `circuitpython-stubs==10.3.2` (wheel on PyPI, 644 board definitions, `bpi_bit_s2` included) and the circup recipe
+  (`--cpy-version 10.3.2`; `install` and `freeze` re-run, `list` crashes in circup 3.1.0 for any version) in `Coding-Environment_Setup/`;
+  the recommended version in `ENVIRONMENT.md`, `DESIGN-INPUTS.md` (DI-22 value; DI-34 marked superseded by the new DI-36),
+  `learning-path-draft.md`, `beta-layout-tutor-text-proposal.md`, `01_project-picture.md` and the tools card draft; `STACK-CHANGELOG.md` S3
+  added, S2 superseded; the host-test fixtures of `setup-package-draft/` now show a 10.3.2 `boot_out.txt` (61 tests pass with `mpy-cross` 10.3.2).
+  Not moved: the Exp16 files, the plugin's skills (source folder not in this checkout), the persona-memory board facts (kept with their labels).
+
+## 2027-01-01: both boards on one stack; the probe runs on either
+
+- Alex: both BPI-Bit-S2 boards go to CircuitPython 10.3.2 with TinyUF2 0.36.0, so the stack is identical and either board may be
+  plugged in. The `BetaLayoutProbe-CP10` run kit accepts board 2 (`UID:0740D10F0B4B`) and the main board (`UID:0740D10F1BE9`),
+  fixes the one found in E01 as the run board (`RUNUID`, port `usbmodem<RUNUID>1`) and stops if the UID changes mid-run or the
+  version is not 10.3.2. `drive identity` takes `--expect-uid` more than once; 22 host tests pass.
+- The probe's README names stack S3 (no deviations); the `STACK-CHANGELOG.md` "Used by" row for the probe says so.
+
+## 2026-12-31 (evening, later): the probe rebuilt on CircuitPython 10.3.2
+
+- Alex: the project stays on CircuitPython 10.3.x (pin 10.3.2) for performance reasons (`experiments/2026-12-31_cp11-evaluation.md`
+  § 0; bench ongoing). Built `BetaLayoutProbe-CP10` with `mpy-cross` 10.3.2, `circuitpython-stubs` 10.3.2, typing 1.13.0, bundle
+  `10.x-mpy` 20261230: board-lib byte-identical to the 11.0.1 probe's. The run kit carries the 10.x board facts (UID string
+  `0740D10F0B4B`, port `usbmodem0740D10F0B4B1`, no `cpu.architecture`) and the 10.3.2 `.uf2`; 21 host tests pass.
+- `BetaLayoutProbe-CP11` kept as the 11.0.1 variant. `STACK-CHANGELOG.md` S2 not changed (still 11.0.1; the pin change waits for
+  Alex's go in the CP 11 record § 3).
+
+## 2026-12-31 (evening): beta-layout probe on CircuitPython 11.0.1 with a run kit for a plain Claude Code
+
+- Alex asked for the board checks of the beta layout to run as user-flow experiments in VS Code, driven by a Claude Code chat without
+  the persona, on the student stack (S2 in `STACK-CHANGELOG.md`). Built (outside the repo, in Alex's `TutorTestAdditions` folder) the
+  probe `BetaLayoutProbe-CP11`: `build_package.py` with `mpy-cross` 11.0.1, `circuitpython-stubs` 11.0.1 and
+  `adafruit-circuitpython-typing` 1.13.0, bundle `11.x-mpy` 20261230 (board-lib 33 files, 52,207 B; 0 problems); plus `agent-kit/`
+  (master plan, rules, experiments E00 to E10 with expected outputs and mini-plan hooks, logging and reporting rules, approval-gated
+  post-processing, four tools with 20 host tests, fixtures, the 11.0.1 `.uf2`).
+- `setup-package-draft/workspace-skeleton/.vscode/tasks.json` gained the task "Serial console" (pyserial's miniterm with the
+  interpreter selected in VS Code); the 61 host tests pass with `mpy-cross` 11.0.1.
+- Not run: anything on a board (the CircuitPython 11 evaluation held board 2), the editor check. The CP 11 board tests B0 to B7 stay in
+  `experiments/2026-12-31_cp11-evaluation.md`; this probe covers the user flows only.
+
+## 2026-12-31 (overnight): beta layout built and host-tested (T12, DI-32)
+
+- Unattended run on Alex's go-ahead, scope `beta-layout-build-plan.md`: phase A built and tested on the host, phase B written as a
+  proposal. No board, no commit, Exp16 read only (`git archive` of `cecfb45`; the bundle `.mpy` files, which are untracked there, read
+  from its working tree).
+- Built in `setup-package-draft/`: `scripts/build_package.py` (compiles `lib/` with `mpy-cross` 10.3.0 `-O3`, fills `.tutor-support/`,
+  checks, writes `MANIFEST.json`), `scripts/copy_to_board.py` (manifest, skip unchanged, shadow check with one question), `scripts/new_experiment.py`,
+  `workspace-skeleton/` (`.vscode/settings.json`, `tasks.json`, template experiment).
+- Host tests (venv `pytest`, `MPY_CROSS` set for the build tests): 61 passed (40 copy script, 10 new-experiment, 11 build); two sampled mutations (stale files never removed; mtime tolerance off) are caught. All three scripts compile with the
+  macOS system `python3` 3.9.6. Two fresh builds give byte-identical `MANIFEST.json`.
+- Build totals (`MANIFEST.json`): commit `cecfb45337dba1898a6e667445decc160e2bcf06`; `board-lib/` 33 files, 52,039 bytes (limit 460,800;
+  `planetx` 20,433, `display` 17,774, `asyncio` 10,172, `buttons` 1,950, `leds` 1,016, `adafruit_ticks` 694); 23 `.py` compiled, 9 bundle
+  files; `library-sources/` 24 files, 445,007 bytes; `editor-stubs/` 121 stub packages + `circuitpython_typing` + `board/`, 770,269 bytes;
+  `circuitpython-stubs` 10.3.0, `circuitpython_typing` 1.12.3.
+- Host run against a fake drive seeded with Exp16's `.py` library: dry run lists 23 stale `.py` files and 34 files to copy; the real run
+  (answer `y`) copies 34, removes 23, leaves `settings.toml` and other files alone; the second run copies 0, 34 unchanged.
+- Probe `TutorTestAdditions/BetaLayoutProbe` (outside the repo) with `hello-motor` and `own-lib` and a README of Alex's checks; results pending.
+- Phase B: `beta-layout-tutor-text-proposal.md` (eleven places, Before/After; nothing applied).
+
+## 2026-12-31: editor pop-ups and the student's deployment designed (T12, DI-32)
+
+- Completion probe runs 1c and 2 (`experiments/2026-12-30_completion-probe.md`): all checks pass, run 2 with no Python environment
+  (stubs, board pins and library sources inside the workspace). Two library changes in Exp16 for the editor, with Alex's go-ahead:
+  docstring code examples fenced; `Emojis` / `Arrows` written out in `lib/display/icon_sets.py`.
+- Read the CircuitPython Sync extension 2.2.4 (code, not run) and the test set-up's ties between the Tutor and a workspace
+  (`setup-package-notes.md` § 4 item 8). Alex's requirements recorded as DI-32; the beta plan, the robust plan and the open
+  checks in to-do T12; circup background as to-do T13.
+
 ## 2026-12-31: Tutor texts follow the closed motor review (Exp16 `5aa4cb3`); plugin 0.1.2
 
 - Read, not run: the Exp16 `lib/` diff `a70e0ee..5aa4cb3` (12 files). Student-facing changes: a shaft blocked mid-move that stands
@@ -15,6 +83,10 @@ resuming (last one or two entries) or reproducing an experiment. Real-student tr
   row, the port row, the stale `DarknessWatcher` row removed, the blocked-shaft fact, the end-quickly case now `start()` and timed
   turns, the maintenance note); `learning-path-draft.md` M2, M3 and § 11 and the plugin's `learning-path` skill. Plugin 0.1.2
   (`MIGRATIONS.md`: no record-format change), snapshot `snapshots/tutor-2026-12-31` in the sandbox. No simulation run.
+- Later the same day, against Exp16 `cecfb45` (the library completed and merged): the LED Token's `is_expired` docstring now
+  matches the code, so the domain sheet pair no longer lists it as a mismatch; the maintenance notes name `cecfb45`. The other
+  changes since `5aa4cb3` are the `Emojis` / `Arrows` move to `display/icon_sets.py` (import path for students unchanged) and docstring
+  wording. Still 0.1.2 (not yet installed); snapshot `tutor-2026-12-31b`.
 
 ## 2026-12-30: completion probe for the Exp16 library in VS Code (T12)
 

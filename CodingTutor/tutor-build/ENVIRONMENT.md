@@ -1,5 +1,7 @@
 # ENVIRONMENT: software stack and versions
 
+The numbered stack configurations that experiments and deployments refer to are in `STACK-CHANGELOG.md`; this file holds the detail of how the development machine was read.
+
 Holds: versions of everything a Tutor experiment depends on. Read when: running or reproducing an experiment. Re-check at the start
 of any experiment session (commands below) and update the table with the date checked.
 
@@ -23,7 +25,7 @@ Checked 2026-12-21.
 | Component | Version / detail | Source |
 |---|---|---|
 | Board | BananaPi BPI-Bit-S2 (ESP32-S2), board id `bpi_bit_s2` | Exp16 `README.md` |
-| Firmware | stock CircuitPython 10.3.0 | Exp16 `README.md` |
+| Firmware | stock CircuitPython 10.3.2 (recommended, DI-36; the Exp16 `README.md` still names 10.3.0) | `DESIGN-INPUTS.md` DI-36; Exp16 `README.md` |
 | Libraries | Exp16 `lib/` (display, buttons, planetx), bundle `asyncio` + `adafruit_ticks` | Exp16 repo, branch at time of use: record the commit |
 | Breakout and modules | ElecFreaks Nezha2 (ports J1 to J4, M1 to M4, shared IIC), PlanetX smart motors and sensors | Exp16 `README.md` |
 

@@ -74,7 +74,9 @@ as its task needs.
   three lines: what it holds, read when. Add a line to § 5 for each new file. Name files by subject, not by date or session.
 - **Current state vs history.** `STATE.md` holds only the current state (phase, go-aheads, decisions, open questions, next step);
   replace stale lines, do not narrate. History goes to `LOG.md` (newest first) and git.
-- **Reproducibility.** `ENVIRONMENT.md` records the software stack with versions; re-check and update it at the start of any session
+- **Reproducibility.** `STACK-CHANGELOG.md` lists the stack configurations (S1, S2, ...) the Tutor is tested and deployed on: a new entry whenever
+  the operating system, editor, Python, pinned package or CircuitPython version changes; every probe, deployment and experiment record names its
+  stack there (`Stack: S<n>`). `ENVIRONMENT.md` records how the versions on the development machine were read; re-check and update it at the start of any session
   that runs an experiment. Every experiment entry in `LOG.md` records: date (`date '+%Y-%m-%d'`), model ID and effort, host (CLI /
   Cursor / VS Code) and extension versions, Tutor artifact version (git commit or file hash), inputs (prompt or simulated-student
   script, verbatim or by path), pass/fail criteria written **before** the run, outputs (by path), result, status, next action.
@@ -111,7 +113,8 @@ as its task needs.
 | `setup-proposal.md` | proposed install, first contact (`/new-student`), daily start (`/wake`), upgrade |
 | `deployment-options.md` | Claude Code mechanisms for loading the Tutor (memory files, skills, hooks, plugins, settings, VS Code, headless tests), documented and tested |
 | `DESIGN-INPUTS.md` | Alex's requirements and design direction, DI-1 to DI-28, with an index at the top (public checkout, citations, learner model, layered persona, auditor and auditor model, disposition, adaptive learning, student identification and wake command, startup vs on-demand reading, help and outside help, autonomy and well-being, data ownership and access, trust, record folders); new input from Alex goes there as the next DI-n |
-| `ENVIRONMENT.md` | software stack and versions (development machine; student machines once known) |
+| `STACK-CHANGELOG.md` | numbered stack configurations (operating system, editor, Python, packages, CircuitPython) and which artifacts use which; add an entry when the set changes |
+| `ENVIRONMENT.md` | how the versions on the development machine were read (student machines once known) |
 | `LOG.md` | session and experiment log, newest first |
 | `experiments/` | one record per test run: criteria written before the runs, method, models, results, triage, fixes, improvement areas (file names start with the run's date) |
 | `learning-path-draft.md` | the Tutor's learning path for the Exp16 stack: onboarding corpus, adaptive order, the switch to async, the Lighthouse Keeper challenge in CircuitPython, board rules |

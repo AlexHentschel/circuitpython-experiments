@@ -1,0 +1,19 @@
+{
+  // Editor settings for every experiment in this workspace. Everything the editor needs lives in .tutor-support/ (no Python environment needed).
+  "python.languageServer": "Pylance",
+  "python.analysis.stubPath": ".tutor-support/editor-stubs",
+  // .tutor-support/library-sources must stay first. When an experiment keeps its own .py libraries in projects/<name>/lib,
+  // add ".../projects/<name>/lib" after it (relative to this folder), one entry per experiment.
+  "python.analysis.extraPaths": [".tutor-support/library-sources"],
+  // The shipped library and the stubs are read for completion and pop-ups; their own warnings are not shown.
+  "python.analysis.ignore": [".tutor-support"],
+  "python.analysis.typeCheckingMode": "basic",
+  "python.analysis.diagnosticSeverityOverrides": {
+    "reportMissingModuleSource": "none",
+    "reportShadowedImports": "none"
+  },
+  // Hides the one support folder in the Explorer; Pylance still reads it (checked in the probe README).
+  "files.exclude": {
+    ".tutor-support": true
+  }
+}

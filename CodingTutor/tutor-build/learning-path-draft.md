@@ -63,7 +63,7 @@ R0 ready the board ─▶ O0 hello-world ─▶ O1 first own file ─▶ [what n
 The same port layout as the Exp16 stage scripts (`code_stage4.py`: light J1, ring J2, motor M4; buttons J3), so the Exp16 board
 runs carry over. [A-1] the student's kit holds these modules (the Ocean kit of the Lighthouse has motor, light sensor, ring and
 button module; the crash sensor comes from the feeder kit). [A-2] the student prepares the board in R0, with a supervisor around
-for the first flash (DI-21, DI-22): the recommended CircuitPython version (10.3.0 today, set in one place, § 11) and the Exp16
+for the first flash (DI-21, DI-22): the recommended CircuitPython version (10.3.2 today, set in one place, § 11) and the Exp16
 `lib/` with the vendored `asyncio` on the CIRCUITPY drive. [A-3] the student copies files with a tool that reads a file
 list `cpfiles.txt` (the CircuitPython Sync extension's manifest, `.vscode/cpfiles.txt`, as in Exp16); where that file lives in
 the student's workspace is part of the install (M5): the Tutor looks for it (Glob) rather than assuming a path.
@@ -116,7 +116,7 @@ group does and its usage pattern), then the given program. Facts from `lib/` doc
 | Ports | J1, J2 analog and digital; J3, J4 digital; M1–M4 motors; the IIC ports are one shared bus | P1, folded in |
 
 ### R0 Ready the board (fixed start; the student does it, the supervisor nearby the first time)
-- **Goal:** the board runs the recommended CircuitPython version (10.3.0 today; desired, not strictly required; § 11) and has the
+- **Goal:** the board runs the recommended CircuitPython version (10.3.2 today; desired, not strictly required; § 11) and has the
   Exp16 libraries, prepared by the student (DI-21, DI-22).
 - **Group:** workflow, tools. **Concept:** facts (explain directly; `tools-and-environment.md`). **No code.**
 - **The student does, one step per message:** plugs the board in; opens the CIRCUITPY drive and reads the first line of
@@ -715,8 +715,8 @@ No choice is open.
   the installed tutorials and reads the one in use; the learner model records only what the student did with it.
   `architecture.md` does not have this part yet (§ 1 has two places); it needs a row there.
 - **One place for the firmware version (DI-22):** the recommended CircuitPython version is a setting of the tutorial whose
-  libraries were tested on it (the Exp16 onboarding's manifest; 10.3.0 today). The cards and this draft name "the recommended
-  version" and quote today's value only as an example; the tools card still names 10.3.0 directly until the manifest exists.
+  libraries were tested on it (the Exp16 onboarding's manifest; 10.3.2 today). The cards and this draft name "the recommended
+  version" and quote today's value only as an example; the tools card still names 10.3.2 directly until the manifest exists.
 - **In the plugin today** (before the module split): a plugin-only skill `learning-path` holds §§ 2–7 in Tutor-facing form,
   loaded for first sessions, the choice of what to learn next, a repeated experiment, or the Keeper challenge; a row in the core
   stance's situation table points to it, and the `tools-and-environment` row names copies to the board. In the development copy
